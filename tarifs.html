@@ -10,14 +10,18 @@
     <title>Tarifs Distribution Musicale | Morgann Music CP</title>
     <meta name="description"
         content="Découvrez les tarifs de distribution musicale Morgann Music CP : offre réservée aux mineurs dès 0,99€/mois, ou plans Starter et Pro avec Dolby Atmos et Litual AI.">
-    <link rel="canonical" href="https://mm-cp.uk/tarifs.html">
+    <link rel="canonical" href="https://mm-cp.uk/tarifs">
 
     <!-- Open Graph / Social -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="Tarifs Distribution Musicale | Morgann Music CP">
     <meta property="og:description"
         content="Découvrez nos abonnements de distribution musicale : offre -18 ans dès 0,99€/mois, Starter et Pro avec Dolby Atmos, Spotify Canvas et Litual AI.">
-    <meta property="og:url" content="https://mm-cp.uk/tarifs.html">
+    <meta property="og:url" content="https://mm-cp.uk/tarifs">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="Morgann Music CP">
+    <meta property="og:image" content="https://mm-cp.uk/assets/img/Bani%C3%A8res/accueil.png">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="stylesheet" href="/assets/css/styles-tarifs.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -34,11 +38,11 @@
       "@id": "https://mm-cp.uk/#organization",
       "name": "Morgann Music CP",
       "url": "https://mm-cp.uk",
-      "logo": "https://mm-cp.uk/assets/img/litual/litual-logo.png"
+      "logo": "https://mm-cp.uk/assets/img/logo/logo-rose.svg"
     },
     {
       "@type": "Product",
-      "@id": "https://mm-cp.uk/tarifs.html#product",
+      "@id": "https://mm-cp.uk/tarifs#product",
       "name": "Distribution Musicale Morgann Music CP",
       "description": "Services et abonnements de distribution musicale pour artistes indépendants et labels (Dolby Atmos, Apple Digital Master, Spotify Canvas, Litual AI).",
       "brand": {
@@ -62,8 +66,8 @@
             "unitCode": "MON",
             "billingIncrement": 1
           },
-          "url": "https://mm-cp.uk/tarifs.html",
-          "availability": "https://schema.org/InStock"
+          "url": "https://mm-cp.uk/tarifs",
+          "availability": "https://schema.org/OutOfStock"
         },
         {
           "@type": "Offer",
@@ -78,8 +82,8 @@
             "unitCode": "MON",
             "billingIncrement": 1
           },
-          "url": "https://mm-cp.uk/tarifs.html",
-          "availability": "https://schema.org/InStock"
+          "url": "https://mm-cp.uk/tarifs",
+          "availability": "https://schema.org/OutOfStock"
         },
         {
           "@type": "Offer",
@@ -94,8 +98,8 @@
             "unitCode": "MON",
             "billingIncrement": 1
           },
-          "url": "https://mm-cp.uk/tarifs.html",
-          "availability": "https://schema.org/InStock"
+          "url": "https://mm-cp.uk/tarifs",
+          "availability": "https://schema.org/OutOfStock"
         }
       ]
     }
@@ -107,21 +111,21 @@
 <body>
     <div id="navbar"></div>
     <!-- MODAL ANNONCE FERMETURE TEMPORAIRE SUR LA PAGE TARIFS -->
-    <div id="closed-notice-overlay"
+    <div id="closed-notice-overlay" role="dialog" aria-modal="true" aria-labelledby="closed-notice-title"
         style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 1.5rem;">
         <div
             style="background: linear-gradient(140deg, var(--container1), var(--container3)); border: 2px solid var(--beige); border-radius: 36px; padding: 2.5rem 2rem; max-width: 520px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; align-items: center; gap: 1.2rem; animation: popupAnim 0.3s ease-out forwards;">
             <span style="font-size: 3rem; line-height: 1;">🔒</span>
-            <h2 style="color: var(--beige); font-size: 1.7rem; font-weight: 800; margin: 0;">Service temporairement
+            <h2 id="closed-notice-title" style="color: var(--beige); font-size: 1.7rem; font-weight: 800; margin: 0;">Service temporairement
                 fermé</h2>
             <p style="color: var(--muted); font-size: 0.98rem; line-height: 1.6; margin: 0;">
-                Morgann Music CP est actuellement fermé et réouvrira le <strong>1er Janvier</strong>.
+                Morgann Music CP est actuellement fermé et rouvrira le <strong>1er janvier 2027</strong>.
             </p>
             <div
                 style="background: rgba(217, 56, 56, 0.1); border: 1px solid rgba(217, 56, 56, 0.3); padding: 14px 18px; border-radius: 18px; text-align: center;">
                 <p style="color: #d93838; font-size: 0.9rem; font-weight: 700; margin: 0; line-height: 1.5;">
-                    ⚠️ N'effectuez aucun paiement ! En aucun cas un abonnement ne doit être souscrit, même si les
-                    formulaires de paiement Stripe restent fonctionnels.
+                    ⚠️ Les abonnements sont indisponibles : aucun paiement ne doit être effectué avant la
+                    réouverture.
                 </p>
             </div>
             <button id="close-notice-btn" class="plan-button"
@@ -151,6 +155,9 @@
 
         <section class="pricing-section">
             <h2>Les abonnements mensuels</h2>
+            <!-- SERVICE FERMÉ : boutons de paiement désactivés.
+                 Pour rouvrir : sur les 3 boutons d'abonnement, remplacer la classe "disabled" par
+                 "checkout-trigger", retirer disabled/aria-disabled et remettre le libellé d'origine. -->
             <div class="pricing-grid">
                 <!-- CARTE MINEURS CLARIFIÉE -->
                 <article class="price-card special">
@@ -165,14 +172,15 @@
 
                     <ul class="plan-features">
                         <li><strong>1 artiste</strong></li>
-                        <li>Distribution sur 150+ plateformes mondiales (Spotify, Apple Music, Deezer, TikTok...)</li>
+                        <li>Distribution sur 478 plateformes mondiales (Spotify, Apple Music, Deezer, TikTok...)</li>
                         <li>100% des royalties conservées</li>
                         <li>Codes ISRC & UPC gratuits</li>
                         <li>YouTube OAC & accompagnement profils d'artiste</li>
                         <li>Support prioritaire sous 24h</li>
                     </ul>
-                    <button class="plan-button checkout-trigger" data-plan="under18"
-                        data-name="Future légende (-18 ans)" data-amount="99">Vérifier mon âge (-18 ans)</button>
+                    <button class="plan-button disabled" data-plan="under18"
+                        data-name="Future légende (-18 ans)" data-amount="99" disabled aria-disabled="true">Disponible dès le
+                        1er janvier 2027</button>
                 </article>
 
                 <!-- CARTE STARTER -->
@@ -182,7 +190,7 @@
                     <div class="price">2,99€<span>/mois</span></div>
                     <ul class="plan-features">
                         <li><strong>1 artiste</strong></li>
-                        <li>Distribution sur 150+ plateformes mondiales</li>
+                        <li>Distribution sur 478 plateformes mondiales</li>
                         <li>100% des royalties conservées</li>
                         <li>Dolby Atmos & ADM (Apple Digital Masters)</li>
                         <li>Apple Motion Art & Spotify Canvas</li>
@@ -190,8 +198,8 @@
                         <li>Codes ISRC & UPC gratuits</li>
                         <li>Support sous 30h</li>
                     </ul>
-                    <button class="plan-button checkout-trigger" data-plan="starter" data-name="Starter"
-                        data-amount="299">Choisir Starter</button>
+                    <button class="plan-button disabled" data-plan="starter" data-name="Starter"
+                        data-amount="299" disabled aria-disabled="true">Disponible dès le 1er janvier 2027</button>
                 </article>
 
                 <!-- CARTE PRO -->
@@ -209,8 +217,8 @@
                         <li>Option Managed Media (In-Store)</li>
                         <li>Support réactif sous 20h</li>
                     </ul>
-                    <button class="plan-button checkout-trigger" data-plan="pro" data-name="Pro"
-                        data-amount="399">Choisir Pro</button>
+                    <button class="plan-button disabled" data-plan="pro" data-name="Pro"
+                        data-amount="399" disabled aria-disabled="true">Disponible dès le 1er janvier 2027</button>
                 </article>
 
                 <!-- CARTE LABEL -->
@@ -276,9 +284,9 @@
                 style="margin-top: 2.5rem; text-align: center; background: rgba(252, 143, 176, 0.08); border: 1px dashed var(--rose, #FC8FB0); padding: 1.5rem; border-radius: 12px;">
                 <h3 style="margin-bottom: 0.5rem; font-size: 1.1rem; color: var(--text-color, inherit);">Besoin
                     d'ajouter des artistes ou une fonctionnalité spécifique ?</h3>
-                <p style="margin-bottom: 1rem; font-size: 0.95rem; opacity: 0.9;">Si vous souhaitez ajouter des artistes
-                    supplémentaires ou intégrer une fonctionnalité spécifique non comprise dans votre plan actuel,
-                    n'hésitez pas à nous contacter directement.</p>
+                <p style="margin-bottom: 1rem; font-size: 0.95rem; opacity: 0.9;">Si tu souhaites ajouter des artistes
+                    supplémentaires ou intégrer une fonctionnalité spécifique non comprise dans ton plan actuel,
+                    n'hésite pas à nous contacter directement.</p>
                 <a href="/contact.html" class="hero-cta-secondary"
                     style="display: inline-block; padding: 0.6rem 1.4rem; text-decoration: none;">Contacter Morgann
                     Music CP</a>

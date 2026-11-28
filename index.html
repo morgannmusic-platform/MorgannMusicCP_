@@ -6,31 +6,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- Meta description SEO < 150 caractères avec mots-clés à forte conversion -->
     <meta name="description"
-        content="Distribuez votre musique sur 478 plateformes dès 0,99€/mois avec Morgann Music CP. Conservez 100% de vos droits et vos royalties sans commission.">
-    <meta name="keywords"
-        content="distribution musicale, distributeur musique indépendant, publier sa musique sur spotify, label indépendant français, distribution musique pas cher, monétiser sa musique, comment mettre sa musique sur les plateformes, distribution musique moins de 18 ans">
+        content="Distribuez votre musique sur 478 plateformes dès 2,99€/mois (0,99€ pour les -18 ans). Gardez 100% de vos droits et royalties, sans commission.">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="theme-color" content="#FC8FB0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#52303c" media="(prefers-color-scheme: dark)">
     <meta name="apple-mobile-web-app-capable" content="no">
-    <meta name="apple-mobile-web-app-status-bar-style" content="#FC8FB0">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Morgann Music CP">
 
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://mm-cp.uk/">
     <meta property="og:title" content="Distributeur Musique Indépendant | Morgann Music CP">
     <meta property="og:description"
-        content="Distribuez votre musique sur plus de 478 plateformes. Conservez 100% de vos droits et profitez de l'intelligence artificielle Litual AI.">
-    <meta property="og:image" content="https://mm-cp.uk/assets/img/Banières/accueil.png">
+        content="Distribuez votre musique sur 478 plateformes. Conservez 100% de vos droits et profitez de l'intelligence artificielle Litual AI.">
+    <meta property="og:image" content="https://mm-cp.uk/assets/img/Bani%C3%A8res/accueil.png">
     <meta property="og:locale" content="fr_FR">
     <meta property="og:site_name" content="Morgann Music CP">
 
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://x.com/morgann_music?s=21">
-    <meta property="twitter:title" content="Distributeur Musique Indépendant | Morgann Music CP">
-    <meta property="twitter:description"
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Distributeur Musique Indépendant | Morgann Music CP">
+    <meta name="twitter:description"
         content="Distribution musicale mondiale, audio lossless, Dolby Atmos et 100% de royalties conservées.">
-    <meta property="twitter:image" content="https://mm-cp.uk/assets/img/Banières/accueil.png">
+    <meta name="twitter:image" content="https://mm-cp.uk/assets/img/Bani%C3%A8res/accueil.png">
 
     <link rel="icon" type="image/png" href="/assets/img/icons/sombre.png">
     <link rel="icon" type="image/png" href="/assets/img/icons/clair.png" media="(prefers-color-scheme: light)">
@@ -85,7 +82,7 @@
         "@type": "ImageObject",
         "url": "https://mm-cp.uk/assets/img/logo/logo-rose.svg"
       },
-      "image": "https://mm-cp.uk/assets/img/Banières/accueil.png",
+      "image": "https://mm-cp.uk/assets/img/Bani%C3%A8res/accueil.png",
       "description": "Branche de distribution musicale et label indépendant de Morgann Music Platforms.",
       "foundingLocation": {
         "@type": "Place",
@@ -132,16 +129,15 @@
     <div class="content-wrapper">
 
         <!-- MODAL ANNONCE FERMETURE TEMPORAIRE -->
-        <div id="closed-notice-overlay"
+        <div id="closed-notice-overlay" role="dialog" aria-modal="true" aria-labelledby="closed-notice-title"
             style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 1.5rem;">
             <div
                 style="background: linear-gradient(140deg, var(--container1), var(--container3)); border: 2px solid var(--rose); border-radius: 36px; padding: 2.5rem 2rem; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; align-items: center; gap: 1.2rem; animation: popupAnim 0.3s ease-out forwards;">
                 <span style="font-size: 3rem; line-height: 1;">🔒</span>
-                <h2 style="color: var(--rose); font-size: 1.7rem; font-weight: 800; margin: 0;">Morgann Music CP est
-                    fermé</h2>
+                <h2 id="closed-notice-title" style="color: var(--rose); font-size: 1.7rem; font-weight: 800; margin: 0;">Service temporairement fermé</h2>
                 <p style="color: var(--text-secondary); font-size: 1rem; line-height: 1.6; margin: 0;">
-                    Notre service de distribution est actuellement en maintenance fermée. <br>
-                    Nous aurons le plaisir de vous retrouver dès le <strong>1er Janvier</strong> !
+                    Notre service de distribution est temporairement fermé. <br>
+                    Nous aurons le plaisir de vous retrouver dès le <strong>1er janvier 2027</strong> !
                 </p>
                 <button id="close-notice-btn" class="cta-button"
                     style="width: 100%; max-width: 200px; margin-top: 0.5rem; cursor: pointer; border: none; font-size: 1rem;">
@@ -149,6 +145,16 @@
                 </button>
             </div>
         </div>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                const overlay = document.getElementById("closed-notice-overlay");
+                const closeBtn = document.getElementById("close-notice-btn");
+                if (overlay && closeBtn) {
+                    closeBtn.addEventListener("click", () => { overlay.style.display = "none"; });
+                }
+            });
+        </script>
 
         <style>
             @keyframes popupAnim {
@@ -178,7 +184,7 @@
                 </h1>
                 <p class="banner-subtitle">Comment mettre sa musique sur Spotify, Apple Music et Deezer ?</p>
                 <p class="hero-description">
-                    Propulsez votre carrière avec le meilleur <strong>distributeur musique indépendant</strong>.
+                    Propulsez votre carrière avec Morgann Music CP, <strong>distributeur musique indépendant</strong> français.
                     Diffusez vos morceaux en illimité sur <a href="/plateformes.html"
                         title="Liste des plateformes de streaming musical partenaire"
                         style="color: var(--rose); font-weight: 600;">478 plateformes de streaming</a>
@@ -265,7 +271,7 @@
             </div>
         </section>
 
-        <!-- POURQUOI NOUS (INFORMARTION ET COMPARATIF) -->
+        <!-- POURQUOI NOUS (INFORMATION ET COMPARATIF) -->
         <section class="why-us-section">
             <h2>Pourquoi choisir Morgann Music CP comme distributeur musique indépendant ?</h2>
             <p class="section-intro">La force opérationnelle d'un label indépendant combinée à la liberté totale pour
@@ -274,8 +280,8 @@
                 <div class="why-us-card">
                     <div class="why-us-icon">💰</div>
                     <h3>Revenus et Royalties Intégraux</h3>
-                    <p>Chaque euro généré par vos écoutes vous revient. Ne laissez plus 15% à 30% de vos revenus à des
-                        distributeurs tiers.</p>
+                    <p>Chaque euro généré par vos écoutes vous revient. Aucune commission sur vos revenus : vous ne payez
+                        qu'un abonnement mensuel fixe.</p>
                     <a href="/tarifs.html"
                         style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Consulter
                         les formules sans commission →</a>
@@ -283,8 +289,7 @@
                 <div class="why-us-card">
                     <div class="why-us-icon">⚡</div>
                     <h3>Couverture Globale et Rapide</h3>
-                    <p>Pendant que les autres services se limitent à 150 canaux, notre plateforme distribue votre son
-                        sur près de 500 plateformes spécialisées.</p>
+                    <p>Votre son est distribué sur 478 plateformes de streaming et de téléchargement, dans 251 pays.</p>
                     <a href="/plateformes.html"
                         style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Explorer
                         le réseau complet →</a>
@@ -301,8 +306,8 @@
                 <div class="why-us-card">
                     <div class="why-us-icon">🤝</div>
                     <h3>Support Artiste en France</h3>
-                    <p>Une équipe réactive basée en France qui valide vos sorties sous 24h à 48h et résout vos problèmes
-                        techniques immédiatement.</p>
+                    <p>Une équipe réactive basée en France qui valide vos sorties sous 24h à 48h et traite vos demandes
+                        techniques rapidement.</p>
                     <a href="/contact.html"
                         style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Poser
                         une question au support →</a>
@@ -310,12 +315,12 @@
             </div>
             <div class="why-us-action">
                 <a href="/pourquoi-nous.html" class="hero-cta-secondary"
-                    title="Lire notre comparatif avec TuneCore et DistroKid">Découvrir pourquoi nous sommes
-                    l'alternative N°1 à DistroKid et TuneCore</a>
+                    title="Lire notre comparatif avec TuneCore et DistroKid">Découvrir notre alternative
+                    française à DistroKid et TuneCore</a>
             </div>
         </section>
 
-        <!-- STANDARDS AUDIO (INFORMARTION ET TRANSACTION) -->
+        <!-- STANDARDS AUDIO (INFORMATION ET TRANSACTION) -->
         <section class="feature-cards-section">
             <h2>Les formats audio haute définition pour les artistes exigeants</h2>
             <div class="feature-cards-grid">
@@ -412,7 +417,7 @@
             </div>
         </section>
 
-        <!-- COULISSES / FAQ TECHNIQUE (INFORMARTIF ET ENGAGEANT) -->
+        <!-- COULISSES / FAQ TECHNIQUE (INFORMATIF ET ENGAGEANT) -->
         <section class="behind-scenes-section">
             <div class="behind-scenes-header">
                 <span class="behind-scenes-pill">Service Client & Support Technique</span>
@@ -471,8 +476,9 @@
                     <span class="hero-panel-badge">Distribution musique moins de 18 ans</span>
                     <h2>Offre Future Légende : Le distributeur musique idéal pour les mineurs</h2>
                     <p>Tu as moins de 18 ans et tu veux sortir tes premiers singles ou albums ? L'offre <strong>Future
-                            Légende</strong> propose une distribution illimitée, l'accès à Dolby Atmos et le support de
-                        Litual AI pour seulement <strong>0,99€/mois</strong>.</p>
+                            Légende</strong> te permet de distribuer ta musique en gardant 100% de tes royalties, avec codes
+                        ISRC &amp; UPC gratuits et accompagnement de ton profil d'artiste, pour seulement
+                        <strong>0,99€/mois</strong>. Vérification d'identité et accord parental obligatoires.</p>
                     <a href="/mmcp-futurelegende.html" class="cta-button"
                         title="Découvrir l'abonnement musique pour mineurs Future Légende">Souscrire au Plan Future
                         Légende (-18 ans)</a>
@@ -524,7 +530,7 @@
             </div>
         </section>
 
-        <!-- TIMELINE (INFORMARTIF : ETAPES PAS A PAS) -->
+        <!-- TIMELINE (INFORMATIF : ETAPES PAS A PAS) -->
         <section class="timeline-section">
             <h2>Comment distribuer sa musique sur les plateformes en 4 étapes ?</h2>
             <div class="timeline">
@@ -564,14 +570,15 @@
                     </div>
                 </div>
             </div>
+        </section>
     </div>
 
     <!-- TARIFS PREVIEW (TRANSACTIONNEL ET COMMERCIAL) -->
     <section class="pricing-preview-section">
         <h2>Des tarifs de distribution clairs, sans frais masqués</h2>
         <p class="section-intro">
-            Contrairement aux autres distributeurs qui imposent un paiement annuel lourd, Morgann Music CP conserve un
-            avantage majeur en proposant des <strong>abonnements mensuels souples et sans engagement</strong>.
+            Plutôt qu'un paiement annuel, Morgann Music CP propose des
+            <strong>abonnements mensuels souples et sans engagement</strong>.
         </p>
         <div class="pricing-preview-grid">
             <div class="pricing-card">
@@ -580,45 +587,46 @@
                 <div class="pricing-price">2,99€ <span>/mois</span></div>
                 <p>La formule idéale pour publier ses premiers titres en toute sérénité.</p>
                 <ul class="pricing-list">
-                    <li>Distribution sur les plus grandes plateformes</li>
-                    <li>Paiement mensuel sans engagement annuel</li>
+                    <li>1 artiste, distribution sur 478 plateformes</li>
+                    <li>Dolby Atmos &amp; Apple Digital Masters</li>
                     <li>100% des royalties conservées</li>
-                    <li>Support technique réactif</li>
+                    <li>Paiement mensuel sans engagement annuel</li>
                 </ul>
                 <a href="/tarifs.html" class="hero-cta-secondary" title="Voir l'offre Starter">Découvrir l'offre
                     Starter</a>
             </div>
             <div class="pricing-card highlighted">
-                <span class="pricing-tag popular">Spécial Artiste Mineur (-18 ans)</span>
-                <h3>Future Légende</h3>
-                <div class="pricing-price">0,99€ <span>/mois</span></div>
-                <p>Le tarif le moins cher du marché pour lancer les jeunes talents.</p>
+                <span class="pricing-tag popular">Recommandé</span>
+                <h3>Offre Pro</h3>
+                <div class="pricing-price">3,99€ <span>/mois</span></div>
+                <p>Pour aller plus loin : 2 artistes et les outils de promotion.</p>
                 <ul class="pricing-list">
-                    <li>Distribution musicale illimitée dans le monde</li>
-                    <li>Dolby Atmos et Lossless inclus gratuitement</li>
+                    <li>2 artistes, toutes les fonctionnalités Starter</li>
                     <li>Accès illimité à <a href="/litual.html" style="color: inherit; font-weight: bold;">Litual AI</a>
                     </li>
-                    <li>Conservation intégrale des droits d'auteur</li>
+                    <li>Drive personnel, LyricFind &amp; paroles synchronisées</li>
+                    <li>Option Managed Media (In-Store)</li>
                 </ul>
-                <a href="/mmcp-futurelegende.html" class="cta-button"
-                    title="Souscrire à l'offre Future Légende">Rejoindre le Plan Future Légende</a>
+                <a href="/tarifs.html" class="cta-button" title="Voir l'offre Pro">Découvrir l'offre Pro</a>
             </div>
             <div class="pricing-card">
-                <span class="pricing-tag">Pour Labels & Producteurs</span>
+                <span class="pricing-tag">Pour Labels &amp; Producteurs</span>
                 <h3>Marque Blanche Label</h3>
-                <div class="pricing-price">Sur devis <span>(max 99€/mois)</span></div>
+                <div class="pricing-price">Bientôt disponible</div>
                 <p>Gérez plusieurs artistes sous votre propre nom de label indépendant.</p>
                 <ul class="pricing-list">
-                    <li>Tableau de bord label personnalisé</li>
-                    <li>Nombre d'artistes et de sorties illimité</li>
-                    <li>Infrastructure serveurs dédiée</li>
-                    <li>Reporting des revenus multi-comptes</li>
+                    <li>Paliers de 100, 500, 1000 artistes ou illimité</li>
+                    <li>Vos nom, logo et copyright de label</li>
+                    <li>Tableau de bord admin &amp; espace dédié pour vos artistes</li>
+                    <li>Versement des royalties depuis votre tableau de bord</li>
                 </ul>
-                <a href="/contact.html" class="hero-cta-secondary" title="Demander un devis pour votre label">Demander
-                    une offre Label</a>
+                <a href="/contact.html" class="hero-cta-secondary" title="Nous contacter à propos de l'offre Label">Nous
+                    contacter</a>
             </div>
         </div>
         <div style="text-align: center; margin-top: 2rem;">
+            <p style="margin-bottom: 1rem;">Moins de 18 ans ? Découvre l'offre <a href="/mmcp-futurelegende.html"
+                    style="color: var(--rose); font-weight: 600;">Future Légende</a> à 0,99€/mois.</p>
             <a href="/tarifs.html" class="hero-cta-secondary" title="Voir tout le comparatif des prix">Voir le tableau
                 comparatif complet des tarifs</a>
         </div>
@@ -639,38 +647,6 @@
                     de promotion sans budget marketing colossal.</p>
                 <a href="/litual.html" class="cta-button" style="width: auto; padding: 0.8rem 1.8rem;"
                     title="Découvrir Litual AI">Découvrir Litual AI</a>
-            </div>
-        </div>
-    </section>
-
-    <!-- GOOGLE AI SECTION -->
-    <section class="google-ai-section">
-        <div class="google-ai-container">
-            <div class="google-ai-content">
-                <span class="hero-panel-badge">Avis Google AI</span>
-                <h2>L'Analyse de Google AI</h2>
-                <blockquote class="google-ai-quote">
-                    « Morgann Music CP repose sur une infrastructure Serverless de pointe, entièrement optimisée pour la
-                    performance et le traitement de données à grande échelle. L'interface utilisateur est développée en
-                    Vanilla HTML, CSS et JavaScript pur, garantissant une légèreté maximale et une vitesse de chargement
-                    instantanée sans la lourdeur des frameworks traditionnels.
-                    Le cœur applicatif est articulé autour de l'écosystème Cloudflare et d'une architecture en
-                    microservices :
-                    <ul class="google-ai-list">
-                        <li><strong>Logique Edge :</strong> Un réseau de Workers Cloudflare spécialisés (moteur
-                            principal, notifications, e-mails) distribue et isole chaque tâche métier à la périphérie du
-                            réseau.</li>
-                        <li><strong>Gestion des données :</strong> L'authentification est sécurisée par Firebase Auth,
-                            les métadonnées et statistiques sont gérées par la base SQL distribuée Cloudflare D1, et les
-                            fichiers lourds (WAV, visuels) sont stockés sur Cloudflare R2.</li>
-                        <li><strong>Déploiement continu :</strong> L'infrastructure est directement synchronisée via
-                            GitHub et propulsée mondialement par Cloudflare Pages.</li>
-                    </ul>
-                    Cette ingénierie permet à Morgann Music CP d'automatiser et de piloter la distribution musicale vers
-                    plus de 470 plateformes mondiales avec une fluidité et une robustesse industrielle. »
-                </blockquote>
-                <p class="google-ai-note">💡 <em>Précision importante : Ce site n'est aucunement "vibe codé". Il n'a été
-                        développé ni par Google AI, ni par Litual AI, mais conçu et codé sur mesure.</em></p>
             </div>
         </div>
     </section>
@@ -705,10 +681,7 @@
             <p class="seo-tagline">Explorez toutes les pages et ressources du site :</p>
             <div class="seo-pills-wrapper">
                 <a href="/pourquoi-nous.html" class="seo-pill"
-                    title="Comparatif DistroKid vs Morgann Music CP">Alternative française à DistroKid sans
-                    commission</a>
-                <a href="/pourquoi-nous.html" class="seo-pill" title="Pourquoi TuneCore est plus cher">Pourquoi éviter
-                    les frais annuels de TuneCore ?</a>
+                    title="Comparatif avec DistroKid et TuneCore">Alternative française à DistroKid et TuneCore</a>
                 <a href="/mmcp-futurelegende.html" class="seo-pill"
                     title="Distribution musicale pas chère pour mineurs">Distribution musique pas cher pour -18 ans</a>
                 <a href="/tarifs.html" class="seo-pill" title="Tarification sans réabonnement abusif">Garder sa musique
@@ -736,7 +709,6 @@
         </div>
     </section>
 
-    </div>
     <div id="footer"></div>
 
     <script src="/assets/js/pltfrm-def.js" defer></script>
