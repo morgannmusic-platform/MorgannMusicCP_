@@ -2915,8 +2915,9 @@
                 objetSortie.copyrightLineC = formaterLigneCopyright(document.getElementById("line-c-pro").value);
                 objetSortie.copyrightLineP = formaterLigneCopyright(document.getElementById("line-p").value);
             } else {
+                const nomArtiste = (document.getElementById("rel-artist")?.value || "").trim() || objetSortie.artistName || "Artiste Principal";
                 objetSortie.copyrightLineC = formaterLigneCopyright(document.getElementById("line-c").value);
-                objetSortie.copyrightLineP = formaterLigneCopyright("Morgann Music CP");
+                objetSortie.copyrightLineP = formaterLigneCopyright(nomArtiste);
             }
 
             objetSortie.manualPlatforms = document.getElementById("chk-manual-platforms").checked;

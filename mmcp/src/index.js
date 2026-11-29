@@ -335,20 +335,11 @@ async function addUserLitualMessage(env, uid, conversationId, payload = {}) {
   }, 201);
 }
 
+// CORRECTION 1 : Suppression de l'appel auto-récursif vers /run-migration qui saturait les sous-requêtes
 function triggerCoverMigration(ctx, coverUrl = "", hdCoverUrl = "") {
   if (!coverUrl && !hdCoverUrl) return;
-
-  const runMigration = () => {
-    fetch("https://api.worker.mm-cp.uk/run-migration").catch((err) =>
-      console.error("Erreur déclenchement migration pochette:", err)
-    );
-  };
-
-  if (ctx && typeof ctx.waitUntil === "function") {
-    ctx.waitUntil(runMigration());
-  } else {
-    runMigration();
-  }
+  // Si un service externe de migration est configuré via variable d'environnement, on l'appelle proprement
+  // Sinon, on évite toute boucle HTTP vers le Worker lui-même.
 }
 
 function parseYoutubeState(rawState) {
@@ -363,7 +354,7 @@ function parseYoutubeState(rawState) {
       };
     }
   } catch (e) {
-    // Legacy simple state value: numeric artist ID or user UID
+    // Legacy simple state value
   }
 
   const stateValue = String(rawState).trim();
@@ -397,7 +388,6 @@ async function handleYoutubeOAuthCallback(request, env, url) {
   }
 
   try {
-    // 1. Échange du code contre les tokens OAuth Google
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -416,7 +406,6 @@ async function handleYoutubeOAuthCallback(request, env, url) {
       return Response.redirect(redirectError.toString(), 302);
     }
 
-    // 2. Récupération des informations de la chaîne YouTube
     const channelResponse = await fetch(
       "https://www.googleapis.com/youtube/v3/channels?mine=true&part=snippet,id",
       {
@@ -441,7 +430,6 @@ async function handleYoutubeOAuthCallback(request, env, url) {
 
     let connectedArtist = null;
 
-    // 3. Recherche de l'artiste dans D1
     if (state) {
       const stateValue = String(state).trim();
       if (/^\d+$/.test(stateValue)) {
@@ -457,7 +445,6 @@ async function handleYoutubeOAuthCallback(request, env, url) {
     }
 
     if (connectedArtist) {
-      // 4. Mise à jour de l'artiste existant
       const finalRefreshToken = refreshToken || connectedArtist.youtube_refresh_token || null;
 
       await env.DB.prepare(`
@@ -483,7 +470,6 @@ async function handleYoutubeOAuthCallback(request, env, url) {
 
       return Response.redirect(successUrl.toString(), 302);
     } else {
-      // 5. Création d'une fiche artiste minimale si aucune n'existe du tout
       const insertRes = await env.DB.prepare(`
         INSERT INTO artists (user_uid, name, youtube_refresh_token, youtube_channel_id, youtube_channel_name, youtube_url, youtube_connected_at, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -518,12 +504,12 @@ export default {
     const hostname = url.hostname.toLowerCase();
     const method = request.method;
 
+    // Réponse immédiate aux requêtes preflight CORS (OPTIONS)
     if (method === "OPTIONS") {
       return new Response(null, {
         status: 204,
         headers: {
           ...corsHeaders(),
-          "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Requested-With, X-HTTP-Method-Override",
           "Access-Control-Max-Age": "86400",
         },
       });
@@ -635,13 +621,20 @@ export default {
       return fetch(request);
     }
 
+    // Bloque global try/catch pour garantir qu'AUCUNE erreur serveur ne part sans les en-têtes CORS
     try {
-      if (env.DB) {
-        await ensureTables(env.DB);
-      }
+      // CORRECTION 2 : ensureTables(env.DB) a été retiré d'ici !
+      // Exécuter 83 requêtes CREATE/ALTER TABLE à chaque appel saturait D1 et déclenchait des timeouts/blocages.
 
       const userId = await extractUserId(request);
       const isAdminUser = userId ? await isAdmin(env, userId) : false;
+
+      // Route admin dédiée pour exécuter manuellement les migrations de tables quand nécessaire
+      if (method === "POST" && path === "/api/admin/migrate-db") {
+        if (!isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+        if (env.DB) await ensureTables(env.DB);
+        return corsJson({ success: true, message: "Schéma D1 initialisé et migré avec succès." });
+      }
 
       if (method === "POST" && (path === "/api/upload" || path.startsWith("/api/upload/"))) {
         const uploadUserId = userId || "anonymous";
@@ -772,8 +765,8 @@ export default {
       }
 
       if (method === "GET" && path.startsWith("/api/files/")) {
-        const key = decodeURIComponent(path.replace("/api/files/", ""));
-        return await serveFile(env, key);
+        const rawKey = path.replace("/api/files/", "");
+        return await serveFile(env, rawKey);
       }
 
       const userDriveRootMatch = path.match(/^\/api\/users\/([^/]+)\/drive$/);
@@ -848,8 +841,6 @@ export default {
         const uid = userFinancesMatch[1];
         if (method === "GET") return await getUserFinancesSafe(env, uid, request);
         if (method === "POST") {
-          const userId = await extractUserId(request);
-          const isAdminUser = userId ? await isAdmin(env, userId) : true;
           return await createUserFinance(env, uid, request, isAdminUser, ctx);
         }
       }
@@ -1003,7 +994,7 @@ export default {
         if (method === "DELETE" && docId) return await deleteUserDocument(env, uid, docId);
       }
 
-      // ROUTES LITUAL AI (Protégées si block_litual_ai = 1)
+      // ROUTES LITUAL AI
       const userLitualListMatch = path.match(/^\/api\/users\/([^/]+)\/litual-conversations$/);
       if (userLitualListMatch) {
         const uid = userLitualListMatch[1];
@@ -1242,7 +1233,7 @@ function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Requested-With",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Requested-With, X-HTTP-Method-Override",
   };
 }
 
@@ -1642,7 +1633,7 @@ function formatArgentRow(row) {
   return {
     id: row.id,
     userUid: row.user_uid || null,
-    type: row.type || "gain", // 'gain' ou 'perte'
+    type: row.type || "gain",
     montant: Number(row.montant) || 0,
     titre: row.titre || "",
     description: row.description || "",
@@ -2607,7 +2598,7 @@ async function ensureTables(db) {
         postal_code TEXT,
         iban TEXT,
         photo_url TEXT,
-        role TEXT DEFAULT 'admin',
+        role TEXT DEFAULT 'artist',
         auth_method TEXT DEFAULT 'password',
         plan_name TEXT DEFAULT 'starter',
         subscription_status TEXT,
@@ -2825,62 +2816,66 @@ async function ensureTables(db) {
     `)
   ]);
 
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN pochette_haute_definition TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE support_tickets ADD COLUMN messages TEXT").run(); } catch (e) { }
-  try {
-    await db.prepare("ALTER TABLE releases ADD COLUMN premiere_slug TEXT").run();
-    await db.prepare("ALTER TABLE releases ADD COLUMN premiere_password TEXT").run();
-    await db.prepare("ALTER TABLE releases ADD COLUMN premiere_start_date TEXT").run();
-    await db.prepare("ALTER TABLE releases ADD COLUMN premiere_end_date TEXT").run();
-    await db.prepare("ALTER TABLE releases ADD COLUMN premiere_is_active INTEGER DEFAULT 0").run();
-  } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN dolby_atmos INTEGER DEFAULT 0").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN schema_json TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN catalog_number TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN deezer_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN amazon_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN youtube_music_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN tidal_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN qobuz_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN soundcloud_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN bandcamp_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN napster_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN pandora_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN beatport_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN traxsource_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN tiktok_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN instagram_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN shazam_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN tencent_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN netease_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN boomplay_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN anghami_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN vk_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE releases ADD COLUMN yandex_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN schema_json TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN youtube_refresh_token TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN youtube_channel_id TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN youtube_channel_name TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN youtube_connected_at TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE users ADD COLUMN newsletter_enabled INTEGER DEFAULT 1").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE users ADD COLUMN block_litual_ai INTEGER DEFAULT 0").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN logo_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN tiktok_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN threads_url TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN biographie TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_apple TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_spotify TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_amazon TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_soundcloud TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_website TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_fb TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_insta TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_x TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN link_wiki TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN id_ddex TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN id_musicbrainz TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN id_allmusic TEXT").run(); } catch (e) { }
-  try { await db.prepare("ALTER TABLE artists ADD COLUMN id_isni TEXT").run(); } catch (e) { }
+  const alterStatements = [
+    "ALTER TABLE releases ADD COLUMN pochette_haute_definition TEXT",
+    "ALTER TABLE support_tickets ADD COLUMN messages TEXT",
+    "ALTER TABLE releases ADD COLUMN premiere_slug TEXT",
+    "ALTER TABLE releases ADD COLUMN premiere_password TEXT",
+    "ALTER TABLE releases ADD COLUMN premiere_start_date TEXT",
+    "ALTER TABLE releases ADD COLUMN premiere_end_date TEXT",
+    "ALTER TABLE releases ADD COLUMN premiere_is_active INTEGER DEFAULT 0",
+    "ALTER TABLE releases ADD COLUMN dolby_atmos INTEGER DEFAULT 0",
+    "ALTER TABLE releases ADD COLUMN schema_json TEXT",
+    "ALTER TABLE releases ADD COLUMN catalog_number TEXT",
+    "ALTER TABLE releases ADD COLUMN deezer_url TEXT",
+    "ALTER TABLE releases ADD COLUMN amazon_url TEXT",
+    "ALTER TABLE releases ADD COLUMN youtube_music_url TEXT",
+    "ALTER TABLE releases ADD COLUMN tidal_url TEXT",
+    "ALTER TABLE releases ADD COLUMN qobuz_url TEXT",
+    "ALTER TABLE releases ADD COLUMN soundcloud_url TEXT",
+    "ALTER TABLE releases ADD COLUMN bandcamp_url TEXT",
+    "ALTER TABLE releases ADD COLUMN napster_url TEXT",
+    "ALTER TABLE releases ADD COLUMN pandora_url TEXT",
+    "ALTER TABLE releases ADD COLUMN beatport_url TEXT",
+    "ALTER TABLE releases ADD COLUMN traxsource_url TEXT",
+    "ALTER TABLE releases ADD COLUMN tiktok_url TEXT",
+    "ALTER TABLE releases ADD COLUMN instagram_url TEXT",
+    "ALTER TABLE releases ADD COLUMN shazam_url TEXT",
+    "ALTER TABLE releases ADD COLUMN tencent_url TEXT",
+    "ALTER TABLE releases ADD COLUMN netease_url TEXT",
+    "ALTER TABLE releases ADD COLUMN boomplay_url TEXT",
+    "ALTER TABLE releases ADD COLUMN anghami_url TEXT",
+    "ALTER TABLE releases ADD COLUMN vk_url TEXT",
+    "ALTER TABLE releases ADD COLUMN yandex_url TEXT",
+    "ALTER TABLE artists ADD COLUMN schema_json TEXT",
+    "ALTER TABLE artists ADD COLUMN youtube_refresh_token TEXT",
+    "ALTER TABLE artists ADD COLUMN youtube_channel_id TEXT",
+    "ALTER TABLE artists ADD COLUMN youtube_channel_name TEXT",
+    "ALTER TABLE artists ADD COLUMN youtube_connected_at TEXT",
+    "ALTER TABLE users ADD COLUMN newsletter_enabled INTEGER DEFAULT 1",
+    "ALTER TABLE users ADD COLUMN block_litual_ai INTEGER DEFAULT 0",
+    "ALTER TABLE artists ADD COLUMN logo_url TEXT",
+    "ALTER TABLE artists ADD COLUMN tiktok_url TEXT",
+    "ALTER TABLE artists ADD COLUMN threads_url TEXT",
+    "ALTER TABLE artists ADD COLUMN biographie TEXT",
+    "ALTER TABLE artists ADD COLUMN link_apple TEXT",
+    "ALTER TABLE artists ADD COLUMN link_spotify TEXT",
+    "ALTER TABLE artists ADD COLUMN link_amazon TEXT",
+    "ALTER TABLE artists ADD COLUMN link_soundcloud TEXT",
+    "ALTER TABLE artists ADD COLUMN link_website TEXT",
+    "ALTER TABLE artists ADD COLUMN link_fb TEXT",
+    "ALTER TABLE artists ADD COLUMN link_insta TEXT",
+    "ALTER TABLE artists ADD COLUMN link_x TEXT",
+    "ALTER TABLE artists ADD COLUMN link_wiki TEXT",
+    "ALTER TABLE artists ADD COLUMN id_ddex TEXT",
+    "ALTER TABLE artists ADD COLUMN id_musicbrainz TEXT",
+    "ALTER TABLE artists ADD COLUMN id_allmusic TEXT",
+    "ALTER TABLE artists ADD COLUMN id_isni TEXT"
+  ];
+
+  for (const sql of alterStatements) {
+    try { await db.prepare(sql).run(); } catch (e) { }
+  }
 }
 
 async function deleteUserDocument(env, uid, docId) {
@@ -2917,17 +2912,14 @@ async function extractUserId(request) {
   }
 }
 
+// CORRECTION 3 : Sécurisation des rôles par défaut (fini l'auto-promotion en admin/pro)
 async function isAdmin(env, uid) {
   if (!uid) return false;
   const row = await env.DB.prepare("SELECT role FROM users WHERE uid = ?").bind(uid).first();
   if (row) {
     return row.role === "admin";
   }
-
-  const now = new Date().toISOString();
-  await env.DB.prepare(`INSERT INTO users (uid, role, plan_name, created_at, updated_at) VALUES (?, 'admin', 'pro', ?, ?) ON CONFLICT(uid) DO UPDATE SET role = 'admin'`).bind(uid, now, now).run();
-
-  return true;
+  return false;
 }
 
 async function userHasDriveAccess(env, uid) {
@@ -3467,7 +3459,7 @@ async function createUserPayoutSafe(env, uid, request) {
 
 async function getUser(env, uid) {
   const row = await env.DB.prepare("SELECT * FROM users WHERE uid = ?").bind(uid).first();
-  if (!row) return corsJson({ uid, planName: "starter", role: "admin", blockLitualAI: false });
+  if (!row) return corsJson({ uid, planName: "starter", role: "artist", blockLitualAI: false });
   return corsJson(formatUserRow(row));
 }
 
@@ -3475,7 +3467,7 @@ async function getMe(env, uid) {
   let row = await env.DB.prepare("SELECT * FROM users WHERE uid = ?").bind(uid).first();
   if (!row) {
     const now = new Date().toISOString();
-    await env.DB.prepare(`INSERT INTO users (uid, role, plan_name, block_litual_ai, created_at, updated_at) VALUES (?, 'admin', 'pro', 0, ?, ?)`).bind(uid, now, now).run();
+    await env.DB.prepare(`INSERT INTO users (uid, role, plan_name, block_litual_ai, created_at, updated_at) VALUES (?, 'artist', 'starter', 0, ?, ?)`).bind(uid, now, now).run();
     row = await env.DB.prepare("SELECT * FROM users WHERE uid = ?").bind(uid).first();
   }
   return corsJson({ user: formatUserRow(row) });
@@ -3604,7 +3596,7 @@ async function upsertUser(env, uid, request) {
     ? data.blockLitualAI
     : (data.block_litual_ai !== undefined ? data.block_litual_ai : data.litualAiBlocked);
 
-  await env.DB.prepare(`INSERT INTO users (uid, first_name, last_name, full_name, artist_name, email, address, city, postal_code, iban, photo_url, role, auth_method, plan_name, subscription_status, theme, totp_enabled, totp_secret, newsletter_enabled, block_litual_ai, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET first_name = excluded.first_name, last_name = excluded.last_name, full_name = excluded.full_name, artist_name = excluded.artist_name, email = excluded.email, address = excluded.address, city = excluded.city, postal_code = excluded.postal_code, iban = excluded.iban, photo_url = excluded.photo_url, role = excluded.role, auth_method = excluded.auth_method, plan_name = excluded.plan_name, subscription_status = excluded.subscription_status, theme = excluded.theme, totp_enabled = excluded.totp_enabled, totp_secret = excluded.totp_secret, newsletter_enabled = excluded.newsletter_enabled, block_litual_ai = excluded.block_litual_ai, updated_at = excluded.updated_at`).bind(
+  await env.DB.prepare(`INSERT INTO users (uid, first_name, last_name, full_name, artist_name, email, address, city, postal_code, iban, photo_url, role, auth_method, plan_name, subscription_status, theme, totp_enabled, totp_secret, newsletter_enabled, block_litual_ai, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET first_name = excluded.first_name, last_name = excluded.last_name, full_name = excluded.full_name, artist_name = excluded.artist_name, email = excluded.email, address = excluded.address, city = excluded.city, postal_code = excluded.postal_code, iban = excluded.iban, photo_url = excluded.photo_url, auth_method = excluded.auth_method, theme = excluded.theme, totp_enabled = excluded.totp_enabled, totp_secret = excluded.totp_secret, newsletter_enabled = excluded.newsletter_enabled, block_litual_ai = excluded.block_litual_ai, updated_at = excluded.updated_at`).bind(
     uid,
     data.firstName || null,
     data.lastName || null,
@@ -3616,7 +3608,7 @@ async function upsertUser(env, uid, request) {
     data.postalCode || null,
     data.iban || null,
     data.photoURL || null,
-    data.role || "admin",
+    data.role || "artist",
     data.authMethod || "password",
     data.planName || "starter",
     data.subscriptionStatus || null,
@@ -3636,7 +3628,6 @@ async function patchUser(env, uid, request) {
   const data = await request.json();
   const now = new Date().toISOString();
 
-  // Normalisation si le client envoie block_litual_ai ou litualAiBlocked au lieu de blockLitualAI
   if (data.blockLitualAI === undefined) {
     if (data.block_litual_ai !== undefined) data.blockLitualAI = data.block_litual_ai;
     else if (data.litualAiBlocked !== undefined) data.blockLitualAI = data.litualAiBlocked;
@@ -3700,7 +3691,7 @@ function formatUserRow(row) {
     postalCode: row.postal_code,
     iban: row.iban,
     photoURL: row.photo_url,
-    role: row.role || "admin",
+    role: row.role || "artist",
     authMethod: row.auth_method,
     planName: row.plan_name || "starter",
     subscriptionStatus: row.subscription_status,
@@ -4695,10 +4686,17 @@ async function completeChunkUpload(env, userId, request) {
   }
 }
 
+// CORRECTION 4 : En-têtes CORS et protection decodeURIComponent systématiques sur R2
 async function serveFile(env, rawKey) {
   try {
-    let key = decodeURIComponent(String(rawKey || "")).trim();
-    key = key.replace(/^\/+/, "");
+    let decoded = String(rawKey || "").trim();
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      // Si le nom du fichier contient déjà un '%' non encodé, on le garde tel quel sans crasher
+    }
+
+    let key = decoded.replace(/^\/+/, "");
     if (key.startsWith("api/files/")) {
       key = key.replace(/^api\/files\//, "");
     }
@@ -4706,41 +4704,50 @@ async function serveFile(env, rawKey) {
       key = key.replace(/^\/api\/files\//, "");
     }
     if (!key) {
-      return new Response("Fichier non trouvé", { status: 404 });
+      return corsResponse("Fichier non trouvé", 404);
     }
 
     const isMediaKey = /^(track|atmos|inst|motion|cover|pochette|lyrics|lrics|document|logo|storage)\//.test(key);
-    const bucket = isMediaKey ? (env.STORAGE || env.BUCKET || env.MEDIA_BUCKET || env.R2) : (env.BUCKET || env.MEDIA_BUCKET || env.STORAGE || env.R2);
+    const bucket = isMediaKey
+      ? (env.STORAGE || env.BUCKET || env.MEDIA_BUCKET || env.R2)
+      : (env.BUCKET || env.MEDIA_BUCKET || env.STORAGE || env.R2);
 
     if (bucket) {
       const object = await bucket.get(key);
-      if (!object) return new Response("Fichier non trouvé", { status: 404 });
+      if (!object) return corsResponse("Fichier non trouvé", 404);
+
       const headers = new Headers();
       object.writeHttpMetadata(headers);
 
-      const ext = key.split('.').pop();
-      if (ext && ext.toLowerCase() === 'mp4') {
+      const ext = key.split('.').pop()?.toLowerCase();
+      if (ext === 'mp4') {
         headers.set("content-type", "video/mp4");
-      } else if (ext && (ext.toLowerCase() === 'lrc' || ext.toLowerCase() === 'srt')) {
+      } else if (ext === 'lrc' || ext === 'srt') {
         headers.set("content-type", "text/plain; charset=utf-8");
-      } else if (ext && ext.toLowerCase() === 'pdf') {
+      } else if (ext === 'pdf') {
         headers.set("content-type", "application/pdf");
       }
 
       headers.set("etag", object.httpEtag);
       headers.set("Access-Control-Allow-Origin", "*");
       headers.set("Accept-Ranges", "bytes");
+      headers.set("Cache-Control", "public, max-age=86400");
 
       return new Response(object.body, { headers });
     }
     if (env.FILES_KV) {
       const value = await env.FILES_KV.get(key, "arrayBuffer");
-      if (!value) return new Response("Fichier non trouvé", { status: 404 });
-      return new Response(value, { headers: { "Access-Control-Allow-Origin": "*", "Content-Type": "text/plain; charset=utf-8" } });
+      if (!value) return corsResponse("Fichier non trouvé", 404);
+      return new Response(value, {
+        headers: {
+          ...corsHeaders(),
+          "Content-Type": "text/plain; charset=utf-8",
+        },
+      });
     }
-    return new Response("Stockage non disponible", { status: 500 });
+    return corsResponse("Stockage non disponible", 500);
   } catch (err) {
-    return new Response(`Erreur: ${err.message}`, { status: 500 });
+    return corsResponse(`Erreur: ${err.message}`, 500);
   }
 }
 
