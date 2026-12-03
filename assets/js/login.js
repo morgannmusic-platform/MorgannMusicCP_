@@ -19,6 +19,44 @@ let awaitingTotp = false;
 let cachedEmail = "";
 let cachedPassword = "";
 
+const getPostLoginRedirect = () => {
+    const params = new URLSearchParams(window.location.search);
+    const redirect = params.get("redirect");
+
+    if (!redirect) {
+        try {
+            if (document.referrer) {
+                const referrer = new URL(document.referrer);
+                if (referrer.origin === window.location.origin
+                    && !["/login.html", "/signin.html"].includes(referrer.pathname)) {
+                    return `${referrer.pathname}${referrer.search}${referrer.hash}`;
+                }
+            }
+        } catch (_) { }
+
+        return "/account.html";
+    }
+
+    // Autoriser uniquement les redirections internes au domaine.
+    try {
+        const target = new URL(redirect, window.location.origin);
+        if (target.origin !== window.location.origin) return "/account.html";
+
+        if (redirect === "paiement") {
+            const plan = params.get("plan");
+            return plan ? `/paiement.html?plan=${encodeURIComponent(plan)}` : "/tarifs.html";
+        }
+
+        return `${target.pathname}${target.search}${target.hash}`;
+    } catch (_) {
+        return "/account.html";
+    }
+};
+
+const redirectAfterLogin = () => {
+    window.location.replace(getPostLoginRedirect());
+};
+
 const getSessionSecurityKey = (uid) => `mmcp_security_login_${uid || "unknown"}`;
 
 const sendSecurityAlertEmail = async (email, firstName = "Artiste", reason = "connexion") => {
@@ -117,7 +155,7 @@ const maybeSendLoginSecurityAlert = async (user, reason = "connexion") => {
 onAuthStateChanged(auth, async (user) => {
     if (user && !awaitingTotp) {
         await maybeSendLoginSecurityAlert(user, "connexion");
-        window.location.href = "/account.html";
+        redirectAfterLogin();
     }
 });
 
@@ -175,7 +213,7 @@ form?.addEventListener("submit", async (event) => {
 
             feedback.textContent = "Connexion réussie. Redirection...";
             feedback.classList.add("success");
-            window.location.href = "/account.html";
+            redirectAfterLogin();
 
         } else {
             if (!totpCode || totpCode.length !== 6) {
@@ -205,7 +243,7 @@ form?.addEventListener("submit", async (event) => {
 
             feedback.textContent = "Connexion réussie. Redirection...";
             feedback.classList.add("success");
-            window.location.href = "/account.html";
+            redirectAfterLogin();
         }
 
     } catch (error) {
@@ -241,7 +279,7 @@ googleBtn?.addEventListener("click", async () => {
 
         feedback.textContent = "Connexion Google réussie. Redirection...";
         feedback.classList.add("success");
-        window.location.href = "/account.html";
+        redirectAfterLogin();
     } catch (error) {
         feedback.textContent = "Échec de la connexion Google.";
         feedback.classList.add("error");

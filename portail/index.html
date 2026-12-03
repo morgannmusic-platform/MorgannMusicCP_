@@ -7,9 +7,202 @@
     <title>Portail utilisateur | Morgann Music CP</title>
     <link rel="stylesheet" href="js/reponsive.css">
     <link rel="stylesheet" href="css/index.css">
+    <meta name="theme-color" content="#FFEFF4">
     <link rel="apple-touch-icon" href="/assets/img/icons/icon-portail.png">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .quick-action-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(252, 143, 176, 0.35);
+            border-radius: 20px;
+            text-decoration: none;
+            color: #222222;
+            font-weight: 700;
+            font-size: 13px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .quick-action-btn:hover {
+            transform: translateY(-2px);
+            border-color: #FC8FB0;
+            box-shadow: 0 10px 22px rgba(252, 143, 176, 0.18);
+        }
+
+        .quick-action-btn.primary {
+            background: #FC8FB0;
+            color: #ffffff;
+            border-color: #FC8FB0;
+        }
+
+        .quick-action-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(252, 143, 176, 0.18);
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .quick-action-btn.primary .quick-action-icon {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .quick-action-icon img {
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+        }
+
+        .overview-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .overview-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(189, 189, 189, 0.35);
+            border-radius: 24px;
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.04);
+        }
+
+        .overview-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .overview-card-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #6b7280;
+        }
+
+        .overview-card-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(252, 143, 176, 0.2);
+            color: #c2416c;
+        }
+
+        .overview-card-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: #111827;
+            margin: 0;
+        }
+
+        .overview-card-sub {
+            font-size: 12px;
+            color: #6b7280;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        .overview-card-link {
+            font-size: 12px;
+            font-weight: 700;
+            color: #FC8FB0;
+            text-decoration: none;
+            align-self: flex-start;
+        }
+
+        .overview-card-link:hover {
+            text-decoration: underline;
+        }
+
+        .revenue-actions-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-withdraw-mini {
+            background: #FC8FB0;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 12px;
+            font-weight: 700;
+            transition: background 0.2s ease;
+        }
+
+        .btn-withdraw-mini:hover {
+            background: #e07898;
+        }
+
+        .revenue-delay-note {
+            font-size: 12px;
+            color: #6b7280;
+            margin: 6px 0 12px 0;
+        }
+
+        @media (prefers-color-scheme: dark) {
+
+            .quick-action-btn,
+            .overview-card {
+                background: rgba(20, 0, 6, 0.72);
+                border-color: rgba(252, 143, 176, 0.25);
+                color: #ffffff;
+            }
+
+            .quick-action-btn.primary {
+                background: #FC8FB0;
+                color: #2c000d;
+            }
+
+            .overview-card-value {
+                color: #ffffff;
+            }
+
+            .overview-card-label,
+            .overview-card-sub,
+            .revenue-delay-note {
+                color: #ffccd9;
+            }
+
+            .overview-card-badge {
+                background: rgba(252, 143, 176, 0.22);
+                color: #ffccd9;
+            }
+
+            .btn-withdraw-mini {
+                color: #2c000d;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -33,6 +226,75 @@
                 </div>
             </div>
 
+            <!-- RACCOURCIS RAPIDES DU PORTAIL -->
+            <div class="quick-actions-grid">
+                <a href="edition.html" class="quick-action-btn primary">
+                    <span class="quick-action-icon">+</span>
+                    <span>Nouvelle sortie</span>
+                </a>
+                <a href="litual.html" id="quick-action-litual" class="quick-action-btn">
+                    <span class="quick-action-icon">
+                        <img src="/assets/img/litual/litual-logo.png" alt="Litual AI">
+                    </span>
+                    <span>Litual AI</span>
+                </a>
+                <a href="liens-sorties.html" class="quick-action-btn">
+                    <span class="quick-action-icon">🔗</span>
+                    <span>Smartlinks</span>
+                </a>
+                <a href="liste.html" class="quick-action-btn">
+                    <span class="quick-action-icon">🛡️</span>
+                    <span>Green & BlackList</span>
+                </a>
+                <a href="drive.html" id="quick-action-drive" class="quick-action-btn" style="display: none;">
+                    <span class="quick-action-icon">📁</span>
+                    <span>Mon Drive</span>
+                </a>
+            </div>
+
+            <!-- CARTES DE SYNTHÈSE (PLAN, CATALOGUE, SMARTLINKS, LISTES) -->
+            <div class="overview-cards-grid">
+                <div class="overview-card">
+                    <div class="overview-card-top">
+                        <span class="overview-card-label">Abonnement</span>
+                        <span class="overview-card-badge" id="overview-plan-badge">Starter</span>
+                    </div>
+                    <p class="overview-card-value" id="overview-artists-count">0 artiste</p>
+                    <p class="overview-card-sub">Profils artistes configurés sur votre compte.</p>
+                    <a href="artistes.html" class="overview-card-link">Gérer mes artistes →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-card-top">
+                        <span class="overview-card-label">Catalogue</span>
+                        <span class="overview-card-badge" id="overview-live-count">0 en ligne</span>
+                    </div>
+                    <p class="overview-card-value" id="overview-releases-count">0 sortie</p>
+                    <p class="overview-card-sub">Singles, EPs, Albums et Compilations distribués.</p>
+                    <a href="sorties.html" class="overview-card-link">Voir toutes mes sorties →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-card-top">
+                        <span class="overview-card-label">Smartlinks</span>
+                        <span class="overview-card-badge" id="overview-links-count">0 lien</span>
+                    </div>
+                    <p class="overview-card-value" id="overview-links-status">Prêts à partager</p>
+                    <p class="overview-card-sub">Liens directs vers Apple Music, Spotify, Deezer...</p>
+                    <a href="liens-sorties.html" class="overview-card-link">Accéder aux Smartlinks →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-card-top">
+                        <span class="overview-card-label">Protection & Droits</span>
+                        <span class="overview-card-badge" id="overview-lists-count">0 demande</span>
+                    </div>
+                    <p class="overview-card-value" id="overview-lists-summary">Green & BlackList</p>
+                    <p class="overview-card-sub">Autorisations de chaînes et signalements actifs.</p>
+                    <a href="liste.html" class="overview-card-link">Gérer mes listes →</a>
+                </div>
+            </div>
+
             <!-- 1. GRANDE CARTE REVENUS ET COURBE -->
             <div class="revenue-card">
                 <div class="revenue-header">
@@ -40,9 +302,14 @@
                         <span>💰</span>
                         <span>Mes Revenus</span>
                     </div>
-                    <a href="mes-revenus.html" class="btn-view-all">Détails</a>
+                    <div class="revenue-actions-group">
+                        <a href="retraits.html" class="btn-withdraw-mini">Retirer</a>
+                        <a href="mes-revenus.html" class="btn-view-all">Détails</a>
+                    </div>
                 </div>
                 <div class="revenue-amount" id="user-revenus-total">0,00 €</div>
+                <p class="revenue-delay-note">Les royalties apparaissent avec un décalage de 3 à 6 mois selon les délais
+                    des plateformes.</p>
                 <div class="revenue-chart-container">
                     <canvas id="miniRevenueChart"></canvas>
                 </div>
@@ -52,20 +319,18 @@
             <div class="section-block">
                 <div class="section-header">
                     <h2>Mes Artistes</h2>
+                    <a href="artistes.html" class="btn-view-all">Voir tout</a>
                 </div>
-                <div id="artists-horizontal-list" class="horizontal-scroll-list">
-                    <p class="loading-text">Chargement des artistes...</p>
-                </div>
+                <div id="artists-horizontal-list" class="horizontal-scroll-list" aria-busy="true"></div>
             </div>
 
             <!-- 3. LISTE DES SORTIES (HORIZONTALE, MAX 5) -->
             <div class="section-block">
                 <div class="section-header">
                     <h2>Dernières Sorties</h2>
+                    <a href="sorties.html" class="btn-view-all">Voir tout</a>
                 </div>
-                <div id="releases-horizontal-list" class="horizontal-scroll-list">
-                    <p class="loading-text">Chargement des sorties...</p>
-                </div>
+                <div id="releases-horizontal-list" class="horizontal-scroll-list" aria-busy="true"></div>
             </div>
 
             <!-- 4. LISTE DES 5 DERNIÈRES NOTIFICATIONS -->
@@ -74,9 +339,7 @@
                     <h2>Dernières Notifications</h2>
                     <a href="notifications.html" class="btn-view-all">Voir tout</a>
                 </div>
-                <div id="notifications-list" class="notifs-list">
-                    <p class="loading-text">Chargement des notifications...</p>
-                </div>
+                <div id="notifications-list" class="notifs-list" aria-busy="true"></div>
             </div>
 
         </div>
@@ -92,6 +355,102 @@
     </div>
 
     <script type="module" src="js/index.js"></script>
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+
+        function normalizePlanName(value) {
+            return String(value || "starter").trim().toLowerCase();
+        }
+
+        function formatPlanLabel(value) {
+            const norm = normalizePlanName(value);
+            if (norm === "pro") return "Pro";
+            if (["future legende", "future légende", "future-legende"].includes(norm)) return "Future Légende";
+            if (["label", "white-label"].includes(norm)) return "Label";
+            if (norm === "admin") return "Admin";
+            return "Starter";
+        }
+
+        function hasDriveAccess(planName) {
+            const normalized = normalizePlanName(planName);
+            return ["pro", "future legende", "future légende", "future-legende", "label", "white-label", "admin"].includes(normalized);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) return;
+
+            try {
+                const [profile, artistsRes, releasesRes, greenRes, blackRes] = await Promise.all([
+                    api.get(`/api/users/${user.uid}`).catch(() => null),
+                    api.get(`/api/users/${user.uid}/artists`).catch(() => []),
+                    api.get(`/api/users/${user.uid}/releases`).catch(() => []),
+                    api.get(`/api/users/${user.uid}/greenlist`).catch(() => []),
+                    api.get(`/api/users/${user.uid}/blacklist`).catch(() => [])
+                ]);
+
+                if (profile) {
+                    const planName = profile.planName || profile.plan_name || "starter";
+                    const planBadge = document.getElementById("overview-plan-badge");
+                    if (planBadge) planBadge.textContent = formatPlanLabel(planName);
+
+                    const driveBtn = document.getElementById("quick-action-drive");
+                    if (driveBtn && hasDriveAccess(planName)) {
+                        driveBtn.style.display = "flex";
+                    }
+
+                    const isLitualBlocked = Boolean(
+                        profile.blockLitualAI === true ||
+                        profile.blockLitualAI === 1 ||
+                        profile.blockLitualAI === "true" ||
+                        profile.block_litual_ai === 1 ||
+                        profile.block_litual_ai === true ||
+                        profile.litualAiBlocked === true
+                    );
+                    const litualBtn = document.getElementById("quick-action-litual");
+                    if (litualBtn && isLitualBlocked) {
+                        litualBtn.style.display = "none";
+                    }
+                }
+
+                const artists = Array.isArray(artistsRes) ? artistsRes : (artistsRes?.artists || []);
+                const artistsCountEl = document.getElementById("overview-artists-count");
+                if (artistsCountEl) {
+                    artistsCountEl.textContent = `${artists.length} artiste${artists.length > 1 ? "s" : ""}`;
+                }
+
+                const releases = Array.isArray(releasesRes) ? releasesRes : (releasesRes?.releases || []);
+                const liveReleases = releases.filter(r => ["direct", "livrée", "livree"].includes(String(r.status || "").toLowerCase().trim()));
+                const smartlinks = releases.filter(r => r.releaseUrl && String(r.releaseUrl).trim() !== "");
+
+                const releasesCountEl = document.getElementById("overview-releases-count");
+                const liveCountEl = document.getElementById("overview-live-count");
+                const linksCountEl = document.getElementById("overview-links-count");
+                const linksStatusEl = document.getElementById("overview-links-status");
+
+                if (releasesCountEl) releasesCountEl.textContent = `${releases.length} sortie${releases.length > 1 ? "s" : ""}`;
+                if (liveCountEl) liveCountEl.textContent = `${liveReleases.length} en ligne`;
+                if (linksCountEl) linksCountEl.textContent = `${smartlinks.length} lien${smartlinks.length > 1 ? "s" : ""}`;
+                if (linksStatusEl) {
+                    linksStatusEl.textContent = smartlinks.length > 0 ? `${smartlinks.length} actif${smartlinks.length > 1 ? "s" : ""}` : "Aucun lien actif";
+                }
+
+                const greenList = Array.isArray(greenRes) ? greenRes : [];
+                const blackList = Array.isArray(blackRes) ? blackRes : [];
+                const totalLists = greenList.length + blackList.length;
+
+                const listsCountEl = document.getElementById("overview-lists-count");
+                const listsSummaryEl = document.getElementById("overview-lists-summary");
+                if (listsCountEl) listsCountEl.textContent = `${totalLists} demande${totalLists > 1 ? "s" : ""}`;
+                if (listsSummaryEl) {
+                    listsSummaryEl.textContent = `${greenList.length} Verte · ${blackList.length} Rouge`;
+                }
+            } catch (err) {
+                console.warn("Erreur chargement compléments accueil :", err);
+            }
+        });
+    </script>
 </body>
 
 </html>

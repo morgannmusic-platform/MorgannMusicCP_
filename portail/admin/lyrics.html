@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Console Admin - Paroles | MMCP Admin</title>
+    <link rel="stylesheet" href="admin.css">
+    <style>
+        body {
+            background: #FFEFF4;
+        }
+
+        .main-container {
+            color: #1e293b;
+        }
+
+        .page-header-actions {
+            border: 0;
+        }
+
+        .lyrics-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .lyrics-toolbar h2 {
+            margin: 0;
+            color: #1e293b;
+            font-size: 28px;
+        }
+
+        .lyrics-toolbar p {
+            margin: 5px 0 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .search-bar-container {
+            min-width: 280px;
+        }
+
+        .search-input {
+            width: 100%;
+            height: 46px;
+            border: 1px solid rgba(252, 143, 176, .42);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .86);
+            padding: 0 18px;
+            color: #1e293b;
+            outline: none;
+            box-shadow: 0 8px 22px rgba(82, 40, 56, .06);
+        }
+
+        .search-input:focus {
+            border-color: #FC8FB0;
+            box-shadow: 0 0 0 4px rgba(252, 143, 176, .12);
+        }
+
+        .table-card {
+            background: rgba(255, 255, 255, .78);
+            border: 1px solid rgba(189, 189, 189, .38);
+            border-radius: 28px;
+            box-shadow: 0 14px 36px rgba(82, 40, 56, .08);
+            overflow: hidden;
+            backdrop-filter: blur(20px);
+        }
+
+        .releases-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .releases-table th {
+            padding: 16px 18px;
+            text-align: left;
+            font-size: 11px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: #64748b;
+            background: rgba(255, 247, 250, .95);
+            border-bottom: 1px solid #f1dbe4;
+        }
+
+        .releases-table td {
+            padding: 15px 18px;
+            border-bottom: 1px solid #f3e6eb;
+        }
+
+        .lyrics-table .release-row {
+            cursor: pointer;
+            transition: background .18s ease;
+        }
+
+        .lyrics-table .release-row:hover {
+            background: rgba(252, 143, 176, .10);
+        }
+
+        .release-cell-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .release-cover-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #e2e8f0;
+        }
+
+        .upc-code {
+            background: #0f172a;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .badge-status {
+            display: inline-flex;
+            border-radius: 999px;
+            padding: 5px 9px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-direct {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-livree {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        .status-verification {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-brouillon {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .status-retrait {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .table-loading {
+            text-align: center;
+            padding: 40px !important;
+            color: #64748b;
+        }
+
+        @media (max-width: 760px) {
+            .lyrics-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-bar-container {
+                min-width: 0;
+                width: 100%;
+            }
+
+            .table-card {
+                overflow-x: auto;
+            }
+
+            .releases-table {
+                min-width: 760px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+
+            <div class="page-header-actions lyrics-toolbar">
+                <div>
+                    <h2 class="page-title">Gestion des paroles</h2>
+                    <p>Sorties vocales non marquées comme exclusivement instrumentales.</p>
+                </div>
+                <div class="search-bar-container">
+                    <input type="text" id="lyrics-search-input" class="search-input"
+                        placeholder="Rechercher titre, artiste, UPC...">
+                </div>
+            </div>
+
+            <div class="table-card">
+                <table class="releases-table lyrics-table">
+                    <thead>
+                        <tr>
+                            <th>Titre</th>
+                            <th>Artiste</th>
+                            <th>Format</th>
+                            <th>Code UPC</th>
+                            <th>Statut</th>
+                            <th>Date de sortie</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lyrics-table-body">
+                        <tr>
+                            <td colspan="6" class="table-loading">Chargement des sorties vocales...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        let cache = [];
+
+        const FALLBACK_COVER = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><rect width="100%" height="100%" fill="%23e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="16" fill="%2364748b">Pas d'image</text></svg>`;
+
+        function coverUrl(raw) {
+            if (!raw) return FALLBACK_COVER;
+            if (/^(https?:|data:)/i.test(raw)) return raw;
+            return typeof api.fileUrl === "function" ? api.fileUrl(raw) : raw;
+        }
+
+        async function injectComponents() {
+            const sidebar = await fetch("sidebar.html");
+            if (sidebar.ok) {
+                document.getElementById("sidebar-injector").innerHTML = await sidebar.text();
+                initSidebar(auth);
+                document.querySelectorAll(".sidebar-link").forEach(link => {
+                    link.classList.toggle("active", link.getAttribute("href") === "lyrics.html");
+                });
+            }
+            const navbar = await fetch("navbar.html");
+            if (navbar.ok) {
+                document.getElementById("navbar-injector").innerHTML = await navbar.text();
+                if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
+            }
+        }
+
+        function statusClass(status) {
+            const value = String(status || "").toLowerCase();
+            if (value === "direct") return "status-direct";
+            if (value === "livrée" || value === "livree") return "status-livree";
+            if (value === "retrait" || value === "retiré") return "status-retrait";
+            if (value === "brouillon") return "status-brouillon";
+            return "status-verification";
+        }
+
+        function render(list) {
+            const tbody = document.getElementById("lyrics-table-body");
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="table-loading">Aucune sortie vocale trouvée.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(release => {
+                const title = release.title || release.titre || "Sans titre";
+                const artist = release.artistName || release.artist || release.artiste || "Artiste inconnu";
+                const format = release.format || release.type || "Single";
+                const upc = release.upc || "—";
+                const status = release.status || "Vérification MMCP";
+                const date = release.releaseDate || release.dateRelease || "—";
+                const cover = coverUrl(release.coverUrl || release.cover_url || release.pochetteUrl || release.cover);
+
+                return `<tr class="release-row" data-id="${release.id}">
+                <td><div class="release-cell-title"><img class="release-cover-thumb" src="${cover}" alt="${title}"><strong>${title}</strong></div></td>
+                <td>${artist}</td><td>${format}</td><td><span class="upc-code">${upc}</span></td>
+                <td><span class="badge-status ${statusClass(status)}">${status}</span></td><td>${date}</td>
+            </tr>`;
+            }).join("");
+
+            document.querySelectorAll(".release-cover-thumb").forEach(img => img.addEventListener("error", () => img.src = FALLBACK_COVER));
+            document.querySelectorAll(".release-row").forEach(row => row.addEventListener("click", () => {
+                window.location.href = `lyric.html?id=${encodeURIComponent(row.dataset.id)}`;
+            }));
+        }
+
+        async function load() {
+            const tbody = document.getElementById("lyrics-table-body");
+            try {
+                const response = await api.get("/api/releases");
+                const data = Array.isArray(response) ? response : (response.releases || response.data || []);
+                cache = data.filter(release => {
+                    const instrumental = release.isInstrumental ?? release.is_instrumental ?? release.instrumental ?? false;
+                    return !(instrumental === true || instrumental === 1 || String(instrumental).toLowerCase() === "true");
+                });
+                render(cache);
+            } catch (error) {
+                console.error("Erreur chargement paroles:", error);
+                tbody.innerHTML = '<tr><td colspan="6" class="table-loading" style="color:#ef4444">Erreur lors du chargement des sorties.</td></tr>';
+            }
+        }
+
+        document.getElementById("lyrics-search-input").addEventListener("input", event => {
+            const search = event.target.value.toLowerCase().trim();
+            render(cache.filter(release => {
+                const title = String(release.title || release.titre || "").toLowerCase();
+                const artist = String(release.artistName || release.artist || release.artiste || "").toLowerCase();
+                const upc = String(release.upc || "").toLowerCase();
+                return !search || title.includes(search) || artist.includes(search) || upc.includes(search);
+            }));
+        });
+
+        injectComponents();
+        onAuthStateChanged(auth, user => {
+            if (user) {
+                chargerProfilNavbar(null, user);
+                load();
+            } else {
+                window.location.href = "/login.html";
+            }
+        });
+    </script>
+</body>
+
+</html>

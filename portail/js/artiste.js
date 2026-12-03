@@ -27,7 +27,7 @@ onAuthStateChanged(auth, async (user) => {
             window.location.href = "artistes.html";
         }
     } else {
-        window.location.href = "login.html";
+        window.location.href = "/login.html?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
     }
 });
 

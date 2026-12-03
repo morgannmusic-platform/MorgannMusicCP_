@@ -8,44 +8,64 @@
     <link rel="stylesheet" href="admin.css">
     <style>
         .account-container {
-            margin-top: 50px;
             display: flex;
             flex-direction: column;
-            gap: 24px;
+            gap: 20px;
+            padding-bottom: 60px;
         }
 
         .card {
-            background-color: rgba(232, 232, 232, 0.349);
+            background-color: rgba(232, 232, 232, 0.35);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
+            border: 1px solid rgba(189, 189, 189, 0.44);
+            border-radius: 28px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
             color: black;
             padding: 24px;
+            margin-top: 20px;
         }
 
-        .profile-header-card {
+        .sticky-header {
+            position: sticky;
+            top: 15px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(252, 143, 176, 0.5);
+            border-radius: 24px;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            margin-top: 30px;
+        }
+
+        .header-left {
             display: flex;
             align-items: center;
-            gap: 20px;
-            flex-wrap: wrap;
+            gap: 16px;
         }
 
         .profile-avatar-lg {
-            width: 80px;
-            height: 80px;
+            width: 58px;
+            height: 58px;
             border-radius: 50%;
             background: #334155;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 28px;
+            font-size: 22px;
             font-weight: bold;
-            color: #000000;
+            color: #ffffff;
             overflow: hidden;
             border: 2px solid #FC8FB0;
             flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
         }
 
         .profile-avatar-lg img {
@@ -54,11 +74,123 @@
             object-fit: cover;
         }
 
+        .header-info h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #000;
+        }
+
+        .header-info p {
+            margin: 2px 0 0 0;
+            font-size: 12px;
+            color: #555;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-save-top {
+            background: #FC8FB0;
+            color: #ffffff;
+            border: none;
+            padding: 10px 22px;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(252, 143, 176, 0.4);
+            transition: all 0.2s;
+        }
+
+        .btn-save-top:hover {
+            background: #d01159;
+            transform: translateY(-1px);
+        }
+
+        .alert-status {
+            font-size: 13px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .tabs-nav {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(189, 189, 189, 0.4);
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #444;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .tab-btn.active {
+            background: #FC8FB0;
+            color: white;
+            border-color: #FC8FB0;
+            box-shadow: 0 4px 12px rgba(252, 143, 176, 0.4);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-block {
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .section-block h3 {
+            margin: 0 0 14px 0;
+            font-size: 15px;
+            color: #d01159;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 16px;
-            margin-top: 16px;
         }
 
         .form-group {
@@ -67,44 +199,74 @@
             gap: 6px;
         }
 
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
         .form-group label {
-            font-size: 12px;
+            font-size: 11px;
             text-transform: uppercase;
-            color: #525252;
-            font-weight: 600;
+            color: #3e3e3e;
+            font-weight: 700;
             letter-spacing: 0.5px;
         }
 
         .form-control {
-            background-color: rgba(232, 232, 232, 0.349);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
-            padding: 10px 12px;
+            background-color: rgba(255, 255, 255, 0.65);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 14px;
+            padding: 10px 14px;
+            color: #000000;
             font-size: 14px;
             outline: none;
-            transition: border-color 0.2s;
+            transition: all 0.2s;
+            box-sizing: border-box;
+            width: 100%;
         }
 
         .form-control:focus {
+            background-color: #ffffff;
+            border-color: #FC8FB0;
+            box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.2);
+        }
+
+        .input-with-btn {
+            display: flex;
+            gap: 6px;
+        }
+
+        .input-with-btn input {
+            flex: 1;
+        }
+
+        .btn-icon {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #ccc;
+            border-radius: 12px;
+            padding: 0 12px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+            flex-shrink: 0;
+        }
+
+        .btn-icon:hover {
+            background: #FC8FB0;
+            color: white;
             border-color: #FC8FB0;
         }
 
-        /* Conteneur des interrupteurs */
         .toggles-stack {
             display: flex;
             flex-direction: column;
             gap: 12px;
-            margin-top: 20px;
         }
 
         .toggle-row {
             padding: 16px 20px;
-            background-color: rgba(232, 232, 232, 0.25);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 24px;
+            background-color: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(189, 189, 189, 0.45);
+            border-radius: 18px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -167,12 +329,10 @@
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
         }
 
-        /* Couleur standard rose MMCP pour les interrupteurs actifs */
         input:checked+.slider {
             background-color: #FC8FB0;
         }
 
-        /* Couleur rouge alerte uniquement pour le blocage Litual AI */
         input#blockLitualAI:checked+.slider {
             background-color: #ef4444;
         }
@@ -185,53 +345,54 @@
             background: #FC8FB0;
             color: #ffffff;
             border: none;
-            padding: 12px 24px;
+            padding: 10px 22px;
             border-radius: 50px;
             font-weight: 600;
             cursor: pointer;
-            margin-top: 20px;
             transition: background 0.2s;
+            font-size: 13px;
         }
 
         .btn-save:hover {
-            background: #ae6178;
+            background: #d01159;
         }
 
         .items-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
             gap: 16px;
-            margin-top: 16px;
-        }
-
-        .item-card:hover {
-            transform: translateY(-3px);
-            border-color: #FC8FB0;
+            margin-top: 12px;
         }
 
         .item-card {
-            background-color: rgba(232, 232, 232, 0.115);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 24px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
+            background-color: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 20px;
             padding: 12px;
             text-align: center;
             cursor: pointer;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            transition: transform 0.2s ease, border-color 0.2s ease;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .item-card:hover {
+            transform: translateY(-3px);
+            border-color: #FC8FB0;
+            box-shadow: 0 6px 16px rgba(252, 143, 176, 0.25);
         }
 
         .item-cover {
-            width: 100%;
-            aspect-ratio: 1 / 1;
+            width: 100% !important;
+            height: auto !important;
+            aspect-ratio: 1 / 1 !important;
             border-radius: 12px;
             object-fit: cover;
             background: #e2e8f0;
             margin-bottom: 8px;
+            display: block;
+            flex-shrink: 0;
         }
 
         .item-title {
@@ -246,24 +407,18 @@
         .item-sub {
             font-size: 11px;
             color: #64748b;
-        }
-
-        .alert-status {
-            margin-top: 10px;
-            font-size: 14px;
-            display: none;
+            margin-top: 2px;
         }
 
         .documents-list {
             display: flex;
             flex-direction: column;
             gap: 10px;
-            margin-top: 16px;
         }
 
         .document-row {
-            background-color: rgba(232, 232, 232, 0.2);
-            border: 1px solid rgba(189, 189, 189, 0.438);
+            background-color: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(189, 189, 189, 0.45);
             border-radius: 16px;
             padding: 12px 16px;
             display: flex;
@@ -342,168 +497,225 @@
 
             <div class="account-container">
 
-                <!-- EN-TÊTE PROFIL -->
-                <div class="card profile-header-card">
-                    <div class="profile-avatar-lg" id="avatar-container">
-                        <span id="avatar-initials">?</span>
+                <!-- EN-TÊTE FIXE PROFIL -->
+                <div class="sticky-header">
+                    <div class="header-left">
+                        <div class="profile-avatar-lg" id="avatar-container">
+                            <span id="avatar-initials">?</span>
+                        </div>
+                        <div class="header-info">
+                            <h2 id="header-user-name">Chargement...</h2>
+                            <p id="header-user-email">—</p>
+                        </div>
                     </div>
-                    <div>
-                        <h2 style="margin: 0; color: #000000;" id="header-user-name">Chargement...</h2>
-                        <p style="margin: 4px 0 0 0; color: #3a3a3a; font-size: 14px;" id="header-user-email">—</p>
+                    <div class="header-actions">
+                        <span id="save-status" class="alert-status"></span>
+                        <button type="submit" form="user-form" class="btn-save-top">💾 Enregistrer</button>
                     </div>
                 </div>
 
-                <!-- FORMULAIRE DES INFORMATIONS COMPTE -->
+                <!-- CONTENU PRINCIPAL PAR ONGLETS -->
                 <div class="card">
-                    <h3 style="margin: 0; color: #000000;">Informations du compte</h3>
+                    <div class="tabs-nav">
+                        <button type="button" class="tab-btn active" onclick="changerOnglet('tab-profile', this)">👤
+                            Profil & Adresse</button>
+                        <button type="button" class="tab-btn" onclick="changerOnglet('tab-settings', this)">⚙️
+                            Abonnement & Options</button>
+                        <button type="button" class="tab-btn" onclick="changerOnglet('tab-documents', this)">📄
+                            Documents (<span id="tab-docs-count">0</span>)</button>
+                        <button type="button" class="tab-btn" onclick="changerOnglet('tab-releases', this)">💿 Sorties
+                            (<span id="tab-releases-count">0</span>)</button>
+                        <button type="button" class="tab-btn" onclick="changerOnglet('tab-artists', this)">🎤 Artistes
+                            (<span id="tab-artists-count">0</span>)</button>
+                    </div>
 
                     <form id="user-form">
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Prénom (firstName)</label>
-                                <input type="text" id="firstName" class="form-control">
+
+                        <!-- ONGLET 1 : PROFIL & ADRESSE -->
+                        <div id="tab-profile" class="tab-content active">
+                            <div class="section-block">
+                                <h3>Identité & Compte</h3>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Prénom (firstName)</label>
+                                        <input type="text" id="firstName" class="form-control"
+                                            oninput="majHeaderProfil()">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Nom (lastName)</label>
+                                        <input type="text" id="lastName" class="form-control"
+                                            oninput="majHeaderProfil()">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Nom complet (fullName)</label>
+                                        <input type="text" id="fullName" class="form-control"
+                                            oninput="majHeaderProfil()">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Nom d'artiste principal (artistName)</label>
+                                        <input type="text" id="artistName" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Email (email)</label>
+                                        <input type="email" id="email" class="form-control" oninput="majHeaderProfil()">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>URL Photo de profil (photoURL)</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="photoURL" class="form-control"
+                                                oninput="majHeaderProfil()">
+                                            <button type="button" class="btn-icon" onclick="testerLien('photoURL')"
+                                                title="Ouvrir">↗️</button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="form-group">
-                                <label>Nom (lastName)</label>
-                                <input type="text" id="lastName" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Nom complet (fullName)</label>
-                                <input type="text" id="fullName" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Nom d'artiste (artistName)</label>
-                                <input type="text" id="artistName" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Email (email)</label>
-                                <input type="email" id="email" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>URL Photo de profil (photoURL)</label>
-                                <input type="text" id="photoURL" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Rôle (role)</label>
-                                <input type="text" id="role" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Plan (planName)</label>
-                                <input type="text" id="planName" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Adresse (address)</label>
-                                <input type="text" id="address" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Ville (city)</label>
-                                <input type="text" id="city" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>Code Postal (postalCode)</label>
-                                <input type="text" id="postalCode" class="form-control">
-                            </div>
-                            <div class="form-group">
-                                <label>IBAN (iban)</label>
-                                <input type="text" id="iban" class="form-control">
+
+                            <div class="section-block">
+                                <h3>Coordonnées Postales & Bancaires</h3>
+                                <div class="form-grid">
+                                    <div class="form-group full-width">
+                                        <label>Adresse (address)</label>
+                                        <input type="text" id="address" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Ville (city)</label>
+                                        <input type="text" id="city" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Code Postal (postalCode)</label>
+                                        <input type="text" id="postalCode" class="form-control">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>IBAN (iban)</label>
+                                        <input type="text" id="iban" class="form-control"
+                                            style="font-family: monospace;">
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- OPTIONS À DEUX CHOIX (INTERRUPTEURS) -->
-                        <div class="toggles-stack">
-                            <!-- Statut abonnement -->
-                            <div class="toggle-row">
-                                <div class="toggle-info">
-                                    <span class="toggle-title">Statut de l'abonnement</span>
-                                    <span class="toggle-desc" id="subscription-status-text">Inactif</span>
+                        <!-- ONGLET 2 : ABONNEMENT & OPTIONS -->
+                        <div id="tab-settings" class="tab-content">
+                            <div class="section-block">
+                                <h3>Rôle & Formule</h3>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Rôle (role)</label>
+                                        <input type="text" id="role" class="form-control" placeholder="user, admin...">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Plan d'abonnement (planName)</label>
+                                        <input type="text" id="planName" class="form-control"
+                                            placeholder="Gratuit, Future Légende, Pro...">
+                                    </div>
                                 </div>
-                                <label class="switch">
-                                    <input type="checkbox" id="subscriptionStatusToggle">
-                                    <span class="slider"></span>
-                                </label>
                             </div>
 
-                            <!-- Thème -->
-                            <div class="toggle-row">
-                                <div class="toggle-info">
-                                    <span class="toggle-title">Thème de l'interface</span>
-                                    <span class="toggle-desc" id="theme-status-text">Mode clair (light)</span>
-                                </div>
-                                <label class="switch">
-                                    <input type="checkbox" id="themeToggle">
-                                    <span class="slider"></span>
-                                </label>
-                            </div>
+                            <div class="section-block">
+                                <h3>Contrôles Instantanés</h3>
+                                <div class="toggles-stack">
+                                    <div class="toggle-row">
+                                        <div class="toggle-info">
+                                            <span class="toggle-title">Statut de l'abonnement</span>
+                                            <span class="toggle-desc" id="subscription-status-text">Inactif</span>
+                                        </div>
+                                        <label class="switch">
+                                            <input type="checkbox" id="subscriptionStatusToggle">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
 
-                            <!-- Blocage Litual AI -->
-                            <div class="toggle-row">
-                                <div class="toggle-info">
-                                    <span class="toggle-title">Bloquer Litual AI sur ce compte</span>
-                                    <span class="toggle-desc" id="litual-ai-status-text">Accès autorisé à Litual
-                                        AI</span>
+                                    <div class="toggle-row">
+                                        <div class="toggle-info">
+                                            <span class="toggle-title">Thème de l'interface</span>
+                                            <span class="toggle-desc" id="theme-status-text">Mode clair (light)</span>
+                                        </div>
+                                        <label class="switch">
+                                            <input type="checkbox" id="themeToggle">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
+
+                                    <div class="toggle-row">
+                                        <div class="toggle-info">
+                                            <span class="toggle-title">Bloquer Litual AI sur ce compte</span>
+                                            <span class="toggle-desc" id="litual-ai-status-text">Accès autorisé à Litual
+                                                AI</span>
+                                        </div>
+                                        <label class="switch">
+                                            <input type="checkbox" id="blockLitualAI">
+                                            <span class="slider"></span>
+                                        </label>
+                                    </div>
                                 </div>
-                                <label class="switch">
-                                    <input type="checkbox" id="blockLitualAI">
-                                    <span class="slider"></span>
-                                </label>
                             </div>
                         </div>
 
-                        <button type="submit" class="btn-save">Enregistrer les modifications</button>
-                        <div id="save-status" class="alert-status"></div>
                     </form>
-                </div>
 
-                <!-- SECTION DES DOCUMENTS DU COMPTE -->
-                <div class="card">
-                    <h3 style="margin: 0; color: #000000;">Documents du compte</h3>
+                    <!-- ONGLET 3 : DOCUMENTS -->
+                    <div id="tab-documents" class="tab-content">
+                        <div class="section-block">
+                            <h3>Importer un nouveau document</h3>
+                            <form id="document-form">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Titre du document</label>
+                                        <input type="text" id="docTitle" class="form-control" required
+                                            placeholder="Ex: Contrat de distribution">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Description</label>
+                                        <input type="text" id="docDescription" class="form-control"
+                                            placeholder="Ex: Signé le...">
+                                    </div>
+                                    <div class="form-group full-width">
+                                        <label>Fichier</label>
+                                        <input type="file" id="docFile" class="form-control" required
+                                            style="padding: 8px; background: white;">
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:12px; margin-top:14px;">
+                                    <button type="submit" class="btn-save">📤 Importer le document</button>
+                                    <span id="document-status" class="alert-status"></span>
+                                </div>
+                            </form>
+                        </div>
 
-                    <!-- Formulaire d'import de document -->
-                    <form id="document-form"
-                        style="margin-top: 16px; border-bottom: 1px solid rgba(189, 189, 189, 0.4); padding-bottom: 20px;">
-                        <h4 style="margin: 0 0 12px 0; font-size: 15px; color: #333;">Importer un nouveau document</h4>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Titre du document</label>
-                                <input type="text" id="docTitle" class="form-control" required
-                                    placeholder="Ex: Contrat de distribution">
-                            </div>
-                            <div class="form-group">
-                                <label>Description</label>
-                                <input type="text" id="docDescription" class="form-control"
-                                    placeholder="Ex: Signé le...">
-                            </div>
-                            <div class="form-group" style="grid-column: 1 / -1;">
-                                <label>Fichier</label>
-                                <input type="file" id="docFile" class="form-control" required style="padding: 8px;">
+                        <div class="section-block">
+                            <h3>Documents enregistrés</h3>
+                            <div id="documents-list-container" class="documents-list">
+                                <p style="color: #64748b; font-size: 14px;">Chargement des documents...</p>
                             </div>
                         </div>
-                        <button type="submit" class="btn-save" style="margin-top: 12px;">Importer le document</button>
-                        <div id="document-status" class="alert-status"></div>
-                    </form>
-
-                    <!-- Liste des documents -->
-                    <div id="documents-list-container" class="documents-list" style="margin-top: 20px;">
-                        <p style="color: #64748b; font-size: 14px;">Chargement des documents...</p>
                     </div>
-                </div>
 
-                <!-- SECTION DES SORTIES / RELEASES -->
-                <div class="card">
-                    <h3 style="margin: 0; color: #000000;">Sorties / Musiques</h3>
-                    <div id="releases-grid" class="items-grid">
-                        <p style="color: #64748b; font-size: 14px;">Chargement des sorties...</p>
+                    <!-- ONGLET 4 : SORTIES -->
+                    <div id="tab-releases" class="tab-content">
+                        <div class="section-block">
+                            <h3>Sorties / Musiques du compte</h3>
+                            <p style="font-size: 12px; color: #666; margin: 0 0 12px 0;">Clique sur une pochette pour
+                                éditer la sortie.</p>
+                            <div id="releases-grid" class="items-grid">
+                                <p style="color: #64748b; font-size: 14px;">Chargement des sorties...</p>
+                            </div>
+                        </div>
                     </div>
-                </div>
 
-                <!-- SECTION DES ARTISTES -->
-                <div class="card">
-                    <h3 style="margin: 0; color: #000000;">Artistes associés</h3>
-                    <div id="artists-grid" class="items-grid">
-                        <p style="color: #64748b; font-size: 14px;">Chargement des artistes...</p>
+                    <!-- ONGLET 5 : ARTISTES -->
+                    <div id="tab-artists" class="tab-content">
+                        <div class="section-block">
+                            <h3>Artistes associés au compte</h3>
+                            <p style="font-size: 12px; color: #666; margin: 0 0 12px 0;">Clique sur un artiste pour
+                                ouvrir sa fiche complète.</p>
+                            <div id="artists-grid" class="items-grid">
+                                <p style="color: #64748b; font-size: 14px;">Chargement des artistes...</p>
+                            </div>
+                        </div>
                     </div>
-                </div>
 
+                </div>
             </div>
         </main>
     </div>
@@ -515,17 +727,29 @@
         import { initSidebar } from "./sidebar.js";
         import { chargerProfilNavbar } from "./navbar.js";
 
-        // Récupérer l'ID de l'URL (?id=...)
         const urlParams = new URLSearchParams(window.location.search);
         const targetUserId = urlParams.get('id');
 
-        const DEFAULT_COVER = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="100%" height="100%" fill="%23e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="16" fill="%2364748b">Pas d'image</text></svg>`;
+        const DEFAULT_COVER = `/assets/img/icons/brouillon.png`;
 
         const textFields = [
             'firstName', 'lastName', 'fullName', 'artistName',
             'email', 'photoURL', 'role', 'planName',
             'address', 'city', 'postalCode', 'iban'
         ];
+
+        window.changerOnglet = function (tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        };
+
+        window.testerLien = function (inputId) {
+            const url = document.getElementById(inputId).value.trim();
+            if (url) window.open(url, '_blank');
+            else alert("Aucun lien renseigné dans ce champ.");
+        };
 
         function majLibelleAbonnement(isActive) {
             const desc = document.getElementById('subscription-status-text');
@@ -573,6 +797,27 @@
             return `${baseUrl}${cleanPath}`;
         }
 
+        window.majHeaderProfil = function () {
+            const fName = document.getElementById('firstName').value.trim();
+            const lName = document.getElementById('lastName').value.trim();
+            const full = document.getElementById('fullName').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const rawPhoto = document.getElementById('photoURL').value.trim();
+
+            const name = full || `${fName} ${lName}`.trim() || "Utilisateur";
+            document.getElementById('header-user-name').textContent = name;
+            document.getElementById('header-user-email').textContent = `${email || "Sans email"} • ID: ${targetUserId || 'N/A'}`;
+
+            const avatarContainer = document.getElementById('avatar-container');
+            const avatarUrl = formerUrlComplet(rawPhoto);
+
+            if (avatarUrl) {
+                avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="Avatar" onerror="this.onerror=null; this.parentNode.innerHTML='<span>${name.charAt(0).toUpperCase()}</span>';">`;
+            } else {
+                avatarContainer.innerHTML = `<span>${name.charAt(0).toUpperCase() || "U"}</span>`;
+            }
+        };
+
         async function injecterComposants() {
             try {
                 const resSidebar = await fetch('sidebar.html');
@@ -590,7 +835,6 @@
             }
         }
 
-        // Chargement du profil utilisateur depuis Cloudflare D1/D3 via l'API
         async function chargerInfosCompte() {
             if (!targetUserId) {
                 alert("Aucun identifiant de compte spécifié dans l'URL.");
@@ -605,47 +849,33 @@
                     return;
                 }
 
-                // Remplir les champs texte
                 textFields.forEach(field => {
                     const input = document.getElementById(field);
                     if (input) {
-                        input.value = user[field] !== undefined && user[field] !== null ? user[field] : "";
+                        if (field === 'photoURL') {
+                            input.value = user.photoURL || user.photo || "";
+                        } else {
+                            input.value = user[field] !== undefined && user[field] !== null ? user[field] : "";
+                        }
                     }
                 });
 
-                // État de l'interrupteur Abonnement
                 const subVal = String(user.subscriptionStatus || '').toLowerCase();
                 const isSubActive = subVal === 'active' || subVal === 'actif' || subVal === 'true' || subVal === '1';
                 document.getElementById('subscriptionStatusToggle').checked = isSubActive;
                 majLibelleAbonnement(isSubActive);
 
-                // État de l'interrupteur Thème
                 const themeVal = String(user.theme || '').toLowerCase();
                 const isDarkTheme = themeVal === 'dark' || themeVal === 'sombre';
                 document.getElementById('themeToggle').checked = isDarkTheme;
                 majLibelleTheme(isDarkTheme);
 
-                // État de l'interrupteur Litual AI
                 const isBlocked = Boolean(user.blockLitualAI || user.litualAiBlocked);
                 document.getElementById('blockLitualAI').checked = isBlocked;
                 majLibelleLitualAI(isBlocked);
 
-                // Remplir l'en-tête
-                const name = user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.displayName || "Utilisateur";
-                document.getElementById('header-user-name').textContent = name;
-                document.getElementById('header-user-email').textContent = user.email || "Sans email";
+                majHeaderProfil();
 
-                // Afficher l'avatar
-                const avatarContainer = document.getElementById('avatar-container');
-                const avatarUrl = formerUrlComplet(user.photoURL || user.photo);
-
-                if (avatarUrl) {
-                    avatarContainer.innerHTML = `<img src="${avatarUrl}" alt="Avatar" onerror="this.onerror=null; this.parentNode.innerHTML='<span>${name.charAt(0).toUpperCase()}</span>';">`;
-                } else {
-                    avatarContainer.innerHTML = `<span>${name.charAt(0).toUpperCase() || "U"}</span>`;
-                }
-
-                // Charger les contenus associés
                 chargerSorties();
                 chargerArtistes();
                 chargerDocuments();
@@ -656,33 +886,31 @@
             }
         }
 
-        // Fonction générique de sauvegarde instantanée pour les interrupteurs
         async function sauvegarderSwitch(payload, successMsg, revertFn) {
             const statusDiv = document.getElementById('save-status');
-            statusDiv.style.display = 'block';
+            statusDiv.style.display = 'inline-block';
             statusDiv.style.color = '#64748b';
-            statusDiv.textContent = "Mise à jour en cours...";
+            statusDiv.textContent = "⏳ Mise à jour...";
 
             try {
                 await api.patch(`/api/users/${targetUserId}`, payload);
                 statusDiv.style.color = '#10b981';
-                statusDiv.textContent = successMsg;
+                statusDiv.textContent = `✅ ${successMsg}`;
                 setTimeout(() => statusDiv.style.display = 'none', 3000);
             } catch (err) {
                 console.error("Erreur mise à jour switch :", err);
                 revertFn();
                 statusDiv.style.color = '#ef4444';
-                statusDiv.textContent = "Erreur lors de la mise à jour.";
+                statusDiv.textContent = "❌ Erreur de mise à jour";
             }
         }
 
-        // Listener : Statut abonnement
         document.getElementById('subscriptionStatusToggle').addEventListener('change', (e) => {
             const isActive = e.target.checked;
             majLibelleAbonnement(isActive);
             sauvegarderSwitch(
                 { subscriptionStatus: isActive ? 'active' : 'inactive' },
-                isActive ? "Abonnement activé." : "Abonnement désactivé.",
+                isActive ? "Abonnement activé" : "Abonnement désactivé",
                 () => {
                     e.target.checked = !isActive;
                     majLibelleAbonnement(!isActive);
@@ -690,13 +918,12 @@
             );
         });
 
-        // Listener : Thème
         document.getElementById('themeToggle').addEventListener('change', (e) => {
             const isDark = e.target.checked;
             majLibelleTheme(isDark);
             sauvegarderSwitch(
                 { theme: isDark ? 'dark' : 'light' },
-                isDark ? "Thème passé en mode sombre." : "Thème passé en mode clair.",
+                isDark ? "Thème sombre activé" : "Thème clair activé",
                 () => {
                     e.target.checked = !isDark;
                     majLibelleTheme(!isDark);
@@ -704,13 +931,12 @@
             );
         });
 
-        // Listener : Blocage Litual AI
         document.getElementById('blockLitualAI').addEventListener('change', (e) => {
             const isBlocked = e.target.checked;
             majLibelleLitualAI(isBlocked);
             sauvegarderSwitch(
                 { blockLitualAI: isBlocked },
-                isBlocked ? "Litual AI bloqué sur ce compte." : "Litual AI réactivé sur ce compte.",
+                isBlocked ? "Litual AI bloqué" : "Litual AI réactivé",
                 () => {
                     e.target.checked = !isBlocked;
                     majLibelleLitualAI(!isBlocked);
@@ -718,13 +944,12 @@
             );
         });
 
-        // Enregistrement des modifications vers D1/D3
         document.getElementById('user-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const statusDiv = document.getElementById('save-status');
-            statusDiv.style.display = 'block';
+            statusDiv.style.display = 'inline-block';
             statusDiv.style.color = '#64748b';
-            statusDiv.textContent = "Mise à jour en cours dans la base de données...";
+            statusDiv.textContent = "⏳ Sauvegarde...";
 
             try {
                 const updateData = {};
@@ -740,22 +965,24 @@
                 await api.patch(`/api/users/${targetUserId}`, updateData);
 
                 statusDiv.style.color = '#10b981';
-                statusDiv.textContent = "Modifications enregistrées avec succès dans D3/D1 !";
+                statusDiv.textContent = "✅ Enregistré !";
                 setTimeout(() => statusDiv.style.display = 'none', 3000);
 
             } catch (err) {
                 console.error("Erreur de mise à jour :", err);
                 statusDiv.style.color = '#ef4444';
-                statusDiv.textContent = "Erreur lors de la sauvegarde.";
+                statusDiv.textContent = "❌ Erreur lors de la sauvegarde";
             }
         });
 
-        // Chargement des documents du compte avec option Ouvrir / Télécharger / Supprimer et état vide (Cactus SVG)
         async function chargerDocuments() {
             const container = document.getElementById('documents-list-container');
+            const countBadge = document.getElementById('tab-docs-count');
             try {
                 const res = await api.get(`/api/users/${targetUserId}/documents`);
                 const docs = Array.isArray(res) ? res : (res.documents || res.data || []);
+
+                countBadge.textContent = docs ? docs.length : 0;
 
                 if (!docs || docs.length === 0) {
                     container.innerHTML = `
@@ -806,7 +1033,6 @@
             }
         }
 
-        // Fonction globale pour supprimer un document
         window.supprimerDocument = async function (docId) {
             if (!confirm("Voulez-vous vraiment supprimer ce document ?")) return;
 
@@ -831,13 +1057,12 @@
             }
         };
 
-        // Soumission du formulaire d'import de document via api.BASE_URL
         document.getElementById('document-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const statusDiv = document.getElementById('document-status');
-            statusDiv.style.display = 'block';
+            statusDiv.style.display = 'inline-block';
             statusDiv.style.color = '#64748b';
-            statusDiv.textContent = "Importation du document en cours...";
+            statusDiv.textContent = "⏳ Importation en cours...";
 
             const title = document.getElementById('docTitle').value.trim();
             const description = document.getElementById('docDescription').value.trim();
@@ -846,7 +1071,7 @@
 
             if (!file) {
                 statusDiv.style.color = '#ef4444';
-                statusDiv.textContent = "Veuillez sélectionner un fichier.";
+                statusDiv.textContent = "❌ Veuillez sélectionner un fichier.";
                 return;
             }
 
@@ -871,7 +1096,7 @@
                 }
 
                 statusDiv.style.color = '#10b981';
-                statusDiv.textContent = "Document importé avec succès !";
+                statusDiv.textContent = "✅ Document importé !";
 
                 document.getElementById('docTitle').value = '';
                 document.getElementById('docDescription').value = '';
@@ -884,16 +1109,18 @@
             } catch (err) {
                 console.error("Erreur d'importation :", err);
                 statusDiv.style.color = '#ef4444';
-                statusDiv.textContent = `Erreur lors de l'importation du document.`;
+                statusDiv.textContent = `❌ Erreur lors de l'importation.`;
             }
         });
 
-        // Chargement des sorties
         async function chargerSorties() {
             const grid = document.getElementById('releases-grid');
+            const countBadge = document.getElementById('tab-releases-count');
             try {
                 const res = await api.get(`/api/users/${targetUserId}/releases`);
                 const releases = Array.isArray(res) ? res : (res.releases || res.data || []);
+
+                countBadge.textContent = releases ? releases.length : 0;
 
                 if (!releases || releases.length === 0) {
                     grid.innerHTML = `<p style="color: #64748b; font-size: 14px;">Aucune sortie trouvée pour cet utilisateur.</p>`;
@@ -907,12 +1134,12 @@
                     const type = rel.type || rel.format || "Single";
 
                     return `
-                <div class="item-card release-item" data-id="${relId}">
-                    <img src="${cover}" class="item-cover" alt="${title}" onerror="this.src='${DEFAULT_COVER}'">
-                    <div class="item-title" title="${title}">${title}</div>
-                    <div class="item-sub">${type}</div>
-                </div>
-            `;
+                        <div class="item-card release-item" data-id="${relId}">
+                            <img src="${cover}" class="item-cover" alt="${title}" onerror="this.src='${DEFAULT_COVER}'">
+                            <div class="item-title" title="${title}">${title}</div>
+                            <div class="item-sub">${type}</div>
+                        </div>
+                    `;
                 }).join('');
 
                 document.querySelectorAll('.release-item').forEach(card => {
@@ -928,12 +1155,14 @@
             }
         }
 
-        // Chargement des artistes
         async function chargerArtistes() {
             const grid = document.getElementById('artists-grid');
+            const countBadge = document.getElementById('tab-artists-count');
             try {
                 const res = await api.get(`/api/users/${targetUserId}/artists`);
                 const artists = Array.isArray(res) ? res : (res.artists || res.data || []);
+
+                countBadge.textContent = artists ? artists.length : 0;
 
                 if (!artists || artists.length === 0) {
                     grid.innerHTML = `<p style="color: #64748b; font-size: 14px;">Aucun artiste associé.</p>`;
@@ -946,11 +1175,11 @@
                     const pdp = formerUrlComplet(art.photo || art.photoURL || art.image) || DEFAULT_COVER;
 
                     return `
-                <div class="item-card artist-item" data-id="${artistId}">
-                    <img src="${pdp}" class="item-cover" style="border-radius:50%;" alt="${name}" onerror="this.src='${DEFAULT_COVER}'">
-                    <div class="item-title" title="${name}">${name}</div>
-                </div>
-            `;
+                        <div class="item-card artist-item" data-id="${artistId}">
+                            <img src="${pdp}" class="item-cover" style="border-radius:50%;" alt="${name}" onerror="this.src='${DEFAULT_COVER}'">
+                            <div class="item-title" title="${name}">${name}</div>
+                        </div>
+                    `;
                 }).join('');
 
                 document.querySelectorAll('.artist-item').forEach(card => {
@@ -966,7 +1195,6 @@
             }
         }
 
-        // Initialisation
         injecterComposants();
 
         onAuthStateChanged(auth, (user) => {

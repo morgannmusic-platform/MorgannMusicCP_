@@ -153,7 +153,7 @@ function configurerDeconnexion() {
         if (e.target && e.target.id === "btn-logout") {
             e.preventDefault();
             signOut(auth).then(() => {
-                window.location.href = "../login.html";
+                window.location.href = "/login.html?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
             }).catch(error => {
                 console.error("Erreur déconnexion:", error);
             });

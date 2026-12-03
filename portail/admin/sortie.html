@@ -10,25 +10,135 @@
         .details-container {
             display: flex;
             flex-direction: column;
-            gap: 24px;
+            gap: 20px;
+            padding-bottom: 60px;
         }
 
         .card {
-            background-color: rgba(232, 232, 232, 0.349);
+            background-color: rgba(232, 232, 232, 0.35);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
+            border: 1px solid rgba(189, 189, 189, 0.44);
+            border-radius: 28px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
             padding: 24px;
-            margin-top: 50px;
+            margin-top: 20px;
+        }
+
+        /* Barre d'action supérieure fixe */
+        .sticky-header {
+            position: sticky;
+            top: 15px;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(252, 143, 176, 0.5);
+            border-radius: 24px;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            margin-top: 30px;
+        }
+
+        .header-info h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #000;
+        }
+
+        .header-info span {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Navigation par Onglets */
+        .tabs-nav {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.4);
+            border: 1px solid rgba(189, 189, 189, 0.4);
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #444;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .tab-btn.active {
+            background: #FC8FB0;
+            color: white;
+            border-color: #FC8FB0;
+            box-shadow: 0 4px 12px rgba(252, 143, 176, 0.4);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Sous-sections dans les onglets */
+        .section-block {
+            background: rgba(255, 255, 255, 0.35);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .section-block h3 {
+            margin: 0 0 14px 0;
+            font-size: 15px;
+            color: #d01159;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 16px;
-            margin-top: 16px;
         }
 
         .form-group {
@@ -42,76 +152,166 @@
         }
 
         .form-group label {
-            font-size: 12px;
+            font-size: 11px;
             text-transform: uppercase;
             color: #3e3e3e;
-            font-weight: 600;
+            font-weight: 700;
             letter-spacing: 0.5px;
         }
 
         .form-control {
-            background-color: rgba(232, 232, 232, 0.133);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 0 9px rgba(0, 0, 0, 0.174);
-            padding: 10px 12px;
+            background-color: rgba(255, 255, 255, 0.65);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 14px;
+            padding: 10px 14px;
             color: #000000;
             font-size: 14px;
             outline: none;
-            transition: border-color 0.2s;
+            transition: all 0.2s;
         }
 
         .form-control:focus {
+            background-color: #ffffff;
+            border-color: #FC8FB0;
+            box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.2);
+        }
+
+        /* Input avec bouton intégré (ex: tester lien) */
+        .input-with-btn {
+            display: flex;
+            gap: 6px;
+        }
+
+        .input-with-btn input {
+            flex: 1;
+        }
+
+        .btn-icon {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #ccc;
+            border-radius: 12px;
+            padding: 0 12px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .btn-icon:hover {
+            background: #FC8FB0;
+            color: white;
             border-color: #FC8FB0;
         }
 
+        /* Pistes en accordéon */
         .track-box {
-            background-color: rgba(232, 232, 232, 0.164);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
-            padding: 20px;
-            margin-bottom: 16px;
+            background-color: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 20px;
+            margin-bottom: 14px;
+            overflow: hidden;
+            transition: all 0.2s;
         }
 
         .track-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 12px;
+            padding: 16px 20px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.4);
+            user-select: none;
         }
 
+        .track-header:hover {
+            background: rgba(252, 143, 176, 0.1);
+        }
+
+        .track-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .track-badge {
+            background: #d01159;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+
+        .track-isrc-tag {
+            font-size: 12px;
+            color: #666;
+            background: rgba(0, 0, 0, 0.06);
+            padding: 3px 8px;
+            border-radius: 8px;
+            font-family: monospace;
+        }
+
+        .track-body {
+            padding: 20px;
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            display: none;
+        }
+
+        .track-box.open .track-body {
+            display: block;
+        }
+
+        .track-box.open .chevron {
+            transform: rotate(180deg);
+        }
+
+        .chevron {
+            transition: transform 0.2s;
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* Gestion visuelle des artistes par piste */
+        .artist-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .artist-row input {
+            flex: 2;
+        }
+
+        .artist-row select {
+            flex: 1;
+        }
+
+        /* Boutons */
         .btn-delete-track {
-            background: #ef4444;
-            color: rgb(0, 0, 0);
-            border: none;
+            background: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
             padding: 6px 12px;
-            border-radius: 20px;
+            border-radius: 14px;
             font-size: 12px;
             font-weight: bold;
             cursor: pointer;
-            transition: background 0.2s;
         }
 
         .btn-delete-track:hover {
-            background: #dc2626;
+            background: #ef4444;
+            color: white;
         }
 
         .btn-add-track {
             background: #10b981;
             color: white;
             border: none;
-            padding: 10px 20px;
+            padding: 12px 24px;
             border-radius: 50px;
             font-weight: bold;
             font-size: 14px;
             cursor: pointer;
-            margin-top: 10px;
-            margin-bottom: 20px;
             transition: background 0.2s;
         }
 
@@ -124,35 +324,33 @@
             color: white;
             border: none;
             padding: 8px 14px;
-            border-radius: 20px;
+            border-radius: 14px;
             font-size: 12px;
             font-weight: bold;
             cursor: pointer;
             transition: background 0.2s;
-            margin-right: 8px;
-            margin-top: 6px;
         }
 
         .btn-action-audio:hover {
             background: #e07898;
         }
 
-        .btn-save {
+        .btn-save-top {
             background: #FC8FB0;
             color: #ffffff;
             border: none;
-            padding: 14px;
+            padding: 10px 22px;
             border-radius: 50px;
             font-weight: 600;
             cursor: pointer;
-            width: 100%;
-            margin-top: 25px;
-            font-size: 16px;
-            transition: background 0.2s;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(252, 143, 176, 0.4);
+            transition: all 0.2s;
         }
 
-        .btn-save:hover {
-            background: #b04968;
+        .btn-save-top:hover {
+            background: #d01159;
+            transform: translateY(-1px);
         }
 
         .audio-preview {
@@ -166,6 +364,7 @@
             color: #373737;
             text-align: center;
             padding: 40px;
+            margin-top: 50px;
         }
     </style>
 </head>
@@ -181,181 +380,307 @@
             <div class="details-container">
                 <div id="loading-message" class="card">Chargement de la sortie en cours...</div>
 
-                <div class="card" id="admin-panel" style="display:none;">
-                    <h2 style="margin:0; color:#000000;">Édition Complète (Mode Admin D1)</h2>
-                    <p style="color: #363636; font-size: 14px; margin-top: 4px; margin-bottom: 24px;">Métadonnées et
-                        pistes associées.</p>
+                <div id="admin-panel" style="display:none;">
 
-                    <h3 style="color:#000000; margin-bottom: 0;">Métadonnées de la Release</h3>
-                    <div class="form-grid">
-                        <div class="form-group"><label>Titre</label><input type="text" id="edit-title"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Version (Version Line)</label><input type="text"
-                                id="edit-versionLine" class="form-control"></div>
-                        <div class="form-group"><label>Artiste Principal</label><input type="text" id="edit-artistName"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Type (Single/Album...)</label><input type="text" id="edit-type"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Format</label><input type="text" id="edit-format"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Statut</label>
-                            <select id="edit-status" class="form-control">
-                                <option value="verification mmcp">Vérification MMCP</option>
-                                <option value="verification plate-formes">Vérification Plate-formes</option>
-                                <option value="livrée">Livrée</option>
-                                <option value="direct">Direct</option>
-                                <option value="licence">Licence</option>
-                                <option value="retrait">Retrait</option>
-                                <option value="retiré">Retiré</option>
+                    <!-- Barre supérieure fixe -->
+                    <div class="sticky-header">
+                        <div class="header-info">
+                            <h2 id="header-release-title">Édition de la sortie</h2>
+                            <span id="header-release-subtitle">Mode Admin D1</span>
+                        </div>
+                        <div class="header-actions">
+                            <select id="edit-status" class="form-control"
+                                style="font-weight: bold; border-color: #FC8FB0;">
+                                <option value="verification mmcp">🟡 Vérification MMCP</option>
+                                <option value="verification plate-formes">🟠 Vérification Plate-formes</option>
+                                <option value="livrée">🔵 Livrée</option>
+                                <option value="direct">🟢 Direct (En ligne)</option>
+                                <option value="licence">🟣 Licence</option>
+                                <option value="retrait">🟤 Retrait en cours</option>
+                                <option value="retiré">🔴 Retiré</option>
                             </select>
+                            <button class="btn-save-top" onclick="sauvegarderSortieAdmin()">💾 Enregistrer</button>
                         </div>
-                        <div class="form-group"><label>Code UPC</label><input type="text" id="edit-upc"
-                                class="form-control" oninput="verifierEtGenererCatalog()"></div>
-                        <div class="form-group"><label>Code Catalogue MMCP (catalogNumber)</label><input type="text"
-                                id="edit-catalogNumber" class="form-control" placeholder="MMCPXXXXXXXXXX"></div>
-                        <div class="form-group"><label>Label</label><input type="text" id="edit-label"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Dolby Atmos</label>
-                            <select id="edit-dolbyAtmos" class="form-control">
-                                <option value="false">Non</option>
-                                <option value="true">Oui</option>
-                            </select>
-                        </div>
-                        <div class="form-group"><label>Genre Principal</label><input type="text" id="edit-primaryGenre"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Genre Secondaire</label><input type="text"
-                                id="edit-secondaryGenre" class="form-control"></div>
-                        <div class="form-group"><label>Langue</label><input type="text" id="edit-language"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Type de Licence</label><input type="text" id="edit-licenceType"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Ligne de Copyright C</label><input type="text"
-                                id="edit-copyrightLineC" class="form-control"></div>
-                        <div class="form-group"><label>Ligne de Copyright P</label><input type="text"
-                                id="edit-copyrightLineP" class="form-control"></div>
-                        <div class="form-group"><label>Date de Sortie</label><input type="date" id="edit-releaseDate"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Date de Sortie Originale</label><input type="text"
-                                id="edit-originalReleaseDate" class="form-control"></div>
-                        <div class="form-group"><label>Date de Pré-commande</label><input type="text"
-                                id="edit-preorderDate" class="form-control"></div>
-                        <div class="form-group"><label>Heure exacte</label><input type="text" id="edit-exactTime"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Fuseau Horaire</label><input type="text" id="edit-timezone"
-                                class="form-control"></div>
+                    </div>
 
-                        <div class="form-group full-width"><label style="color:#10b981;">Lien de la sortie (Smartlink /
-                                URL globale)</label><input type="text" id="edit-releaseUrl" class="form-control"
-                                placeholder="https://..." style="border-color:#10b981;"></div>
-
-                        <div class="form-group full-width"
-                            style="background: rgba(208, 17, 89, 0.05); padding: 16px; border-radius: 20px; border: 1px dashed #d01159;">
-                            <label style="color:#d01159; font-weight: bold; font-size: 13px;">Pochette Animée (Carré,
-                                format MP4)</label>
-                            <p style="font-size: 12px; color: #555; margin: 4px 0 10px 0;">Importe directement le
-                                fichier vidéo MP4 carré (pas de lien externe).</p>
-                            <input type="file" id="edit-animatedCoverFile" class="form-control" accept="video/mp4"
-                                style="background: white; border-radius: 12px;">
-                            <input type="hidden" id="edit-animatedCoverUrl">
-                            <div id="animated-cover-preview" style="margin-top: 12px;"></div>
+                    <div class="card">
+                        <!-- Menu des Onglets -->
+                        <div class="tabs-nav">
+                            <button type="button" class="tab-btn active" onclick="changerOnglet('tab-general', this)">📋
+                                Infos Générales & Dates</button>
+                            <button type="button" class="tab-btn" onclick="changerOnglet('tab-tracks', this)">🎵 Pistes
+                                & Audio (<span id="tab-track-count">0</span>)</button>
+                            <button type="button" class="tab-btn" onclick="changerOnglet('tab-platforms', this)">🔗
+                                Liens Plateformes</button>
+                            <button type="button" class="tab-btn" onclick="changerOnglet('tab-advanced', this)">⚙️
+                                Diffusion & SEO</button>
                         </div>
 
-                        <!-- Section Liens vers les Plateformes -->
-                        <div class="form-group full-width" style="margin-top: 20px;">
-                            <h3 style="color: #000000; margin-bottom: 8px; font-size: 16px;">Liens Plateformes de
-                                Distribution</h3>
-                            <p style="font-size: 12px; color: #555; margin-bottom: 12px;">Renseignez les liens directs
-                                pour chaque plateforme.</p>
+                        <!-- ONGLET 1 : INFOS GÉNÉRALES -->
+                        <div id="tab-general" class="tab-content active">
+                            <div class="section-block">
+                                <h3>Identité de la Release</h3>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Titre</label><input type="text" id="edit-title"
+                                            class="form-control" oninput="majHeaderTitre()"></div>
+                                    <div class="form-group"><label>Version (Version Line)</label><input type="text"
+                                            id="edit-versionLine" class="form-control"
+                                            placeholder="Ex: Radio Edit, Remix..."></div>
+                                    <div class="form-group"><label>Artiste Principal</label><input type="text"
+                                            id="edit-artistName" class="form-control" oninput="majHeaderTitre()"></div>
+                                    <div class="form-group"><label>Type (Single/Album/EP)</label><input type="text"
+                                            id="edit-type" class="form-control"></div>
+                                    <div class="form-group"><label>Format</label><input type="text" id="edit-format"
+                                            class="form-control"></div>
+                                    <div class="form-group"><label>Langue</label><input type="text" id="edit-language"
+                                            class="form-control"></div>
+                                    <div class="form-group"><label>Genre Principal</label><input type="text"
+                                            id="edit-primaryGenre" class="form-control"></div>
+                                    <div class="form-group"><label>Genre Secondaire</label><input type="text"
+                                            id="edit-secondaryGenre" class="form-control"></div>
+                                </div>
+                            </div>
+
+                            <div class="section-block">
+                                <h3>Codes & Droits (Label)</h3>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Code UPC</label><input type="text" id="edit-upc"
+                                            class="form-control" oninput="verifierEtGenererCatalog()"></div>
+                                    <div class="form-group"><label>Code Catalogue MMCP</label><input type="text"
+                                            id="edit-catalogNumber" class="form-control" placeholder="MMCPXXXXXXXXXX">
+                                    </div>
+                                    <div class="form-group"><label>Label</label><input type="text" id="edit-label"
+                                            class="form-control"></div>
+                                    <div class="form-group"><label>Type de Licence</label><input type="text"
+                                            id="edit-licenceType" class="form-control"></div>
+                                    <div class="form-group"><label>Ligne de Copyright (©)</label><input type="text"
+                                            id="edit-copyrightLineC" class="form-control"></div>
+                                    <div class="form-group"><label>Ligne de Copyright (℗)</label><input type="text"
+                                            id="edit-copyrightLineP" class="form-control"></div>
+                                    <div class="form-group"><label>Dolby Atmos (Album)</label>
+                                        <select id="edit-dolbyAtmos" class="form-control">
+                                            <option value="false">Non</option>
+                                            <option value="true">Oui</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="section-block">
+                                <h3>Planification & Dates</h3>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Date de Sortie</label><input type="date"
+                                            id="edit-releaseDate" class="form-control"></div>
+                                    <div class="form-group"><label>Date de Sortie Originale</label><input type="text"
+                                            id="edit-originalReleaseDate" class="form-control" placeholder="YYYY-MM-DD">
+                                    </div>
+                                    <div class="form-group"><label>Date de Pré-commande</label><input type="text"
+                                            id="edit-preorderDate" class="form-control" placeholder="YYYY-MM-DD"></div>
+                                    <div class="form-group"><label>Heure exacte</label><input type="text"
+                                            id="edit-exactTime" class="form-control" placeholder="00:00"></div>
+                                    <div class="form-group"><label>Fuseau Horaire</label><input type="text"
+                                            id="edit-timezone" class="form-control" placeholder="Europe/Paris"></div>
+                                </div>
+                            </div>
+
+                            <div class="section-block"
+                                style="border: 1px dashed #d01159; background: rgba(208, 17, 89, 0.04);">
+                                <h3>Pochette Animée (Apple Music Motion - MP4 Carré)</h3>
+                                <p style="font-size: 12px; color: #555; margin: 0 0 12px 0;">Importe directement le
+                                    fichier vidéo MP4 carré (remplace l'actuelle lors de l'enregistrement).</p>
+                                <input type="file" id="edit-animatedCoverFile" class="form-control" accept="video/mp4"
+                                    style="background: white;">
+                                <input type="hidden" id="edit-animatedCoverUrl">
+                                <div id="animated-cover-preview" style="margin-top: 12px;"></div>
+                            </div>
                         </div>
 
-                        <div class="form-group"><label>Spotify URL</label><input type="text" id="edit-spotifyUrl"
-                                class="form-control" placeholder="https://open.spotify.com/..."></div>
-                        <div class="form-group"><label>Apple Music URL</label><input type="text" id="edit-appleUrl"
-                                class="form-control" placeholder="https://music.apple.com/..."></div>
-                        <div class="form-group"><label>Deezer URL</label><input type="text" id="edit-deezerUrl"
-                                class="form-control" placeholder="https://www.deezer.com/..."></div>
-                        <div class="form-group"><label>Amazon Music URL</label><input type="text" id="edit-amazonUrl"
-                                class="form-control" placeholder="https://music.amazon.com/..."></div>
-                        <div class="form-group"><label>YouTube Music URL</label><input type="text"
-                                id="edit-youtubeMusicUrl" class="form-control"
-                                placeholder="https://music.youtube.com/..."></div>
-                        <div class="form-group"><label>Tidal URL</label><input type="text" id="edit-tidalUrl"
-                                class="form-control" placeholder="https://tidal.com/..."></div>
-                        <div class="form-group"><label>Qobuz URL</label><input type="text" id="edit-qobuzUrl"
-                                class="form-control" placeholder="https://www.qobuz.com/..."></div>
-                        <div class="form-group"><label>SoundCloud URL</label><input type="text" id="edit-soundcloudUrl"
-                                class="form-control" placeholder="https://soundcloud.com/..."></div>
-                        <div class="form-group"><label>Bandcamp URL</label><input type="text" id="edit-bandcampUrl"
-                                class="form-control" placeholder="https://...bandcamp.com"></div>
-                        <div class="form-group"><label>Napster URL</label><input type="text" id="edit-napsterUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Pandora URL</label><input type="text" id="edit-pandoraUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Beatport URL</label><input type="text" id="edit-beatportUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Traxsource URL</label><input type="text" id="edit-traxsourceUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>TikTok URL</label><input type="text" id="edit-tiktokUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Instagram URL</label><input type="text" id="edit-instagramUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Shazam URL</label><input type="text" id="edit-shazamUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Tencent URL</label><input type="text" id="edit-tencentUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>NetEase URL</label><input type="text" id="edit-neteaseUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Boomplay URL</label><input type="text" id="edit-boomplayUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Anghami URL</label><input type="text" id="edit-anghamiUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>VKontakte URL</label><input type="text" id="edit-vkUrl"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Yandex Music URL</label><input type="text" id="edit-yandexUrl"
-                                class="form-control"></div>
+                        <!-- ONGLET 2 : PISTES AUDIO -->
+                        <div id="tab-tracks" class="tab-content">
+                            <div
+                                style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+                                <div>
+                                    <h3 style="margin:0;">Liste des pistes</h3>
+                                    <span style="font-size:12px; color:#666;">Clique sur une piste pour ouvrir ou fermer
+                                        ses détails.</span>
+                                </div>
+                                <div style="display:flex; gap:8px;">
+                                    <button type="button" class="tab-btn" onclick="toutPlierDeplier(true)">Tout
+                                        ouvrir</button>
+                                    <button type="button" class="tab-btn" onclick="toutPlierDeplier(false)">Tout
+                                        fermer</button>
+                                </div>
+                            </div>
 
-                        <div class="form-group full-width"><label>Territoires</label><input type="text"
-                                id="edit-territories" class="form-control"></div>
+                            <div id="admin-tracks-list"></div>
 
-                        <div class="form-group"><label>Afficher sur le catalogue MMCP</label>
-                            <select id="edit-showOnMmcpCatalog" class="form-control">
-                                <option value="true">Oui (Activé par défaut)</option>
-                                <option value="false">Non (Masqué)</option>
-                            </select>
+                            <button type="button" class="btn-add-track" onclick="ajouterPiste()">+ Ajouter une nouvelle
+                                piste</button>
                         </div>
 
-                        <div class="form-group"><label>Plateformes manuelles</label>
-                            <select id="edit-manualPlatforms" class="form-control">
-                                <option value="true">Oui</option>
-                                <option value="false">Non</option>
-                            </select>
-                        </div>
-                        <div class="form-group full-width"><label>Plateformes Sélectionnées (séparées par des
-                                virgules)</label><input type="text" id="edit-selectedPlatforms" class="form-control">
-                        </div>
-                        <div class="form-group full-width"><label>Livraisons Additionnelles (séparées par des
-                                virgules)</label><input type="text" id="edit-additionalDeliveries" class="form-control">
+                        <!-- ONGLET 3 : LIENS PLATEFORMES -->
+                        <div id="tab-platforms" class="tab-content">
+                            <div class="section-block" style="border-color: #10b981;">
+                                <h3 style="color: #10b981;">Smartlink Global</h3>
+                                <div class="form-group">
+                                    <label>URL Principale de la sortie</label>
+                                    <div class="input-with-btn">
+                                        <input type="text" id="edit-releaseUrl" class="form-control"
+                                            placeholder="https://...">
+                                        <button type="button" class="btn-icon" onclick="testerLien('edit-releaseUrl')"
+                                            title="Ouvrir le lien">↗️</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="section-block">
+                                <h3>Plateformes Principales</h3>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Spotify</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-spotifyUrl"
+                                                class="form-control" placeholder="https://open.spotify.com/..."><button
+                                                type="button" class="btn-icon"
+                                                onclick="testerLien('edit-spotifyUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Apple Music</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-appleUrl"
+                                                class="form-control" placeholder="https://music.apple.com/..."><button
+                                                type="button" class="btn-icon"
+                                                onclick="testerLien('edit-appleUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Deezer</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-deezerUrl"
+                                                class="form-control" placeholder="https://www.deezer.com/..."><button
+                                                type="button" class="btn-icon"
+                                                onclick="testerLien('edit-deezerUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>YouTube Music</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-youtubeMusicUrl"
+                                                class="form-control" placeholder="https://music.youtube.com/..."><button
+                                                type="button" class="btn-icon"
+                                                onclick="testerLien('edit-youtubeMusicUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Amazon Music</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-amazonUrl"
+                                                class="form-control" placeholder="https://music.amazon.com/..."><button
+                                                type="button" class="btn-icon"
+                                                onclick="testerLien('edit-amazonUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Tidal</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-tidalUrl"
+                                                class="form-control" placeholder="https://tidal.com/..."><button
+                                                type="button" class="btn-icon"
+                                                onclick="testerLien('edit-tidalUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Qobuz</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-qobuzUrl"
+                                                class="form-control" placeholder="https://www.qobuz.com/..."><button
+                                                type="button" class="btn-icon"
+                                                onclick="testerLien('edit-qobuzUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>SoundCloud</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-soundcloudUrl"
+                                                class="form-control" placeholder="https://soundcloud.com/..."><button
+                                                type="button" class="btn-icon"
+                                                onclick="testerLien('edit-soundcloudUrl')">↗️</button></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="section-block">
+                                <h3>Réseaux Sociaux & Reconnaissance</h3>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>TikTok</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-tiktokUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-tiktokUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Instagram</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-instagramUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-instagramUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Shazam</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-shazamUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-shazamUrl')">↗️</button></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="section-block">
+                                <h3>Stores Spécialisés & Internationaux</h3>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Bandcamp</label><input type="text"
+                                            id="edit-bandcampUrl" class="form-control"></div>
+                                    <div class="form-group"><label>Beatport</label><input type="text"
+                                            id="edit-beatportUrl" class="form-control"></div>
+                                    <div class="form-group"><label>Traxsource</label><input type="text"
+                                            id="edit-traxsourceUrl" class="form-control"></div>
+                                    <div class="form-group"><label>Napster</label><input type="text"
+                                            id="edit-napsterUrl" class="form-control"></div>
+                                    <div class="form-group"><label>Pandora</label><input type="text"
+                                            id="edit-pandoraUrl" class="form-control"></div>
+                                    <div class="form-group"><label>Tencent</label><input type="text"
+                                            id="edit-tencentUrl" class="form-control"></div>
+                                    <div class="form-group"><label>NetEase</label><input type="text"
+                                            id="edit-neteaseUrl" class="form-control"></div>
+                                    <div class="form-group"><label>Boomplay</label><input type="text"
+                                            id="edit-boomplayUrl" class="form-control"></div>
+                                    <div class="form-group"><label>Anghami</label><input type="text"
+                                            id="edit-anghamiUrl" class="form-control"></div>
+                                    <div class="form-group"><label>VKontakte</label><input type="text" id="edit-vkUrl"
+                                            class="form-control"></div>
+                                    <div class="form-group"><label>Yandex Music</label><input type="text"
+                                            id="edit-yandexUrl" class="form-control"></div>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="form-group full-width">
-                            <label style="color: #8b5cf6;">Données Structurées (Schema.org JSON-LD)</label>
-                            <textarea id="edit-schemaJson" class="form-control" rows="8" placeholder='<script type="application/ld+json">
+                        <!-- ONGLET 4 : DIFFUSION & SEO -->
+                        <div id="tab-advanced" class="tab-content">
+                            <div class="section-block">
+                                <h3>Paramètres de Distribution</h3>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Afficher sur le catalogue MMCP</label>
+                                        <select id="edit-showOnMmcpCatalog" class="form-control">
+                                            <option value="true">Oui (Activé par défaut)</option>
+                                            <option value="false">Non (Masqué)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group"><label>Plateformes manuelles</label>
+                                        <select id="edit-manualPlatforms" class="form-control">
+                                            <option value="true">Oui</option>
+                                            <option value="false">Non</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group full-width"><label>Territoires</label><input type="text"
+                                            id="edit-territories" class="form-control"></div>
+                                    <div class="form-group full-width"><label>Plateformes Sélectionnées (séparées par
+                                            des virgules)</label><input type="text" id="edit-selectedPlatforms"
+                                            class="form-control"></div>
+                                    <div class="form-group full-width"><label>Livraisons Additionnelles (séparées par
+                                            des virgules)</label><input type="text" id="edit-additionalDeliveries"
+                                            class="form-control"></div>
+                                </div>
+                            </div>
+
+                            <div class="section-block">
+                                <h3 style="color: #8b5cf6;">Données Structurées (Schema.org JSON-LD)</h3>
+                                <div class="form-group">
+                                    <textarea id="edit-schemaJson" class="form-control" rows="10"
+                                        style="font-family: monospace; font-size: 12px;" placeholder='<script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "MusicAlbum",
   "name": "Titre"
 }
 </script>'></textarea>
+                                </div>
+                            </div>
                         </div>
+
                     </div>
-
-                    <h3 style="color:#000000; margin-top: 32px; margin-bottom: 12px;">Édition Complète des Pistes</h3>
-                    <div id="admin-tracks-list"></div>
-
-                    <button type="button" class="btn-add-track" onclick="ajouterPiste()">+ Ajouter une piste</button>
-
-                    <button class="btn-save" onclick="sauvegarderSortieAdmin()">Enregistrer et synchroniser sur la base
-                        D1</button>
                 </div>
             </div>
         </main>
@@ -375,6 +700,47 @@
         let detectUserId = null;
         let pistesActuelles = [];
         let ancienStatut = "";
+        let pistesOuvertes = new Set([0]); // La première piste est ouverte par défaut
+
+        // Gestion des onglets
+        window.changerOnglet = function (tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        };
+
+        window.majHeaderTitre = function () {
+            const t = document.getElementById("edit-title").value || "Sans titre";
+            const a = document.getElementById("edit-artistName").value || "Artiste inconnu";
+            document.getElementById("header-release-title").textContent = t;
+            document.getElementById("header-release-subtitle").textContent = `${a} • ID: ${releaseId || 'N/A'}`;
+        };
+
+        window.testerLien = function (inputId) {
+            const url = document.getElementById(inputId).value.trim();
+            if (url) window.open(url, '_blank');
+            else alert("Aucun lien renseigné dans ce champ.");
+        };
+
+        window.togglePiste = function (index) {
+            if (pistesOuvertes.has(index)) {
+                pistesOuvertes.delete(index);
+            } else {
+                pistesOuvertes.add(index);
+            }
+            const box = document.getElementById(`track-box-${index}`);
+            if (box) box.classList.toggle('open');
+        };
+
+        window.toutPlierDeplier = function (ouvrir) {
+            pistesActuelles.forEach((_, i) => {
+                if (ouvrir) pistesOuvertes.add(i);
+                else pistesOuvertes.delete(i);
+                const box = document.getElementById(`track-box-${i}`);
+                if (box) box.classList.toggle('open', ouvrir);
+            });
+        };
 
         async function convertAudioToWavNative(fileOrBlob) {
             const audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -454,9 +820,7 @@
 
         onAuthStateChanged(auth, async (user) => {
             if (!user) { window.location.href = "/login.html"; return; }
-
             chargerProfilNavbar(null, user);
-
             try {
                 if (releaseId) { await chercherEtChargerSortie(); }
             } catch (err) { console.error(err); }
@@ -470,6 +834,22 @@
                 for (let i = 0; i < 10; i++) rands += Math.floor(Math.random() * 10);
                 catEl.value = "MMCP" + rands;
             }
+        };
+
+        // Gestion visuelle des artistes par piste
+        window.ajouterArtistePiste = function (trackIndex) {
+            capturerSaisiesPistes();
+            if (!Array.isArray(pistesActuelles[trackIndex].artists)) {
+                pistesActuelles[trackIndex].artists = [];
+            }
+            pistesActuelles[trackIndex].artists.push({ name: "", role: "Primary" });
+            afficherPistesHTML();
+        };
+
+        window.supprimerArtistePiste = function (trackIndex, artistIndex) {
+            capturerSaisiesPistes();
+            pistesActuelles[trackIndex].artists.splice(artistIndex, 1);
+            afficherPistesHTML();
         };
 
         function capturerSaisiesPistes() {
@@ -490,37 +870,18 @@
                 pistesActuelles[i].instrumentalAudioUrl = document.getElementById(`t-inst-${i}`).value;
                 pistesActuelles[i].atmosAudioUrl = document.getElementById(`t-atmos-${i}`).value.trim();
                 pistesActuelles[i].atmosInstrumentalAudioUrl = document.getElementById(`t-atmos-inst-${i}`).value.trim();
-                pistesActuelles[i].lyricsText = document.getElementById(`t-lyrics-${i}`).value;
 
-                pistesActuelles[i].tiktokStart = {
-                    minute: parseInt(document.getElementById(`t-tk-m-${i}`).value) || 0,
-                    second: parseInt(document.getElementById(`t-tk-s-${i}`).value) || 0
-                };
-                try { pistesActuelles[i].artists = JSON.parse(document.getElementById(`t-artists-${i}`).value); } catch (e) { }
+                // Capture des artistes visuels
+                const artistRows = document.querySelectorAll(`.artist-item-${i}`);
+                const nouveauxArtistes = [];
+                artistRows.forEach(row => {
+                    const nom = row.querySelector('.art-name').value.trim();
+                    const role = row.querySelector('.art-role').value;
+                    if (nom) nouveauxArtistes.push({ name: nom, role: role });
+                });
+                pistesActuelles[i].artists = nouveauxArtistes;
             });
         }
-
-        window.importerFichierLrc = function (index) {
-            const fileInput = document.createElement("input");
-            fileInput.type = "file";
-            fileInput.accept = ".lrc, text/plain";
-            fileInput.onchange = (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    const contenuLrc = event.target.result;
-                    const textareaLyrics = document.getElementById(`t-lyrics-${index}`);
-                    if (textareaLyrics) {
-                        textareaLyrics.value = contenuLrc;
-                        capturerSaisiesPistes();
-                        alert("Fichier .lrc importé avec succès !");
-                    }
-                };
-                reader.readAsText(file);
-            };
-            fileInput.click();
-        };
 
         window.importerAudioLocal = function (index) {
             const fileInput = document.createElement("input");
@@ -630,6 +991,7 @@
 
         function afficherPistesHTML() {
             const container = document.getElementById("admin-tracks-list");
+            document.getElementById("tab-track-count").textContent = pistesActuelles.length;
             container.innerHTML = "";
 
             pistesActuelles.forEach((t, i) => {
@@ -637,71 +999,97 @@
                 const instSrc = corrigerUrlFichier(t.instrumentalAudioUrl);
                 const atmosSrc = corrigerUrlFichier(t.atmosAudioUrl);
                 const atmosInstSrc = corrigerUrlFichier(t.atmosInstrumentalAudioUrl);
-
                 const titrePropre = t.title ? t.title.replace(/[^a-zA-Z0-9]/g, '_') : `Piste_${i + 1}`;
+                const isOpen = pistesOuvertes.has(i) ? 'open' : '';
+
+                // Génération des lignes d'artistes
+                const artistsList = Array.isArray(t.artists) ? t.artists : [];
+                let artistsHtml = artistsList.map((art, aIdx) => `
+                    <div class="artist-row artist-item-${i}">
+                        <input type="text" class="form-control art-name" value="${art.name || ''}" placeholder="Nom de l'artiste">
+                        <select class="form-control art-role">
+                            <option value="Primary" ${art.role === 'Primary' ? 'selected' : ''}>Principal</option>
+                            <option value="Featuring" ${art.role === 'Featuring' ? 'selected' : ''}>Featuring</option>
+                            <option value="Remixer" ${art.role === 'Remixer' ? 'selected' : ''}>Remixer</option>
+                            <option value="Producer" ${art.role === 'Producer' ? 'selected' : ''}>Producteur</option>
+                        </select>
+                        <button type="button" class="btn-delete-track" onclick="supprimerArtistePiste(${i}, ${aIdx})">✕</button>
+                    </div>
+                `).join('');
 
                 const box = document.createElement("div");
-                box.className = "track-box";
+                box.className = `track-box ${isOpen}`;
+                box.id = `track-box-${i}`;
                 box.innerHTML = `
-                    <div class="track-header">
-                        <div style="font-weight:bold; color:#d01159;">Piste ${i + 1} : ${t.title || 'Sans titre'}</div>
-                        <button type="button" class="btn-delete-track" onclick="supprimerPiste(${i})">Supprimer cette piste</button>
+                    <div class="track-header" onclick="togglePiste(${i})">
+                        <div class="track-header-left">
+                            <span class="track-badge">#${i + 1}</span>
+                            <strong style="font-size:15px; color:#000;">${t.title || 'Piste sans titre'}</strong>
+                            ${t.isrc ? `<span class="track-isrc-tag">${t.isrc}</span>` : ''}
+                            ${audioSrc ? `<span title="Audio présent">🔊</span>` : `<span title="Pas d'audio" style="opacity:0.4;">🔇</span>`}
+                        </div>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <button type="button" class="btn-delete-track" onclick="event.stopPropagation(); supprimerPiste(${i})">Supprimer</button>
+                            <span class="chevron">▼</span>
+                        </div>
                     </div>
-                    <div class="form-grid">
-                        <div class="form-group"><label>Titre Piste</label><input type="text" id="t-title-${i}" class="form-control" value="${t.title || ''}"></div>
-                        <div class="form-group"><label>Version</label><input type="text" id="t-version-${i}" class="form-control" value="${t.version || ''}"></div>
-                        <div class="form-group"><label>Code ISRC</label><input type="text" id="t-isrc-${i}" class="form-control" value="${t.isrc || ''}" style="font-weight:bold; color:#d01159;"></div>
-                        <div class="form-group"><label>Code ISWC</label><input type="text" id="t-iswc-${i}" class="form-control" value="${t.iswc || ''}"></div>
-                        <div class="form-group"><label>Artistes principaux & rôles (JSON stringified)</label><input type="text" id="t-artists-${i}" class="form-control" value='${JSON.stringify(t.artists || [])}'></div>
-                        <div class="form-group"><label>Writers (Crédits)</label><input type="text" id="t-writers-${i}" class="form-control" value="${t.writers || ''}"></div>
-                        <div class="form-group"><label>Apple Credits</label><input type="text" id="t-appleCredits-${i}" class="form-control" value="${t.appleCredits || ''}"></div>
-                        <div class="form-group"><label>Langue</label><input type="text" id="t-language-${i}" class="form-control" value="${t.language || ''}"></div>
-                        <div class="form-group"><label>Type de paroles (Clean/Explicit...)</label><input type="text" id="t-lyricType-${i}" class="form-control" value="${t.lyricType || ''}"></div>
-                        <div class="form-group"><label>IA Générée</label><select id="t-ai-${i}" class="form-control"><option value="true" ${t.isAiGenerated ? 'selected' : ''}>Oui</option><option value="false" ${!t.isAiGenerated ? 'selected' : ''}>Non</option></select></div>
-                        <div class="form-group"><label>TikTok Start (Min)</label><input type="number" id="t-tk-m-${i}" class="form-control" value="${t.tiktokStart?.minute || 0}"></div>
-                        <div class="form-group"><label>TikTok Start (Sec)</label><input type="number" id="t-tk-s-${i}" class="form-control" value="${t.tiktokStart?.second || 0}"></div>
-                        
-                        <div class="form-group full-width">
-                            <label>Texte des Paroles (ou fichier .lrc synchronisé)</label>
-                            <div style="display:flex; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-                                <button type="button" class="btn-action-audio" style="background:#10b981;" onclick="importerFichierLrc(${i})">+ Importer un fichier .lrc</button>
+
+                    <div class="track-body">
+                        <div class="form-grid">
+                            <div class="form-group"><label>Titre Piste</label><input type="text" id="t-title-${i}" class="form-control" value="${t.title || ''}"></div>
+                            <div class="form-group"><label>Version</label><input type="text" id="t-version-${i}" class="form-control" value="${t.version || ''}"></div>
+                            <div class="form-group"><label>Code ISRC</label><input type="text" id="t-isrc-${i}" class="form-control" value="${t.isrc || ''}" style="font-weight:bold; color:#d01159;"></div>
+                            <div class="form-group"><label>Code ISWC</label><input type="text" id="t-iswc-${i}" class="form-control" value="${t.iswc || ''}"></div>
+                            
+                            <!-- Gestion visuelle des artistes -->
+                            <div class="form-group full-width" style="background: rgba(255,255,255,0.5); padding: 12px; border-radius: 14px;">
+                                <label style="margin-bottom:6px;">Artistes & Rôles de la piste</label>
+                                <div id="artists-container-${i}">${artistsHtml}</div>
+                                <button type="button" class="btn-action-audio" style="background:#6366f1; margin-top:4px;" onclick="ajouterArtistePiste(${i})">+ Ajouter un artiste</button>
                             </div>
-                            <textarea id="t-lyrics-${i}" class="form-control" rows="4" placeholder="Collez les paroles ou importez un fichier .lrc ici...">${t.lyricsText || ''}</textarea>
-                        </div>
-                        
-                        <div class="form-group full-width">
-                            <label>Audio URL (Stéréo Principal)</label>
-                            <div style="display:flex; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
-                                <button type="button" class="btn-action-audio" onclick="importerAudioLocal(${i})">+ Importer fichier (Convertir en WAV)</button>
-                                <button type="button" class="btn-action-audio" style="background:#555;" onclick="importerAudioLien(${i})">+ Importer via lien (Convertir en WAV)</button>
+
+                            <div class="form-group"><label>Writers (Auteurs/Compositeurs)</label><input type="text" id="t-writers-${i}" class="form-control" value="${t.writers || ''}"></div>
+                            <div class="form-group"><label>Apple Credits</label><input type="text" id="t-appleCredits-${i}" class="form-control" value="${t.appleCredits || ''}"></div>
+                            <div class="form-group"><label>Langue</label><input type="text" id="t-language-${i}" class="form-control" value="${t.language || ''}"></div>
+                            <div class="form-group"><label>Type de paroles (Clean/Explicit...)</label><input type="text" id="t-lyricType-${i}" class="form-control" value="${t.lyricType || ''}"></div>
+                            <div class="form-group"><label>IA Générée</label><select id="t-ai-${i}" class="form-control"><option value="true" ${t.isAiGenerated ? 'selected' : ''}>Oui</option><option value="false" ${!t.isAiGenerated ? 'selected' : ''}>Non</option></select></div>
+                            <div class="form-group"><label>TikTok Start (Min)</label><input type="number" id="t-tk-m-${i}" class="form-control" value="${t.tiktokStart?.minute || 0}"></div>
+                            <div class="form-group"><label>TikTok Start (Sec)</label><input type="number" id="t-tk-s-${i}" class="form-control" value="${t.tiktokStart?.second || 0}"></div>
+                            
+                            <div class="form-group full-width" style="background: rgba(0,0,0,0.03); padding: 14px; border-radius: 16px;">
+                                <label>Fichier Audio Principal (Stéréo WAV)</label>
+                                <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn-action-audio" onclick="importerAudioLocal(${i})">+ Importer fichier local (WAV)</button>
+                                    <button type="button" class="btn-action-audio" style="background:#555;" onclick="importerAudioLien(${i})">+ Importer via lien (WAV)</button>
+                                </div>
+                                <input type="text" id="t-audio-${i}" class="form-control" value="${t.audioUrl || ''}" placeholder="URL du fichier audio">
+                                <div class="audio-preview">
+                                    ${audioSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;"><audio controls src="${audioSrc}"></audio><button type="button" onclick="telechargerFichier('${audioSrc}', '${titrePropre}_Main')" class="btn-action-audio" style="background:#3b82f6;">📥 Télécharger</button></div>` : '<span style="color:#777;">Aucun fichier audio</span>'}
+                                </div>
                             </div>
-                            <input type="text" id="t-audio-${i}" class="form-control" value="${t.audioUrl || ''}">
-                            <div class="audio-preview">
-                                ${audioSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px;"><audio controls src="${audioSrc}"></audio><button type="button" onclick="telechargerFichier('${audioSrc}', '${titrePropre}_Main')" class="btn-action-audio" style="background:#3b82f6; margin:0;">📥 Télécharger</button></div>` : 'Aucun'}
+                            
+                            <div class="form-group full-width">
+                                <label>Instrumental Audio URL (Stéréo)</label>
+                                <input type="text" id="t-inst-${i}" class="form-control" value="${t.instrumentalAudioUrl || ''}">
+                                <div class="audio-preview">
+                                    ${instSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;"><audio controls src="${instSrc}"></audio><button type="button" onclick="telechargerFichier('${instSrc}', '${titrePropre}_Instru')" class="btn-action-audio" style="background:#3b82f6;">📥 Télécharger</button></div>` : ''}
+                                </div>
                             </div>
-                        </div>
-                        
-                        <div class="form-group full-width">
-                            <label>Instrumental Audio URL (Stéréo)</label>
-                            <input type="text" id="t-inst-${i}" class="form-control" value="${t.instrumentalAudioUrl || ''}">
-                            <div class="audio-preview">
-                                ${instSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px;"><audio controls src="${instSrc}"></audio><button type="button" onclick="telechargerFichier('${instSrc}', '${titrePropre}_Instru')" class="btn-action-audio" style="background:#3b82f6; margin:0;">📥 Télécharger</button></div>` : 'Aucun'}
+                            
+                            <div class="form-group">
+                                <label style="color:#2563eb;">Dolby Atmos URL (Principal)</label>
+                                <input type="text" id="t-atmos-${i}" class="form-control" value="${t.atmosAudioUrl || ''}" placeholder="Lien .wav / .caf Atmos">
+                                <div class="audio-preview">
+                                    ${atmosSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px;"><audio controls src="${atmosSrc}"></audio><button type="button" onclick="telechargerFichier('${atmosSrc}', '${titrePropre}_Atmos')" class="btn-action-audio" style="background:#3b82f6;">📥</button></div>` : ''}
+                                </div>
                             </div>
-                        </div>
-                        
-                        <div class="form-group full-width">
-                            <label style="color:#60a5fa;">Dolby Atmos Audio URL (Principal)</label>
-                            <input type="text" id="t-atmos-${i}" class="form-control" value="${t.atmosAudioUrl || ''}" placeholder="Lien vers le fichier .wav / .caf ou dossier Atmos master">
-                            <div class="audio-preview">
-                                ${atmosSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px;"><audio controls src="${atmosSrc}"></audio><button type="button" onclick="telechargerFichier('${atmosSrc}', '${titrePropre}_Atmos')" class="btn-action-audio" style="background:#3b82f6; margin:0;">📥 Télécharger</button></div>` : 'Aucun'}
-                            </div>
-                        </div>
-                        
-                        <div class="form-group full-width">
-                            <label style="color:#60a5fa;">Dolby Atmos Instrumental Audio URL</label>
-                            <input type="text" id="t-atmos-inst-${i}" class="form-control" value="${t.atmosInstrumentalAudioUrl || ''}" placeholder="Lien vers le fichier instrumental Atmos master">
-                            <div class="audio-preview">
-                                ${atmosInstSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px;"><audio controls src="${atmosInstSrc}"></audio><button type="button" onclick="telechargerFichier('${atmosInstSrc}', '${titrePropre}_Atmos_Instru')" class="btn-action-audio" style="background:#3b82f6; margin:0;">📥 Télécharger</button></div>` : 'Aucun'}
+                            
+                            <div class="form-group">
+                                <label style="color:#2563eb;">Dolby Atmos URL (Instrumental)</label>
+                                <input type="text" id="t-atmos-inst-${i}" class="form-control" value="${t.atmosInstrumentalAudioUrl || ''}" placeholder="Lien instru Atmos">
+                                <div class="audio-preview">
+                                    ${atmosInstSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px;"><audio controls src="${atmosInstSrc}"></audio><button type="button" onclick="telechargerFichier('${atmosInstSrc}', '${titrePropre}_Atmos_Instru')" class="btn-action-audio" style="background:#3b82f6;">📥</button></div>` : ''}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -714,15 +1102,18 @@
             if (confirm(`Veux-tu vraiment supprimer la piste ${index + 1} ?`)) {
                 capturerSaisiesPistes();
                 pistesActuelles.splice(index, 1);
+                pistesOuvertes.delete(index);
                 afficherPistesHTML();
             }
         };
 
         window.ajouterPiste = function () {
             capturerSaisiesPistes();
+            const newIndex = pistesActuelles.length;
             pistesActuelles.push({
                 title: "", version: "", isrc: "", iswc: "", artists: [], writers: "", appleCredits: "", language: "", lyricType: "", isAiGenerated: false, tiktokStart: { minute: 0, second: 0 }, lyricsText: "", audioUrl: "", instrumentalAudioUrl: "", atmosAudioUrl: "", atmosInstrumentalAudioUrl: ""
             });
+            pistesOuvertes.add(newIndex);
             afficherPistesHTML();
         };
 
@@ -751,11 +1142,11 @@
                     }
                 });
 
+                majHeaderTitre();
+
                 const schemaVal = data.schemaJson || data.schema_json || "";
                 const schemaEl = document.getElementById("edit-schemaJson");
-                if (schemaEl) {
-                    schemaEl.value = schemaVal;
-                }
+                if (schemaEl) schemaEl.value = schemaVal;
 
                 document.getElementById("edit-dolbyAtmos").value = data.hasDolbyAtmos || data.dolbyAtmos ? "true" : "false";
                 document.getElementById("edit-showOnMmcpCatalog").value = data.showOnMmcpCatalog !== undefined ? String(data.showOnMmcpCatalog) : "true";
@@ -768,7 +1159,7 @@
                 const animPreview = document.getElementById("animated-cover-preview");
                 if (animUrl) {
                     const fullAnimUrl = corrigerUrlFichier(animUrl);
-                    animPreview.innerHTML = `<div style="display:flex; align-items:center; gap:12px;"><video autoplay loop muted playsinline src="${fullAnimUrl}" style="width:120px; height:120px; object-fit:cover; border-radius:16px; border:1px solid #ccc;"></video><span style="font-size:12px; color:#10b981; font-weight:bold;">✓ Pochette animée active</span></div>`;
+                    animPreview.innerHTML = `<div style="display:flex; align-items:center; gap:12px;"><video autoplay loop muted playsinline src="${fullAnimUrl}" style="width:100px; height:100px; object-fit:cover; border-radius:16px; border:1px solid #ccc;"></video><span style="font-size:12px; color:#10b981; font-weight:bold;">✓ Pochette animée active</span></div>`;
                 } else {
                     animPreview.innerHTML = `<span style="font-size:12px; color:#666;">Aucune pochette animée importée</span>`;
                 }
@@ -787,7 +1178,6 @@
         async function envoyerNotificationStatut(userId, titleRelease, nouveauStatut) {
             if (!userId) return;
             let message = `Le statut de votre sortie "${titleRelease}" a été mis à jour vers "${nouveauStatut}".`;
-
             try {
                 await api.post(`/api/users/${userId}/notifications`, {
                     titre: "Mise à jour de votre sortie",
@@ -827,16 +1217,12 @@
                 try {
                     const formData = new FormData();
                     formData.append("file", file);
-
                     const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
 
                     alert("Importation de la pochette animée en cours...");
-
                     const response = await fetch(`${WORKER_URL}/api/upload/motion`, {
                         method: "POST",
-                        headers: {
-                            "Authorization": `Bearer ${idToken}`
-                        },
+                        headers: { "Authorization": `Bearer ${idToken}` },
                         body: formData
                     });
 

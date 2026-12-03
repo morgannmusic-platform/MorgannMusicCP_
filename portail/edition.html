@@ -717,6 +717,75 @@
             transform: scale(1.02);
         }
 
+        /* ===== POPUP CHARGEMENT INITIAL ===== */
+        #modal-chargement-init {
+            z-index: 100000;
+        }
+
+        .load-list {
+            list-style: none;
+            margin: 20px 0 22px;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+        }
+
+        .load-step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            opacity: 0.4;
+            transition: opacity 0.3s ease;
+        }
+
+        .load-step.active,
+        .load-step.done {
+            opacity: 1;
+        }
+
+        .load-step.done {
+            opacity: 0.75;
+        }
+
+        .load-icon {
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #fff;
+            transition: background 0.25s ease;
+        }
+
+        .load-step.active .load-icon {
+            border-color: rgba(252, 143, 176, 0.3);
+            border-top-color: var(--primary);
+            animation: loadSpin 0.8s linear infinite;
+        }
+
+        .load-step.done .load-icon {
+            background: var(--primary);
+        }
+
+        .load-step.done .load-icon::after {
+            content: "✓";
+        }
+
+        @keyframes loadSpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
         .modal {
             position: fixed;
             top: 0;
@@ -1042,7 +1111,7 @@
                 </div>
                 <div class="form-group">
                     <label>Nom de la sortie *</label>
-                    <input type="text" id="rel-title" class="form-control" oninput="analyserConsole()">
+                    <input type="text" id="rel-title" class="form-control" oninput="synchroniserTitrePisteUnique(true); analyserConsole()">
                 </div>
                 <div class="form-group">
                     <label>Artiste principal *</label>
@@ -1487,6 +1556,21 @@
         </div>
     </div>
 
+    <!-- MODAL CHARGEMENT INITIAL -->
+    <div class="modal" id="modal-chargement-init">
+        <div class="modal-content" style="text-align:center; max-width:420px;">
+            <h2 style="margin-top:0;">Chargement des informations</h2>
+            <ul class="load-list" id="load-list"></ul>
+            <div
+                style="width:100%; height:14px; background:rgba(252,143,176,0.2); border-radius:7px; overflow:hidden; margin-bottom:12px;">
+                <div id="load-fill"
+                    style="width:0%; height:100%; background:var(--primary); border-radius:7px; transition:width 0.15s linear;">
+                </div>
+            </div>
+            <span id="load-percent" style="font-weight:bold; font-size:22px;">0%</span>
+        </div>
+    </div>
+
     <!-- MODAL UPLOAD PROGRESS -->
     <div class="modal" id="modal-upload-progress" style="z-index:99999;">
         <div class="modal-content" style="text-align:center; max-width:420px;">
@@ -1551,6 +1635,9 @@
                 <div class="form-group">
                     <label>Nom de la piste *</label>
                     <input type="text" id="t-edit-title" class="form-control">
+                    <small id="t-edit-title-hint" style="display:none; margin-top:6px; color:#777; font-size:12px;">
+                        Cette sortie ne contient qu'une seule piste : elle prend automatiquement le nom de la sortie.
+                    </small>
                 </div>
                 <div class="form-group">
                     <label>Artistes en Feature sur cette piste</label>
@@ -1918,7 +2005,7 @@
             return ["pro", "future legende", "future légende", "future-legende"].includes(normalized);
         }
 
-        async function updateDriveButtonsVisibility() {
+        async function updateDriveButtonsVisibility(profilPrecharge) {
             const buttons = [
                 ...document.querySelectorAll('[onclick*="ouvrirDrivePickerPochette"]'),
                 ...document.querySelectorAll('[onclick*="ouvrirDrivePickerPiste"]')
@@ -1930,7 +2017,7 @@
             }
 
             try {
-                const profile = await api.get(`/api/users/${user.uid}`);
+                const profile = profilPrecharge !== undefined ? profilPrecharge : await api.get(`/api/users/${user.uid}`);
                 const allowed = hasDriveAccess(profile?.planName || profile?.plan_name || "starter");
                 buttons.forEach((button) => {
                     button.style.display = allowed ? "inline-flex" : "none";
@@ -1942,27 +2029,106 @@
             }
         }
 
+        // ===== POPUP DE CHARGEMENT (semi-fictif, durée minimale 5 s) =====
+        const CHARGEMENT_DUREE_MIN_MS = 5000;
+        const CHARGEMENT_ETAPES = [
+            { label: "Vérification de la connexion", poids: 1 },
+            { label: "Vérification des droits", poids: 1.3 },
+            { label: "Préparation des informations", poids: 1 },
+            { label: "Récupération de la sortie", poids: 1.6 },
+            { label: "Affichage des informations", poids: 1.1 }
+        ];
+
+        function afficherChargementInitial(travail, auAffichage) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById("modal-chargement-init");
+                const list = document.getElementById("load-list");
+                const fill = document.getElementById("load-fill");
+                const percentLabel = document.getElementById("load-percent");
+
+                list.innerHTML = CHARGEMENT_ETAPES.map((e) =>
+                    `<li class="load-step"><span class="load-icon"></span><span>${e.label}</span></li>`
+                ).join("");
+                const items = Array.from(list.children);
+
+                // Seuils cumulés (0 → 1) pour que chaque étape ait une durée différente
+                const total = CHARGEMENT_ETAPES.reduce((s, e) => s + e.poids, 0);
+                let cumul = 0;
+                const fins = CHARGEMENT_ETAPES.map((e) => (cumul += e.poids) / total);
+
+                let travailTermine = false;
+                let resultat;
+                travail.then((r) => { resultat = r; travailTermine = true; }, () => { travailTermine = true; });
+
+                modal.style.display = "flex";
+                const debut = performance.now();
+
+                function tick(now) {
+                    const tempsEcoule = now - debut;
+                    let progression = Math.min(1, tempsEcoule / CHARGEMENT_DUREE_MIN_MS);
+                    // Si le chargement réel n'est pas fini, on reste bloqué à 95 %
+                    if (!travailTermine) progression = Math.min(progression, 0.95);
+
+                    const termine = progression >= 1;
+                    items.forEach((li, i) => {
+                        const debutEtape = i === 0 ? 0 : fins[i - 1];
+                        li.classList.toggle("done", termine || progression >= fins[i]);
+                        li.classList.toggle("active", !termine && progression >= debutEtape && progression < fins[i]);
+                    });
+
+                    const pct = Math.floor(progression * 100);
+                    fill.style.width = `${pct}%`;
+                    percentLabel.innerText = `${pct}%`;
+
+                    if (termine) {
+                        // Étape « Affichage des informations » validée → on affiche vraiment les infos
+                        Promise.resolve()
+                            .then(() => auAffichage && auAffichage(resultat))
+                            .catch((err) => console.error("Erreur d'affichage :", err))
+                            .finally(() => setTimeout(() => { modal.style.display = "none"; resolve(); }, 400));
+                        return;
+                    }
+                    requestAnimationFrame(tick);
+                }
+                requestAnimationFrame(tick);
+            });
+        }
+
         onAuthStateChanged(auth, async (user) => {
             if (user) {
-                try {
-                    await determinerPlanUtilisateur();
-                    await updateDriveButtonsVisibility();
-                    remplirSelecteursFormulaires();
-                    await chargerDonneesSortieWorker();
-                    window.analyserConsole();
-                } catch (err) {
-                    console.error("Erreur d'initialisation :", err);
-                }
+                // Phase 1 (pendant le popup) : récupération des données, sans toucher à l'affichage
+                const recuperation = (async () => {
+                    const [profil, sortie] = await Promise.all([
+                        api.get(`/api/users/${user.uid}`).catch((e) => { console.warn("Profil indisponible"); return null; }),
+                        currentReleaseId
+                            ? api.get(`/api/users/${user.uid}/releases/${currentReleaseId}`).catch((e) => { console.error("Erreur de chargement :", e); return null; })
+                            : Promise.resolve(null)
+                    ]);
+                    return { profil, sortie };
+                })();
+
+                // Phase 2 (quand « Affichage des informations » est validé) : on affiche
+                await afficherChargementInitial(recuperation, async (res) => {
+                    try {
+                        await determinerPlanUtilisateur(res.profil);
+                        await updateDriveButtonsVisibility(res.profil);
+                        remplirSelecteursFormulaires();
+                        await chargerDonneesSortieWorker(res.sortie);
+                        window.analyserConsole();
+                    } catch (err) {
+                        console.error("Erreur d'initialisation :", err);
+                    }
+                });
             } else {
                 window.location.href = "/login.html";
             }
         });
 
-        async function determinerPlanUtilisateur() {
+        async function determinerPlanUtilisateur(profilPrecharge) {
             try {
                 const user = auth.currentUser;
                 if (!user) return;
-                const profil = await api.get(`/api/users/${user.uid}`);
+                const profil = profilPrecharge !== undefined ? profilPrecharge : await api.get(`/api/users/${user.uid}`);
                 if (profil) {
                     userPlan = (profil.planName || "starter").toLowerCase();
                     if (profil.artistName || profil.displayName) {
@@ -2106,13 +2272,13 @@
             document.getElementById("modal-pays").style.display = "none";
         };
 
-        async function chargerDonneesSortieWorker() {
+        async function chargerDonneesSortieWorker(donneesPrechargees) {
             if (!currentReleaseId) return;
             try {
                 const user = auth.currentUser;
                 if (!user) return;
 
-                const data = await api.get(`/api/users/${user.uid}/releases/${currentReleaseId}`);
+                const data = donneesPrechargees !== undefined ? donneesPrechargees : await api.get(`/api/users/${user.uid}/releases/${currentReleaseId}`);
                 if (!data) return;
 
                 if (typeof data.tracks === 'string') { try { data.tracks = JSON.parse(data.tracks); } catch (e) { data.tracks = []; } }
@@ -2651,10 +2817,26 @@
         };
         window.handleDragEnd = (e) => { e.target.style.opacity = '1'; draggedTrackIndex = null; };
 
+        // Vrai quand la sortie n'a qu'une seule piste (quel que soit le statut) : son nom = nom de la sortie
+        window.titrePisteUniqueActif = function () {
+            return Array.isArray(objetSortie.tracks) && objetSortie.tracks.length === 1;
+        };
+
+        window.synchroniserTitrePisteUnique = function (rafraichir = false) {
+            if (!window.titrePisteUniqueActif()) return;
+            const titre = (document.getElementById("rel-title")?.value || "").trim();
+            if (!titre) return; // pas de nom de sortie encore saisi : on garde le nom actuel de la piste
+            const piste = objetSortie.tracks[0];
+            if (piste.title === titre) return;
+            piste.title = titre;
+            if (rafraichir) renouvelerAffichageListePistes();
+        };
+
         function renouvelerAffichageListePistes() {
             const container = document.getElementById("ui-track-list");
             container.innerHTML = "";
             if (!Array.isArray(objetSortie.tracks)) objetSortie.tracks = [];
+            window.synchroniserTitrePisteUnique(false);
 
             const st = (objetSortie.status || "").toLowerCase().trim();
             const isPartiallyLocked = ["direct", "livrée", "livree"].includes(st);
@@ -2692,8 +2874,15 @@
         window.ouvrirEditeurPiste = function (index) {
             indexPisteEnCoursEdition = index;
             const track = objetSortie.tracks[index];
+            window.synchroniserTitrePisteUnique(false);
+            const titreUnique = window.titrePisteUniqueActif();
+            const champTitre = document.getElementById("t-edit-title");
             document.getElementById("modal-track-title").innerText = `Édition : ${track.title}`;
-            document.getElementById("t-edit-title").value = track.title;
+            champTitre.value = track.title;
+            champTitre.readOnly = titreUnique;
+            champTitre.style.opacity = titreUnique ? "0.6" : "";
+            champTitre.style.cursor = titreUnique ? "not-allowed" : "";
+            document.getElementById("t-edit-title-hint").style.display = titreUnique ? "block" : "none";
             document.getElementById("t-edit-version").value = track.version || "";
             document.getElementById("t-edit-ai").checked = !!track.isAiGenerated;
             document.getElementById("t-edit-lang").value = track.language || "Français";
@@ -2754,7 +2943,7 @@
         window.sauvegarderMetaDonneesPiste = function () {
             if (indexPisteEnCoursEdition === null) return;
             const track = objetSortie.tracks[indexPisteEnCoursEdition];
-            track.title = document.getElementById("t-edit-title").value.trim();
+            if (!window.titrePisteUniqueActif()) track.title = document.getElementById("t-edit-title").value.trim();
             track.version = document.getElementById("t-edit-version").value.trim();
             track.isAiGenerated = document.getElementById("t-edit-ai").checked;
             track.language = document.getElementById("t-edit-lang").value;
@@ -2899,6 +3088,7 @@
         async function collecterDonneesFormulaire(statut = null) {
             objetSortie.type = document.getElementById("rel-type").value;
             objetSortie.title = document.getElementById("rel-title").value.trim();
+            window.synchroniserTitrePisteUnique(false);
             objetSortie.releaseDate = document.getElementById("date-release").value;
             objetSortie.originalReleaseDate = document.getElementById("chk-original-date").checked ? document.getElementById("date-original").value : "";
             objetSortie.preorderDate = document.getElementById("chk-preorder-date").checked ? document.getElementById("date-preorder").value : "";

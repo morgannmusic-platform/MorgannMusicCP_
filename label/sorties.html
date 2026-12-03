@@ -545,7 +545,7 @@
                 document.getElementById("status-filter").addEventListener("change", appliquerFiltresEtTri);
                 document.getElementById("sort-order").addEventListener("change", appliquerFiltresEtTri);
             } else {
-                window.location.href = "login.html";
+                window.location.href = "/login.html?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
             }
         });
 
@@ -597,7 +597,7 @@
         }
 
         function appliquerFiltresEtTri() {
-            const recherche = document.getElementById("search-input").value toLowerCase().trim();
+            const recherche = document.getElementById("search-input").value.toLowerCase().trim();
             const filtreStatut = document.getElementById("status-filter").value.toLowerCase();
             const ordreTri = document.getElementById("sort-order").value;
 

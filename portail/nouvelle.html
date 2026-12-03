@@ -286,7 +286,7 @@
                 uidConnecte = user.uid;
                 chargerListeArtistes();
             } else {
-                window.location.href = "login.html";
+                window.location.href = "/login.html?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
             }
         });
 
@@ -335,7 +335,7 @@
             donneesSortie.artistName = artisteSelectionne;
             document.getElementById('btn-submit').disabled = (artisteSelectionne === "");
 
-            if (artisteSelectionne && artistesDataMap[artisteSelectionne]) {
+            if (artisteSelectionne && artistesDataMap[artisteSelectione]) {
                 const artistObj = artistesDataMap[artisteSelectionne];
 
                 try {

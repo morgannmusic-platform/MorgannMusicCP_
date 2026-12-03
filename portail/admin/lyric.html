@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Édition des paroles | MMCP Admin</title>
+    <link rel="stylesheet" href="admin.css">
+    <style>
+        body {
+            background: #FFEFF4;
+        }
+
+        .main-container {
+            color: #1e293b;
+        }
+
+        .lyrics-header {
+            position: sticky;
+            top: 18px;
+            z-index: 50;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+            margin-bottom: 20px;
+            padding: 18px;
+            border: 1px solid rgba(252, 143, 176, .34);
+            border-radius: 24px;
+            background: rgba(255, 255, 255, .88);
+            backdrop-filter: blur(24px);
+            box-shadow: 0 12px 32px rgba(82, 40, 56, .10);
+        }
+
+        .release-heading {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .release-heading img {
+            width: 72px;
+            height: 72px;
+            border-radius: 16px;
+            object-fit: cover;
+            background: #e2e8f0;
+        }
+
+        .release-heading h2 {
+            margin: 0;
+        }
+
+        .release-heading p {
+            margin: 5px 0 0;
+            color: #64748b;
+        }
+
+        .track-lyrics-card {
+            background: rgba(255, 255, 255, .82);
+            border: 1px solid rgba(189, 189, 189, .44);
+            border-radius: 24px;
+            padding: 22px;
+            margin-bottom: 16px;
+            box-shadow: 0 10px 28px rgba(82, 40, 56, .07);
+        }
+
+        .track-lyrics-card h3 {
+            margin: 0 0 14px;
+        }
+
+        .lyrics-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 250px;
+            gap: 16px;
+        }
+
+        .lyrics-grid label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .lyrics-textarea {
+            width: 100%;
+            min-height: 260px;
+            resize: vertical;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 16px;
+            font-family: inherit;
+            line-height: 1.55;
+            color: #1e293b;
+            background: rgba(255, 255, 255, .92);
+            outline: none;
+            transition: border .18s, box-shadow .18s;
+        }
+
+        .lyrics-textarea:focus {
+            border-color: #FC8FB0;
+            box-shadow: 0 0 0 4px rgba(252, 143, 176, .12);
+        }
+
+        .file-box {
+            border: 1px dashed #94a3b8;
+            border-radius: 14px;
+            padding: 14px;
+            background: #f8fafc;
+        }
+
+        .file-box input {
+            width: 100%;
+        }
+
+        .file-status {
+            min-height: 34px;
+            margin-top: 10px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .btn-save-top {
+            border: 0;
+            border-radius: 999px;
+            background: #FC8FB0;
+            color: #fff;
+            padding: 11px 18px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        @media (max-width:760px) {
+            .lyrics-header {
+                flex-direction: column;
+            }
+
+            .lyrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+
+            <div class="lyrics-header">
+                <div class="release-heading">
+                    <img id="release-cover" src="" alt="Pochette">
+                    <div>
+                        <h2 id="release-title">Chargement…</h2>
+                        <p id="release-artist">Chargement de la sortie</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-save-top" id="save-lyrics">Enregistrer les paroles</button>
+            </div>
+
+            <div id="tracks-container">
+                <div class="table-loading">Chargement des pistes...</div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        const releaseId = new URLSearchParams(location.search).get("id");
+        let tracks = [];
+
+        async function injectComponents() {
+            const sidebar = await fetch("sidebar.html");
+            if (sidebar.ok) {
+                document.getElementById("sidebar-injector").innerHTML = await sidebar.text();
+                initSidebar(auth);
+            }
+            const navbar = await fetch("navbar.html");
+            if (navbar.ok) {
+                document.getElementById("navbar-injector").innerHTML = await navbar.text();
+                if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function renderTracks() {
+            const container = document.getElementById("tracks-container");
+            if (!tracks.length) {
+                container.innerHTML = '<div class="table-loading">Cette sortie ne contient aucune piste.</div>';
+                return;
+            }
+
+            container.innerHTML = tracks.map((track, index) => `
+            <section class="track-lyrics-card">
+                <h3>Piste ${index + 1} — ${escapeHtml(track.title || track.name || "Sans titre")}</h3>
+                <div class="lyrics-grid">
+                    <div>
+                        <label for="lyrics-${index}">Paroles</label>
+                        <textarea id="lyrics-${index}" class="lyrics-textarea" placeholder="Saisissez ou collez les paroles ici...">${escapeHtml(track.lyricsText || track.lyrics_text || "")}</textarea>
+                    </div>
+                    <div class="file-box">
+                        <label for="lyrics-file-${index}">Importer un fichier</label>
+                        <input type="file" id="lyrics-file-${index}" accept="*/*">
+                        <div class="file-status" id="file-status-${index}">TXT, LRC, SRT, VTT ou tout fichier texte.</div>
+                    </div>
+                </div>
+            </section>`).join("");
+
+            tracks.forEach((track, index) => {
+                const input = document.getElementById(`lyrics-file-${index}`);
+                input.addEventListener("change", async event => {
+                    const file = event.target.files?.[0];
+                    const status = document.getElementById(`file-status-${index}`);
+                    if (!file) return;
+
+                    try {
+                        const content = await file.text();
+                        if (!content.trim()) throw new Error("Le fichier ne contient pas de texte lisible.");
+                        document.getElementById(`lyrics-${index}`).value = content;
+                        status.textContent = `${file.name} importé avec succès.`;
+                        status.style.color = "#059669";
+                    } catch (error) {
+                        status.textContent = `Impossible de lire ce fichier : ${error.message}`;
+                        status.style.color = "#dc2626";
+                    }
+                });
+            });
+        }
+
+        async function loadRelease() {
+            if (!releaseId) {
+                document.getElementById("tracks-container").innerHTML = '<div class="table-loading">Identifiant de sortie manquant.</div>';
+                return;
+            }
+
+            try {
+                const response = await api.get(`/api/releases/${releaseId}`);
+                const release = response.release || response;
+                document.getElementById("release-title").textContent = release.title || "Sans titre";
+                document.getElementById("release-artist").textContent = release.artistName || release.artist || "Artiste inconnu";
+
+                const cover = release.coverUrl || release.cover_url || release.pochetteUrl || release.cover;
+                document.getElementById("release-cover").src = cover ? (typeof api.fileUrl === "function" ? api.fileUrl(cover) : cover) : "/assets/img/icons/android-chrome-512x512.png";
+
+                tracks = typeof release.tracks === "string" ? JSON.parse(release.tracks || "[]") : (release.tracks || []);
+                tracks = Array.isArray(tracks) ? tracks : [];
+                renderTracks();
+            } catch (error) {
+                document.getElementById("tracks-container").innerHTML = `<div class="table-loading" style="color:#ef4444">Erreur : ${error.message}</div>`;
+            }
+        }
+
+        document.getElementById("save-lyrics").addEventListener("click", async () => {
+            tracks.forEach((track, index) => {
+                track.lyricsText = document.getElementById(`lyrics-${index}`)?.value || "";
+            });
+
+            const button = document.getElementById("save-lyrics");
+            button.disabled = true;
+            button.textContent = "Enregistrement...";
+
+            try {
+                await api.patch(`/api/releases/${releaseId}`, { tracks });
+                alert("Paroles enregistrées avec succès.");
+            } catch (error) {
+                alert(`Erreur lors de l'enregistrement : ${error.message}`);
+            } finally {
+                button.disabled = false;
+                button.textContent = "Enregistrer les paroles";
+            }
+        });
+
+        injectComponents();
+        onAuthStateChanged(auth, user => {
+            if (user) {
+                chargerProfilNavbar(null, user);
+                loadRelease();
+            } else {
+                window.location.href = "/login.html";
+            }
+        });
+    </script>
+</body>
+
+</html>

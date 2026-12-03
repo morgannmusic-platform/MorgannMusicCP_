@@ -569,6 +569,86 @@
             text-align: center;
             border: 1px solid var(--pill-border);
         }
+
+        .release-links-section {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid var(--border-glass);
+            border-radius: 40px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .release-links-section h2 {
+            margin-top: 0;
+            color: var(--text-main);
+        }
+
+        .platform-links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .lyrics-editor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .lyrics-editor-card {
+            background: var(--track-bg);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 18px;
+        }
+
+        .lyrics-editor-card h3 {
+            margin: 0 0 12px;
+            color: var(--text-main);
+            font-size: 15px;
+        }
+
+        .lyrics-editor-card textarea {
+            width: 100%;
+            min-height: 220px;
+            resize: vertical;
+            box-sizing: border-box;
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            background: var(--input-bg);
+            color: var(--input-text);
+            padding: 14px;
+            line-height: 1.55;
+            outline: none;
+        }
+
+        .lyrics-editor-card textarea:focus {
+            border-color: var(--primary);
+        }
+
+        .lyrics-file-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+        }
+
+        .lyrics-file-row input[type="file"] {
+            max-width: 100%;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .release-links-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
     </style>
 </head>
 
@@ -702,6 +782,30 @@
             <div class="tracks-section">
                 <h2>Pistes de la Sortie</h2>
                 <div id="tracks-list"></div>
+            </div>
+
+            <!-- Nouvelle section pour les paroles et liens -->
+            <div class="release-links-section">
+                <h2>Paroles & liens Link</h2>
+                <p style="color:var(--text-muted);font-size:14px;margin-bottom:14px;">Ajoutez les paroles de chaque piste et les liens utilisés par Morgann Music Link.</p>
+
+                <div class="platform-links-grid">
+                    <div class="form-group"><label for="link-releaseUrl">Lien Smartlink principal</label><input type="url" id="link-releaseUrl" placeholder="https://..."></div>
+                    <div class="form-group"><label for="link-spotifyUrl">Spotify</label><input type="url" id="link-spotifyUrl" placeholder="https://open.spotify.com/..."></div>
+                    <div class="form-group"><label for="link-appleUrl">Apple Music</label><input type="url" id="link-appleUrl" placeholder="https://music.apple.com/..."></div>
+                    <div class="form-group"><label for="link-deezerUrl">Deezer</label><input type="url" id="link-deezerUrl" placeholder="https://www.deezer.com/..."></div>
+                    <div class="form-group"><label for="link-amazonUrl">Amazon Music</label><input type="url" id="link-amazonUrl" placeholder="https://music.amazon.com/..."></div>
+                    <div class="form-group"><label for="link-youtubeMusicUrl">YouTube Music</label><input type="url" id="link-youtubeMusicUrl" placeholder="https://music.youtube.com/..."></div>
+                    <div class="form-group"><label for="link-tidalUrl">TIDAL</label><input type="url" id="link-tidalUrl" placeholder="https://tidal.com/..."></div>
+                    <div class="form-group"><label for="link-qobuzUrl">Qobuz</label><input type="url" id="link-qobuzUrl" placeholder="https://open.qobuz.com/..."></div>
+                </div>
+
+                <div id="lyrics-editor-grid" class="lyrics-editor-grid"></div>
+
+                <div class="release-links-actions">
+                    <button id="btn-save-release-links" class="btmodif" type="button"
+                        style="display: inline-block; margin-top: 0;">Enregistrer les paroles & liens</button>
+                </div>
             </div>
         </div>
     </div>
@@ -946,6 +1050,71 @@
                     };
                 }
 
+                const linkFields = ["releaseUrl","spotifyUrl","appleUrl","deezerUrl","amazonUrl","youtubeMusicUrl","tidalUrl","qobuzUrl"];
+                linkFields.forEach(field => {
+                    const input = document.getElementById(`link-${field}`);
+                    if (input) input.value = data[field] || "";
+                });
+
+                const lyricsEditorGrid = document.getElementById("lyrics-editor-grid");
+                lyricsEditorGrid.innerHTML = "";
+
+                listePistesGlobal.forEach((piste, index) => {
+                    const card = document.createElement("div");
+                    card.className = "lyrics-editor-card";
+                    card.innerHTML = `
+                        <h3>Paroles — ${piste.title || `Piste ${index + 1}`}</h3>
+                        <textarea id="user-lyrics-text-${index}" placeholder="Saisissez ou collez les paroles ici...">${String(piste.lyricsText || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</textarea>
+                        <div class="lyrics-file-row">
+                            <label for="user-lyrics-file-${index}" style="font-size:12px;font-weight:bold;color:var(--text-muted);">Importer un fichier texte</label>
+                            <input type="file" id="user-lyrics-file-${index}" accept="*/*">
+                        </div>
+                        <span id="user-lyrics-status-${index}" style="font-size:12px;color:var(--text-muted);"></span>`;
+                    lyricsEditorGrid.appendChild(card);
+
+                    const fileInput = document.getElementById(`user-lyrics-file-${index}`);
+                    fileInput.addEventListener("change", async event => {
+                        const file = event.target.files?.[0];
+                        const status = document.getElementById(`user-lyrics-status-${index}`);
+                        if (!file) return;
+                        try {
+                            const content = await file.text();
+                            document.getElementById(`user-lyrics-text-${index}`).value = content;
+                            status.textContent = `${file.name} importé avec succès.`;
+                            status.style.color = "#10b981";
+                        } catch (error) {
+                            status.textContent = `Impossible de lire le fichier : ${error.message}`;
+                            status.style.color = "#ef4444";
+                        }
+                    });
+                });
+
+                const saveButton = document.getElementById("btn-save-release-links");
+                saveButton.onclick = async () => {
+                    saveButton.disabled = true;
+                    saveButton.textContent = "Enregistrement...";
+
+                    listePistesGlobal.forEach((piste, index) => {
+                        piste.lyricsText = document.getElementById(`user-lyrics-text-${index}`)?.value || "";
+                    });
+
+                    const payload = { tracks: listePistesGlobal };
+                    linkFields.forEach(field => {
+                        const input = document.getElementById(`link-${field}`);
+                        if (input) payload[field] = input.value.trim();
+                    });
+
+                    try {
+                        await api.patch(`/api/users/${user.uid}/releases/${releaseId}`, payload);
+                        alert("Paroles et liens enregistrés avec succès.");
+                    } catch (error) {
+                        console.error("Erreur sauvegarde paroles/liens:", error);
+                        alert("Erreur lors de l'enregistrement : " + error.message);
+                    } finally {
+                        saveButton.disabled = false;
+                        saveButton.textContent = "Enregistrer les paroles & liens";
+                    }
+                };
             } catch (err) {
                 console.error("Erreur lors du chargement de la sortie :", err);
             }

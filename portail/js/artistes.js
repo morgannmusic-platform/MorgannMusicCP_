@@ -12,7 +12,7 @@ onAuthStateChanged(auth, async (user) => {
         await verifierPlanEtLimites(user.uid);
         chargerArtistes(user.uid);
     } else {
-        window.location.href = "login.html";
+        window.location.href = "/login.html?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
     }
 });
 
@@ -170,11 +170,18 @@ async function verifierPlanEtLimites(uid) {
 
 async function chargerArtistes(uid) {
     const listContainer = document.getElementById("artist-list");
-    listContainer.innerHTML = "";
+    listContainer.setAttribute("aria-busy", "true");
+    listContainer.innerHTML = Array.from({ length: maxArtistsAllowed === Infinity ? 6 : maxArtistsAllowed }, () => `
+        <div class="artist-card mmcp-card-skeleton" aria-label="Chargement de l'artiste">
+            <div class="mmcp-skeleton" style="width:80px;height:80px;border-radius:50%;margin:0 auto 10px;"></div>
+            <div class="skeleton-loading" style="width:55%;height:18px;margin:8px auto;"></div>
+            <div class="skeleton-loading" style="width:38%;height:12px;margin:8px auto;"></div>
+        </div>`).join("");
 
     try {
         const artistsList = await api.get(`/api/users/${uid}/artists`);
         const snapshot = Array.isArray(artistsList) ? artistsList : [];
+        listContainer.innerHTML = "";
 
         document.getElementById("artist-count").innerText = `(${snapshot.length} / ${maxArtistsAllowed === Infinity ? 'Illimité' : maxArtistsAllowed})`;
 
@@ -196,6 +203,8 @@ async function chargerArtistes(uid) {
         });
     } catch (err) {
         console.error("Erreur chargement artistes D1:", err);
+    } finally {
+        listContainer.removeAttribute("aria-busy");
     }
 }
 

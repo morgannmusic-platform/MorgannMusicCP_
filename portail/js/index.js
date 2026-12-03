@@ -34,6 +34,36 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
 
+    const artistsList = document.getElementById("artists-horizontal-list");
+    const releasesList = document.getElementById("releases-horizontal-list");
+    const notificationsList = document.getElementById("notifications-list");
+
+    if (artistsList) {
+        artistsList.innerHTML = Array.from({ length: 5 }, () => `
+            <div class="artist-card-item mmcp-card-skeleton" aria-label="Chargement du profil artiste">
+                <div class="artist-avatar mmcp-skeleton"></div>
+                <div class="artist-name skeleton-loading" style="height:14px;width:78px;"></div>
+            </div>`).join("");
+    }
+    if (releasesList) {
+        releasesList.innerHTML = Array.from({ length: 5 }, () => `
+            <div class="release-card-item mmcp-card-skeleton" aria-label="Chargement de la sortie">
+                <div class="release-cover-img mmcp-skeleton"></div>
+                <div class="release-card-title skeleton-loading" style="height:14px;margin-top:10px;"></div>
+                <div class="release-card-artist skeleton-loading" style="height:12px;width:65%;"></div>
+            </div>`).join("");
+    }
+    if (notificationsList) {
+        notificationsList.innerHTML = Array.from({ length: 3 }, () => `
+            <div class="notif-item mmcp-card-skeleton" aria-label="Chargement de la notification">
+                <span class="notif-icon mmcp-skeleton skeleton-loading" style="width:20px;height:20px;border-radius:50%;"></span>
+                <div class="notif-content">
+                    <div class="notif-title skeleton-loading" style="height:14px;width:55%;"></div>
+                    <div class="notif-date skeleton-loading" style="height:11px;width:28%;margin-top:6px;"></div>
+                </div>
+            </div>`).join("");
+    }
+
     // GESTION DU PRÉNOM
     try {
         const userData = await api.get(`/api/users/${user.uid}`);
