@@ -14,6 +14,7 @@
         label,
         h2,
         h3,
+        h4,
         input,
         select,
         textarea,
@@ -34,6 +35,7 @@
             display: flex;
             gap: 10px;
             margin-bottom: 24px;
+            flex-wrap: wrap;
         }
 
         .tab-btn {
@@ -107,6 +109,37 @@
             border-radius: 20px;
         }
 
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.55);
+            padding: 16px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(189, 189, 189, 0.4);
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #FC8FB0;
+            cursor: pointer;
+        }
+
+        .checkbox-item.disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
         .btn-submit {
             padding: 12px 28px;
             border: none;
@@ -123,6 +156,100 @@
         .btn-submit:hover {
             background-color: #f6729a;
             transform: translateY(-1px);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            padding: 8px 16px;
+            border: 1px solid rgba(189, 189, 189, 0.6);
+            background: rgba(255, 255, 255, 0.85);
+            color: #0f172a !important;
+            font-weight: 700;
+            font-size: 12px;
+            border-radius: 50px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #ffffff;
+            border-color: #FC8FB0;
+        }
+
+        /* Liste des messages envoyés */
+        .messages-history-section {
+            margin-top: 32px;
+            max-width: 800px;
+        }
+
+        .message-card {
+            padding: 24px;
+            background-color: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid rgba(189, 189, 189, 0.45);
+            border-radius: 28px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+        }
+
+        .message-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+        }
+
+        .badge-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(252, 143, 176, 0.25);
+        }
+
+        .badge-pill.lime {
+            background: #EAFFC6;
+            border: 1px solid #cce89b;
+        }
+
+        .badge-pill.neutral {
+            background: rgba(15, 23, 42, 0.08);
+        }
+
+        .attachment-box {
+            margin-top: 12px;
+            padding: 10px 14px;
+            background: rgba(248, 255, 231, 0.9);
+            border: 1px solid #d9f0b1;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .reply-box {
+            margin-top: 16px;
+            padding: 16px;
+            background: #f8ffe7;
+            border-left: 4px solid #FC8FB0;
+            border-radius: 16px;
         }
 
         .modal-overlay {
@@ -147,7 +274,7 @@
             max-width: 600px;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
             border: 1px solid #e1f5be;
-            max-height: 80vh;
+            max-height: 85vh;
             display: flex;
             flex-direction: column;
         }
@@ -155,7 +282,7 @@
         .modal-body {
             overflow-y: auto;
             margin-bottom: 20px;
-            max-height: 50vh;
+            max-height: 60vh;
         }
 
         .recipient-item {
@@ -181,7 +308,7 @@
 
         .toast {
             background: #0f172a;
-            color: white;
+            color: white !important;
             padding: 12px 20px;
             border-radius: 12px;
             font-size: 14px;
@@ -225,18 +352,21 @@
                 <div>
                     <h2 class="page-title" style="margin: 0;">Centre d'Envois & Campagnes</h2>
                     <p style="font-size: 14px; margin-top: 4px;">
-                        Gérez l'envoi d'e-mails transactionnels et de newsletters marketing.
+                        Gérez l'envoi d'e-mails transactionnels, de newsletters marketing et de messages directs.
                     </p>
                 </div>
             </div>
 
-            <!-- Onglets Transactionnel / Marketing -->
+            <!-- Onglets Transactionnel / Marketing / Messages -->
             <div class="tabs-container">
                 <button id="tab-trans-btn" class="tab-btn active" onclick="changerModeEnvoi('transactionnel')">
                     📨 E-mails Transactionnels
                 </button>
                 <button id="tab-news-btn" class="tab-btn" onclick="changerModeEnvoi('newsletter')">
                     📰 Newsletters / Marketing
+                </button>
+                <button id="tab-msg-btn" class="tab-btn" onclick="changerModeEnvoi('messages')">
+                    💬 Messages
                 </button>
             </div>
 
@@ -361,6 +491,80 @@
                 </form>
             </div>
 
+            <!-- ONGLET MESSAGES (NOTIFICATIONS INTERACTIVES) -->
+            <div id="section-messages" style="display: none;">
+                <div class="form-card">
+                    <form id="direct-msg-form" onsubmit="envoyerDirectMessage(event)">
+                        <div class="form-group">
+                            <label class="form-label">Utilisateur destinataire</label>
+                            <select id="msg-user-select" class="form-control" required>
+                                <option value="">Chargement des utilisateurs...</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Nom de l'envoyeur</label>
+                            <input type="text" id="msg-sender-name" class="form-control"
+                                placeholder="Ex: Morgann Rachedi | Équipe MMCP" value="Morgann Music CP" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Objet</label>
+                            <input type="text" id="msg-subject" class="form-control" placeholder="Objet du message..."
+                                required />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Corps du message</label>
+                            <textarea id="msg-body" class="form-control"
+                                placeholder="Écrivez votre message pour l'utilisateur..." required></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Importer une pièce jointe (Optionnel)</label>
+                            <input type="file" id="msg-attachment-file" class="form-control" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Permissions & Options de réponse</label>
+                            <div class="checkbox-group">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" id="msg-can-reply"
+                                        onchange="toggleReplyAttachmentOptions()" />
+                                    <span>L'utilisateur peut répondre à ce message</span>
+                                </label>
+                                <label class="checkbox-item disabled" id="lbl-can-attach">
+                                    <input type="checkbox" id="msg-can-attach" disabled
+                                        onchange="toggleRequireAttachmentOption()" />
+                                    <span>L'utilisateur peut joindre un fichier dans sa réponse</span>
+                                </label>
+                                <label class="checkbox-item disabled" id="lbl-require-attach">
+                                    <input type="checkbox" id="msg-require-attach" disabled />
+                                    <span>L'utilisateur DOIT obligatoirement mettre une pièce jointe pour
+                                        répondre</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-send-direct-msg" class="btn-submit">Envoyer</button>
+                    </form>
+                </div>
+
+                <!-- HISTORIQUE DES MESSAGES ENVOYÉS -->
+                <div class="messages-history-section">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                        <h3 style="margin: 0; font-size: 18px;">Messages envoyés</h3>
+                        <button type="button" class="btn-secondary" onclick="chargerHistoriqueMessages()">
+                            🔄 Actualiser
+                        </button>
+                    </div>
+                    <div id="messages-history-list">
+                        <p style="font-size: 14px; opacity: 0.7;">Chargement de l'historique...</p>
+                    </div>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -390,6 +594,23 @@
         </div>
     </div>
 
+    <!-- MODAL VISUALISATION PIÈCE JOINTE -->
+    <div id="preview-modal" class="modal-overlay" onclick="if(event.target === this) fermerApercuPieceJointe()">
+        <div class="modal-content" style="max-width: 760px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 id="preview-modal-title" style="margin: 0; font-size: 16px;">Aperçu du fichier</h3>
+                <button type="button" class="btn-secondary" onclick="fermerApercuPieceJointe()">✕ Fermer</button>
+            </div>
+            <div id="preview-modal-body" class="modal-body" style="text-align: center; max-height: 65vh;"></div>
+            <div style="text-align: right;">
+                <a id="preview-modal-download" href="#" download class="btn-submit"
+                    style="padding: 8px 20px; font-size: 13px; text-decoration: none; display: inline-block;">
+                    ⬇ Télécharger
+                </a>
+            </div>
+        </div>
+    </div>
+
     <div id="toast-container" class="toast-container"></div>
 
     <script type="module">
@@ -399,14 +620,32 @@
         import { initSidebar } from "./sidebar.js";
         import { chargerProfilNavbar } from "./navbar.js";
 
+        const WORKER_BASE = "https://api.worker.mm-cp.uk";
         let allUsersList = [];
         let selectedTransEmails = [];
         let newsletterRecipientsList = [];
+
+        function resolveFileUrl(url) {
+            if (!url) return "";
+            if (url.startsWith("http://") || url.startsWith("https://")) return url;
+            if (url.startsWith("/")) return `${WORKER_BASE}${url}`;
+            return `${WORKER_BASE}/api/files/${encodeURIComponent(url)}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
 
         async function chargerDonneesInitiales() {
             try {
                 const users = await api.get("/api/admin/users").catch(() => []);
                 allUsersList = Array.isArray(users) ? users : [];
+
+                remplirSelectUtilisateursMessages();
 
                 const resNews = await api.get("/api/admin/newsletter").catch(() => ({ users: [], subscribers: [] }));
 
@@ -425,23 +664,307 @@
             }
         }
 
+        function remplirSelectUtilisateursMessages() {
+            const select = document.getElementById("msg-user-select");
+            if (!select) return;
+
+            if (allUsersList.length === 0) {
+                select.innerHTML = `<option value="">Aucun utilisateur disponible</option>`;
+                return;
+            }
+
+            select.innerHTML = `<option value="">-- Sélectionnez un utilisateur --</option>` +
+                allUsersList.map(u => {
+                    const displayName = u.artistName || u.fullName || u.firstName || "Utilisateur sans nom";
+                    const email = u.email || "Sans e-mail";
+                    return `<option value="${escapeHtml(u.uid)}">${escapeHtml(displayName)} (${escapeHtml(email)})</option>`;
+                }).join("");
+        }
+
         window.changerModeEnvoi = function (mode) {
             const btnTrans = document.getElementById("tab-trans-btn");
             const btnNews = document.getElementById("tab-news-btn");
+            const btnMsg = document.getElementById("tab-msg-btn");
+
             const formTrans = document.getElementById("form-transactionnel");
             const formNews = document.getElementById("form-newsletter");
+            const secMsg = document.getElementById("section-messages");
+
+            btnTrans.className = "tab-btn";
+            btnNews.className = "tab-btn";
+            btnMsg.className = "tab-btn";
+
+            formTrans.style.display = "none";
+            formNews.style.display = "none";
+            secMsg.style.display = "none";
 
             if (mode === 'transactionnel') {
                 btnTrans.className = "tab-btn active";
-                btnNews.className = "tab-btn";
                 formTrans.style.display = "block";
-                formNews.style.display = "none";
-            } else {
-                btnTrans.className = "tab-btn";
+            } else if (mode === 'newsletter') {
                 btnNews.className = "tab-btn active";
-                formTrans.style.display = "none";
                 formNews.style.display = "block";
+            } else if (mode === 'messages') {
+                btnMsg.className = "tab-btn active";
+                secMsg.style.display = "block";
+                chargerHistoriqueMessages();
             }
+        }
+
+        window.toggleReplyAttachmentOptions = function () {
+            const canReply = document.getElementById("msg-can-reply").checked;
+            const canAttachChk = document.getElementById("msg-can-attach");
+            const reqAttachChk = document.getElementById("msg-require-attach");
+            const lblCanAttach = document.getElementById("lbl-can-attach");
+            const lblReqAttach = document.getElementById("lbl-require-attach");
+
+            if (canReply) {
+                canAttachChk.disabled = false;
+                lblCanAttach.classList.remove("disabled");
+            } else {
+                canAttachChk.checked = false;
+                canAttachChk.disabled = true;
+                lblCanAttach.classList.add("disabled");
+
+                reqAttachChk.checked = false;
+                reqAttachChk.disabled = true;
+                lblReqAttach.classList.add("disabled");
+            }
+        }
+
+        window.toggleRequireAttachmentOption = function () {
+            const canAttach = document.getElementById("msg-can-attach").checked;
+            const reqAttachChk = document.getElementById("msg-require-attach");
+            const lblReqAttach = document.getElementById("lbl-require-attach");
+
+            if (canAttach) {
+                reqAttachChk.disabled = false;
+                lblReqAttach.classList.remove("disabled");
+            } else {
+                reqAttachChk.checked = false;
+                reqAttachChk.disabled = true;
+                lblReqAttach.classList.add("disabled");
+            }
+        }
+
+        async function uploadAttachmentFile(file) {
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+            const response = await fetch(`${WORKER_BASE}/api/upload/document`, {
+                method: "POST",
+                headers: token ? { "Authorization": `Bearer ${token}` } : {},
+                body: formData
+            });
+
+            if (!response.ok) {
+                const errData = await response.json().catch(() => ({}));
+                throw new Error(errData.error || `Erreur upload (${response.status})`);
+            }
+
+            const data = await response.json();
+            return {
+                url: data.url,
+                name: file.name
+            };
+        }
+
+        window.envoyerDirectMessage = async function (e) {
+            e.preventDefault();
+            const userUid = document.getElementById("msg-user-select").value;
+            const senderName = document.getElementById("msg-sender-name").value.trim();
+            const subject = document.getElementById("msg-subject").value.trim();
+            const body = document.getElementById("msg-body").value.trim();
+            const fileInput = document.getElementById("msg-attachment-file");
+
+            const canReply = document.getElementById("msg-can-reply").checked;
+            const canAttach = canReply && document.getElementById("msg-can-attach").checked;
+            const requireAttach = canAttach && document.getElementById("msg-require-attach").checked;
+
+            if (!userUid) {
+                afficherToast("Veuillez sélectionner un utilisateur.");
+                return;
+            }
+
+            const submitBtn = document.getElementById("btn-send-direct-msg");
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Envoi en cours...";
+
+            try {
+                let attachmentUrl = null;
+                let attachmentName = null;
+
+                if (fileInput.files && fileInput.files[0]) {
+                    afficherToast("Téléversement de la pièce jointe...");
+                    const uploaded = await uploadAttachmentFile(fileInput.files[0]);
+                    attachmentUrl = uploaded.url;
+                    attachmentName = uploaded.name;
+                }
+
+                await api.post("/api/admin/direct-messages", {
+                    userUid,
+                    senderName,
+                    subject,
+                    message: body,
+                    attachmentUrl,
+                    attachmentName,
+                    canReply,
+                    canAttach,
+                    requireAttach
+                });
+
+                afficherToast("Message envoyé avec succès !");
+                document.getElementById("direct-msg-form").reset();
+                document.getElementById("msg-sender-name").value = "Morgann Music CP";
+                toggleReplyAttachmentOptions();
+                await chargerHistoriqueMessages();
+            } catch (err) {
+                afficherToast("Erreur lors de l'envoi : " + err.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Envoyer";
+            }
+        }
+
+        window.chargerHistoriqueMessages = async function () {
+            const listEl = document.getElementById("messages-history-list");
+            if (!listEl) return;
+
+            try {
+                const messages = await api.get("/api/admin/direct-messages").catch(() => []);
+                const items = Array.isArray(messages) ? messages : [];
+
+                if (items.length === 0) {
+                    listEl.innerHTML = `<div class="message-card"><p style="margin:0; font-size:14px;">Aucun message envoyé pour le moment.</p></div>`;
+                    return;
+                }
+
+                listEl.innerHTML = items.map(msg => {
+                    const userObj = allUsersList.find(u => u.uid === msg.userUid || u.uid === msg.user_uid);
+                    const recipientLabel = userObj
+                        ? `${userObj.artistName || userObj.fullName || userObj.firstName || "Utilisateur"} (${userObj.email || msg.userUid})`
+                        : (msg.userEmail || msg.userUid || msg.user_uid || "Utilisateur inconnu");
+
+                    const dateFormatted = msg.createdAt || msg.created_at
+                        ? new Date(msg.createdAt || msg.created_at).toLocaleString("fr-FR")
+                        : "";
+
+                    const sender = msg.senderName || msg.sender_name || "Admin";
+                    const title = msg.subject || msg.title || "Sans objet";
+                    const content = msg.message || msg.body || "";
+
+                    const attUrl = msg.attachmentUrl || msg.attachment_url;
+                    const attName = msg.attachmentName || msg.attachment_name || "Pièce jointe";
+
+                    const canReply = Boolean(msg.canReply ?? msg.can_reply);
+                    const canAttach = Boolean(msg.canAttach ?? msg.can_attach);
+                    const requireAttach = Boolean(msg.requireAttach ?? msg.require_attach);
+
+                    const replyText = msg.replyMessage || msg.reply_message;
+                    const replyDate = msg.repliedAt || msg.replied_at;
+                    const replyAttUrl = msg.replyAttachmentUrl || msg.reply_attachment_url;
+                    const replyAttName = msg.replyAttachmentName || msg.reply_attachment_name || "Pièce jointe réponse";
+
+                    return `
+                        <div class="message-card">
+                            <div class="message-card-header">
+                                <div>
+                                    <h4 style="margin: 0 0 4px 0; font-size: 16px;">${escapeHtml(title)}</h4>
+                                    <div style="font-size: 12px; opacity: 0.85;">
+                                        <strong>À :</strong> ${escapeHtml(recipientLabel)} &nbsp;|&nbsp;
+                                        <strong>De :</strong> ${escapeHtml(sender)}
+                                    </div>
+                                </div>
+                                <div style="text-align: right;">
+                                    <span style="font-size: 12px; opacity: 0.75; display: block; margin-bottom: 6px;">${escapeHtml(dateFormatted)}</span>
+                                    <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;">
+                                        ${canReply ? `<span class="badge-pill lime">Réponse autorisée</span>` : `<span class="badge-pill neutral">Sans réponse</span>`}
+                                        ${requireAttach ? `<span class="badge-pill">PJ obligatoire</span>` : (canAttach ? `<span class="badge-pill">PJ autorisée</span>` : "")}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p style="margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-line;">${escapeHtml(content)}</p>
+
+                            ${attUrl ? renderAttachmentBlock(attUrl, attName, "Pièce jointe envoyée") : ""}
+
+                            ${(replyText || replyAttUrl) ? `
+                                <div class="reply-box">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                        <strong style="font-size: 13px;">↩ Réponse de l'utilisateur</strong>
+                                        ${replyDate ? `<span style="font-size: 11px; opacity: 0.75;">${new Date(replyDate).toLocaleString("fr-FR")}</span>` : ""}
+                                    </div>
+                                    ${replyText ? `<p style="margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-line;">${escapeHtml(replyText)}</p>` : ""}
+                                    ${replyAttUrl ? renderAttachmentBlock(replyAttUrl, replyAttName, "Fichier joint par l'utilisateur") : ""}
+                                </div>
+                            ` : (canReply ? `<p style="margin: 12px 0 0 0; font-size: 12px; font-style: italic; opacity: 0.7;">En attente de réponse de l'utilisateur...</p>` : "")}
+                        </div>
+                    `;
+                }).join("");
+            } catch (err) {
+                console.error("Erreur chargement messages :", err);
+                listEl.innerHTML = `<div class="message-card"><p style="margin:0; font-size:14px;">Impossible de charger les messages (route worker à connecter).</p></div>`;
+            }
+        }
+
+        function renderAttachmentBlock(rawUrl, fileName, label) {
+            const fullUrl = resolveFileUrl(rawUrl);
+            const safeUrl = escapeHtml(fullUrl);
+            const safeName = escapeHtml(fileName);
+
+            return `
+                <div class="attachment-box">
+                    <div style="font-size: 13px;">
+                        <span style="opacity: 0.75; font-size: 11px; display: block;">${escapeHtml(label)}</span>
+                        <strong>📎 ${safeName}</strong>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn-secondary" onclick="ouvrirApercuPieceJointe('${safeUrl}', '${safeName}')">
+                            👁 Visualiser
+                        </button>
+                        <a href="${safeUrl}" download="${safeName}" target="_blank" class="btn-secondary">
+                            ⬇ Télécharger
+                        </a>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.ouvrirApercuPieceJointe = function (url, name) {
+            const modal = document.getElementById("preview-modal");
+            const titleEl = document.getElementById("preview-modal-title");
+            const bodyEl = document.getElementById("preview-modal-body");
+            const dlEl = document.getElementById("preview-modal-download");
+
+            titleEl.innerText = name || "Aperçu du fichier";
+            dlEl.href = url;
+            dlEl.setAttribute("download", name || "fichier");
+
+            const cleanPath = url.split("?")[0].toLowerCase();
+            if (/\.(png|jpg|jpeg|webp|gif|svg)$/.test(cleanPath)) {
+                bodyEl.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" style="max-width: 100%; max-height: 58vh; border-radius: 16px;" />`;
+            } else if (/\.pdf$/.test(cleanPath)) {
+                bodyEl.innerHTML = `<iframe src="${escapeHtml(url)}" style="width: 100%; height: 58vh; border: none; border-radius: 16px;"></iframe>`;
+            } else if (/\.(mp3|wav|m4a|flac|ogg)$/.test(cleanPath)) {
+                bodyEl.innerHTML = `<audio controls src="${escapeHtml(url)}" style="width: 100%; margin: 20px 0;"></audio>`;
+            } else if (/\.(mp4|mov|webm)$/.test(cleanPath)) {
+                bodyEl.innerHTML = `<video controls src="${escapeHtml(url)}" style="max-width: 100%; max-height: 58vh; border-radius: 16px;"></video>`;
+            } else {
+                bodyEl.innerHTML = `
+                    <p style="font-size: 14px; margin: 20px 0;">
+                        Aperçu direct non disponible pour ce format de fichier.<br>
+                        Cliquez sur <strong>Télécharger</strong> pour l'ouvrir sur votre appareil.
+                    </p>
+                `;
+            }
+
+            modal.style.display = "flex";
+        }
+
+        window.fermerApercuPieceJointe = function () {
+            document.getElementById("preview-modal").style.display = "none";
+            document.getElementById("preview-modal-body").innerHTML = "";
         }
 
         window.toggleTransRecipientInput = function () {
@@ -460,15 +983,12 @@
             const mode = document.getElementById("trans-content-mode").value;
             const isTemplate = mode === "template";
 
-            // Affichage des conteneurs
             document.getElementById("trans-template-fields").style.display = isTemplate ? "block" : "none";
             document.getElementById("trans-html-fields").style.display = isTemplate ? "none" : "block";
 
-            // Gestion dynamique des attributs 'required'
             document.getElementById("trans-subject").required = isTemplate;
             document.getElementById("trans-message").required = isTemplate;
 
-            // Si vous souhaitez également rendre le champ HTML obligatoire en mode HTML :
             const htmlFile = document.getElementById("trans-html-file");
             if (htmlFile) htmlFile.required = !isTemplate;
         };
@@ -637,7 +1157,6 @@
 
         init();
 
-        // Chargement sécurisé après validation de l'état d'authentification Firebase
         onAuthStateChanged(auth, async (user) => {
             if (!user) {
                 window.location.href = "/login.html";

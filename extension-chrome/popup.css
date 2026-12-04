@@ -250,8 +250,6 @@ body {
     box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
 }
 
-
-
 .release-card-title {
     font-size: 12px;
     font-weight: 700;
@@ -304,6 +302,7 @@ body {
     border-radius: 16px;
     padding: 10px 12px;
     box-shadow: var(--shadow);
+    user-select: text;
 }
 
 .notif-title {
@@ -316,7 +315,119 @@ body {
 .notif-sub {
     font-size: 11px;
     color: var(--text-secondary);
-    line-height: 1.3;
+    line-height: 1.35;
+    white-space: pre-line;
+}
+
+.notif-sender {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--primary-pink);
+    margin-bottom: 3px;
+}
+
+.notif-attachment-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary-pink);
+    text-decoration: none;
+}
+
+.notif-attachment-link:hover {
+    text-decoration: underline;
+}
+
+.notif-reply-box {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--card-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.notif-reply-textarea {
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.85);
+    color: #1e293b;
+    font-family: inherit;
+    font-size: 11px;
+    resize: vertical;
+    outline: none;
+}
+
+@media (prefers-color-scheme: dark) {
+    .notif-reply-textarea {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+    }
+}
+
+.notif-reply-textarea:focus {
+    border-color: var(--primary-pink);
+}
+
+.notif-file-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+
+.notif-file-label {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--primary-pink);
+}
+
+.notif-reply-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.btn-reply-send {
+    background: var(--primary-pink);
+    color: #ffffff;
+    border: none;
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-reply-send:hover:not(:disabled) {
+    background: var(--primary-pink-hover);
+}
+
+.btn-reply-send:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.notif-reply-sent {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--badge-bg);
+    color: var(--badge-text);
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+.notif-reply-error {
+    font-size: 10px;
+    color: #ef4444;
+    font-weight: 700;
 }
 
 /* --- ÉCRAN D'AUTHENTIFICATION --- */

@@ -164,9 +164,14 @@
             transition: all 0.3s;
         }
 
-        .btn:hover {
+        .btn:hover:not(:disabled) {
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         .btn-primary {
@@ -306,7 +311,8 @@
             color: #0284c7;
         }
 
-        .type-support {
+        .type-support,
+        .type-message {
             background: #fef3c7;
             color: #d97706;
         }
@@ -322,6 +328,7 @@
             .type-finance,
             .type-withdrawal,
             .type-support,
+            .type-message,
             .type-info {
                 background: rgba(255, 255, 255, 0.1);
                 color: #ffccd9;
@@ -330,6 +337,7 @@
 
         .notif-content {
             flex: 1;
+            min-width: 0;
         }
 
         .notif-header {
@@ -338,6 +346,7 @@
             align-items: center;
             margin-bottom: 6px;
             gap: 10px;
+            flex-wrap: wrap;
         }
 
         .notif-title {
@@ -347,9 +356,21 @@
             color: #0f172a;
         }
 
+        .notif-sender-badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
         @media (prefers-color-scheme: dark) {
             .notif-title {
                 color: white;
+            }
+
+            .notif-sender-badge {
+                color: #ffccd9;
             }
 
             .notif-message {
@@ -382,6 +403,7 @@
             gap: 10px;
             align-items: center;
             flex-wrap: wrap;
+            margin-top: 12px;
         }
 
         .unread-dot {
@@ -393,6 +415,89 @@
             margin-right: 6px;
         }
 
+        /* Pièces jointes & Réponses */
+        .attachment-box {
+            margin: 12px 0;
+            padding: 12px 16px;
+            background: rgba(232, 253, 196, 0.55);
+            border: 1px solid rgba(173, 214, 108, 0.6);
+            border-radius: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .attachment-box {
+                background: rgba(255, 255, 255, 0.08);
+                border-color: var(--border-glass);
+            }
+        }
+
+        .reply-box {
+            margin: 14px 0;
+            padding: 14px 18px;
+            background: rgba(252, 143, 176, 0.12);
+            border-left: 4px solid var(--primary);
+            border-radius: 16px;
+        }
+
+        .reply-form-box {
+            margin-top: 14px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            display: none;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .reply-form-box {
+                background: rgba(0, 0, 0, 0.35);
+            }
+        }
+
+        .reply-textarea {
+            width: 100%;
+            min-height: 90px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            border: 1px solid rgb(194, 194, 194);
+            background: #ffffff;
+            color: #0f172a;
+            font-family: inherit;
+            font-size: 14px;
+            box-sizing: border-box;
+            resize: vertical;
+            outline: none;
+            margin-bottom: 10px;
+        }
+
+        .reply-textarea:focus {
+            border-color: var(--primary);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .reply-textarea {
+                background: rgba(20, 0, 6, 0.8);
+                color: #ffffff;
+                border-color: var(--border-glass);
+            }
+        }
+
+        .reply-file-input {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 14px;
+            border: 1px dashed var(--primary);
+            background: rgba(252, 143, 176, 0.08);
+            font-size: 13px;
+            box-sizing: border-box;
+            margin-bottom: 12px;
+        }
+
         /* Modale */
         .modal-overlay {
             position: fixed;
@@ -400,7 +505,7 @@
             left: 0;
             width: 100vw;
             height: 100vh;
-            background: rgba(0, 0, 0, 0.4);
+            background: rgba(0, 0, 0, 0.5);
             backdrop-filter: blur(4px);
             display: flex;
             align-items: center;
@@ -430,9 +535,7 @@
 
         @media (prefers-color-scheme: dark) {
             .modal-box {
-                background: var(--bg-glass);
-                backdrop-filter: blur(40px);
-                -webkit-backdrop-filter: blur(40px);
+                background: #220610;
                 color: #ffffff;
                 border: 1px solid var(--border-glass);
                 box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
@@ -537,7 +640,7 @@
     <div class="main-content">
         <div class="container">
             <div class="header-actions">
-                <h2>Notifications</h2>
+                <h2>Notifications & Messages</h2>
                 <div>
                     <button class="btn btn-outline" onclick="marquerToutCommeLu()">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -556,7 +659,7 @@
                             d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
                     </svg>
                     <input type="text" id="search-input" class="filter-input"
-                        placeholder="Rechercher une notification...">
+                        placeholder="Rechercher une notification ou un message...">
                 </div>
 
                 <select id="status-filter" class="filter-select">
@@ -567,6 +670,7 @@
 
                 <select id="type-filter" class="filter-select">
                     <option value="all">Tous les types</option>
+                    <option value="message">Messages directs</option>
                     <option value="release">Sorties</option>
                     <option value="finance">Finances</option>
                     <option value="withdrawal">Retraits</option>
@@ -591,6 +695,24 @@
         </div>
     </div>
 
+    <!-- Modale Aperçu Pièce Jointe -->
+    <div id="preview-modal" class="modal-overlay" onclick="if(event.target === this) fermerApercuPieceJointe()">
+        <div class="modal-box" style="max-width: 720px; text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <div class="modal-title" id="preview-modal-title" style="margin: 0;">Aperçu du fichier</div>
+                <button type="button" class="btn btn-secondary" onclick="fermerApercuPieceJointe()">✕ Fermer</button>
+            </div>
+            <div id="preview-modal-body"
+                style="text-align: center; max-height: 62vh; overflow-y: auto; margin-bottom: 16px;"></div>
+            <div style="text-align: right;">
+                <a id="preview-modal-download" href="#" download class="btn btn-primary"
+                    style="padding: 8px 18px; font-size: 13px;">
+                    ⬇ Télécharger
+                </a>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notifications -->
     <div id="toast-container" class="toast-container"></div>
 
@@ -599,6 +721,7 @@
         import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
         import { api } from "/assets/js/api.js";
 
+        const WORKER_BASE = "https://api.worker.mm-cp.uk";
         let uidConnecte = null;
         let toutesLesNotifications = [];
         let notificationsFiltrees = [];
@@ -609,8 +732,24 @@
             finance: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`,
             withdrawal: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>`,
             support: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+            message: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`,
             info: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`
         };
+
+        function resolveFileUrl(url) {
+            if (!url) return "";
+            if (url.startsWith("http://") || url.startsWith("https://")) return url;
+            if (url.startsWith("/")) return `${WORKER_BASE}${url}`;
+            return `${WORKER_BASE}/api/files/${encodeURIComponent(url)}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
 
         onAuthStateChanged(auth, async (user) => {
             if (user) {
@@ -647,7 +786,8 @@
             notificationsFiltrees = toutesLesNotifications.filter(n => {
                 const titre = (n.title || "").toLowerCase();
                 const message = (n.message || "").toLowerCase();
-                const matchesSearch = titre.includes(recherche) || message.includes(recherche);
+                const sender = (n.senderName || n.sender_name || "").toLowerCase();
+                const matchesSearch = titre.includes(recherche) || message.includes(recherche) || sender.includes(recherche);
 
                 const isRead = n.isRead || n.read;
                 let matchesStatus = true;
@@ -661,6 +801,31 @@
             });
 
             afficherListe();
+        }
+
+        function renderAttachmentBlock(rawUrl, fileName, label) {
+            const fullUrl = resolveFileUrl(rawUrl);
+            const safeUrl = escapeHtml(fullUrl);
+            const safeName = escapeHtml(fileName || "Pièce jointe");
+
+            return `
+                <div class="attachment-box">
+                    <div style="font-size: 13px;">
+                        <span style="opacity: 0.75; font-size: 11px; display: block;">${escapeHtml(label)}</span>
+                        <strong>📎 ${safeName}</strong>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;"
+                            onclick="ouvrirApercuPieceJointe('${safeUrl}', '${safeName}')">
+                            👁 Visualiser
+                        </button>
+                        <a href="${safeUrl}" download="${safeName}" target="_blank" class="btn btn-primary"
+                            style="padding: 6px 12px; font-size: 12px;">
+                            ⬇ Télécharger
+                        </a>
+                    </div>
+                </div>
+            `;
         }
 
         function afficherListe() {
@@ -680,6 +845,20 @@
                     day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
                 }) : "";
 
+                const senderName = notif.senderName || notif.sender_name || "";
+                const attUrl = notif.attachmentUrl || notif.attachment_url;
+                const attName = notif.attachmentName || notif.attachment_name || "Pièce jointe";
+
+                const canReply = Boolean(notif.canReply ?? notif.can_reply);
+                const canAttach = Boolean(notif.canAttach ?? notif.can_attach);
+                const requireAttach = Boolean(notif.requireAttach ?? notif.require_attach);
+
+                const replyText = notif.replyMessage || notif.reply_message;
+                const replyDate = notif.repliedAt || notif.replied_at;
+                const replyAttUrl = notif.replyAttachmentUrl || notif.reply_attachment_url;
+                const replyAttName = notif.replyAttachmentName || notif.reply_attachment_name || "Fichier joint";
+                const hasReplied = Boolean(replyText || replyAttUrl);
+
                 const card = document.createElement("div");
                 card.className = `notif-card ${!isRead ? 'unread' : ''}`;
 
@@ -691,14 +870,57 @@
                         <div class="notif-header">
                             <h3 class="notif-title">
                                 ${!isRead ? '<span class="unread-dot"></span>' : ''}
-                                ${notif.title || 'Notification'}
+                                ${escapeHtml(notif.title || 'Notification')}
                             </h3>
                             <span class="notif-date">${dateFormatted}</span>
                         </div>
-                        <p class="notif-message">${notif.message || ''}</p>
+                        ${senderName ? `<div class="notif-sender-badge">De : <strong>${escapeHtml(senderName)}</strong></div>` : ''}
+                        <p class="notif-message">${escapeHtml(notif.message || '')}</p>
+
+                        ${attUrl ? renderAttachmentBlock(attUrl, attName, "Pièce jointe reçue") : ''}
+
+                        ${hasReplied ? `
+                            <div class="reply-box">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                    <strong style="font-size: 13px;">✓ Votre réponse</strong>
+                                    ${replyDate ? `<span style="font-size: 11px; opacity: 0.75;">${new Date(replyDate).toLocaleString("fr-FR")}</span>` : ''}
+                                </div>
+                                ${replyText ? `<p style="margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-line;">${escapeHtml(replyText)}</p>` : ''}
+                                ${replyAttUrl ? renderAttachmentBlock(replyAttUrl, replyAttName, "Votre pièce jointe") : ''}
+                            </div>
+                        ` : ''}
+
+                        ${(canReply && !hasReplied) ? `
+                            <div id="reply-form-box-${notif.id}" class="reply-form-box">
+                                <textarea id="reply-text-${notif.id}" class="reply-textarea"
+                                    placeholder="Écrivez votre réponse ici..."></textarea>
+                                ${canAttach ? `
+                                    <div style="margin-bottom: 6px; font-size: 12px; font-weight: 700;">
+                                        ${requireAttach ? "📎 Pièce jointe obligatoire :" : "📎 Ajouter une pièce jointe (optionnel) :"}
+                                    </div>
+                                    <input type="file" id="reply-file-${notif.id}" class="reply-file-input" />
+                                ` : ''}
+                                <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                                    <button type="button" class="btn btn-secondary" style="padding: 6px 14px; font-size: 12px;"
+                                        onclick="toggleFormulaireReponse('${notif.id}')">Annuler</button>
+                                    <button type="button" id="btn-submit-reply-${notif.id}" class="btn btn-primary"
+                                        style="padding: 6px 16px; font-size: 12px;"
+                                        onclick="envoyerReponseNotification('${notif.id}', ${canAttach}, ${requireAttach})">
+                                        Envoyer la réponse
+                                    </button>
+                                </div>
+                            </div>
+                        ` : ''}
+
                         <div class="notif-actions">
                             ${notif.link ? `
                                 <a href="${notif.link}" class="btn btn-primary btn-sm" style="padding: 6px 14px; font-size: 12px;">Voir</a>
+                            ` : ''}
+                            ${(canReply && !hasReplied) ? `
+                                <button type="button" class="btn btn-primary" style="padding: 6px 14px; font-size: 12px;"
+                                    onclick="toggleFormulaireReponse('${notif.id}')">
+                                    ↩ Répondre ${requireAttach ? '(+ fichier requis)' : ''}
+                                </button>
                             ` : ''}
                             ${!isRead ? `
                                 <button class="btn btn-secondary" onclick="marquerCommeLue('${notif.id}')" style="padding: 6px 14px; font-size: 12px;">
@@ -714,6 +936,125 @@
                 listContainer.appendChild(card);
             });
         }
+
+        window.toggleFormulaireReponse = function (id) {
+            const box = document.getElementById(`reply-form-box-${id}`);
+            if (!box) return;
+            box.style.display = box.style.display === "block" ? "none" : "block";
+        };
+
+        async function uploadReplyAttachment(file) {
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+            const res = await fetch(`${WORKER_BASE}/api/upload/document`, {
+                method: "POST",
+                headers: token ? { "Authorization": `Bearer ${token}` } : {},
+                body: formData
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.error || `Erreur upload (${res.status})`);
+            }
+
+            const data = await res.json();
+            return { url: data.url, name: file.name };
+        }
+
+        window.envoyerReponseNotification = async function (id, canAttach, requireAttach) {
+            const textEl = document.getElementById(`reply-text-${id}`);
+            const fileEl = document.getElementById(`reply-file-${id}`);
+            const btnEl = document.getElementById(`btn-submit-reply-${id}`);
+
+            const replyMessage = (textEl?.value || "").trim();
+            const file = fileEl?.files && fileEl.files[0] ? fileEl.files[0] : null;
+
+            if (!replyMessage) {
+                afficherToast("Veuillez saisir un message de réponse.");
+                return;
+            }
+
+            if (requireAttach && !file) {
+                afficherToast("Une pièce jointe est obligatoire pour répondre à ce message.");
+                return;
+            }
+
+            btnEl.disabled = true;
+            btnEl.innerText = "Envoi...";
+
+            try {
+                let replyAttachmentUrl = null;
+                let replyAttachmentName = null;
+
+                if (canAttach && file) {
+                    afficherToast("Envoi de votre pièce jointe...");
+                    const uploaded = await uploadReplyAttachment(file);
+                    replyAttachmentUrl = uploaded.url;
+                    replyAttachmentName = uploaded.name;
+                }
+
+                await api.post(`/api/users/${uidConnecte}/notifications/${id}/reply`, {
+                    replyMessage,
+                    replyAttachmentUrl,
+                    replyAttachmentName
+                });
+
+                const notif = toutesLesNotifications.find(n => String(n.id) === String(id));
+                if (notif) {
+                    notif.replyMessage = replyMessage;
+                    notif.replyAttachmentUrl = replyAttachmentUrl;
+                    notif.replyAttachmentName = replyAttachmentName;
+                    notif.repliedAt = new Date().toISOString();
+                    notif.isRead = true;
+                    notif.read = true;
+                }
+
+                appliquerFiltres();
+                afficherToast("Votre réponse a bien été envoyée !");
+            } catch (err) {
+                afficherToast("Erreur lors de l'envoi : " + err.message);
+                btnEl.disabled = false;
+                btnEl.innerText = "Envoyer la réponse";
+            }
+        };
+
+        window.ouvrirApercuPieceJointe = function (url, name) {
+            const modal = document.getElementById("preview-modal");
+            const titleEl = document.getElementById("preview-modal-title");
+            const bodyEl = document.getElementById("preview-modal-body");
+            const dlEl = document.getElementById("preview-modal-download");
+
+            titleEl.innerText = name || "Aperçu du fichier";
+            dlEl.href = url;
+            dlEl.setAttribute("download", name || "fichier");
+
+            const cleanPath = url.split("?")[0].toLowerCase();
+            if (/\.(png|jpg|jpeg|webp|gif|svg)$/.test(cleanPath)) {
+                bodyEl.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(name)}" style="max-width: 100%; max-height: 56vh; border-radius: 14px;" />`;
+            } else if (/\.pdf$/.test(cleanPath)) {
+                bodyEl.innerHTML = `<iframe src="${escapeHtml(url)}" style="width: 100%; height: 56vh; border: none; border-radius: 14px;"></iframe>`;
+            } else if (/\.(mp3|wav|m4a|flac|ogg)$/.test(cleanPath)) {
+                bodyEl.innerHTML = `<audio controls src="${escapeHtml(url)}" style="width: 100%; margin: 20px 0;"></audio>`;
+            } else if (/\.(mp4|mov|webm)$/.test(cleanPath)) {
+                bodyEl.innerHTML = `<video controls src="${escapeHtml(url)}" style="max-width: 100%; max-height: 56vh; border-radius: 14px;"></video>`;
+            } else {
+                bodyEl.innerHTML = `
+                    <p style="font-size: 14px; margin: 20px 0;">
+                        Aperçu direct non disponible pour ce format.<br>
+                        Cliquez sur <strong>Télécharger</strong> pour enregistrer le fichier.
+                    </p>
+                `;
+            }
+
+            modal.classList.add("active");
+        };
+
+        window.fermerApercuPieceJointe = function () {
+            document.getElementById("preview-modal").classList.remove("active");
+            document.getElementById("preview-modal-body").innerHTML = "";
+        };
 
         window.marquerCommeLue = async function (id) {
             try {

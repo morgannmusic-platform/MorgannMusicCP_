@@ -6,22 +6,29 @@
 
 import { auth } from "/assets/js/firebase.js";
 
-// URL de base du Worker API — à adapter si tu utilises un domaine personnalisé
-const API_BASE = "https://api.worker.mm-cp.uk";
-
-/**
- * Récupère le token Firebase Auth de l'utilisateur connecté.
- * Retourne null si pas d'utilisateur connecté.
- */
-async function getAuthToken() {
+async function getAuthToken(forceRefresh = false) {
   const user = auth.currentUser;
   if (!user) return null;
+
   try {
-    return await user.getIdToken(true);
-  } catch {
+    return await user.getIdToken(forceRefresh);
+  } catch (error) {
+    console.warn("Impossible d'obtenir le token Firebase:", error?.code || error?.message || error);
+
+    if (!forceRefresh) {
+      try {
+        return await user.getIdToken(false);
+      } catch (_) {
+        return null;
+      }
+    }
+
     return null;
   }
 }
+
+// URL de base du Worker API — à adapter si tu utilises un domaine personnalisé
+const API_BASE = "https://api.worker.mm-cp.uk";
 
 /**
  * Effectue une requête vers l'API Worker.
@@ -29,33 +36,43 @@ async function getAuthToken() {
  */
 async function apiFetch(path, options = {}) {
   const url = `${API_BASE}${path}`;
-  const headers = { ...(options.headers || {}) };
-
-  // Ajouter le token d'auth si disponible
-  const token = await getAuthToken();
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
-  // Si le body est un objet et pas un FormData, on sérialise en JSON
-  if (options.body && typeof options.body === "object" && !(options.body instanceof FormData)) {
-    headers["Content-Type"] = "application/json";
-    options.body = JSON.stringify(options.body);
-  }
-
-  const controller = new AbortController();
   const timeoutMs = path.startsWith("/api/upload/") ? 600000 : 30000;
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  async function sendRequest(forceRefresh = false) {
+    const headers = { ...(options.headers || {}) };
+    const token = await getAuthToken(forceRefresh);
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const requestOptions = { ...options, headers };
+    if (requestOptions.body && typeof requestOptions.body === "object" && !(requestOptions.body instanceof FormData)) {
+      headers["Content-Type"] = "application/json";
+      requestOptions.body = JSON.stringify(requestOptions.body);
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      return await fetch(url, { ...requestOptions, headers, signal: controller.signal });
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
 
   try {
-    const response = await fetch(url, { ...options, headers, signal: controller.signal });
+    let response = await sendRequest(false);
+
+    if (response.status === 401) {
+      response = await sendRequest(true);
+    }
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({ error: response.statusText }));
       throw new Error(errorData.error || `Erreur ${response.status}`);
     }
 
-    // Certaines réponses peuvent ne pas avoir de body JSON
     const contentType = response.headers.get("Content-Type") || "";
     if (contentType.includes("application/json")) {
       return await response.json();
@@ -68,8 +85,6 @@ async function apiFetch(path, options = {}) {
     }
     console.error("API error:", { path, error });
     throw error;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 

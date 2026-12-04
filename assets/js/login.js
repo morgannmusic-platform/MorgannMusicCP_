@@ -2,7 +2,8 @@ import {
     signInWithEmailAndPassword,
     signInWithPopup,
     GoogleAuthProvider,
-    onAuthStateChanged
+    onAuthStateChanged,
+    signOut
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { auth } from "/assets/js/firebase.js";
 import { api } from "/assets/js/api.js";
@@ -18,6 +19,7 @@ const submitBtn = document.getElementById("submit-btn");
 let awaitingTotp = false;
 let cachedEmail = "";
 let cachedPassword = "";
+let handlingLogin = false;
 
 const getPostLoginRedirect = () => {
     const params = new URLSearchParams(window.location.search);
@@ -153,7 +155,9 @@ const maybeSendLoginSecurityAlert = async (user, reason = "connexion") => {
 };
 
 onAuthStateChanged(auth, async (user) => {
-    if (user && !awaitingTotp) {
+    if (user && !awaitingTotp && !handlingLogin) {
+        const valid = await ensureValidSession(user);
+        if (!valid) return;
         await maybeSendLoginSecurityAlert(user, "connexion");
         redirectAfterLogin();
     }
@@ -161,6 +165,8 @@ onAuthStateChanged(auth, async (user) => {
 
 form?.addEventListener("submit", async (event) => {
     event.preventDefault();
+    handlingLogin = true;
+
     feedback.textContent = "";
     feedback.className = "feedback";
 
@@ -249,10 +255,13 @@ form?.addEventListener("submit", async (event) => {
     } catch (error) {
         feedback.textContent = error.message || "Email, mot de passe ou code invalide.";
         feedback.classList.add("error");
+    } finally {
+        handlingLogin = false;
     }
 });
 
 googleBtn?.addEventListener("click", async () => {
+    handlingLogin = true;
     feedback.textContent = "";
     feedback.className = "feedback";
     const provider = new GoogleAuthProvider();
@@ -266,22 +275,41 @@ googleBtn?.addEventListener("click", async () => {
             const userData = await api.get(`/api/users/${user.uid}`);
             if (userData?.firstName) {
                 firstName = userData.firstName;
-            } else if (user.displayName) {
-                firstName = user.displayName.split(" ")[0];
+            } else if (userData?.email) {
+                firstName = userData.email.split("@")[0];
             }
         } catch (err) {
-            if (user.displayName) firstName = user.displayName.split(" ")[0];
+            console.error("Erreur récupération nom utilisateur:", err);
         }
 
-        if (user.email) {
-            await maybeSendLoginSecurityAlert(user, "connexion-google");
-        }
-
-        feedback.textContent = "Connexion Google réussie. Redirection...";
+        feedback.textContent = "Connexion réussie. Redirection...";
         feedback.classList.add("success");
-        redirectAfterLogin();
+
+        // Redirection différée pour s'assurer que le message s'affiche
+        setTimeout(() => {
+            redirectAfterLogin();
+        }, 500);
+
+        // Envoi de l'alerte de sécurité (connexion Google)
+        await sendSecurityAlertEmail(user.email, firstName, "connexion Google");
+
     } catch (error) {
         feedback.textContent = "Échec de la connexion Google.";
         feedback.classList.add("error");
+    } finally {
+        handlingLogin = false;
     }
 });
+
+async function ensureValidSession(user) {
+    try {
+        await user.getIdToken(false);
+        return true;
+    } catch (error) {
+        console.warn("Session Firebase invalide:", error?.code || error?.message || error);
+        try {
+            await signOut(auth);
+        } catch (_) { }
+        return false;
+    }
+}

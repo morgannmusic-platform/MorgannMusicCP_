@@ -28,7 +28,7 @@
             backdrop-filter: blur(24px);
             -webkit-backdrop-filter: blur(24px);
             border: 1px solid rgba(252, 143, 176, 0.35);
-            border-radius: 20px;
+            border-radius: 50px;
             text-decoration: none;
             color: #222222;
             font-weight: 700;
@@ -169,6 +169,28 @@
             margin: 6px 0 12px 0;
         }
 
+        .btn-notif-reply-mini {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 8px;
+            padding: 6px 14px;
+            border-radius: 50px;
+            background: #FC8FB0;
+            color: #ffffff !important;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-notif-reply-mini:hover {
+            background: #e07898;
+            transform: translateY(-1px);
+        }
+
         @media (prefers-color-scheme: dark) {
 
             .quick-action-btn,
@@ -198,8 +220,9 @@
                 color: #ffccd9;
             }
 
-            .btn-withdraw-mini {
-                color: #2c000d;
+            .btn-withdraw-mini,
+            .btn-notif-reply-mini {
+                color: #2c000d !important;
             }
         }
     </style>
@@ -229,7 +252,8 @@
             <!-- RACCOURCIS RAPIDES DU PORTAIL -->
             <div class="quick-actions-grid">
                 <a href="edition.html" class="quick-action-btn primary">
-                    <span class="quick-action-icon">+</span>
+                    <span class="quick-action-icon"><img src="/assets/img/icon/plus.png" alt="Nouvelle sortie"
+                            style="filter: invert(1)"></span>
                     <span>Nouvelle sortie</span>
                 </a>
                 <a href="litual.html" id="quick-action-litual" class="quick-action-btn">
@@ -239,15 +263,18 @@
                     <span>Litual AI</span>
                 </a>
                 <a href="liens-sorties.html" class="quick-action-btn">
-                    <span class="quick-action-icon">🔗</span>
+                    <span class="quick-action-icon"><img src="/assets/img/icon/Link-Chain--Streamline-Flex.svg"
+                            alt="Smartlinks"></span>
                     <span>Smartlinks</span>
                 </a>
                 <a href="liste.html" class="quick-action-btn">
-                    <span class="quick-action-icon">🛡️</span>
+                    <span class="quick-action-icon"><img src="/assets/img/icon/Shield-2--Streamline-Flex.svg"
+                            alt="Green & BlackList"></span>
                     <span>Green & BlackList</span>
                 </a>
                 <a href="drive.html" id="quick-action-drive" class="quick-action-btn" style="display: none;">
-                    <span class="quick-action-icon">📁</span>
+                    <span class="quick-action-icon"><img src="/assets/img/icon/Hard-Drive-1--Streamline-Flex.svg"
+                            alt="Mon Drive"></span>
                     <span>Mon Drive</span>
                 </a>
             </div>
@@ -378,17 +405,57 @@
             return ["pro", "future legende", "future légende", "future-legende", "label", "white-label", "admin"].includes(normalized);
         }
 
+        function injectReplyButtonsOnDashboardNotifs(notifs) {
+            const listEl = document.getElementById("notifications-list");
+            if (!listEl || !Array.isArray(notifs) || notifs.length === 0) return;
+
+            const latestFive = notifs.slice(0, 5);
+            const items = Array.from(listEl.children);
+            if (items.length === 0) return;
+
+            items.forEach((itemEl, idx) => {
+                if (itemEl.querySelector(".btn-notif-reply-mini")) return;
+
+                const itemText = (itemEl.textContent || "").toLowerCase();
+                const notif = latestFive.find(n => n.title && itemText.includes(String(n.title).toLowerCase())) || latestFive[idx];
+                if (!notif) return;
+
+                const canReply = Boolean(notif.canReply ?? notif.can_reply);
+                const requireAttach = Boolean(notif.requireAttach ?? notif.require_attach);
+                const hasReplied = Boolean(notif.replyMessage || notif.reply_message || notif.replyAttachmentUrl || notif.reply_attachment_url);
+
+                if (canReply && !hasReplied) {
+                    const replyBtn = document.createElement("a");
+                    replyBtn.href = `notifications.html?reply=${encodeURIComponent(notif.id)}`;
+                    replyBtn.className = "btn-notif-reply-mini";
+                    replyBtn.innerHTML = `↩ Répondre${requireAttach ? " (+ fichier requis)" : ""}`;
+                    itemEl.appendChild(replyBtn);
+                }
+            });
+        }
+
         onAuthStateChanged(auth, async (user) => {
             if (!user) return;
 
             try {
-                const [profile, artistsRes, releasesRes, greenRes, blackRes] = await Promise.all([
+                const [profile, artistsRes, releasesRes, greenRes, blackRes, notifsRes] = await Promise.all([
                     api.get(`/api/users/${user.uid}`).catch(() => null),
                     api.get(`/api/users/${user.uid}/artists`).catch(() => []),
                     api.get(`/api/users/${user.uid}/releases`).catch(() => []),
                     api.get(`/api/users/${user.uid}/greenlist`).catch(() => []),
-                    api.get(`/api/users/${user.uid}/blacklist`).catch(() => [])
+                    api.get(`/api/users/${user.uid}/blacklist`).catch(() => []),
+                    api.get(`/api/users/${user.uid}/notifications`).catch(() => [])
                 ]);
+
+                const userNotifs = Array.isArray(notifsRes) ? notifsRes : [];
+                const notifListContainer = document.getElementById("notifications-list");
+                if (notifListContainer) {
+                    injectReplyButtonsOnDashboardNotifs(userNotifs);
+                    const observer = new MutationObserver(() => {
+                        injectReplyButtonsOnDashboardNotifs(userNotifs);
+                    });
+                    observer.observe(notifListContainer, { childList: true });
+                }
 
                 if (profile) {
                     const planName = profile.planName || profile.plan_name || "starter";

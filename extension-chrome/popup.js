@@ -141,6 +141,15 @@ function getFileUrl(key) {
     return `${API_BASE}/api/files/${encodeURIComponent(normalized)}`;
 }
 
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 async function loadReleases(session) {
     const listEl = document.getElementById("releases-list");
     const url = `${API_BASE}/api/users/${session.uid}/releases`;
@@ -186,6 +195,180 @@ async function loadReleases(session) {
     }
 }
 
+async function uploadReplyAttachment(session, file) {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch(`${API_BASE}/api/upload/document`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${session.token}` },
+        body: formData
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.url) {
+        throw new Error(data.error || "Échec de l'envoi de la pièce jointe");
+    }
+
+    return {
+        url: data.url,
+        name: file.name
+    };
+}
+
+function renderNotificationItem(n) {
+    const senderHtml = n.senderName
+        ? `<div class="notif-sender">De : ${escapeHtml(n.senderName)}</div>`
+        : "";
+
+    const attachmentHtml = n.attachmentUrl
+        ? `<a class="notif-attachment-link" href="${escapeHtml(getFileUrl(n.attachmentUrl))}" target="_blank">📎 ${escapeHtml(n.attachmentName || "Pièce jointe")}</a>`
+        : "";
+
+    const alreadyReplied = Boolean(n.replyMessage || n.replyAttachmentUrl);
+
+    let replySectionHtml = "";
+    if (alreadyReplied) {
+        const replyAttHtml = n.replyAttachmentUrl
+            ? `<div style="margin-top:4px;"><a class="notif-attachment-link" href="${escapeHtml(getFileUrl(n.replyAttachmentUrl))}" target="_blank">📎 ${escapeHtml(n.replyAttachmentName || "Pièce jointe")}</a></div>`
+            : "";
+
+        replySectionHtml = `
+            <div class="notif-reply-sent">
+                <strong>Votre réponse :</strong><br>
+                <span>${escapeHtml(n.replyMessage || "")}</span>
+                ${replyAttHtml}
+            </div>
+        `;
+    } else if (n.canReply) {
+        const attachInputHtml = n.canAttach
+            ? `
+                <div class="notif-file-row">
+                    <label class="notif-file-label">
+                        📎 ${n.requireAttach ? "Pièce jointe (obligatoire)" : "Joindre un fichier"}
+                        <input type="file" class="notif-reply-file" data-notif-id="${n.id}" style="display:none;">
+                    </label>
+                    <span class="notif-file-name" id="reply-file-name-${n.id}">Aucun fichier</span>
+                </div>
+            `
+            : "";
+
+        replySectionHtml = `
+            <div class="notif-reply-box" data-notif-id="${n.id}" data-can-attach="${n.canAttach ? "1" : "0"}" data-require-attach="${n.requireAttach ? "1" : "0"}">
+                <textarea class="notif-reply-textarea" id="reply-text-${n.id}" placeholder="Écrire une réponse..."></textarea>
+                ${attachInputHtml}
+                <div class="notif-reply-error" id="reply-error-${n.id}" style="display:none;"></div>
+                <div class="notif-reply-actions">
+                    <button type="button" class="btn-reply-send" data-notif-id="${n.id}">Répondre</button>
+                </div>
+            </div>
+        `;
+    }
+
+    return `
+      <div class="notif-item" data-id="${n.id}">
+        <div>
+          ${senderHtml}
+          <p class="notif-title">${escapeHtml(n.title || 'Notification')}</p>
+          <p class="notif-sub">${escapeHtml(n.message || '')}</p>
+          ${attachmentHtml}
+          ${replySectionHtml}
+        </div>
+      </div>
+    `;
+}
+
+function attachReplyListeners(session, listEl) {
+    listEl.querySelectorAll(".notif-reply-file").forEach((input) => {
+        input.addEventListener("change", () => {
+            const notifId = input.dataset.notifId;
+            const nameEl = document.getElementById(`reply-file-name-${notifId}`);
+            if (nameEl) {
+                nameEl.textContent = input.files && input.files[0] ? input.files[0].name : "Aucun fichier";
+            }
+        });
+    });
+
+    listEl.querySelectorAll(".btn-reply-send").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const notifId = btn.dataset.notifId;
+            const box = listEl.querySelector(`.notif-reply-box[data-notif-id="${notifId}"]`);
+            const textarea = document.getElementById(`reply-text-${notifId}`);
+            const errorEl = document.getElementById(`reply-error-${notifId}`);
+            const fileInput = box ? box.querySelector(".notif-reply-file") : null;
+            const canAttach = box ? box.dataset.canAttach === "1" : false;
+            const requireAttach = box ? box.dataset.requireAttach === "1" : false;
+
+            const replyMessage = textarea ? textarea.value.trim() : "";
+            const selectedFile = canAttach && fileInput && fileInput.files && fileInput.files[0]
+                ? fileInput.files[0]
+                : null;
+
+            if (errorEl) {
+                errorEl.style.display = "none";
+                errorEl.textContent = "";
+            }
+
+            if (!replyMessage) {
+                if (errorEl) {
+                    errorEl.textContent = "Veuillez écrire un message avant d'envoyer.";
+                    errorEl.style.display = "block";
+                }
+                return;
+            }
+
+            if (requireAttach && !selectedFile) {
+                if (errorEl) {
+                    errorEl.textContent = "Une pièce jointe est requise pour répondre.";
+                    errorEl.style.display = "block";
+                }
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Envoi...";
+
+            try {
+                let attachmentPayload = {};
+                if (selectedFile) {
+                    const uploaded = await uploadReplyAttachment(session, selectedFile);
+                    attachmentPayload = {
+                        replyAttachmentUrl: uploaded.url,
+                        replyAttachmentName: uploaded.name
+                    };
+                }
+
+                const res = await fetch(`${API_BASE}/api/users/${session.uid}/notifications/${notifId}/reply`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${session.token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        replyMessage,
+                        ...attachmentPayload
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.error || "Erreur lors de l'envoi de la réponse");
+                }
+
+                await loadNotifications(session);
+            } catch (err) {
+                console.error("[popup] Erreur envoi réponse :", err);
+                if (errorEl) {
+                    errorEl.textContent = err.message;
+                    errorEl.style.display = "block";
+                }
+                btn.disabled = false;
+                btn.textContent = "Répondre";
+            }
+        });
+    });
+}
+
 async function loadNotifications(session) {
     const listEl = document.getElementById("notifs-list");
     const url = `${API_BASE}/api/users/${session.uid}/notifications`;
@@ -223,23 +406,11 @@ async function loadNotifications(session) {
         }
 
         console.log("[popup] loadNotifications - Génération du HTML...");
-        listEl.innerHTML = notifsArray.slice(0, 6).map((n) => `
-      <div class="notif-item">
-        <div>
-          <p class="notif-title">${escapeHtml(n.title || 'Notification')}</p>
-          <p class="notif-sub">${escapeHtml(n.message || '')}</p>
-        </div>
-      </div>
-    `).join("");
+        listEl.innerHTML = notifsArray.slice(0, 6).map(renderNotificationItem).join("");
+        attachReplyListeners(session, listEl);
         console.log("[popup] loadNotifications - Terminé avec succès.");
     } catch (err) {
         console.error("[popup] Erreur critique dans loadNotifications :", err);
         listEl.innerHTML = `<p class="empty-text">Erreur : ${escapeHtml(err.message)}</p>`;
     }
-}
-
-function escapeHtml(str) {
-    return String(str || "").replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-    }[m]));
 }

@@ -28,6 +28,39 @@ function getCoverUrl(release) {
     return rawCover;
 }
 
+function getArtistAvatarUrl(artist) {
+    let rawAvatar = artist.photo
+        || artist.photoUrl
+        || artist.photo_url
+        || artist.imageUrl
+        || artist.image;
+
+    if (!rawAvatar && artist.data) {
+        rawAvatar = artist.data.photo
+            || artist.data.photoUrl
+            || artist.data.photo_url
+            || artist.data.imageUrl
+            || artist.data.image;
+    }
+
+    if (!rawAvatar) return DEFAULT_AVATAR;
+
+    try {
+        if (typeof api.fileUrl === "function") {
+            const resolved = api.fileUrl(rawAvatar);
+            if (resolved) return resolved;
+        }
+    } catch (e) {
+        console.warn("Erreur résolution photo artiste via api.fileUrl :", e);
+    }
+
+    if (/^(https?:\/\/|data:)/i.test(String(rawAvatar).trim())) {
+        return String(rawAvatar).trim();
+    }
+
+    return rawAvatar;
+}
+
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "/login.html";
@@ -196,7 +229,7 @@ onAuthStateChanged(auth, async (user) => {
             const itemsToDisplay = artistsList.slice(0, maxDisplay);
 
             itemsToDisplay.forEach(artist => {
-                const avatar = artist.imageUrl || artist.photo || DEFAULT_AVATAR;
+                const avatar = getArtistAvatarUrl(artist);
                 const name = artist.name || "Sans nom";
                 const html = `
                             <a href="artistes.html" class="artist-card-item">
