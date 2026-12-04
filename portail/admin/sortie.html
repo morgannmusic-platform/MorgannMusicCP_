@@ -202,6 +202,12 @@
             border-color: #FC8FB0;
         }
 
+        .transfer-status-msg {
+            font-size: 12px;
+            font-weight: 600;
+            min-height: 16px;
+        }
+
         /* Pistes en accordéon */
         .track-box {
             background-color: rgba(255, 255, 255, 0.55);
@@ -418,6 +424,47 @@
 
                         <!-- ONGLET 1 : INFOS GÉNÉRALES -->
                         <div id="tab-general" class="tab-content active">
+                            <div class="section-block" style="border-color: rgba(252, 143, 176, 0.6);">
+                                <h3>Compte propriétaire & Artiste principal</h3>
+                                <p id="current-owner-info" style="font-size: 12px; color: #555; margin: 0 0 14px 0;">
+                                    Propriétaire actuel : -
+                                </p>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label for="select-owner-account">Compte propriétaire (Liste)</label>
+                                        <select id="select-owner-account" class="form-control">
+                                            <option value="">Chargement des comptes...</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="edit-ownerAccount">UID ou E-mail du compte cible</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="edit-ownerAccount" class="form-control"
+                                                placeholder="UID ou exemple@domaine.fr">
+                                            <button type="button" class="btn-action-audio" id="btn-instant-transfer"
+                                                onclick="basculerCompteMaintenant()">Basculer</button>
+                                        </div>
+                                        <span id="owner-transfer-status" class="transfer-status-msg"></span>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="select-main-artist">Profils artistes disponibles</label>
+                                        <select id="select-main-artist" class="form-control">
+                                            <option value="">Chargement des artistes...</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="edit-artistName">Artiste Principal (Affiché)</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="edit-artistName" class="form-control"
+                                                oninput="majHeaderTitre()">
+                                            <button type="button" class="btn-action-audio" id="btn-instant-artist"
+                                                onclick="basculerArtisteMaintenant()">Appliquer</button>
+                                        </div>
+                                        <span id="artist-transfer-status" class="transfer-status-msg"></span>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div class="section-block">
                                 <h3>Identité de la Release</h3>
                                 <div class="form-grid">
@@ -426,8 +473,6 @@
                                     <div class="form-group"><label>Version (Version Line)</label><input type="text"
                                             id="edit-versionLine" class="form-control"
                                             placeholder="Ex: Radio Edit, Remix..."></div>
-                                    <div class="form-group"><label>Artiste Principal</label><input type="text"
-                                            id="edit-artistName" class="form-control" oninput="majHeaderTitre()"></div>
                                     <div class="form-group"><label>Type (Single/Album/EP)</label><input type="text"
                                             id="edit-type" class="form-control"></div>
                                     <div class="form-group"><label>Format</label><input type="text" id="edit-format"
@@ -700,7 +745,185 @@
         let detectUserId = null;
         let pistesActuelles = [];
         let ancienStatut = "";
-        let pistesOuvertes = new Set([0]); // La première piste est ouverte par défaut
+        let pistesOuvertes = new Set([0]);
+        let utilisateursAdminCache = [];
+
+        function majAffichageProprietaireAdmin(ownerUid) {
+            const infoEl = document.getElementById("current-owner-info");
+            if (!infoEl) return;
+            const found = utilisateursAdminCache.find(u => u.uid === ownerUid);
+            if (found) {
+                const display = found.artistName || found.fullName || `${found.firstName || ""} ${found.lastName || ""}`.trim() || found.email || ownerUid;
+                infoEl.textContent = `Propriétaire actuel : ${display}${found.email ? ` (${found.email})` : ""} — UID : ${ownerUid}`;
+            } else {
+                infoEl.textContent = `Propriétaire actuel : ${ownerUid || "-"}`;
+            }
+        }
+
+        async function chargerComptesAdmin(ownerUid) {
+            const selectEl = document.getElementById("select-owner-account");
+            const inputEl = document.getElementById("edit-ownerAccount");
+            if (ownerUid) inputEl.value = ownerUid;
+
+            try {
+                let res = await api.get("/api/admin/users").catch(() => null);
+                if (!res) res = await api.get("/api/users").catch(() => null);
+                const list = Array.isArray(res) ? res : (res?.users || []);
+                utilisateursAdminCache = list;
+
+                selectEl.innerHTML = `<option value="">-- Choisir un compte --</option>`;
+                list.forEach(u => {
+                    if (!u?.uid) return;
+                    const label = u.artistName || u.fullName || `${u.firstName || ""} ${u.lastName || ""}`.trim() || "Sans nom";
+                    const opt = document.createElement("option");
+                    opt.value = u.uid;
+                    opt.textContent = `${label}${u.email ? ` (${u.email})` : ""}`;
+                    if (u.uid === ownerUid) opt.selected = true;
+                    selectEl.appendChild(opt);
+                });
+            } catch (err) {
+                console.error("Erreur chargement comptes admin :", err);
+                selectEl.innerHTML = `<option value="">Saisie manuelle uniquement</option>`;
+            }
+
+            majAffichageProprietaireAdmin(ownerUid);
+        }
+
+        async function chargerArtistesAdmin(targetUid, currentArtistName) {
+            const selectEl = document.getElementById("select-main-artist");
+            try {
+                const [userArtistsRes, allArtistsRes] = await Promise.all([
+                    targetUid ? api.get(`/api/users/${targetUid}/artists`).catch(() => []) : Promise.resolve([]),
+                    api.get("/api/artists").catch(() => ({ artists: [] }))
+                ]);
+
+                const userArtists = Array.isArray(userArtistsRes) ? userArtistsRes : (userArtistsRes?.artists || []);
+                const allArtists = Array.isArray(allArtistsRes) ? allArtistsRes : (allArtistsRes?.artists || []);
+
+                const seen = new Set();
+                selectEl.innerHTML = `<option value="">-- Choisir dans la liste --</option>`;
+
+                if (userArtists.length > 0) {
+                    const grpUser = document.createElement("optgroup");
+                    grpUser.label = "Artistes de ce compte";
+                    userArtists.forEach(a => {
+                        if (!a?.name || seen.has(a.name.toLowerCase())) return;
+                        seen.add(a.name.toLowerCase());
+                        const opt = document.createElement("option");
+                        opt.value = a.name;
+                        opt.textContent = a.name;
+                        if (a.name.toLowerCase() === (currentArtistName || "").toLowerCase()) opt.selected = true;
+                        grpUser.appendChild(opt);
+                    });
+                    selectEl.appendChild(grpUser);
+                }
+
+                const others = allArtists.filter(a => a?.name && !a.feat && !seen.has(a.name.toLowerCase()));
+                if (others.length > 0) {
+                    const grpAll = document.createElement("optgroup");
+                    grpAll.label = "Autres artistes du label";
+                    others.forEach(a => {
+                        seen.add(a.name.toLowerCase());
+                        const opt = document.createElement("option");
+                        opt.value = a.name;
+                        opt.textContent = a.name;
+                        if (a.name.toLowerCase() === (currentArtistName || "").toLowerCase()) opt.selected = true;
+                        grpAll.appendChild(opt);
+                    });
+                    selectEl.appendChild(grpAll);
+                }
+            } catch (err) {
+                console.error("Erreur chargement artistes admin :", err);
+                selectEl.innerHTML = `<option value="">Saisie manuelle uniquement</option>`;
+            }
+        }
+
+        document.getElementById("select-owner-account").addEventListener("change", async (e) => {
+            const uid = e.target.value;
+            document.getElementById("edit-ownerAccount").value = uid;
+            if (uid) {
+                await chargerArtistesAdmin(uid, document.getElementById("edit-artistName").value.trim());
+            }
+        });
+
+        document.getElementById("select-main-artist").addEventListener("change", (e) => {
+            if (e.target.value) {
+                document.getElementById("edit-artistName").value = e.target.value;
+                majHeaderTitre();
+            }
+        });
+
+        window.basculerCompteMaintenant = async function () {
+            const btn = document.getElementById("btn-instant-transfer");
+            const statusEl = document.getElementById("owner-transfer-status");
+            const selectedUid = document.getElementById("select-owner-account").value.trim();
+            const manualVal = document.getElementById("edit-ownerAccount").value.trim();
+            const targetVal = manualVal || selectedUid;
+
+            if (!targetVal) {
+                statusEl.textContent = "Sélectionnez un compte ou entrez un UID / e-mail.";
+                statusEl.style.color = "#ef4444";
+                return;
+            }
+            if (targetVal === detectUserId) {
+                statusEl.textContent = "La sortie est déjà rattachée à ce compte.";
+                statusEl.style.color = "#f59e0b";
+                return;
+            }
+            if (!confirm(`Confirmer le transfert de cette sortie vers "${targetVal}" ?`)) return;
+
+            const payload = targetVal.includes("@") ? { targetEmail: targetVal } : { userUid: targetVal };
+            const currentArtist = document.getElementById("edit-artistName").value.trim();
+            if (currentArtist) payload.artistName = currentArtist;
+
+            btn.disabled = true;
+            statusEl.textContent = "Transfert en cours...";
+            statusEl.style.color = "#666";
+
+            try {
+                const res = await api.patch(`/api/releases/${releaseId}`, payload);
+                const newUid = res?.userUid || targetVal;
+                detectUserId = newUid;
+                document.getElementById("edit-ownerAccount").value = newUid;
+                majAffichageProprietaireAdmin(newUid);
+                await chargerArtistesAdmin(newUid, currentArtist);
+                statusEl.textContent = "Compte propriétaire basculé avec succès !";
+                statusEl.style.color = "#10b981";
+            } catch (err) {
+                statusEl.textContent = `Erreur : ${err.message}`;
+                statusEl.style.color = "#ef4444";
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.basculerArtisteMaintenant = async function () {
+            const btn = document.getElementById("btn-instant-artist");
+            const statusEl = document.getElementById("artist-transfer-status");
+            const newArtist = document.getElementById("edit-artistName").value.trim();
+
+            if (!newArtist) {
+                statusEl.textContent = "Renseignez un nom d'artiste principal.";
+                statusEl.style.color = "#ef4444";
+                return;
+            }
+
+            btn.disabled = true;
+            statusEl.textContent = "Mise à jour...";
+            statusEl.style.color = "#666";
+
+            try {
+                await api.patch(`/api/releases/${releaseId}`, { artistName: newArtist });
+                majHeaderTitre();
+                statusEl.textContent = `Artiste principal basculé sur "${newArtist}".`;
+                statusEl.style.color = "#10b981";
+            } catch (err) {
+                statusEl.textContent = `Erreur : ${err.message}`;
+                statusEl.style.color = "#ef4444";
+            } finally {
+                btn.disabled = false;
+            }
+        };
 
         // Gestion des onglets
         window.changerOnglet = function (tabId, btn) {
@@ -871,7 +1094,6 @@
                 pistesActuelles[i].atmosAudioUrl = document.getElementById(`t-atmos-${i}`).value.trim();
                 pistesActuelles[i].atmosInstrumentalAudioUrl = document.getElementById(`t-atmos-inst-${i}`).value.trim();
 
-                // Capture des artistes visuels
                 const artistRows = document.querySelectorAll(`.artist-item-${i}`);
                 const nouveauxArtistes = [];
                 artistRows.forEach(row => {
@@ -1002,7 +1224,6 @@
                 const titrePropre = t.title ? t.title.replace(/[^a-zA-Z0-9]/g, '_') : `Piste_${i + 1}`;
                 const isOpen = pistesOuvertes.has(i) ? 'open' : '';
 
-                // Génération des lignes d'artistes
                 const artistsList = Array.isArray(t.artists) ? t.artists : [];
                 let artistsHtml = artistsList.map((art, aIdx) => `
                     <div class="artist-row artist-item-${i}">
@@ -1127,7 +1348,7 @@
                     return;
                 }
 
-                detectUserId = data.userId || data.user_id;
+                detectUserId = data.userUid || data.user_uid || data.userId || data.user_id;
                 ancienStatut = data.status || "";
 
                 const simples = ["title", "versionLine", "artistName", "type", "format", "upc", "catalogNumber", "label", "primaryGenre", "secondaryGenre", "language", "licenceType", "copyrightLineC", "copyrightLineP", "releaseDate", "originalReleaseDate", "preorderDate", "exactTime", "timezone", "releaseUrl", "spotifyUrl", "appleUrl", "deezerUrl", "amazonUrl", "youtubeMusicUrl", "tidalUrl", "qobuzUrl", "soundcloudUrl", "bandcampUrl", "napsterUrl", "pandoraUrl", "beatportUrl", "traxsourceUrl", "tiktokUrl", "instagramUrl", "shazamUrl", "tencentUrl", "neteaseUrl", "boomplayUrl", "anghamiUrl", "vkUrl", "yandexUrl", "territories", "status"];
@@ -1143,6 +1364,11 @@
                 });
 
                 majHeaderTitre();
+
+                await Promise.all([
+                    chargerComptesAdmin(detectUserId),
+                    chargerArtistesAdmin(detectUserId, data.artistName || "")
+                ]);
 
                 const schemaVal = data.schemaJson || data.schema_json || "";
                 const schemaEl = document.getElementById("edit-schemaJson");
@@ -1253,6 +1479,15 @@
                 schemaJson: rawSchema
             };
 
+            const ownerTargetVal = document.getElementById("edit-ownerAccount").value.trim();
+            if (ownerTargetVal && ownerTargetVal !== detectUserId) {
+                if (ownerTargetVal.includes("@")) {
+                    updateData.targetEmail = ownerTargetVal;
+                } else {
+                    updateData.userUid = ownerTargetVal;
+                }
+            }
+
             const simples = ["title", "versionLine", "artistName", "type", "format", "upc", "catalogNumber", "label", "primaryGenre", "secondaryGenre", "language", "licenceType", "copyrightLineC", "copyrightLineP", "releaseDate", "originalReleaseDate", "preorderDate", "exactTime", "timezone", "releaseUrl", "spotifyUrl", "appleUrl", "deezerUrl", "amazonUrl", "youtubeMusicUrl", "tidalUrl", "qobuzUrl", "soundcloudUrl", "bandcampUrl", "napsterUrl", "pandoraUrl", "beatportUrl", "traxsourceUrl", "tiktokUrl", "instagramUrl", "shazamUrl", "tencentUrl", "neteaseUrl", "boomplayUrl", "anghamiUrl", "vkUrl", "yandexUrl", "territories"];
             simples.forEach(f => {
                 const el = document.getElementById("edit-" + f);
@@ -1268,7 +1503,12 @@
             updateData["status"] = nouveauStatut;
 
             try {
-                await api.patch(`/api/releases/${releaseId}`, updateData);
+                const saveRes = await api.patch(`/api/releases/${releaseId}`, updateData);
+                if (saveRes?.userUid) {
+                    detectUserId = saveRes.userUid;
+                    document.getElementById("edit-ownerAccount").value = saveRes.userUid;
+                    majAffichageProprietaireAdmin(saveRes.userUid);
+                }
 
                 if (nouveauStatut !== ancienStatut) {
                     await envoyerNotificationStatut(detectUserId, releaseTitle, nouveauStatut);

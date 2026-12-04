@@ -222,12 +222,12 @@ ${schemaContent}
 }
 
 // ============================================================================
-// VÉRIFICATION CRYPTOGRAPHIQUE DES TOKENS FIREBASE (RS256 + CACHE MÉMOIRE)
+// VÉRIFICATION CRYPTOGRAPHIQUE DES TOKENS FIREBASE (RS256 + JWKS WEB CRYPTO)
 // ============================================================================
 
-const FIREBASE_CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
-let cachedCerts = null;
-let cachedCertsExpiry = 0;
+const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+let cachedJwksMap = null;
+let cachedJwksExpiry = 0;
 const importedPublicKeyCache = new Map();
 const verifiedTokenCache = new Map();
 const userRoleCache = new Map();
@@ -244,66 +244,66 @@ function base64UrlToUint8Array(base64Url) {
   return bytes;
 }
 
-function pemToArrayBuffer(pem) {
-  const b64 = String(pem || "")
-    .replace(/-----BEGIN CERTIFICATE-----/g, "")
-    .replace(/-----END CERTIFICATE-----/g, "")
-    .replace(/\s+/g, "");
-  const binary = atob(b64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes.buffer;
-}
-
+/**
+ * Récupère et met en cache les clés publiques JWK officielles de Firebase Auth.
+ */
 async function getFirebasePublicKeys() {
   const now = Date.now();
-  if (cachedCerts && now < cachedCertsExpiry) {
-    return cachedCerts;
+  if (cachedJwksMap && now < cachedJwksExpiry) {
+    return cachedJwksMap;
   }
 
-  const response = await fetch(FIREBASE_CERTS_URL, {
+  const response = await fetch(FIREBASE_JWKS_URL, {
     cf: { cacheTtl: 3600, cacheEverything: true }
   });
   if (!response.ok) {
-    throw new Error(`Impossible de récupérer les certificats Firebase (${response.status})`);
+    throw new Error(`Impossible de récupérer les clés JWKS Firebase (${response.status})`);
   }
 
   const cacheControl = response.headers.get("cache-control") || "";
   const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
   const maxAgeSeconds = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
 
-  cachedCerts = await response.json();
-  cachedCertsExpiry = now + Math.max(60, maxAgeSeconds) * 1000;
+  const data = await response.json();
+  const keys = Array.isArray(data?.keys) ? data.keys : [];
+  const jwksMap = {};
+  for (const key of keys) {
+    if (key && key.kid) {
+      jwksMap[key.kid] = key;
+    }
+  }
+
+  cachedJwksMap = jwksMap;
+  cachedJwksExpiry = now + Math.max(60, maxAgeSeconds) * 1000;
   importedPublicKeyCache.clear();
-  return cachedCerts;
+  return cachedJwksMap;
 }
 
-async function getImportedFirebasePublicKey(kid, certPem) {
-  const cacheKey = `${kid}:${certPem.slice(-24)}`;
+/**
+ * Importe une clé publique RSA au format JWK compatible nativement avec Web Crypto (Cloudflare Workers).
+ */
+async function getImportedFirebasePublicKey(kid, jwk) {
+  const cacheKey = `${kid}:${jwk.n ? jwk.n.slice(0, 16) : ""}`;
   const cachedKey = importedPublicKeyCache.get(cacheKey);
   if (cachedKey) return cachedKey;
 
-  const spkiKey = await crypto.subtle.importKey(
-    "x509",
-    pemToArrayBuffer(certPem),
+  const cryptoKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     false,
     ["verify"]
   );
 
-  // Limite la taille du cache mémoire pour éviter toute accumulation
   if (importedPublicKeyCache.size > 32) {
     importedPublicKeyCache.clear();
   }
-  importedPublicKeyCache.set(cacheKey, spkiKey);
-  return spkiKey;
+  importedPublicKeyCache.set(cacheKey, cryptoKey);
+  return cryptoKey;
 }
 
 /**
  * Vérifie la signature cryptographique et les revendications (aud, iss, exp, sub) d'un ID Token Firebase.
- * Utilise un cache court en mémoire par isolate pour éviter de refaire RSA verify sur chaque requête répétée.
  * @param {Request} request
  * @param {object} env
  * @returns {Promise<string|null>}
@@ -355,12 +355,12 @@ async function extractUserId(request, env = {}) {
       return null;
     }
 
-    const certs = await getFirebasePublicKeys();
-    const certPem = certs?.[header.kid];
-    if (!certPem) return null;
+    const jwks = await getFirebasePublicKeys();
+    const jwk = jwks?.[header.kid];
+    if (!jwk) return null;
 
-    const spkiKey = await getImportedFirebasePublicKey(header.kid, certPem).catch(() => null);
-    if (!spkiKey) {
+    const cryptoKey = await getImportedFirebasePublicKey(header.kid, jwk).catch(() => null);
+    if (!cryptoKey) {
       return null;
     }
 
@@ -369,7 +369,7 @@ async function extractUserId(request, env = {}) {
 
     const isValid = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
-      spkiKey,
+      cryptoKey,
       signatureBytes,
       signedData
     );
@@ -458,7 +458,7 @@ async function isLitualBlockedForUser(env, uid) {
 }
 
 /**
- * Récupère les conversations d'un utilisateur avec une seule requête SQL groupée (évite le N+1 lourd).
+ * Récupère les conversations d'un utilisateur avec une seule requête SQL groupée (évite les requêtes N+1).
  */
 async function listUserLitualConversations(env, uid) {
   const { results: convRows = [] } = await env.DB.prepare(`
@@ -614,23 +614,25 @@ async function addUserLitualMessage(env, uid, conversationId, payload = {}) {
 // ============================================================================
 
 function parseYoutubeState(rawState) {
-  if (!rawState) return { artistId: null, returnUrl: null };
+  if (!rawState) return { artistId: null, userUid: null, returnUrl: null };
 
   try {
     const parsed = JSON.parse(rawState);
     if (parsed && typeof parsed === "object") {
       return {
         artistId: parsed.artistId || parsed.artist_id || null,
+        userUid: parsed.userUid || parsed.user_uid || parsed.uid || null,
         returnUrl: parsed.returnUrl || parsed.return_url || null
       };
     }
   } catch (e) {
-    // Legacy simple state value
+    // Valeur d'état simple (ID artiste ou UID utilisateur)
   }
 
   const stateValue = String(rawState).trim();
   return {
     artistId: /^\d+$/.test(stateValue) ? Number(stateValue) : null,
+    userUid: !/^\d+$/.test(stateValue) && stateValue ? stateValue : null,
     returnUrl: null
   };
 }
@@ -701,17 +703,13 @@ async function handleYoutubeOAuthCallback(request, env, url) {
 
     let connectedArtist = null;
 
-    if (state) {
-      const stateValue = String(state).trim();
-      if (/^\d+$/.test(stateValue)) {
-        connectedArtist = await env.DB.prepare("SELECT * FROM artists WHERE id = ?").bind(Number(stateValue)).first();
-      }
-      if (!connectedArtist) {
-        connectedArtist = await env.DB.prepare("SELECT * FROM artists WHERE user_uid = ? ORDER BY id ASC LIMIT 1").bind(stateValue).first();
-      }
+    if (parsedState.artistId) {
+      connectedArtist = await env.DB.prepare("SELECT * FROM artists WHERE id = ?").bind(Number(parsedState.artistId)).first();
     }
-
-    if (!connectedArtist) {
+    if (!connectedArtist && parsedState.userUid) {
+      connectedArtist = await env.DB.prepare("SELECT * FROM artists WHERE user_uid = ? ORDER BY id ASC LIMIT 1").bind(parsedState.userUid).first();
+    }
+    if (!connectedArtist && !state) {
       connectedArtist = await env.DB.prepare("SELECT * FROM artists ORDER BY id ASC LIMIT 1").first();
     }
 
@@ -741,11 +739,12 @@ async function handleYoutubeOAuthCallback(request, env, url) {
 
       return Response.redirect(successUrl.toString(), 302);
     } else {
+      const ownerUid = parsedState.userUid || "anonymous";
       const insertRes = await env.DB.prepare(`
         INSERT INTO artists (user_uid, name, youtube_refresh_token, youtube_channel_id, youtube_channel_name, youtube_url, youtube_connected_at, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).bind(
-        state || "anonymous",
+        ownerUid,
         channelName,
         refreshToken,
         channelId,
@@ -898,7 +897,7 @@ export default {
 
     try {
       // ======================================================================
-      // ROUTES PUBLIQUES EN LECTURE SEULE (SANS AUTHENTIFICATION REQUISE)
+      // ROUTES PUBLIQUES EN LECTURE SEULE (AUCUNE VÉRIFICATION JWT REQUISE)
       // ======================================================================
       if (method === "GET") {
         if (path === "/api/platforms") {
@@ -2440,7 +2439,6 @@ async function triggerReleaseStatusNotification(env, ctx, userUid, releaseTitle,
   }
 }
 
-// Exécuté une seule fois par isolate au lieu de 10 ALTER TABLE sur chaque notification
 let notificationColumnsChecked = false;
 async function ensureNotificationColumns(db) {
   if (notificationColumnsChecked) return;
@@ -4515,6 +4513,27 @@ async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = fal
       return corsJson({ error: "Accès non autorisé" }, 403);
     }
 
+    let targetUserUid = null;
+    if (data.userUid !== undefined || data.user_uid !== undefined) {
+      const requestedUid = String(data.userUid !== undefined ? data.userUid : data.user_uid || "").trim();
+      if (requestedUid) {
+        const targetUser = await env.DB.prepare("SELECT uid FROM users WHERE uid = ?").bind(requestedUid).first();
+        if (!targetUser) {
+          return corsJson({ error: "Compte cible introuvable" }, 404);
+        }
+        targetUserUid = targetUser.uid;
+      }
+    } else if (data.targetEmail !== undefined) {
+      const requestedEmail = String(data.targetEmail || "").trim().toLowerCase();
+      if (requestedEmail) {
+        const targetUser = await env.DB.prepare("SELECT uid FROM users WHERE LOWER(email) = LOWER(?)").bind(requestedEmail).first();
+        if (!targetUser) {
+          return corsJson({ error: "Aucun compte trouvé avec cette adresse e-mail" }, 404);
+        }
+        targetUserUid = targetUser.uid;
+      }
+    }
+
     let formattedTerritories = null;
     if (data.territories !== undefined) {
       formattedTerritories = typeof data.territories === "object"
@@ -4533,6 +4552,7 @@ async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = fal
 
     await env.DB.prepare(`
       UPDATE releases SET 
+        user_uid = COALESCE(?, user_uid),
         title = COALESCE(?, title),
         type = COALESCE(?, type),
         artist_name = COALESCE(?, artist_name),
@@ -4599,6 +4619,7 @@ async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = fal
         updated_at = ?
       WHERE id = ?
     `).bind(
+      targetUserUid,
       data.title !== undefined ? data.title : null,
       data.type !== undefined ? data.type : null,
       data.artistName !== undefined ? data.artistName : null,
@@ -4666,11 +4687,13 @@ async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = fal
       releaseId
     ).run();
 
+    const finalUserUid = targetUserUid || rel.user_uid;
+
     if (data.status && data.status !== rel.status) {
-      await triggerReleaseStatusNotification(env, ctx, rel.user_uid, rel.title, releaseId, rel.status, data.status);
+      await triggerReleaseStatusNotification(env, ctx, finalUserUid, rel.title, releaseId, rel.status, data.status);
     }
 
-    return corsJson({ id: releaseId, success: true });
+    return corsJson({ id: releaseId, userUid: finalUserUid, success: true });
   } catch (err) {
     console.error("Erreur patchRelease :", err);
     return corsJson({ error: `Erreur mise à jour: ${err.message}` }, 500);
@@ -4686,13 +4709,27 @@ async function adminPatchRelease(env, userId, request, path, ctx) {
 
     const rel = await env.DB.prepare("SELECT user_uid, title, status FROM releases WHERE id = ?").bind(releaseId).first();
 
+    let targetUserUid = null;
+    if (data.userUid !== undefined || data.user_uid !== undefined) {
+      const requestedUid = String(data.userUid !== undefined ? data.userUid : data.user_uid || "").trim();
+      if (requestedUid) {
+        const targetUser = await env.DB.prepare("SELECT uid FROM users WHERE uid = ?").bind(requestedUid).first();
+        if (!targetUser) {
+          return corsJson({ error: "Compte cible introuvable" }, 404);
+        }
+        targetUserUid = targetUser.uid;
+      }
+    }
+
     let schemaJson = null;
     if (data.schemaJson !== undefined || data.schema_json !== undefined) {
       const val = data.schemaJson !== undefined ? data.schemaJson : data.schema_json;
       schemaJson = typeof val === "object" ? JSON.stringify(val) : val;
     }
 
-    await env.DB.prepare(`UPDATE releases SET status = COALESCE(?, status), upc = COALESCE(?, upc), catalog_number = COALESCE(?, catalog_number), schema_json = COALESCE(?, schema_json), updated_at = ? WHERE id = ?`).bind(
+    await env.DB.prepare(`UPDATE releases SET user_uid = COALESCE(?, user_uid), artist_name = COALESCE(?, artist_name), status = COALESCE(?, status), upc = COALESCE(?, upc), catalog_number = COALESCE(?, catalog_number), schema_json = COALESCE(?, schema_json), updated_at = ? WHERE id = ?`).bind(
+      targetUserUid,
+      data.artistName || null,
       data.status || null,
       data.upc || null,
       data.catalogNumber || null,
@@ -4701,11 +4738,13 @@ async function adminPatchRelease(env, userId, request, path, ctx) {
       releaseId
     ).run();
 
+    const finalUserUid = targetUserUid || rel?.user_uid;
+
     if (rel && data.status && data.status !== rel.status) {
-      await triggerReleaseStatusNotification(env, ctx, rel.user_uid, rel.title, releaseId, rel.status, data.status);
+      await triggerReleaseStatusNotification(env, ctx, finalUserUid, rel.title, releaseId, rel.status, data.status);
     }
 
-    return corsJson({ success: true });
+    return corsJson({ success: true, userUid: finalUserUid });
   } catch (err) {
     console.error("Erreur adminPatchRelease :", err);
     return corsJson({ error: `Erreur mise à jour admin: ${err.message}` }, 500);
@@ -4939,8 +4978,9 @@ async function completeChunkUpload(env, userId, request) {
           throw new Error(`Chunk ${index} introuvable lors de la reconstitution`);
         }
 
+        const partData = await object.arrayBuffer();
         const partNumber = index + 1;
-        const uploadedPart = await multipart.uploadPart(partNumber, object.body);
+        const uploadedPart = await multipart.uploadPart(partNumber, partData);
         const etag = uploadedPart?.etag ?? uploadedPart?.ETag ?? uploadedPart;
         uploadedParts.push({ partNumber, etag: String(etag) });
       }

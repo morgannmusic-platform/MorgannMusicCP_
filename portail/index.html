@@ -438,12 +438,10 @@
             if (!user) return;
 
             try {
-                const [profile, artistsRes, releasesRes, greenRes, blackRes, notifsRes] = await Promise.all([
+                const [profile, artistsRes, releasesRes, notifsRes] = await Promise.all([
                     api.get(`/api/users/${user.uid}`).catch(() => null),
                     api.get(`/api/users/${user.uid}/artists`).catch(() => []),
                     api.get(`/api/users/${user.uid}/releases`).catch(() => []),
-                    api.get(`/api/users/${user.uid}/greenlist`).catch(() => []),
-                    api.get(`/api/users/${user.uid}/blacklist`).catch(() => []),
                     api.get(`/api/users/${user.uid}/notifications`).catch(() => [])
                 ]);
 
@@ -495,6 +493,8 @@
                 const liveCountEl = document.getElementById("overview-live-count");
                 const linksCountEl = document.getElementById("overview-links-count");
                 const linksStatusEl = document.getElementById("overview-links-status");
+                const listsCountEl = document.getElementById("overview-lists-count");
+                const listsSummaryEl = document.getElementById("overview-lists-summary");
 
                 if (releasesCountEl) releasesCountEl.textContent = `${releases.length} sortie${releases.length > 1 ? "s" : ""}`;
                 if (liveCountEl) liveCountEl.textContent = `${liveReleases.length} en ligne`;
@@ -502,17 +502,8 @@
                 if (linksStatusEl) {
                     linksStatusEl.textContent = smartlinks.length > 0 ? `${smartlinks.length} actif${smartlinks.length > 1 ? "s" : ""}` : "Aucun lien actif";
                 }
-
-                const greenList = Array.isArray(greenRes) ? greenRes : [];
-                const blackList = Array.isArray(blackRes) ? blackRes : [];
-                const totalLists = greenList.length + blackList.length;
-
-                const listsCountEl = document.getElementById("overview-lists-count");
-                const listsSummaryEl = document.getElementById("overview-lists-summary");
-                if (listsCountEl) listsCountEl.textContent = `${totalLists} demande${totalLists > 1 ? "s" : ""}`;
-                if (listsSummaryEl) {
-                    listsSummaryEl.textContent = `${greenList.length} Verte · ${blackList.length} Rouge`;
-                }
+                if (listsCountEl) listsCountEl.textContent = "Listes";
+                if (listsSummaryEl) listsSummaryEl.textContent = "Green & BlackList";
             } catch (err) {
                 console.warn("Erreur chargement compléments accueil :", err);
             }

@@ -242,51 +242,110 @@
                     <!-- ÉTAPE 2: METADONNEES DE LA RELEASE -->
                     <h3 style="color:#000000; margin-top: 32px; margin-bottom: 0;">2. Métadonnées de la Release</h3>
                     <div class="form-grid">
-                        <div class="form-group"><label>Titre de la sortie</label><input type="text" id="edit-title"
+                        <div class="form-group"><label>Titre de la sortie *</label><input type="text" id="edit-title"
                                 class="form-control"></div>
-                        <div class="form-group"><label>Version (Version Line)</label><input type="text"
-                                id="edit-versionLine" class="form-control" placeholder="ex: Remastered, Deluxe...">
-                        </div>
-                        <div class="form-group"><label>Type</label>
+                        <div class="form-group"><label>Artiste principal *</label><input type="text"
+                                id="edit-artist-name" class="form-control" readonly></div>
+                        <div class="form-group"><label>Version / ligne d'identification</label><input type="text"
+                                id="edit-versionLine" class="form-control"
+                                placeholder="ex: Remastered, Deluxe, Radio Edit..."></div>
+                        <div class="form-group"><label>Type de sortie *</label>
                             <select id="edit-type" class="form-control">
                                 <option value="Single">Single</option>
                                 <option value="EP">EP</option>
                                 <option value="Album">Album</option>
+                                <option value="Compilation">Compilation</option>
                             </select>
                         </div>
                         <div class="form-group"><label>Format</label><input type="text" id="edit-format"
                                 class="form-control" value="Digital"></div>
-                        <div class="form-group"><label>Statut initial</label>
+                        <div class="form-group"><label>Statut initial (admin)</label>
                             <select id="edit-status" class="form-control">
+                                <option value="brouillon">Brouillon</option>
                                 <option value="verification mmcp">Vérification MMCP</option>
-                                <option value="verification plate-formes">Vérification Plate-formes</option>
+                                <option value="verification plate-formes">Vérification Plateformes</option>
                                 <option value="livrée">Livrée</option>
                                 <option value="direct">Direct</option>
                             </select>
                         </div>
-                        <div class="form-group"><label>Code UPC</label><input type="text" id="edit-upc"
-                                class="form-control" oninput="verifierEtGenererCatalog()"></div>
+                        <div class="form-group"><label>Code UPC existant</label><input type="text" id="edit-upc"
+                                class="form-control" placeholder="Création automatique si vide"
+                                oninput="verifierEtGenererCatalog()"></div>
                         <div class="form-group"><label>Code Catalogue MMCP</label><input type="text"
                                 id="edit-catalogNumber" class="form-control" readonly
-                                style="background:#ffffff; font-weight:bold; color:#FC8FB0;"></div>
-                        <div class="form-group"><label>Label</label><input type="text" id="edit-label"
-                                class="form-control" value="Morgann Music CP"></div>
-                        <div class="form-group"><label>Genre Principal</label><input type="text" id="edit-primaryGenre"
-                                class="form-control"></div>
-                        <div class="form-group"><label>Genre Secondaire</label><input type="text"
-                                id="edit-secondaryGenre" class="form-control"></div>
-                        <div class="form-group"><label>Langue</label><input type="text" id="edit-language"
-                                class="form-control" value="French"></div>
-                        <div class="form-group"><label>Date de Sortie</label><input type="date" id="edit-releaseDate"
-                                class="form-control"></div>
+                                style="background:#ffffff;font-weight:bold;color:#FC8FB0;"></div>
+                        <div class="form-group"><label>Nom du Label Distributeur *</label><input type="text"
+                                id="edit-label" class="form-control" value="Morgann Music CP"></div>
+                        <div class="form-group"><label>Type de contrat de licence</label>
+                            <select id="edit-licenseType" class="form-control">
+                                <option value="Copyright">Tous droits réservés (Standard)</option>
+                                <option value="CreativeCommons">Creative Commons (Partage libre)</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Genre Principal *</label><select id="edit-primaryGenre"
+                                class="form-control"></select></div>
+                        <div class="form-group"><label>Genre Secondaire</label><select id="edit-secondaryGenre"
+                                class="form-control">
+                                <option value="">Aucun</option>
+                            </select></div>
+                        <div class="form-group"><label>Langue de la sortie *</label><select id="edit-language"
+                                class="form-control"></select></div>
+                        <div class="form-group"><label>Sortie exclusivement instrumentale</label><input type="checkbox"
+                                id="edit-instrumental" class="form-control" style="width:22px;height:22px;"></div>
 
-                        <!-- IMPORTATION DE LA POCHETTE -->
+                        <div class="form-group"><label>Date de sortie principale *</label><input type="date"
+                                id="edit-releaseDate" class="form-control"></div>
+                        <div class="form-group"><label>Date de sortie originale</label><input type="date"
+                                id="edit-originalDate" class="form-control"></div>
+                        <div class="form-group"><label>Date de précommande</label><input type="date"
+                                id="edit-preorderDate" class="form-control"></div>
+                        <div class="form-group"><label>Fuseau horaire</label>
+                            <select id="edit-timezone" class="form-control">
+                                <option value="Europe/Paris">Paris (CET)</option>
+                                <option value="GMT">Greenwich (GMT)</option>
+                                <option value="America/New_York">New York (EST)</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Heure exacte de libération</label><input type="time"
+                                id="edit-releaseTime" class="form-control" value="00:00"></div>
+
+                        <div class="form-group"><label>Ligne Copyright (C) *</label><input type="text"
+                                id="edit-copyrightC" class="form-control" placeholder="Ex: 2026 Morgann Music"></div>
+                        <div class="form-group"><label>Ligne Phonogramme (P) *</label><input type="text"
+                                id="edit-copyrightP" class="form-control" placeholder="Ex: 2026 Morgann Music"></div>
+
                         <div class="form-group full-width"
-                            style="background:rgba(209, 209, 209, 0.395); padding:15px; border-radius:30px; border:1px solid #fefefe69;">
-                            <label style="color:#FC8FB0;">Pochette de l'album / single (Importation fichier)</label>
+                            style="background:rgba(209,209,209,.395);padding:15px;border-radius:30px;border:1px solid #fefefe69;">
+                            <label style="color:#FC8FB0;">Pochette de la sortie (3000 × 3000 px recommandé)</label>
                             <input type="file" id="file-cover" accept="image/*" class="form-control"
                                 onchange="previewPochette(event)">
                             <img id="cover-preview-img" class="cover-preview" alt="Aperçu pochette">
+                        </div>
+                        <div class="form-group"><label>Apple Motion Art 1:1</label><input type="file"
+                                id="file-motion-11" accept="video/quicktime,video/mp4,image/gif" class="form-control">
+                        </div>
+                        <div class="form-group"><label>Apple Motion Art 3:4</label><input type="file"
+                                id="file-motion-34" accept="video/quicktime,video/mp4,image/gif" class="form-control">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Sélection manuelle des plateformes</label>
+                            <input type="checkbox" id="edit-manualPlatforms"
+                                onchange="basculerPlateformes(this.checked)">
+                            <div id="edit-platforms-list"
+                                style="display:none;max-height:220px;overflow:auto;margin-top:10px;background:white;border-radius:16px;padding:12px;">
+                            </div>
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Livraisons & monétisations additionnelles</label>
+                            <div id="edit-deliveries-list"
+                                style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:8px;">
+                            </div>
+                        </div>
+                        <div class="form-group full-width">
+                            <label>Restriction territoriale</label>
+                            <input type="text" id="edit-territories" class="form-control"
+                                value="Tous les pays (Monde entier)" readonly>
                         </div>
                     </div>
 
@@ -317,6 +376,24 @@
 
         let pistesActuelles = [];
         let listeUtilisateurs = {};
+        let selectedPlatforms = [];
+        let additionalDeliveries = [];
+        let selectedTerritories = "Tous les pays (Monde entier)";
+
+        const listeGenres = [
+            "Alternative", "Alternative/Experimental", "Ambient/New Age", "Blues", "Classical",
+            "Country", "Dance", "Electronic", "Electronic/Deep House", "Electronic/Techno",
+            "Hip-Hop/Rap", "House", "Jazz", "Latin", "Pop", "Pop/J-Pop", "Pop/K-Pop"
+        ];
+        const listeLangues = [
+            "Français", "Anglais", "Espagnol", "Allemand", "Italien", "Portugais",
+            "Japonais", "Coréen", "Chinois", "Arabe", "Russe"
+        ];
+        const livraisonsAdditionnellesRefs = [
+            "Managed Media", "Udio", "YouTube Content ID", "Meta Rights Manager",
+            "SoundCloud Monetization", "SoundExchange", "Tracklib", "Hook", "LyricFind",
+            "Traxsource", "Roblox"
+        ];
 
         // Résolution dynamique de l'URL de l'API Worker
         function getApiBaseUrl() {
@@ -356,6 +433,7 @@
             chargerProfilNavbar(null, user);
 
             try {
+                await initialiserChampsPortail();
                 await chargerListeUtilisateurs();
                 ajouterPiste();
             } catch (err) { console.error(err); }
@@ -407,6 +485,10 @@
                     opt.textContent = art.name || art.artistName || art.id;
                     selectArtist.appendChild(opt);
                 });
+
+                selectArtist.onchange = () => {
+                    document.getElementById("edit-artist-name").value = selectArtist.value;
+                };
             } catch (e) {
                 console.error("Erreur chargement artistes utilisateur :", e);
             }
@@ -463,8 +545,16 @@
                 pistesActuelles[i].title = elTitle.value;
                 pistesActuelles[i].version = document.getElementById(`t-version-${i}`).value;
                 pistesActuelles[i].isrc = document.getElementById(`t-isrc-${i}`).value.trim();
+                pistesActuelles[i].iswc = document.getElementById(`t-iswc-${i}`).value.trim();
+                pistesActuelles[i].isAiGenerated = document.getElementById(`t-ai-${i}`).checked;
+                pistesActuelles[i].language = document.getElementById(`t-language-${i}`).value;
                 pistesActuelles[i].writers = document.getElementById(`t-writers-${i}`).value;
+                pistesActuelles[i].appleCredits = document.getElementById(`t-apple-credit-${i}`).value;
                 pistesActuelles[i].lyricsText = document.getElementById(`t-lyrics-${i}`).value;
+                pistesActuelles[i].lyricType = document.getElementById(`t-explicit-${i}`).value === "explicit"
+                    ? "Explicit"
+                    : "Clean";
+                pistesActuelles[i].syncPlatforms = document.getElementById(`t-sync-${i}`).checked;
             });
         }
 
@@ -484,8 +574,24 @@
                         <div class="form-group"><label>Titre de la Piste</label><input type="text" id="t-title-${i}" class="form-control" value="${t.title || ''}"></div>
                         <div class="form-group"><label>Version</label><input type="text" id="t-version-${i}" class="form-control" value="${t.version || ''}"></div>
                         <div class="form-group"><label>Code ISRC</label><input type="text" id="t-isrc-${i}" class="form-control" value="${t.isrc || ''}" placeholder="Auto ou Manuel"></div>
-                        <div class="form-group"><label>Auteurs / Compositeurs (Writers)</label><input type="text" id="t-writers-${i}" class="form-control" value="${t.writers || ''}"></div>
-                        <div class="form-group full-width"><label>Paroles</label><textarea id="t-lyrics-${i}" class="form-control" rows="2">${t.lyricsText || ''}</textarea></div>
+                        <div class="form-group"><label>Code ISWC</label><input type="text" id="t-iswc-${i}" class="form-control" value="${t.iswc || ''}" placeholder="Auto ou Manuel"></div>
+                        <div class="form-group"><label>Artiste Feat. (si applicable)</label><input type="text" id="t-feat-${i}" class="form-control" value="${t.feat || ''}" placeholder="Artiste(s) invité(s)"></div>
+                        <div class="form-group"><label>Généré par IA</label>
+                            <input type="checkbox" id="t-ai-${i}" class="form-control" ${t.isAiGenerated ? 'checked' : ''} style="width:22px;height:22px;">
+                        </div>
+                        <div class="form-group"><label>Langue</label>
+                            <select id="t-language-${i}" class="form-control">
+                        <div class="form-group"><label>Crédits Apple</label><input type="text" id="t-apple-credit-${i}" class="form-control" value="${t.appleCredits || ''}"></div>
+                        <div class="form-group"><label>Paroles</label><textarea id="t-lyrics-${i}" class="form-control" rows="2">${t.lyricsText || ''}</textarea></div>
+                        <div class="form-group"><label>Type de paroles</label>
+                            <select id="t-explicit-${i}" class="form-control">
+                                <option value="clean" ${t.lyricType === 'Clean' ? 'selected' : ''}>Clean</option>
+                                <option value="explicit" ${t.lyricType === 'Explicit' ? 'selected' : ''}>Explicit</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Synchronisation plateformes</label>
+                            <input type="checkbox" id="t-sync-${i}" class="form-control" ${t.syncPlatforms ? 'checked' : ''} style="width:22px;height:22px;">
+                        </div>
                         
                         <div class="form-group full-width" style="background:#ffffff; padding:12px; border-radius:8px;">
                             <label style="color:#059669; font-weight:bold;">Fichier Audio Stereo (WAV / MP3)</label>
@@ -513,86 +619,14 @@
             afficherPistesHTML();
         };
 
-        // Envoi par paquets de 5 Mo directement vers l'API Worker
+        // Utilisation du même uploader centralisé que le portail :
+        // Bearer Firebase, fichiers directs, découpe 5 Mo, reprises et rafraîchissement du token.
         async function envoyerFichierParChunks(file, type = "track", onProgress = null) {
-            const CHUNK_SIZE = 5 * 1024 * 1024; // 5 Mo
-            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
-            const uploadId = `upload_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-            const baseUrl = getApiBaseUrl();
-
-            const headers = {};
-            if (auth.currentUser) {
-                const token = await auth.currentUser.getIdToken();
-                headers["Authorization"] = `Bearer ${token}`;
+            const result = await api.uploadFile(type, file, onProgress);
+            if (!result) {
+                throw new Error("Le téléversement n'a retourné aucun résultat.");
             }
-
-            // 1. Si le fichier fait <= 5 Mo, envoi direct
-            if (file.size <= CHUNK_SIZE) {
-                const formData = new FormData();
-                formData.append("file", file);
-
-                const res = await fetch(`${baseUrl}/api/upload/${type}`, {
-                    method: "POST",
-                    headers: headers,
-                    body: formData
-                });
-
-                const result = await res.json();
-                if (!res.ok || !result.success) {
-                    throw new Error(result.error || `Erreur d'envoi du fichier (HTTP ${res.status})`);
-                }
-                return result.url || `/api/files/${encodeURIComponent(result.key)}`;
-            }
-
-            // 2. Découpe et envoi séquentiel des paquets de 5 Mo
-            for (let i = 0; i < totalChunks; i++) {
-                const start = i * CHUNK_SIZE;
-                const end = Math.min(file.size, start + CHUNK_SIZE);
-                const chunkBlob = file.slice(start, end);
-
-                const formData = new FormData();
-                formData.append("file", chunkBlob, `${file.name}.part${i}`);
-                formData.append("chunkIndex", i);
-                formData.append("totalChunks", totalChunks);
-                formData.append("uploadId", uploadId);
-                formData.append("type", type);
-                formData.append("originalFileName", file.name);
-
-                const chunkRes = await fetch(`${baseUrl}/api/upload/chunk`, {
-                    method: "POST",
-                    headers: headers,
-                    body: formData
-                });
-
-                if (!chunkRes.ok) {
-                    const errJson = await chunkRes.json().catch(() => ({}));
-                    throw new Error(errJson.error || `Erreur lors de l'envoi du morceau ${i + 1}/${totalChunks} (HTTP ${chunkRes.status})`);
-                }
-
-                if (typeof onProgress === "function") {
-                    const percent = Math.round(((i + 1) / totalChunks) * 100);
-                    onProgress(percent);
-                }
-            }
-
-            // 3. Finalisation et assemblage sur R2
-            const completeFormData = new FormData();
-            completeFormData.append("uploadId", uploadId);
-            completeFormData.append("type", type);
-            completeFormData.append("originalFileName", file.name);
-
-            const completeRes = await fetch(`${baseUrl}/api/upload/chunk/complete`, {
-                method: "POST",
-                headers: headers,
-                body: completeFormData
-            });
-
-            const resultJson = await completeRes.json();
-            if (!completeRes.ok || !resultJson.success) {
-                throw new Error(resultJson.error || "Échec de l'assemblage du fichier sur le serveur.");
-            }
-
-            return resultJson.url || `/api/files/${encodeURIComponent(resultJson.key)}`;
+            return result.url || `/api/files/${encodeURIComponent(result.key)}`;
         }
 
         window.creerEtUploaderSortie = async function () {
@@ -694,6 +728,36 @@
                 btn.style.opacity = "1";
                 progressContainer.style.display = "none";
             }
+        };
+
+        async function initialiserChampsPortail() {
+            const primaryGenre = document.getElementById("edit-primaryGenre");
+            const secondaryGenre = document.getElementById("edit-secondaryGenre");
+            const language = document.getElementById("edit-language");
+
+            primaryGenre.innerHTML = listeGenres.map(g => `<option value="${g}">${g}</option>`).join("");
+            secondaryGenre.innerHTML = `<option value="">Aucun</option>` + listeGenres.map(g => `<option value="${g}">${g}</option>`).join("");
+            language.innerHTML = listeLangues.map(l => `<option value="${l}">${l}</option>`).join("");
+
+            try {
+                const platforms = await api.get("/api/platforms");
+                if (Array.isArray(platforms)) {
+                    document.getElementById("edit-platforms-list").innerHTML = platforms.map(p => `
+                        <label style="display:flex;gap:8px;align-items:center;margin:4px 0;">
+                            <input type="checkbox" class="cb-admin-platform" value="${p}"> ${p}
+                        </label>`).join("");
+                }
+            } catch (error) {
+                console.warn("Chargement des plateformes depuis l'API impossible:", error);
+            }
+
+            document.getElementById("edit-deliveries-list").innerHTML = livraisonsAdditionnellesRefs.map(d => `
+                <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" class="cb-admin-delivery" value="${d}"> ${d}</label>
+            `).join("");
+        }
+
+        window.basculerPlateformes = function (checked) {
+            document.getElementById("edit-platforms-list").style.display = checked ? "block" : "none";
         };
     </script>
 </body>

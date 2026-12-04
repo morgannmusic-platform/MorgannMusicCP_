@@ -25,7 +25,6 @@
             margin: 0 auto;
         }
 
-        /* Barre de navigation pilule avec recherche */
         .pill-nav-container {
             background-color: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(20px);
@@ -92,7 +91,6 @@
             box-shadow: 0 0 8px rgba(252, 143, 176, 0.3);
         }
 
-        /* Fiche de profil de l'artiste (Bannière + Photo + Nom) */
         .artist-header-card {
             position: relative;
             background: rgba(255, 255, 255, 0.88);
@@ -154,7 +152,6 @@
             letter-spacing: 1px;
         }
 
-        /* Section Informations & Métadonnées de l'artiste */
         .info-section {
             background-color: rgba(255, 255, 255, 0.88);
             backdrop-filter: blur(20px);
@@ -199,12 +196,13 @@
             color: #334155;
         }
 
-        /* Header de la section sorties */
         .section-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
         .section-title {
@@ -214,13 +212,38 @@
             color: #1e293b;
         }
 
+        .section-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .sort-select {
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            outline: none;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .sort-select:focus,
+        .sort-select:hover {
+            border-color: #FC8FB0;
+            box-shadow: 0 0 8px rgba(252, 143, 176, 0.25);
+        }
+
         .results-count {
             font-size: 14px;
             color: #777;
             font-weight: 600;
         }
 
-        /* Grille des cartes des sorties */
         .cards-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -312,7 +335,6 @@
             margin: 0;
         }
 
-        /* Pagination */
         .pagination-container {
             display: flex;
             justify-content: center;
@@ -412,7 +434,13 @@
 
         <div class="section-header">
             <h2 class="section-title">Discographie & Sorties</h2>
-            <span class="results-count" id="results-count">Chargement...</span>
+            <div class="section-controls">
+                <select id="releases-sort-order" class="sort-select" aria-label="Trier les sorties">
+                    <option value="desc" selected>Plus récent au plus ancien</option>
+                    <option value="asc">Plus ancien au plus récent</option>
+                </select>
+                <span class="results-count" id="results-count">Chargement...</span>
+            </div>
         </div>
 
         <div class="cards-grid" id="grid-releases"></div>
@@ -427,10 +455,10 @@
         const WORKER_URL = "https://api.worker.mm-cp.uk";
         const ITEMS_PER_PAGE = 8;
         let currentPage = 1;
+        let currentSortOrder = "desc";
         let allArtistReleases = [];
         let filteredArtistReleases = [];
 
-        // Fonction pour injecter dynamiquement le JSON-LD dans le head
         function injecterSchemaJsonLd(schemaData) {
             if (!schemaData) return;
 
@@ -449,7 +477,6 @@
             }
         }
 
-        // Helper pour garantir la résolution vers l'API Worker D1/R2
         function getFullMediaUrl(url) {
             if (!url) return null;
             const value = String(url).trim();
@@ -468,6 +495,42 @@
             }
 
             return `${WORKER_URL}/api/files/${encodeURIComponent(value)}`;
+        }
+
+        function parseReleaseDateTimestamp(dateInput) {
+            if (!dateInput) return null;
+            if (typeof dateInput === "number") return dateInput;
+
+            const str = String(dateInput).trim();
+            if (!str) return null;
+
+            const isoMatch = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+            if (isoMatch) {
+                const ts = Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+                if (!isNaN(ts)) return ts;
+            }
+
+            const frMatch = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+            if (frMatch) {
+                const ts = Date.UTC(Number(frMatch[3]), Number(frMatch[2]) - 1, Number(frMatch[1]));
+                if (!isNaN(ts)) return ts;
+            }
+
+            const parsed = Date.parse(str);
+            return isNaN(parsed) ? null : parsed;
+        }
+
+        function sortReleasesList(list, order = "desc") {
+            return [...list].sort((a, b) => {
+                const tsA = a.sortTimestamp;
+                const tsB = b.sortTimestamp;
+
+                if (tsA === null && tsB === null) return 0;
+                if (tsA === null) return 1;
+                if (tsB === null) return -1;
+
+                return order === "asc" ? tsA - tsB : tsB - tsA;
+            });
         }
 
         function formatFrenchDate(dateInput) {
@@ -534,7 +597,6 @@
                 }
 
                 if (artistData) {
-                    // Injection du schéma JSON-LD s'il existe dans la BDD
                     const schema = artistData.schemaJson || artistData.schema_json;
                     if (schema) {
                         injecterSchemaJsonLd(schema);
@@ -579,8 +641,6 @@
 
                 releasesData.forEach(data => {
                     const isCatalogVisible = data.showOnMmcpCatalog === true || data.showOnMmcpCatalog === "true" || data.showOnMmcpCatalog == 1 || data.showOnMmcpCatalog === undefined;
-
-                    // Filtrage strict : UNIQUEMENT le statut "direct"
                     const isDirectStatus = data.status === "direct";
 
                     if (isCatalogVisible && isDirectStatus) {
@@ -588,19 +648,21 @@
                         const matchId = paramArtistId && (data.artistId === paramArtistId);
 
                         if (matchName || matchId) {
+                            const effectiveDate = data.originalReleaseDate || data.original_release_date || data.releaseDate || data.release_date || "";
                             releasesList.push({
                                 id: data.id || data._id,
                                 title: data.title || "Sans titre",
                                 cover: getFullMediaUrl(data.coverUrl || data.cover) || "/assets/img/icons/android-chrome-512x512.png",
                                 animatedCover: getFullMediaUrl(data.animatedCoverUrl || data.animatedCover || data.appleMotion11),
                                 type: data.type || "Single",
-                                releaseDate: data.releaseDate || ""
+                                releaseDate: effectiveDate,
+                                sortTimestamp: parseReleaseDateTimestamp(effectiveDate)
                             });
                         }
                     }
                 });
 
-                allArtistReleases = releasesList;
+                allArtistReleases = sortReleasesList(releasesList, currentSortOrder);
                 filteredArtistReleases = [...allArtistReleases];
 
                 renderCurrentPage();
@@ -708,21 +770,26 @@
             container.appendChild(nextBtn);
         }
 
-        const searchInput = document.getElementById("artist-releases-search");
-        searchInput.addEventListener("input", (e) => {
-            const queryText = e.target.value.trim().toLowerCase();
+        function applyFilterAndSort() {
+            const queryText = document.getElementById("artist-releases-search").value.trim().toLowerCase();
             currentPage = 1;
 
-            if (queryText === "") {
-                filteredArtistReleases = [...allArtistReleases];
-            } else {
-                filteredArtistReleases = allArtistReleases.filter(release =>
+            const baseList = queryText === ""
+                ? allArtistReleases
+                : allArtistReleases.filter(release =>
                     release.title.toLowerCase().includes(queryText) ||
                     release.type.toLowerCase().includes(queryText)
                 );
-            }
 
+            filteredArtistReleases = sortReleasesList(baseList, currentSortOrder);
             renderCurrentPage();
+        }
+
+        document.getElementById("artist-releases-search").addEventListener("input", applyFilterAndSort);
+
+        document.getElementById("releases-sort-order").addEventListener("change", (e) => {
+            currentSortOrder = e.target.value;
+            applyFilterAndSort();
         });
 
         initArtistProfilePage();

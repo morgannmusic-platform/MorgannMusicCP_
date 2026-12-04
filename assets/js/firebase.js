@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { getStorage } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-storage.js";
 import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics.js";
 
@@ -26,4 +26,16 @@ isSupported()
     analytics = null;
   });
 
-export { app, auth, analytics, storage };
+let resolveAuthReady;
+const authReady = new Promise((resolve) => {
+  resolveAuthReady = resolve;
+});
+
+onAuthStateChanged(auth, (user) => resolveAuthReady(user));
+
+async function waitForAuthUser() {
+  if (auth.currentUser) return auth.currentUser;
+  return authReady;
+}
+
+export { app, auth, analytics, storage, authReady, waitForAuthUser };
