@@ -7,7 +7,10 @@
     <title>Analytics visiteurs | MMCP</title>
     <link rel="apple-touch-icon" href="/assets/img/icons/icon-portailadmin.png">
     <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.7.0/dist/jsvectormap.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.7.0/dist/jsvectormap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.7.0/dist/maps/world.js"></script>
     <style>
         :root {
             --rose: #FC8FB0;
@@ -67,7 +70,7 @@
 
         .analytics-grid {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 16px;
             margin-bottom: 18px;
         }
@@ -89,7 +92,7 @@
 
         .metric-label {
             color: var(--muted);
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: .08em;
@@ -97,7 +100,7 @@
 
         .metric-value {
             color: var(--text);
-            font-size: 34px;
+            font-size: 30px;
             font-weight: 800;
             line-height: 1;
             margin: 18px 0 8px;
@@ -111,6 +114,13 @@
         .analytics-row {
             display: grid;
             grid-template-columns: minmax(0, 1.45fr) minmax(300px, .55fr);
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .analytics-row-even {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 18px;
             margin-bottom: 18px;
         }
@@ -139,17 +149,95 @@
             font-weight: 800;
         }
 
+        .card-head-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mini-pill-btn {
+            border: 1px solid rgba(252, 143, 176, .45);
+            background: rgba(255, 255, 255, .75);
+            color: var(--rose-dark);
+            font-size: 11px;
+            font-weight: 800;
+            padding: 5px 12px;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+
+        .mini-pill-btn:hover {
+            background: var(--rose);
+            color: #fff;
+        }
+
         .chart-wrap {
             height: 300px;
             position: relative;
         }
 
+        .world-map-box {
+            height: 320px;
+            width: 100%;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, .52);
+            border: 1px solid rgba(189, 189, 189, .26);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .jvm-zoom-btn {
+            background: rgba(255, 255, 255, .9) !important;
+            color: var(--rose-dark) !important;
+            border: 1px solid rgba(252, 143, 176, .45) !important;
+            border-radius: 10px !important;
+            font-weight: 800 !important;
+            width: 26px !important;
+            height: 26px !important;
+            line-height: 24px !important;
+            padding: 0 !important;
+        }
+
+        .jvm-tooltip {
+            background: #2b1821 !important;
+            color: #fff !important;
+            border-radius: 14px !important;
+            padding: 8px 12px !important;
+            font-family: inherit !important;
+            font-size: 12px !important;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, .22) !important;
+        }
+
+        .map-legend {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .map-legend-scale {
+            display: flex;
+            gap: 3px;
+        }
+
+        .map-legend-scale i {
+            width: 18px;
+            height: 7px;
+            border-radius: 4px;
+            display: block;
+        }
+
         .country-map {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: 1fr;
             gap: 10px;
-            max-height: 300px;
+            max-height: 345px;
             overflow: auto;
+            padding-right: 4px;
         }
 
         .country-item {
@@ -159,7 +247,17 @@
             gap: 10px;
             padding: 10px;
             border-radius: 18px;
-            background: rgba(255, 255, 255, .55);
+            background: rgba(255, 255, 255, .58);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: transform .15s ease, border-color .15s ease;
+        }
+
+        .country-item:hover,
+        .country-item.active {
+            border-color: var(--rose);
+            transform: translateY(-1px);
+            background: rgba(255, 255, 255, .85);
         }
 
         .country-flag {
@@ -184,6 +282,12 @@
             text-overflow: ellipsis;
         }
 
+        .country-sub {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
         .country-bar {
             height: 5px;
             border-radius: 50px;
@@ -203,6 +307,123 @@
             color: #7c495c;
             font-size: 12px;
             font-weight: 800;
+            text-align: right;
+        }
+
+        .flow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .flow-step-card {
+            display: grid;
+            grid-template-columns: 32px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .62);
+            border: 1px solid rgba(189, 189, 189, .26);
+            position: relative;
+        }
+
+        .flow-step-badge {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--rose);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 900;
+            display: grid;
+            place-items: center;
+        }
+
+        .flow-step-badge.exit {
+            background: #7c495c;
+        }
+
+        .flow-step-path {
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .flow-step-meta {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .flow-step-time {
+            background: rgba(252, 143, 176, .18);
+            color: var(--rose-dark);
+            font-size: 12px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 50px;
+            white-space: nowrap;
+        }
+
+        .common-paths-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .common-path-item {
+            padding: 12px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .62);
+            border: 1px solid rgba(189, 189, 189, .26);
+        }
+
+        .common-path-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .common-path-stats {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--rose-dark);
+        }
+
+        .path-trail {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .path-chip {
+            background: rgba(255, 255, 255, .9);
+            border: 1px solid rgba(252, 143, 176, .35);
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 50px;
+            max-width: 170px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .path-arrow {
+            color: var(--rose-dark);
+            font-size: 11px;
+            font-weight: 900;
         }
 
         .period-grid {
@@ -271,12 +492,19 @@
             padding: 30px 10px;
         }
 
+        @media (max-width:1280px) {
+            .analytics-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
         @media (max-width:1100px) {
             .analytics-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
-            .analytics-row {
+            .analytics-row,
+            .analytics-row-even {
                 grid-template-columns: 1fr;
             }
         }
@@ -294,10 +522,6 @@
 
             .period-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-
-            .country-map {
-                grid-template-columns: 1fr;
             }
 
             .analytics-actions {
@@ -326,7 +550,7 @@
             <div class="analytics-header">
                 <div>
                     <h1>Analytics visiteurs</h1>
-                    <p>Activité du site en temps réel et sur les périodes sélectionnées</p>
+                    <p>Activité du site en temps réel, provenance géographique et parcours moyens</p>
                 </div>
                 <div class="analytics-actions">
                     <select id="period-select" class="period-select" aria-label="Période">
@@ -344,7 +568,7 @@
                 <article class="metric-card">
                     <div class="metric-label">Visiteurs actifs</div>
                     <div id="active-visitors" class="metric-value">—</div>
-                    <div class="metric-note">Session démarrée récemment</div>
+                    <div class="metric-note">Actifs dans les 15 min</div>
                 </article>
                 <article class="metric-card">
                     <div class="metric-label">Visiteurs uniques</div>
@@ -359,7 +583,65 @@
                 <article class="metric-card">
                     <div class="metric-label">Pages par visite</div>
                     <div id="pages-per-visit" class="metric-value">—</div>
-                    <div class="metric-note">Moyenne estimée</div>
+                    <div class="metric-note">Moyenne par session</div>
+                </article>
+                <article class="metric-card">
+                    <div class="metric-label">Temps moyen / visite</div>
+                    <div id="avg-session-duration" class="metric-value">—</div>
+                    <div class="metric-note" id="avg-page-duration-note">Moy. — / page</div>
+                </article>
+            </section>
+
+            <section class="analytics-row">
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Carte des pays les plus consultés</h2>
+                        <div class="card-head-actions">
+                            <span id="countries-total-label">0 pays</span>
+                            <button type="button" id="reset-map-btn" class="mini-pill-btn">Recentrer</button>
+                        </div>
+                    </div>
+                    <div id="world-map" class="world-map-box"></div>
+                    <div class="map-legend">
+                        <span>Moins de visites</span>
+                        <div class="map-legend-scale">
+                            <i style="background:#F8C8D8"></i>
+                            <i style="background:#FC8FB0"></i>
+                            <i style="background:#E06390"></i>
+                            <i style="background:#B94772"></i>
+                            <i style="background:#83214D"></i>
+                        </div>
+                        <span>Plus de visites</span>
+                    </div>
+                </article>
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Classement par pays</h2><span>Top 50</span>
+                    </div>
+                    <div id="country-map" class="country-map">
+                        <div class="empty-state">Chargement…</div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="analytics-row-even">
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Parcours moyen d’un visiteur</h2>
+                        <span id="typical-journey-meta">Étape par étape & durée</span>
+                    </div>
+                    <div id="typical-journey-steps" class="flow-steps">
+                        <div class="empty-state">Chargement…</div>
+                    </div>
+                </article>
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Parcours complets les plus fréquents</h2>
+                        <span>Top séquences</span>
+                    </div>
+                    <div id="common-paths-list" class="common-paths-list">
+                        <div class="empty-state">Chargement…</div>
+                    </div>
                 </article>
             </section>
 
@@ -372,11 +654,9 @@
                 </article>
                 <article class="glass-card">
                     <div class="card-head">
-                        <h2>Pays les plus visités</h2><span>Top 50</span>
+                        <h2>Pages les plus consultées</h2><span id="pages-count">—</span>
                     </div>
-                    <div id="country-map" class="country-map">
-                        <div class="empty-state">Chargement…</div>
-                    </div>
+                    <div class="chart-wrap"><canvas id="pages-chart"></canvas></div>
                 </article>
             </section>
 
@@ -389,36 +669,28 @@
                 </div>
             </article>
 
-            <section class="analytics-row">
-                <article class="glass-card">
-                    <div class="card-head">
-                        <h2>Pages les plus consultées</h2><span id="pages-count">—</span>
-                    </div>
-                    <div class="chart-wrap"><canvas id="pages-chart"></canvas></div>
-                </article>
-                <article class="glass-card">
-                    <div class="card-head">
-                        <h2>Derniers parcours</h2><span>Temps réel</span>
-                    </div>
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Pays</th>
-                                    <th>Entrée</th>
-                                    <th>Pages</th>
-                                    <th>Durée</th>
-                                </tr>
-                            </thead>
-                            <tbody id="journeys-body">
-                                <tr>
-                                    <td colspan="4" class="empty-state">Chargement…</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </article>
-            </section>
+            <article class="glass-card" style="margin-bottom:18px">
+                <div class="card-head">
+                    <h2>Derniers parcours détaillés</h2><span>Temps réel</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Pays</th>
+                                <th>Parcours suivi</th>
+                                <th>Pages</th>
+                                <th>Durée totale</th>
+                            </tr>
+                        </thead>
+                        <tbody id="journeys-body">
+                            <tr>
+                                <td colspan="4" class="empty-state">Chargement…</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
         </main>
     </div>
 
@@ -436,8 +708,14 @@
             MX: "Mexique", JP: "Japon", CN: "Chine", IN: "Inde", AU: "Australie", UNKNOWN: "Inconnu"
         };
 
+        const regionDisplayNames = typeof Intl !== "undefined" && Intl.DisplayNames
+            ? new Intl.DisplayNames(["fr"], { type: "region" })
+            : null;
+
         let visitorsChart;
         let pagesChart;
+        let worldMapInstance = null;
+        let selectedCountryCode = null;
 
         async function injectComponents() {
             const sidebarRes = await fetch("sidebar.html");
@@ -459,18 +737,292 @@
             }
         }
 
-        function formatNumber(value) { return new Intl.NumberFormat("fr-FR").format(Number(value || 0)); }
-        function formatDuration(seconds) {
-            seconds = Number(seconds || 0);
-            if (seconds < 60) return `${seconds}s`;
-            return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+        function formatNumber(value) {
+            return new Intl.NumberFormat("fr-FR").format(Number(value || 0));
         }
 
-        function countryLabel(code) { return countryNames[String(code || "UNKNOWN").toUpperCase()] || String(code || "Inconnu"); }
+        function formatDuration(seconds) {
+            const total = Math.max(0, Math.round(Number(seconds || 0)));
+            if (total < 60) return `${total}s`;
+            const mins = Math.floor(total / 60);
+            const secs = total % 60;
+            if (mins < 60) return secs > 0 ? `${mins}m ${secs}s` : `${mins}m`;
+            const hours = Math.floor(mins / 60);
+            const remMins = mins % 60;
+            return `${hours}h ${remMins}m`;
+        }
 
-        function shadeForRank(index, count) {
+        function countryLabel(code) {
+            const upper = String(code || "UNKNOWN").toUpperCase();
+            if (countryNames[upper]) return countryNames[upper];
+            if (regionDisplayNames && /^[A-Z]{2}$/.test(upper)) {
+                try {
+                    const label = regionDisplayNames.of(upper);
+                    if (label) return label;
+                } catch { }
+            }
+            return upper === "UNKNOWN" ? "Inconnu" : upper;
+        }
+
+        function shadeForRank(index) {
             const base = ["#FC8FB0", "#EA7EA2", "#D86992", "#C45282", "#AC3D70", "#94305F"];
             return base[Math.min(index, base.length - 1)];
+        }
+
+        function escapeHtml(text) {
+            return String(text || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function renderWorldMap(countries, totalSessions) {
+            const container = document.getElementById("world-map");
+            if (!container || typeof jsVectorMap === "undefined") return;
+
+            if (worldMapInstance) {
+                try { worldMapInstance.destroy(); } catch { }
+                worldMapInstance = null;
+            }
+            container.innerHTML = "";
+            selectedCountryCode = null;
+
+            const validCountries = (countries || []).filter(c => /^[A-Z]{2}$/i.test(String(c.country || "")));
+            const maxSessions = Math.max(...validCountries.map(c => Number(c.sessions || 0)), 1);
+            const dataByCode = {};
+            const tierValues = {};
+
+            validCountries.forEach(item => {
+                const code = String(item.country).toUpperCase();
+                const sessions = Number(item.sessions || 0);
+                const avgPages = Number(item.avg_pages || 1);
+                const share = totalSessions > 0 ? ((sessions / totalSessions) * 100).toFixed(1) : "0";
+                dataByCode[code] = { sessions, avgPages, share };
+
+                const ratio = sessions / maxSessions;
+                if (ratio >= 0.75) tierValues[code] = "t5";
+                else if (ratio >= 0.45) tierValues[code] = "t4";
+                else if (ratio >= 0.22) tierValues[code] = "t3";
+                else if (ratio >= 0.08) tierValues[code] = "t2";
+                else tierValues[code] = "t1";
+            });
+
+            worldMapInstance = new jsVectorMap({
+                selector: "#world-map",
+                map: "world",
+                backgroundColor: "transparent",
+                zoomButtons: true,
+                zoomOnScroll: false,
+                draggable: true,
+                regionStyle: {
+                    initial: {
+                        fill: "#F3DCE4",
+                        stroke: "#FFFFFF",
+                        strokeWidth: 0.75,
+                        fillOpacity: 1
+                    },
+                    hover: {
+                        fill: "#94305F",
+                        fillOpacity: 0.95,
+                        cursor: "pointer"
+                    }
+                },
+                series: {
+                    regions: [{
+                        attribute: "fill",
+                        scale: {
+                            t1: "#F8C8D8",
+                            t2: "#FC8FB0",
+                            t3: "#E06390",
+                            t4: "#B94772",
+                            t5: "#83214D"
+                        },
+                        values: tierValues
+                    }]
+                },
+                onRegionTooltipShow(event, tooltip, code) {
+                    const upper = String(code || "").toUpperCase();
+                    const stats = dataByCode[upper];
+                    const name = escapeHtml(countryLabel(upper));
+                    if (stats) {
+                        tooltip.text(
+                            `<strong>${name}</strong><br>${formatNumber(stats.sessions)} visite${stats.sessions > 1 ? "s" : ""} (${stats.share.replace(".", ",")}%)<br>Moy. ${String(stats.avgPages).replace(".", ",")} pages / visite`,
+                            true
+                        );
+                    } else {
+                        tooltip.text(`<strong>${name}</strong><br>0 visite enregistrée`, true);
+                    }
+                },
+                onLoaded(map) {
+                    window.addEventListener("resize", () => map.updateSize());
+                }
+            });
+        }
+
+        function renderCountries(countries, totalSessions) {
+            const container = document.getElementById("country-map");
+            document.getElementById("countries-total-label").textContent = `${formatNumber((countries || []).length)} pays`;
+
+            if (!countries?.length) {
+                container.innerHTML = '<div class="empty-state">Aucune donnée pays disponible</div>';
+                return;
+            }
+            const max = Math.max(...countries.map(c => Number(c.sessions || 0)), 1);
+            container.innerHTML = countries.map((country, index) => {
+                const code = String(country.country || "UNKNOWN").toUpperCase();
+                const sessions = Number(country.sessions || 0);
+                const avgPages = Number(country.avg_pages || 1);
+                const share = totalSessions > 0 ? Math.round((sessions / totalSessions) * 100) : 0;
+                const width = Math.max(8, Math.round((sessions / max) * 100));
+                return `<div class="country-item" data-country-code="${escapeHtml(code)}">
+                    <div class="country-flag" style="background:${shadeForRank(index)}">${escapeHtml(code.slice(0, 2))}</div>
+                    <div>
+                        <div class="country-name">${escapeHtml(countryLabel(code))}</div>
+                        <div class="country-sub">Moy. ${String(avgPages).replace(".", ",")} pages · ${share}%</div>
+                        <div class="country-bar"><i style="width:${width}%"></i></div>
+                    </div>
+                    <div class="country-count">${formatNumber(sessions)}</div>
+                </div>`;
+            }).join("");
+
+            container.querySelectorAll(".country-item").forEach(item => {
+                item.addEventListener("click", () => {
+                    const code = item.dataset.countryCode;
+                    container.querySelectorAll(".country-item").forEach(el => el.classList.remove("active"));
+                    if (!worldMapInstance || !/^[A-Z]{2}$/.test(code)) return;
+
+                    if (selectedCountryCode === code) {
+                        selectedCountryCode = null;
+                        worldMapInstance.reset();
+                        return;
+                    }
+
+                    selectedCountryCode = code;
+                    item.classList.add("active");
+                    try {
+                        worldMapInstance.setFocus({ region: code, animate: true });
+                    } catch { }
+                });
+            });
+        }
+
+        function renderTypicalJourney(journeys, exitPages) {
+            const stepsContainer = document.getElementById("typical-journey-steps");
+            const pathsContainer = document.getElementById("common-paths-list");
+            const metaLabel = document.getElementById("typical-journey-meta");
+
+            if (!journeys?.length) {
+                stepsContainer.innerHTML = '<div class="empty-state">Pas assez de parcours pour dégager une tendance</div>';
+                pathsContainer.innerHTML = '<div class="empty-state">Aucune séquence enregistrée</div>';
+                metaLabel.textContent = "Étape par étape & durée";
+                return;
+            }
+
+            const totalSessions = journeys.length;
+            const avgTotalDuration = Math.round(
+                journeys.reduce((sum, j) => sum + Number(j.totalDurationSeconds || 0), 0) / totalSessions
+            );
+            metaLabel.textContent = `Durée type : ${formatDuration(avgTotalDuration)}`;
+
+            const stepBuckets = new Map();
+            journeys.forEach(journey => {
+                const steps = Array.isArray(journey.steps) && journey.steps.length
+                    ? journey.steps
+                    : (journey.entryPage ? [{ stepOrder: 1, pagePath: journey.entryPage, durationSeconds: journey.totalDurationSeconds || 0 }] : []);
+
+                steps.forEach((step, idx) => {
+                    const order = Number(step.stepOrder || idx + 1);
+                    if (order > 5) return;
+                    if (!stepBuckets.has(order)) {
+                        stepBuckets.set(order, { count: 0, totalSeconds: 0, pages: new Map() });
+                    }
+                    const bucket = stepBuckets.get(order);
+                    bucket.count += 1;
+                    bucket.totalSeconds += Number(step.durationSeconds || 0);
+                    const path = step.pagePath || "/";
+                    bucket.pages.set(path, (bucket.pages.get(path) || 0) + 1);
+                });
+            });
+
+            const sortedOrders = [...stepBuckets.keys()].sort((a, b) => a - b);
+            const flowCardsHtml = sortedOrders.map(order => {
+                const bucket = stepBuckets.get(order);
+                let topPage = "/";
+                let topCount = 0;
+                bucket.pages.forEach((count, path) => {
+                    if (count > topCount) {
+                        topCount = count;
+                        topPage = path;
+                    }
+                });
+                const reachPct = Math.round((bucket.count / totalSessions) * 100);
+                const pagePct = Math.round((topCount / bucket.count) * 100);
+                const avgStepSec = Math.round(bucket.totalSeconds / bucket.count);
+                const label = order === 1 ? "Entrée principale" : `Étape ${order}`;
+
+                return `<div class="flow-step-card">
+                    <div class="flow-step-badge">${order}</div>
+                    <div>
+                        <div class="flow-step-path">${escapeHtml(topPage)}</div>
+                        <div class="flow-step-meta">${label} · ${reachPct}% des visiteurs (${pagePct}% sur cette page)</div>
+                    </div>
+                    <div class="flow-step-time">⏱ ${formatDuration(avgStepSec)}</div>
+                </div>`;
+            });
+
+            if (exitPages?.length) {
+                const mainExit = exitPages[0];
+                const exitPct = Math.round((Number(mainExit.exits || 0) / totalSessions) * 100);
+                flowCardsHtml.push(`<div class="flow-step-card">
+                    <div class="flow-step-badge exit">↳</div>
+                    <div>
+                        <div class="flow-step-path">${escapeHtml(mainExit.exit_page)}</div>
+                        <div class="flow-step-meta">Page de départ la plus fréquente (${Math.min(100, exitPct)}% des sessions)</div>
+                    </div>
+                    <div class="flow-step-time">Sortie</div>
+                </div>`);
+            }
+
+            stepsContainer.innerHTML = flowCardsHtml.join("");
+
+            const sequenceMap = new Map();
+            journeys.forEach(journey => {
+                const rawSteps = Array.isArray(journey.steps) && journey.steps.length
+                    ? journey.steps.map(s => s.pagePath || "/")
+                    : [journey.entryPage || "/"];
+                const compactSteps = [];
+                rawSteps.forEach(p => {
+                    if (compactSteps[compactSteps.length - 1] !== p) compactSteps.push(p);
+                });
+                const signature = compactSteps.join(" → ");
+                const current = sequenceMap.get(signature) || { steps: compactSteps, count: 0, totalDuration: 0 };
+                current.count += 1;
+                current.totalDuration += Number(journey.totalDurationSeconds || 0);
+                sequenceMap.set(signature, current);
+            });
+
+            const topSequences = [...sequenceMap.values()]
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 5);
+
+            pathsContainer.innerHTML = topSequences.map(seq => {
+                const share = Math.round((seq.count / totalSessions) * 100);
+                const avgDur = Math.round(seq.totalDuration / seq.count);
+                const trailHtml = seq.steps
+                    .map(p => `<span class="path-chip" title="${escapeHtml(p)}">${escapeHtml(p)}</span>`)
+                    .join('<span class="path-arrow">→</span>');
+
+                return `<div class="common-path-item">
+                    <div class="common-path-top">
+                        <div class="common-path-stats">
+                            <span>${formatNumber(seq.count)} visite${seq.count > 1 ? "s" : ""} (${share}%)</span>
+                        </div>
+                        <div class="flow-step-time">⏱ ${formatDuration(avgDur)}</div>
+                    </div>
+                    <div class="path-trail">${trailHtml}</div>
+                </div>`;
+            }).join("");
         }
 
         function aggregateJourneyDates(journeys, days) {
@@ -486,37 +1038,51 @@
                 const date = String(journey.startedAt || "").slice(0, 10);
                 if (map.has(date)) map.set(date, (map.get(date) || 0) + 1);
             });
-            return { labels: [...map.keys()].map(d => new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short" }).format(new Date(`${d}T12:00:00`))), values: [...map.values()] };
-        }
-
-        function renderCountries(countries) {
-            const container = document.getElementById("country-map");
-            if (!countries?.length) { container.innerHTML = '<div class="empty-state">Aucune donnée pays disponible</div>'; return; }
-            const max = Math.max(...countries.map(c => Number(c.sessions || 0)), 1);
-            container.innerHTML = countries.map((country, index) => {
-                const code = String(country.country || "UNKNOWN").toUpperCase();
-                const sessions = Number(country.sessions || 0);
-                const width = Math.max(8, Math.round((sessions / max) * 100));
-                return `<div class="country-item">
-                <div class="country-flag" style="background:${shadeForRank(index, countries.length)}">${code.slice(0, 2)}</div>
-                <div><div class="country-name">${countryLabel(code)}</div><div class="country-bar"><i style="width:${width}%"></i></div></div>
-                <div class="country-count">${formatNumber(sessions)}</div>
-            </div>`;
-            }).join("");
+            return {
+                labels: [...map.keys()].map(d => new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short" }).format(new Date(`${d}T12:00:00`))),
+                values: [...map.values()]
+            };
         }
 
         function renderChart(canvasId, config) {
             const ctx = document.getElementById(canvasId);
-            if (canvasId === "visitors-chart") { if (visitorsChart) visitorsChart.destroy(); visitorsChart = new Chart(ctx, config); }
-            else { if (pagesChart) pagesChart.destroy(); pagesChart = new Chart(ctx, config); }
+            if (canvasId === "visitors-chart") {
+                if (visitorsChart) visitorsChart.destroy();
+                visitorsChart = new Chart(ctx, config);
+            } else {
+                if (pagesChart) pagesChart.destroy();
+                pagesChart = new Chart(ctx, config);
+            }
         }
 
         function renderVisitorsChart(journeys, days) {
             const series = aggregateJourneyDates(journeys, Math.min(days, 90));
             renderChart("visitors-chart", {
                 type: "line",
-                data: { labels: series.labels, datasets: [{ label: "Visiteurs uniques", data: series.values, borderColor: "#FC8FB0", backgroundColor: "rgba(252,143,176,.16)", borderWidth: 3, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: "#FC8FB0", fill: true, tension: .38 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { mode: "index", intersect: false } }, scales: { x: { grid: { display: false }, ticks: { color: "#7c495c", maxTicksLimit: 10 } }, y: { beginAtZero: true, ticks: { precision: 0, color: "#7c495c" }, grid: { color: "rgba(189,189,189,.18)" } } } }
+                data: {
+                    labels: series.labels,
+                    datasets: [{
+                        label: "Visiteurs uniques",
+                        data: series.values,
+                        borderColor: "#FC8FB0",
+                        backgroundColor: "rgba(252,143,176,.16)",
+                        borderWidth: 3,
+                        pointRadius: 2,
+                        pointHoverRadius: 5,
+                        pointBackgroundColor: "#FC8FB0",
+                        fill: true,
+                        tension: .38
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { mode: "index", intersect: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: "#7c495c", maxTicksLimit: 10 } },
+                        y: { beginAtZero: true, ticks: { precision: 0, color: "#7c495c" }, grid: { color: "rgba(189,189,189,.18)" } }
+                    }
+                }
             });
         }
 
@@ -524,29 +1090,77 @@
             const top = (pages || []).slice(0, 10);
             renderChart("pages-chart", {
                 type: "bar",
-                data: { labels: top.map(p => p.page_path || "/"), datasets: [{ data: top.map(p => Number(p.views || 0)), backgroundColor: top.map((_, i) => shadeForRank(i, top.length)), borderRadius: 8, borderSkipped: false }] },
-                options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0, color: "#7c495c" }, grid: { color: "rgba(189,189,189,.18)" } }, y: { ticks: { color: "#3f3f46", font: { size: 11 } }, grid: { display: false } } } }
+                data: {
+                    labels: top.map(p => p.page_path || "/"),
+                    datasets: [{
+                        data: top.map(p => Number(p.views || 0)),
+                        backgroundColor: top.map((_, i) => shadeForRank(i)),
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label(context) {
+                                    const page = top[context.dataIndex];
+                                    const views = formatNumber(page?.views || 0);
+                                    const avgSec = formatDuration(page?.avg_seconds || 0);
+                                    return ` ${views} vues · Temps moyen : ${avgSec}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { precision: 0, color: "#7c495c" }, grid: { color: "rgba(189,189,189,.18)" } },
+                        y: { ticks: { color: "#3f3f46", font: { size: 11 } }, grid: { display: false } }
+                    }
+                }
             });
         }
 
         async function loadPeriodSummaries() {
             const periods = [1, 7, 30, 60, 90];
             const results = await Promise.all(periods.map(async days => {
-                try { const data = await api.get(`/api/admin/analytics?days=${days}`); return { days, sessions: Number(data?.summary?.totalSessions || 0) }; }
-                catch { return { days, sessions: 0 }; }
+                try {
+                    const data = await api.get(`/api/admin/analytics?days=${days}`);
+                    return { days, sessions: Number(data?.summary?.totalSessions || 0) };
+                } catch {
+                    return { days, sessions: 0 };
+                }
             }));
-            document.getElementById("period-grid").innerHTML = results.map(({ days, sessions }) => `<div class="period-card"><strong>${formatNumber(sessions)}</strong><span>${days === 1 ? "Aujourd’hui" : `${days} derniers jours`}</span></div>`).join("");
+            document.getElementById("period-grid").innerHTML = results.map(({ days, sessions }) =>
+                `<div class="period-card"><strong>${formatNumber(sessions)}</strong><span>${days === 1 ? "Aujourd’hui" : `${days} derniers jours`}</span></div>`
+            ).join("");
         }
 
         function renderJourneys(journeys) {
             const body = document.getElementById("journeys-body");
-            if (!journeys?.length) { body.innerHTML = '<tr><td colspan="4" class="empty-state">Aucun parcours récent</td></tr>'; return; }
-            body.innerHTML = journeys.slice(0, 10).map(journey => `<tr>
-            <td><span class="page-dot"></span>${countryLabel(journey.country)}</td>
-            <td>${journey.entryPage || journey.steps?.[0]?.pagePath || "—"}</td>
-            <td>${formatNumber(journey.pageCount || journey.steps?.length || 0)}</td>
-            <td>${formatDuration(journey.totalDurationSeconds)}</td>
-        </tr>`).join("");
+            if (!journeys?.length) {
+                body.innerHTML = '<tr><td colspan="4" class="empty-state">Aucun parcours récent</td></tr>';
+                return;
+            }
+            body.innerHTML = journeys.slice(0, 12).map(journey => {
+                const steps = Array.isArray(journey.steps) && journey.steps.length
+                    ? journey.steps
+                    : [{ pagePath: journey.entryPage || "—", durationSeconds: journey.totalDurationSeconds || 0 }];
+
+                const trail = steps.map(s =>
+                    `<span class="path-chip" title="${escapeHtml(s.pagePath)} (${formatDuration(s.durationSeconds)})">${escapeHtml(s.pagePath)}</span>`
+                ).join('<span class="path-arrow">→</span>');
+
+                return `<tr>
+                    <td><span class="page-dot"></span>${escapeHtml(countryLabel(journey.country))}</td>
+                    <td><div class="path-trail">${trail}</div></td>
+                    <td>${formatNumber(journey.pageCount || steps.length || 0)}</td>
+                    <td><strong>${formatDuration(journey.totalDurationSeconds)}</strong></td>
+                </tr>`;
+            }).join("");
         }
 
         async function loadAnalytics() {
@@ -558,31 +1172,56 @@
                 const totalSessions = Number(data?.summary?.totalSessions || 0);
                 const totalPageViews = Number(data?.summary?.totalPageViews || 0);
                 const journeys = data?.recentJourneys || [];
+                const pages = data?.pages || [];
                 const activeCutoff = Date.now() - 15 * 60 * 1000;
                 const activeSessions = journeys.filter(j => j.endedAt && new Date(j.endedAt).getTime() >= activeCutoff).length;
+
+                const avgSessionSec = journeys.length
+                    ? Math.round(journeys.reduce((acc, j) => acc + Number(j.totalDurationSeconds || 0), 0) / journeys.length)
+                    : 0;
+
+                const totalTrackedSeconds = pages.reduce((acc, p) => acc + Number(p.total_seconds || 0), 0);
+                const totalTrackedViews = pages.reduce((acc, p) => acc + Number(p.views || 0), 0);
+                const avgPageSec = totalTrackedViews > 0 ? Math.round(totalTrackedSeconds / totalTrackedViews) : 0;
 
                 document.getElementById("active-visitors").textContent = formatNumber(activeSessions);
                 document.getElementById("unique-visitors").textContent = formatNumber(totalSessions);
                 document.getElementById("page-views").textContent = formatNumber(totalPageViews);
                 document.getElementById("pages-per-visit").textContent = totalSessions ? (totalPageViews / totalSessions).toFixed(1).replace(".", ",") : "0";
-                document.getElementById("pages-count").textContent = `${formatNumber((data?.pages || []).length)} pages`;
+                document.getElementById("avg-session-duration").textContent = formatDuration(avgSessionSec);
+                document.getElementById("avg-page-duration-note").textContent = `Moy. ${formatDuration(avgPageSec)} / page`;
+                document.getElementById("pages-count").textContent = `${formatNumber(pages.length)} pages`;
 
-                renderCountries(data?.countries || []);
+                renderWorldMap(data?.countries || [], totalSessions);
+                renderCountries(data?.countries || [], totalSessions);
+                renderTypicalJourney(journeys, data?.exitPages || []);
                 renderVisitorsChart(journeys, days);
-                renderPagesChart(data?.pages || []);
+                renderPagesChart(pages);
                 renderJourneys(journeys);
             } catch (error) {
-                document.getElementById("country-map").innerHTML = `<div class="empty-state">${error.message}</div>`;
-                document.getElementById("journeys-body").innerHTML = `<tr><td colspan="4" class="empty-state">${error.message}</td></tr>`;
+                document.getElementById("country-map").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+                document.getElementById("typical-journey-steps").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+                document.getElementById("journeys-body").innerHTML = `<tr><td colspan="4" class="empty-state">${escapeHtml(error.message)}</td></tr>`;
             }
         }
 
         injectComponents();
         document.getElementById("period-select").addEventListener("change", loadAnalytics);
-        document.getElementById("refresh-btn").addEventListener("click", () => { loadAnalytics(); loadPeriodSummaries(); });
+        document.getElementById("refresh-btn").addEventListener("click", () => {
+            loadAnalytics();
+            loadPeriodSummaries();
+        });
+        document.getElementById("reset-map-btn").addEventListener("click", () => {
+            selectedCountryCode = null;
+            document.querySelectorAll(".country-item").forEach(el => el.classList.remove("active"));
+            if (worldMapInstance) worldMapInstance.reset();
+        });
 
         onAuthStateChanged(auth, user => {
-            if (!user) { window.location.href = "/login.html"; return; }
+            if (!user) {
+                window.location.href = "/login.html";
+                return;
+            }
             chargerProfilNavbar(null, user);
             loadAnalytics();
             loadPeriodSummaries();
