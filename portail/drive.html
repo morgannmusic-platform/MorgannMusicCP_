@@ -442,13 +442,19 @@
 
             <div class="action-bar">
                 <div class="action-bar-left">
-                    <button class="btn-mmcp" id="btn-create-folder">📁 Nouveau Dossier</button>
-                    <button class="btn-secondary-mmcp" id="btn-upload-file">⬆️ Importer Fichier</button>
+                    <button class="btn-mmcp" id="btn-create-folder"><img
+                            src="/assets/img/icon/Label-Folder-Tag--Streamline-Flex.svg" alt=""
+                            style="width:18px;height:18px;vertical-align:middle;margin-right:6px;"> Nouveau
+                        Dossier</button>
+                    <button class="btn-secondary-mmcp" id="btn-upload-file"><img
+                            src="/assets/img/icon/Cloud-Download--Streamline-Flex.svg" alt=""
+                            style="width:18px;height:18px;vertical-align:middle;margin-right:6px;"> Importer
+                        Fichier</button>
                     <input type="file" id="file-input-hidden" style="display:none;" multiple>
                 </div>
                 <div>
                     <input type="text" id="search-input" class="search-input"
-                        placeholder="🔍 Rechercher un fichier ou dossier...">
+                        placeholder="Rechercher un fichier ou dossier...">
                 </div>
             </div>
 
@@ -683,20 +689,20 @@
                 tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:30px;">Aucun élément trouvé</td></tr>`;
             } else {
                 tbody.innerHTML = paginatedItems.map(item => {
-                    let icon = '📄';
+                    let icon = '<img src="/assets/img/icon/image-1.svg" alt="" style="width:22px;height:22px">';
                     let iconBg = 'rgba(0,0,0,0.05)';
                     const ext = (item.ext || '').toLowerCase();
                     if (item.type === 'folder') {
-                        icon = '📁';
+                        icon = '<img src="/assets/img/icon/Label-Folder-Tag--Streamline-Flex.svg" alt="" style="width:22px;height:22px">';
                         iconBg = item.color || '#3b82f6';
                     } else if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) {
-                        icon = '🖼️';
+                        icon = '<img src="/assets/img/icon/Pictures-Folder-Memories--Streamline-Flex.svg" alt="" style="width:22px;height:22px">';
                     } else if (['mp3', 'wav', 'flac', 'm4a'].includes(ext)) {
-                        icon = '🎵';
+                        icon = '<img src="/assets/img/icon/Music-Note-Circle--Streamline-Flex.svg" alt="" style="width:22px;height:22px">';
                     } else if (['zip', 'rar', 'tar', 'gz'].includes(ext)) {
-                        icon = '📦';
+                        icon = '<img src="/assets/img/icon/Floppy-Disk--Streamline-Flex.svg" alt="" style="width:22px;height:22px">';
                     } else if (ext === 'pdf') {
-                        icon = '📑';
+                        icon = '<img src="/assets/img/icon/Hand-Held-Tablet-Writing--Streamline-Flex.svg" alt="" style="width:22px;height:22px">';
                     }
 
                     return `

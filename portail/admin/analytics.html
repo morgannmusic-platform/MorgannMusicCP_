@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics visiteurs | MMCP</title>
+    <link rel="apple-touch-icon" href="/assets/img/icons/icon-portailadmin.png">
+    <link rel="stylesheet" href="admin.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --rose: #FC8FB0;
+            --rose-dark: #b94772;
+            --text: #171717;
+            --muted: #6b7280;
+        }
+
+        body {
+            background: #FFEFF4;
+        }
+
+        .analytics-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 20px;
+            margin: 50px 0 24px;
+        }
+
+        .analytics-header h1 {
+            color: var(--text);
+            font-size: 25px;
+        }
+
+        .analytics-header p {
+            color: var(--muted);
+            margin-top: 6px;
+            font-size: 13px;
+        }
+
+        .analytics-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .period-select,
+        .refresh-btn {
+            height: 42px;
+            border: 1px solid rgba(189, 189, 189, .438);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, .72);
+            color: #333;
+            font-weight: 700;
+        }
+
+        .period-select {
+            padding: 0 38px 0 16px;
+        }
+
+        .refresh-btn {
+            width: 42px;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .metric-card,
+        .glass-card {
+            background: rgba(232, 232, 232, .45);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid rgba(189, 189, 189, .438);
+            border-radius: 34px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, .17);
+        }
+
+        .metric-card {
+            padding: 20px;
+            min-height: 132px;
+        }
+
+        .metric-label {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+        }
+
+        .metric-value {
+            color: var(--text);
+            font-size: 34px;
+            font-weight: 800;
+            line-height: 1;
+            margin: 18px 0 8px;
+        }
+
+        .metric-note {
+            color: #7c495c;
+            font-size: 12px;
+        }
+
+        .analytics-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(300px, .55fr);
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .glass-card {
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .card-head h2 {
+            color: var(--text);
+            font-size: 16px;
+        }
+
+        .card-head span {
+            color: var(--rose-dark);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .chart-wrap {
+            height: 300px;
+            position: relative;
+        }
+
+        .country-map {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            max-height: 300px;
+            overflow: auto;
+        }
+
+        .country-item {
+            display: grid;
+            grid-template-columns: 36px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .55);
+        }
+
+        .country-flag {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: var(--rose);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 900;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5);
+        }
+
+        .country-name {
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .country-bar {
+            height: 5px;
+            border-radius: 50px;
+            background: rgba(252, 143, 176, .18);
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .country-bar i {
+            display: block;
+            height: 100%;
+            border-radius: 50px;
+            background: var(--rose);
+        }
+
+        .country-count {
+            color: #7c495c;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .period-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .period-card {
+            border-radius: 22px;
+            background: rgba(255, 255, 255, .58);
+            border: 1px solid rgba(189, 189, 189, .28);
+            padding: 14px;
+        }
+
+        .period-card strong {
+            display: block;
+            color: var(--text);
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .period-card span {
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .table-wrap {
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 12px 10px;
+            border-bottom: 1px solid rgba(189, 189, 189, .22);
+            color: #3f3f46;
+            font-size: 12px;
+        }
+
+        th {
+            color: #7c495c;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .page-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--rose);
+            margin-right: 8px;
+        }
+
+        .empty-state {
+            color: var(--muted);
+            text-align: center;
+            padding: 30px 10px;
+        }
+
+        @media (max-width:1100px) {
+            .analytics-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .analytics-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width:768px) {
+            .analytics-header {
+                align-items: flex-start;
+                flex-direction: column;
+                margin-top: 20px;
+            }
+
+            .analytics-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .period-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .country-map {
+                grid-template-columns: 1fr;
+            }
+
+            .analytics-actions {
+                width: 100%;
+            }
+
+            .period-select {
+                flex: 1;
+            }
+        }
+
+        @media (max-width:480px) {
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+
+            <div class="analytics-header">
+                <div>
+                    <h1>Analytics visiteurs</h1>
+                    <p>Activité du site en temps réel et sur les périodes sélectionnées</p>
+                </div>
+                <div class="analytics-actions">
+                    <select id="period-select" class="period-select" aria-label="Période">
+                        <option value="7">7 derniers jours</option>
+                        <option value="30" selected>30 derniers jours</option>
+                        <option value="60">60 derniers jours</option>
+                        <option value="90">90 derniers jours</option>
+                        <option value="365">12 derniers mois</option>
+                    </select>
+                    <button id="refresh-btn" class="refresh-btn" title="Actualiser">↻</button>
+                </div>
+            </div>
+
+            <section class="analytics-grid">
+                <article class="metric-card">
+                    <div class="metric-label">Visiteurs actifs</div>
+                    <div id="active-visitors" class="metric-value">—</div>
+                    <div class="metric-note">Session démarrée récemment</div>
+                </article>
+                <article class="metric-card">
+                    <div class="metric-label">Visiteurs uniques</div>
+                    <div id="unique-visitors" class="metric-value">—</div>
+                    <div class="metric-note" id="period-note">Sur 30 jours</div>
+                </article>
+                <article class="metric-card">
+                    <div class="metric-label">Pages vues</div>
+                    <div id="page-views" class="metric-value">—</div>
+                    <div class="metric-note">Toutes les visites</div>
+                </article>
+                <article class="metric-card">
+                    <div class="metric-label">Pages par visite</div>
+                    <div id="pages-per-visit" class="metric-value">—</div>
+                    <div class="metric-note">Moyenne estimée</div>
+                </article>
+            </section>
+
+            <section class="analytics-row">
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Évolution des visiteurs</h2><span id="line-period-label">30 jours</span>
+                    </div>
+                    <div class="chart-wrap"><canvas id="visitors-chart"></canvas></div>
+                </article>
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Pays les plus visités</h2><span>Top 50</span>
+                    </div>
+                    <div id="country-map" class="country-map">
+                        <div class="empty-state">Chargement…</div>
+                    </div>
+                </article>
+            </section>
+
+            <article class="glass-card" style="margin-bottom:18px">
+                <div class="card-head">
+                    <h2>Résumé par période</h2><span>Visiteurs uniques</span>
+                </div>
+                <div id="period-grid" class="period-grid">
+                    <div class="empty-state">Chargement…</div>
+                </div>
+            </article>
+
+            <section class="analytics-row">
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Pages les plus consultées</h2><span id="pages-count">—</span>
+                    </div>
+                    <div class="chart-wrap"><canvas id="pages-chart"></canvas></div>
+                </article>
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Derniers parcours</h2><span>Temps réel</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Pays</th>
+                                    <th>Entrée</th>
+                                    <th>Pages</th>
+                                    <th>Durée</th>
+                                </tr>
+                            </thead>
+                            <tbody id="journeys-body">
+                                <tr>
+                                    <td colspan="4" class="empty-state">Chargement…</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+        </main>
+    </div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        const countryNames = {
+            FR: "France", US: "États-Unis", GB: "Royaume-Uni", BE: "Belgique", CH: "Suisse", CA: "Canada",
+            DE: "Allemagne", ES: "Espagne", IT: "Italie", PT: "Portugal", NL: "Pays-Bas", MA: "Maroc",
+            DZ: "Algérie", TN: "Tunisie", SN: "Sénégal", CI: "Côte d’Ivoire", CM: "Cameroun", BR: "Brésil",
+            MX: "Mexique", JP: "Japon", CN: "Chine", IN: "Inde", AU: "Australie", UNKNOWN: "Inconnu"
+        };
+
+        let visitorsChart;
+        let pagesChart;
+
+        async function injectComponents() {
+            const sidebarRes = await fetch("sidebar.html");
+            if (sidebarRes.ok) {
+                document.getElementById("sidebar-injector").innerHTML = await sidebarRes.text();
+                initSidebar(auth);
+                document.querySelectorAll(".sidebar-link").forEach(link => link.classList.remove("active"));
+                const analyticsLink = document.createElement("a");
+                analyticsLink.href = "analytics.html";
+                analyticsLink.className = "sidebar-link active";
+                analyticsLink.textContent = "Analytics visiteurs";
+                const nav = document.querySelector(".sidebar-nav");
+                nav?.insertBefore(analyticsLink, nav.children[1]);
+            }
+            const navbarRes = await fetch("navbar.html");
+            if (navbarRes.ok) {
+                document.getElementById("navbar-injector").innerHTML = await navbarRes.text();
+                if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
+            }
+        }
+
+        function formatNumber(value) { return new Intl.NumberFormat("fr-FR").format(Number(value || 0)); }
+        function formatDuration(seconds) {
+            seconds = Number(seconds || 0);
+            if (seconds < 60) return `${seconds}s`;
+            return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+        }
+
+        function countryLabel(code) { return countryNames[String(code || "UNKNOWN").toUpperCase()] || String(code || "Inconnu"); }
+
+        function shadeForRank(index, count) {
+            const base = ["#FC8FB0", "#EA7EA2", "#D86992", "#C45282", "#AC3D70", "#94305F"];
+            return base[Math.min(index, base.length - 1)];
+        }
+
+        function aggregateJourneyDates(journeys, days) {
+            const now = new Date();
+            const map = new Map();
+            for (let i = days - 1; i >= 0; i--) {
+                const d = new Date(now);
+                d.setHours(0, 0, 0, 0);
+                d.setDate(d.getDate() - i);
+                map.set(d.toISOString().slice(0, 10), 0);
+            }
+            journeys.forEach(journey => {
+                const date = String(journey.startedAt || "").slice(0, 10);
+                if (map.has(date)) map.set(date, (map.get(date) || 0) + 1);
+            });
+            return { labels: [...map.keys()].map(d => new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short" }).format(new Date(`${d}T12:00:00`))), values: [...map.values()] };
+        }
+
+        function renderCountries(countries) {
+            const container = document.getElementById("country-map");
+            if (!countries?.length) { container.innerHTML = '<div class="empty-state">Aucune donnée pays disponible</div>'; return; }
+            const max = Math.max(...countries.map(c => Number(c.sessions || 0)), 1);
+            container.innerHTML = countries.map((country, index) => {
+                const code = String(country.country || "UNKNOWN").toUpperCase();
+                const sessions = Number(country.sessions || 0);
+                const width = Math.max(8, Math.round((sessions / max) * 100));
+                return `<div class="country-item">
+                <div class="country-flag" style="background:${shadeForRank(index, countries.length)}">${code.slice(0, 2)}</div>
+                <div><div class="country-name">${countryLabel(code)}</div><div class="country-bar"><i style="width:${width}%"></i></div></div>
+                <div class="country-count">${formatNumber(sessions)}</div>
+            </div>`;
+            }).join("");
+        }
+
+        function renderChart(canvasId, config) {
+            const ctx = document.getElementById(canvasId);
+            if (canvasId === "visitors-chart") { if (visitorsChart) visitorsChart.destroy(); visitorsChart = new Chart(ctx, config); }
+            else { if (pagesChart) pagesChart.destroy(); pagesChart = new Chart(ctx, config); }
+        }
+
+        function renderVisitorsChart(journeys, days) {
+            const series = aggregateJourneyDates(journeys, Math.min(days, 90));
+            renderChart("visitors-chart", {
+                type: "line",
+                data: { labels: series.labels, datasets: [{ label: "Visiteurs uniques", data: series.values, borderColor: "#FC8FB0", backgroundColor: "rgba(252,143,176,.16)", borderWidth: 3, pointRadius: 2, pointHoverRadius: 5, pointBackgroundColor: "#FC8FB0", fill: true, tension: .38 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { mode: "index", intersect: false } }, scales: { x: { grid: { display: false }, ticks: { color: "#7c495c", maxTicksLimit: 10 } }, y: { beginAtZero: true, ticks: { precision: 0, color: "#7c495c" }, grid: { color: "rgba(189,189,189,.18)" } } } }
+            });
+        }
+
+        function renderPagesChart(pages) {
+            const top = (pages || []).slice(0, 10);
+            renderChart("pages-chart", {
+                type: "bar",
+                data: { labels: top.map(p => p.page_path || "/"), datasets: [{ data: top.map(p => Number(p.views || 0)), backgroundColor: top.map((_, i) => shadeForRank(i, top.length)), borderRadius: 8, borderSkipped: false }] },
+                options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0, color: "#7c495c" }, grid: { color: "rgba(189,189,189,.18)" } }, y: { ticks: { color: "#3f3f46", font: { size: 11 } }, grid: { display: false } } } }
+            });
+        }
+
+        async function loadPeriodSummaries() {
+            const periods = [1, 7, 30, 60, 90];
+            const results = await Promise.all(periods.map(async days => {
+                try { const data = await api.get(`/api/admin/analytics?days=${days}`); return { days, sessions: Number(data?.summary?.totalSessions || 0) }; }
+                catch { return { days, sessions: 0 }; }
+            }));
+            document.getElementById("period-grid").innerHTML = results.map(({ days, sessions }) => `<div class="period-card"><strong>${formatNumber(sessions)}</strong><span>${days === 1 ? "Aujourd’hui" : `${days} derniers jours`}</span></div>`).join("");
+        }
+
+        function renderJourneys(journeys) {
+            const body = document.getElementById("journeys-body");
+            if (!journeys?.length) { body.innerHTML = '<tr><td colspan="4" class="empty-state">Aucun parcours récent</td></tr>'; return; }
+            body.innerHTML = journeys.slice(0, 10).map(journey => `<tr>
+            <td><span class="page-dot"></span>${countryLabel(journey.country)}</td>
+            <td>${journey.entryPage || journey.steps?.[0]?.pagePath || "—"}</td>
+            <td>${formatNumber(journey.pageCount || journey.steps?.length || 0)}</td>
+            <td>${formatDuration(journey.totalDurationSeconds)}</td>
+        </tr>`).join("");
+        }
+
+        async function loadAnalytics() {
+            const days = Number(document.getElementById("period-select").value);
+            document.getElementById("period-note").textContent = `Sur ${days === 365 ? "12 mois" : `${days} jours`}`;
+            document.getElementById("line-period-label").textContent = days === 365 ? "12 mois" : `${days} jours`;
+            try {
+                const data = await api.get(`/api/admin/analytics?days=${days}`);
+                const totalSessions = Number(data?.summary?.totalSessions || 0);
+                const totalPageViews = Number(data?.summary?.totalPageViews || 0);
+                const journeys = data?.recentJourneys || [];
+                const activeCutoff = Date.now() - 15 * 60 * 1000;
+                const activeSessions = journeys.filter(j => j.endedAt && new Date(j.endedAt).getTime() >= activeCutoff).length;
+
+                document.getElementById("active-visitors").textContent = formatNumber(activeSessions);
+                document.getElementById("unique-visitors").textContent = formatNumber(totalSessions);
+                document.getElementById("page-views").textContent = formatNumber(totalPageViews);
+                document.getElementById("pages-per-visit").textContent = totalSessions ? (totalPageViews / totalSessions).toFixed(1).replace(".", ",") : "0";
+                document.getElementById("pages-count").textContent = `${formatNumber((data?.pages || []).length)} pages`;
+
+                renderCountries(data?.countries || []);
+                renderVisitorsChart(journeys, days);
+                renderPagesChart(data?.pages || []);
+                renderJourneys(journeys);
+            } catch (error) {
+                document.getElementById("country-map").innerHTML = `<div class="empty-state">${error.message}</div>`;
+                document.getElementById("journeys-body").innerHTML = `<tr><td colspan="4" class="empty-state">${error.message}</td></tr>`;
+            }
+        }
+
+        injectComponents();
+        document.getElementById("period-select").addEventListener("change", loadAnalytics);
+        document.getElementById("refresh-btn").addEventListener("click", () => { loadAnalytics(); loadPeriodSummaries(); });
+
+        onAuthStateChanged(auth, user => {
+            if (!user) { window.location.href = "/login.html"; return; }
+            chargerProfilNavbar(null, user);
+            loadAnalytics();
+            loadPeriodSummaries();
+        });
+    </script>
+</body>
+
+</html>

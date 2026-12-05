@@ -311,7 +311,7 @@ onAuthStateChanged(auth, async (user) => {
 
                 const html = `
                             <div class="notif-item">
-                                <span class="notif-icon">🔔</span>
+                                <span class="notif-icon"><img src="/assets/img/icon/Notification-Application-1--Streamline-Flex.svg" alt="" style="width:18px;height:18px;"></span>
                                 <div class="notif-content">
                                     <span class="notif-title">${title}</span>
                                     <span class="notif-date">${date}</span>

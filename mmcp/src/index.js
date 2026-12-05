@@ -610,6 +610,250 @@ async function addUserLitualMessage(env, uid, conversationId, payload = {}) {
 }
 
 // ============================================================================
+// ANALYTICS VISITEURS (PAYS, TEMPS PAR PAGE & PARCOURS AVANT DÉPART)
+// ============================================================================
+
+let analyticsTablesChecked = false;
+async function ensureAnalyticsTables(db) {
+  if (analyticsTablesChecked || !db) return;
+  try {
+    await db.batch([
+      db.prepare(`
+        CREATE TABLE IF NOT EXISTS analytics_sessions (
+          session_id TEXT PRIMARY KEY,
+          country TEXT NOT NULL,
+          started_at TEXT NOT NULL,
+          ended_at TEXT,
+          page_count INTEGER NOT NULL DEFAULT 1,
+          entry_page TEXT,
+          exit_page TEXT
+        )
+      `),
+      db.prepare(`
+        CREATE TABLE IF NOT EXISTS analytics_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          session_id TEXT NOT NULL,
+          page_path TEXT NOT NULL,
+          step_order INTEGER NOT NULL,
+          duration_seconds INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL
+        )
+      `),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_events_session ON analytics_events(session_id)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_started ON analytics_sessions(started_at)`)
+    ]);
+    try {
+      await db.prepare(`ALTER TABLE analytics_sessions ADD COLUMN entry_page TEXT`).run();
+    } catch (e) {
+      // Colonne déjà présente
+    }
+    analyticsTablesChecked = true;
+  } catch (err) {
+    console.error("Erreur initialisation tables analytics:", err);
+  }
+}
+
+async function handlePublicTrackVisit(env, request) {
+  try {
+    if (!env.DB) {
+      return new Response(null, { status: 204, headers: corsHeaders() });
+    }
+
+    let payload = {};
+    try {
+      const rawText = await request.text();
+      if (rawText) {
+        payload = JSON.parse(rawText);
+      }
+    } catch {
+      return corsJson({ error: "Payload JSON invalide" }, 400);
+    }
+
+    const sessionId = String(payload.sessionId || payload.session_id || "").trim().slice(0, 128);
+    const pagePath = String(payload.pagePath || payload.page_path || "").trim().slice(0, 512);
+
+    if (!sessionId || !pagePath) {
+      return corsJson({ error: "sessionId et pagePath requis" }, 400);
+    }
+
+    const stepOrder = Math.max(1, Math.min(500, Math.round(Number(payload.stepOrder ?? payload.step_order) || 1)));
+    const durationSeconds = Math.max(0, Math.min(86400, Math.round(Number(payload.durationSeconds ?? payload.duration_seconds) || 0)));
+    const country = String(request.cf?.country || request.headers.get("CF-IPCountry") || "UNKNOWN").toUpperCase().slice(0, 16);
+    const now = new Date().toISOString();
+
+    await ensureAnalyticsTables(env.DB);
+
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT INTO analytics_sessions (session_id, country, started_at, ended_at, page_count, entry_page, exit_page)
+        VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5)
+        ON CONFLICT(session_id) DO UPDATE SET
+          ended_at = ?3,
+          page_count = MAX(page_count, ?4),
+          exit_page = ?5
+      `).bind(sessionId, country, now, stepOrder, pagePath),
+
+      env.DB.prepare(`
+        INSERT INTO analytics_events (session_id, page_path, step_order, duration_seconds, created_at)
+        VALUES (?1, ?2, ?3, ?4, ?5)
+      `).bind(sessionId, pagePath, stepOrder, durationSeconds, now)
+    ]);
+
+    return new Response(null, { status: 204, headers: corsHeaders() });
+  } catch (err) {
+    console.error("Erreur handlePublicTrackVisit:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function getAdminAnalytics(env, url) {
+  try {
+    await ensureAnalyticsTables(env.DB);
+    const daysParam = Number(url.searchParams.get("days") || 30);
+    const days = Number.isFinite(daysParam) && daysParam > 0 ? Math.min(365, Math.round(daysParam)) : 30;
+    const sinceIso = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+    const [
+      totalsRes,
+      countriesRes,
+      pagesRes,
+      exitPagesRes,
+      sessionsRes
+    ] = await Promise.all([
+      env.DB.prepare(`
+        SELECT
+          COUNT(*) AS total_sessions,
+          COALESCE(SUM(page_count), 0) AS total_pages
+        FROM analytics_sessions
+        WHERE started_at >= ?
+      `).bind(sinceIso).first(),
+
+      env.DB.prepare(`
+        SELECT
+          country,
+          COUNT(*) AS sessions,
+          ROUND(AVG(page_count), 1) AS avg_pages
+        FROM analytics_sessions
+        WHERE started_at >= ?
+        GROUP BY country
+        ORDER BY sessions DESC
+        LIMIT 50
+      `).bind(sinceIso).all(),
+
+      env.DB.prepare(`
+        SELECT
+          page_path,
+          COUNT(*) AS views,
+          ROUND(AVG(duration_seconds), 1) AS avg_seconds,
+          SUM(duration_seconds) AS total_seconds
+        FROM analytics_events
+        WHERE created_at >= ?
+        GROUP BY page_path
+        ORDER BY views DESC
+        LIMIT 50
+      `).bind(sinceIso).all(),
+
+      env.DB.prepare(`
+        SELECT
+          exit_page,
+          COUNT(*) AS exits
+        FROM analytics_sessions
+        WHERE started_at >= ? AND exit_page IS NOT NULL AND exit_page != ''
+        GROUP BY exit_page
+        ORDER BY exits DESC
+        LIMIT 20
+      `).bind(sinceIso).all(),
+
+      env.DB.prepare(`
+        SELECT
+          session_id,
+          country,
+          started_at,
+          ended_at,
+          page_count,
+          entry_page,
+          exit_page
+        FROM analytics_sessions
+        WHERE started_at >= ?
+        ORDER BY ended_at DESC
+        LIMIT 40
+      `).bind(sinceIso).all()
+    ]);
+
+    const recentSessions = sessionsRes.results || [];
+    let journeys = [];
+
+    if (recentSessions.length > 0) {
+      const sessionIds = recentSessions.map(s => s.session_id);
+      const placeholders = sessionIds.map(() => "?").join(",");
+      const { results: eventRows = [] } = await env.DB.prepare(`
+        SELECT session_id, step_order, page_path, duration_seconds, created_at
+        FROM analytics_events
+        WHERE session_id IN (${placeholders})
+        ORDER BY step_order ASC, id ASC
+      `).bind(...sessionIds).all();
+
+      const stepsBySession = new Map();
+      for (const ev of eventRows) {
+        const list = stepsBySession.get(ev.session_id) || [];
+        list.push({
+          stepOrder: ev.step_order,
+          pagePath: ev.page_path,
+          durationSeconds: ev.duration_seconds,
+          createdAt: ev.created_at
+        });
+        stepsBySession.set(ev.session_id, list);
+      }
+
+      journeys = recentSessions.map(s => {
+        const steps = stepsBySession.get(s.session_id) || [];
+        const totalDurationSeconds = steps.reduce((acc, item) => acc + (Number(item.durationSeconds) || 0), 0);
+        return {
+          sessionId: s.session_id,
+          country: s.country,
+          startedAt: s.started_at,
+          endedAt: s.ended_at,
+          pageCount: s.page_count,
+          entryPage: s.entry_page || (steps[0]?.pagePath ?? null),
+          exitPage: s.exit_page,
+          totalDurationSeconds,
+          steps
+        };
+      });
+    }
+
+    return corsJson({
+      periodDays: days,
+      summary: {
+        totalSessions: Number(totalsRes?.total_sessions || 0),
+        totalPageViews: Number(totalsRes?.total_pages || 0)
+      },
+      countries: countriesRes.results || [],
+      pages: pagesRes.results || [],
+      exitPages: exitPagesRes.results || [],
+      recentJourneys: journeys
+    });
+  } catch (err) {
+    console.error("Erreur getAdminAnalytics:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function clearAdminAnalytics(env) {
+  try {
+    await ensureAnalyticsTables(env.DB);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM analytics_events"),
+      env.DB.prepare("DELETE FROM analytics_sessions")
+    ]);
+    return corsJson({ success: true });
+  } catch (err) {
+    console.error("Erreur clearAdminAnalytics:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+// ============================================================================
 // CALLBACK YOUTUBE OAUTH
 // ============================================================================
 
@@ -943,8 +1187,12 @@ export default {
       }
 
       // ======================================================================
-      // ROUTES PUBLIQUES EN ÉCRITURE (NEWSLETTER & FORMULAIRE DE CONTACT)
+      // ROUTES PUBLIQUES EN ÉCRITURE (ANALYTICS, NEWSLETTER & CONTACT)
       // ======================================================================
+      if (method === "POST" && path === "/api/track") {
+        return await handlePublicTrackVisit(env, request);
+      }
+
       if (method === "POST" && path === "/api/newsletter/subscribe") {
         return await handlePublicNewsletterSubscribe(env, request, ctx);
       }
@@ -969,6 +1217,11 @@ export default {
       if (path.startsWith("/api/admin/")) {
         if (!isAdminUser) {
           return corsJson({ error: "Accès administrateur requis" }, 403);
+        }
+
+        if (path === "/api/admin/analytics") {
+          if (method === "GET") return await getAdminAnalytics(env, url);
+          if (method === "DELETE") return await clearAdminAnalytics(env);
         }
 
         if (method === "GET" && path === "/api/admin/releases") {

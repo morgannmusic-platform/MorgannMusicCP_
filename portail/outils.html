@@ -80,6 +80,7 @@
                 border: 1px solid var(--border-glass);
                 color: #ffccd9;
             }
+
             .tab-btn:hover {
                 background-color: rgba(252, 143, 176, 0.2);
                 color: #ffffff;
@@ -168,6 +169,7 @@
         }
 
         @media (prefers-color-scheme: dark) {
+
             input[type="text"],
             input[type="date"],
             select {
@@ -322,7 +324,11 @@
         }
 
         @media (prefers-color-scheme: dark) {
-            .type-Sortie, .type-Concert, .type-Répétition, .type-Anniversaire {
+
+            .type-Sortie,
+            .type-Concert,
+            .type-Répétition,
+            .type-Anniversaire {
                 background: rgba(255, 255, 255, 0.15);
                 color: #ffccd9;
             }
@@ -405,6 +411,7 @@
                 border: 1px solid var(--border-glass);
                 color: #ffffff;
             }
+
             .fb-tool-btn:hover {
                 background: rgba(252, 143, 176, 0.2);
                 border-color: var(--primary);
@@ -525,9 +532,11 @@
                 color: #ffffff;
                 border: 1px solid var(--border-glass);
             }
+
             .popup-content h3 {
                 color: #ffffff !important;
             }
+
             .popup-content label {
                 color: #ffccd9 !important;
             }
@@ -545,9 +554,17 @@
 
         <div class="main-container">
             <div class="tabs-bar">
-                <button class="tab-btn active" onclick="switchTab('tracklist', event)">🎵 Tracklist & Projets</button>
-                <button class="tab-btn" onclick="switchTab('calendar', event)">📅 Calendrier & Sorties</button>
-                <button class="tab-btn" onclick="switchTab('freeboard', event)">🎨 FreeBoard</button>
+                <button class="tab-btn active" onclick="switchTab('tracklist', event)"><img
+                        src="/assets/img/icon/Music-Equalizer--Streamline-Flex.svg" alt=""
+                        style="width:18px;height:18px;vertical-align:middle;margin-right:6px;"> Tracklist &amp;
+                    Projets</button>
+                <button class="tab-btn" onclick="switchTab('calendar', event)"><img
+                        src="/assets/img/icon/Calendar-Mark--Streamline-Flex.svg" alt=""
+                        style="width:18px;height:18px;vertical-align:middle;margin-right:6px;"> Calendrier &amp;
+                    Sorties</button>
+                <button class="tab-btn" onclick="switchTab('freeboard', event)"><img
+                        src="/assets/img/icon/Pen-Tool--Streamline-Flex.svg" alt=""
+                        style="width:18px;height:18px;vertical-align:middle;margin-right:6px;"> FreeBoard</button>
             </div>
 
             <!-- SECTION 1 : TRACKLIST -->
@@ -646,13 +663,11 @@
                 </div>
                 <div class="form-group" style="margin-bottom:12px;">
                     <label style="font-size:12px; font-weight:700; color:#64748b;">Date</label>
-                    <input type="date" id="ev-date"
-                        style="width:100%; margin-top:4px;">
+                    <input type="date" id="ev-date" style="width:100%; margin-top:4px;">
                 </div>
                 <div class="form-group" style="margin-bottom:20px;">
                     <label style="font-size:12px; font-weight:700; color:#64748b;">Type</label>
-                    <select id="ev-type"
-                        style="width:100%; margin-top:4px;">
+                    <select id="ev-type" style="width:100%; margin-top:4px;">
                         <option value="Sortie">Sortie</option>
                         <option value="Concert">Concert</option>
                         <option value="Répétition">Répétition</option>
