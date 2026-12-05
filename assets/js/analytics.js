@@ -28,16 +28,11 @@
             durationSeconds
         });
 
-        if (navigator.sendBeacon) {
-            const blob = new Blob([payload], { type: "application/json" });
-            const ok = navigator.sendBeacon(TRACK_ENDPOINT, blob);
-            if (ok) return;
-        }
-
         fetch(TRACK_ENDPOINT, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: payload,
+            credentials: "omit",
             keepalive: true
         }).catch(() => { });
     }
