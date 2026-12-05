@@ -1189,7 +1189,7 @@ export default {
       // ======================================================================
       // ROUTES PUBLIQUES EN ÉCRITURE (ANALYTICS, NEWSLETTER & CONTACT)
       // ======================================================================
-      if (method === "POST" && path === "/api/track") {
+      if (method === "POST" && path === "/api/stats") {
         return await handlePublicTrackVisit(env, request);
       }
 
