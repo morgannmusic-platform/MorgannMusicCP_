@@ -517,8 +517,9 @@
             display: flex;
             flex-direction: column;
             gap: 10px;
-            max-height: 300px;
+            max-height: 340px;
             overflow: auto;
+            padding-right: 4px;
         }
 
         .ip-group-card {
@@ -548,19 +549,47 @@
 
         .device-tags {
             display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
-            margin-top: 6px;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
         }
 
-        .device-chip {
-            background: #fff;
-            border: 1px solid rgba(189, 189, 189, .35);
-            color: #3f3f46;
-            font-size: 10.5px;
+        .device-row-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            text-align: left;
+            background: rgba(255, 255, 255, .92);
+            border: 1px solid rgba(252, 143, 176, .38);
+            color: var(--text);
+            font-size: 11.5px;
             font-weight: 700;
-            padding: 3px 8px;
+            padding: 8px 12px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .device-row-btn:hover {
+            border-color: var(--rose);
+            background: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(252, 143, 176, .22);
+        }
+
+        .device-row-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10.5px;
+            font-weight: 800;
+            color: var(--rose-dark);
+            background: rgba(252, 143, 176, .16);
+            padding: 3px 9px;
             border-radius: 50px;
+            white-space: nowrap;
         }
 
         .period-grid {
@@ -614,6 +643,15 @@
             letter-spacing: .06em;
         }
 
+        tbody tr.clickable-row {
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        tbody tr.clickable-row:hover {
+            background: rgba(255, 255, 255, .55);
+        }
+
         .page-dot {
             display: inline-block;
             width: 8px;
@@ -627,6 +665,197 @@
             color: var(--muted);
             text-align: center;
             padding: 30px 10px;
+        }
+
+        /* Pop-up Modal Détails IP & Appareil */
+        .mm-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(23, 23, 23, .45);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 9999;
+        }
+
+        .mm-modal-overlay.open {
+            display: flex;
+        }
+
+        .mm-modal-card {
+            width: 100%;
+            max-width: 780px;
+            max-height: 88vh;
+            background: rgba(255, 246, 249, .95);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid rgba(252, 143, 176, .45);
+            border-radius: 32px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes modalPop {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .mm-modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(252, 143, 176, .25);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            background: rgba(255, 255, 255, .65);
+        }
+
+        .mm-modal-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .mm-modal-subtitle {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 4px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .mm-modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(189, 189, 189, .45);
+            background: #fff;
+            color: var(--text);
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .mm-modal-close:hover {
+            background: var(--rose);
+            color: #fff;
+            border-color: var(--rose);
+        }
+
+        .mm-modal-summary {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            padding: 16px 24px 0;
+        }
+
+        .mm-modal-stat {
+            background: #fff;
+            border: 1px solid rgba(252, 143, 176, .3);
+            border-radius: 18px;
+            padding: 12px 14px;
+        }
+
+        .mm-modal-stat strong {
+            display: block;
+            font-size: 18px;
+            color: var(--text);
+        }
+
+        .mm-modal-stat span {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 700;
+        }
+
+        .mm-modal-body {
+            padding: 18px 24px 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .session-block {
+            background: #fff;
+            border: 1px solid rgba(189, 189, 189, .32);
+            border-radius: 22px;
+            padding: 14px 16px;
+        }
+
+        .session-block-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(189, 189, 189, .35);
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .session-steps-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .session-step-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 12px;
+            background: rgba(255, 239, 244, .55);
+        }
+
+        .session-step-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .session-step-num {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--rose);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 900;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .session-step-url {
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         @media (max-width:1280px) {
@@ -668,6 +897,10 @@
             .period-select {
                 flex: 1;
             }
+
+            .mm-modal-summary {
+                grid-template-columns: 1fr;
+            }
         }
 
         @media (max-width:480px) {
@@ -687,7 +920,7 @@
             <div class="analytics-header">
                 <div>
                     <h1>Analytics visiteurs</h1>
-                    <p>Activité en temps réel, géolocalisation par ville, modèles d'appareils et parcours</p>
+                    <p>Activité en temps réel, géolocalisation par ville, appareils regroupés par IP et parcours</p>
                 </div>
                 <div class="analytics-actions">
                     <button id="live-toggle-btn" class="live-toggle-btn active" type="button"
@@ -713,7 +946,7 @@
                     <div class="metric-note" id="live-last-update">Actifs (5 dernières min)</div>
                 </article>
                 <article class="metric-card">
-                    <div class="metric-label">Visiteurs uniques</div>
+                    <div class="metric-label">Appareils uniques</div>
                     <div id="unique-visitors" class="metric-value">—</div>
                     <div class="metric-note" id="period-note">Sur 30 jours</div>
                 </article>
@@ -780,7 +1013,7 @@
                 <article class="glass-card">
                     <div class="card-head">
                         <h2>Utilisateurs & appareils par adresse IP</h2>
-                        <span id="ip-groups-label">Sessions / IP</span>
+                        <span id="ip-groups-label">Cliquer sur un appareil pour voir ses visites</span>
                     </div>
                     <div class="chart-wrap" style="height:220px; margin-bottom:14px;">
                         <canvas id="ip-devices-chart"></canvas>
@@ -847,7 +1080,8 @@
 
             <article class="glass-card" style="margin-bottom:18px">
                 <div class="card-head">
-                    <h2>Derniers parcours détaillés</h2><span>IP, Ville & Appareil exact</span>
+                    <h2>Appareils regroupés par IP & parcours</h2><span>Cliquer sur une ligne pour le détail
+                        complet</span>
                 </div>
                 <div class="table-wrap">
                     <table>
@@ -856,9 +1090,9 @@
                                 <th>Ville / Pays</th>
                                 <th>Adresse IP</th>
                                 <th>Appareil exact</th>
-                                <th>Parcours suivi</th>
-                                <th>Pages</th>
-                                <th>Durée</th>
+                                <th>Dernier parcours suivi</th>
+                                <th>Visites / Pages</th>
+                                <th>Durée totale</th>
                             </tr>
                         </thead>
                         <tbody id="journeys-body">
@@ -870,6 +1104,35 @@
                 </div>
             </article>
         </main>
+    </div>
+
+    <!-- Pop-up détaillé des visites d'un appareil lié à une IP -->
+    <div id="device-detail-modal" class="mm-modal-overlay" role="dialog" aria-modal="true"
+        aria-labelledby="modal-device-title">
+        <div class="mm-modal-card">
+            <div class="mm-modal-header">
+                <div>
+                    <div id="modal-device-title" class="mm-modal-title">Détails des visites</div>
+                    <div id="modal-device-subtitle" class="mm-modal-subtitle"></div>
+                </div>
+                <button type="button" id="modal-close-btn" class="mm-modal-close" aria-label="Fermer">✕</button>
+            </div>
+            <div class="mm-modal-summary">
+                <div class="mm-modal-stat">
+                    <strong id="modal-stat-sessions">0</strong>
+                    <span>Visites (sessions)</span>
+                </div>
+                <div class="mm-modal-stat">
+                    <strong id="modal-stat-pages">0</strong>
+                    <span>Pages consultées</span>
+                </div>
+                <div class="mm-modal-stat">
+                    <strong id="modal-stat-duration">0s</strong>
+                    <span>Temps cumulé sur le site</span>
+                </div>
+            </div>
+            <div id="modal-sessions-body" class="mm-modal-body"></div>
+        </div>
     </div>
 
     <script type="module">
@@ -898,6 +1161,7 @@
         let selectedCountryCode = null;
         let isLiveEnabled = true;
         let liveTimer = null;
+        let groupedDeviceProfiles = new Map();
 
         async function injectComponents() {
             const sidebarRes = await fetch("sidebar.html");
@@ -934,6 +1198,22 @@
             return `${hours}h ${remMins}m`;
         }
 
+        function formatDateTime(isoString) {
+            if (!isoString) return "Date inconnue";
+            try {
+                return new Intl.DateTimeFormat("fr-FR", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit"
+                }).format(new Date(isoString));
+            } catch {
+                return isoString;
+            }
+        }
+
         function formatRelativeTime(isoString) {
             if (!isoString) return "À l'instant";
             const diffSec = Math.max(0, Math.round((Date.now() - new Date(isoString).getTime()) / 1000));
@@ -968,6 +1248,128 @@
                 .replace(/"/g, "&quot;");
         }
 
+        // Regroupe toutes les visites qui partagent la même adresse IP ET le même appareil exact
+        function buildIpDeviceRegistry(journeys) {
+            const profiles = new Map();
+
+            (journeys || []).forEach(j => {
+                const ip = (j.ipAddress && String(j.ipAddress).trim()) || "IP inconnue";
+                const device = (j.deviceModel && String(j.deviceModel).trim()) || "Modèle non détecté";
+                const key = `${ip}|||${device}`;
+
+                if (!profiles.has(key)) {
+                    profiles.set(key, {
+                        key,
+                        ip,
+                        device,
+                        city: j.city && j.city !== "UNKNOWN" ? j.city : "",
+                        country: j.country || "UNKNOWN",
+                        sessions: [],
+                        totalPages: 0,
+                        totalDurationSeconds: 0,
+                        lastSeen: j.endedAt || j.startedAt || ""
+                    });
+                }
+
+                const profile = profiles.get(key);
+                if (!profile.city && j.city && j.city !== "UNKNOWN") {
+                    profile.city = j.city;
+                }
+                if (profile.country === "UNKNOWN" && j.country && j.country !== "UNKNOWN") {
+                    profile.country = j.country;
+                }
+
+                const rawSteps = Array.isArray(j.steps) && j.steps.length
+                    ? j.steps
+                    : [{ stepOrder: 1, pagePath: j.entryPage || "/", durationSeconds: j.totalDurationSeconds || 0 }];
+
+                const compactSteps = [];
+                rawSteps.forEach(s => {
+                    const prev = compactSteps[compactSteps.length - 1];
+                    if (prev && prev.pagePath === s.pagePath) {
+                        prev.durationSeconds = Number(prev.durationSeconds || 0) + Number(s.durationSeconds || 0);
+                    } else {
+                        compactSteps.push({
+                            stepOrder: compactSteps.length + 1,
+                            pagePath: s.pagePath || "/",
+                            durationSeconds: Number(s.durationSeconds || 0)
+                        });
+                    }
+                });
+
+                const sessionDur = Number(j.totalDurationSeconds || 0);
+                profile.sessions.push({
+                    sessionId: j.sessionId || "",
+                    startedAt: j.startedAt || "",
+                    endedAt: j.endedAt || j.startedAt || "",
+                    durationSeconds: sessionDur,
+                    steps: compactSteps
+                });
+
+                profile.totalPages += compactSteps.length;
+                profile.totalDurationSeconds += sessionDur;
+
+                const currentLast = j.endedAt || j.startedAt || "";
+                if (currentLast && (!profile.lastSeen || new Date(currentLast) > new Date(profile.lastSeen))) {
+                    profile.lastSeen = currentLast;
+                }
+            });
+
+            profiles.forEach(p => {
+                p.sessions.sort((a, b) => new Date(b.startedAt || 0) - new Date(a.startedAt || 0));
+            });
+
+            groupedDeviceProfiles = profiles;
+            return profiles;
+        }
+
+        function openDeviceDetailModal(profileKey) {
+            const profile = groupedDeviceProfiles.get(profileKey);
+            if (!profile) return;
+
+            const modal = document.getElementById("device-detail-modal");
+            const loc = [profile.city, countryLabel(profile.country)].filter(Boolean).join(", ");
+
+            document.getElementById("modal-device-title").textContent = `📱 ${profile.device}`;
+            document.getElementById("modal-device-subtitle").innerHTML = `
+                <span class="ip-address-tag">${escapeHtml(profile.ip)}</span>
+                <span>📍 ${escapeHtml(loc || "Localisation inconnue")}</span>
+                <span>• Dernière activité : ${escapeHtml(formatRelativeTime(profile.lastSeen))}</span>
+            `;
+
+            document.getElementById("modal-stat-sessions").textContent = formatNumber(profile.sessions.length);
+            document.getElementById("modal-stat-pages").textContent = formatNumber(profile.totalPages);
+            document.getElementById("modal-stat-duration").textContent = formatDuration(profile.totalDurationSeconds);
+
+            const body = document.getElementById("modal-sessions-body");
+            body.innerHTML = profile.sessions.map((session, idx) => {
+                const visitNumber = profile.sessions.length - idx;
+                const stepsHtml = session.steps.map((step, sIdx) => `
+                    <div class="session-step-row">
+                        <div class="session-step-left">
+                            <span class="session-step-num">${sIdx + 1}</span>
+                            <span class="session-step-url" title="${escapeHtml(step.pagePath)}">${escapeHtml(step.pagePath)}</span>
+                        </div>
+                        <span class="flow-step-time">⏱ ${formatDuration(step.durationSeconds)}</span>
+                    </div>
+                `).join("");
+
+                return `<div class="session-block">
+                    <div class="session-block-head">
+                        <span>Visite #${visitNumber} · ${escapeHtml(formatDateTime(session.startedAt))}</span>
+                        <span style="color:var(--rose-dark);">${formatNumber(session.steps.length)} page(s) · Durée : ${formatDuration(session.durationSeconds)}</span>
+                    </div>
+                    <div class="session-steps-list">${stepsHtml}</div>
+                </div>`;
+            }).join("");
+
+            modal.classList.add("open");
+        }
+
+        function closeDeviceDetailModal() {
+            document.getElementById("device-detail-modal").classList.remove("open");
+        }
+
         function renderRealtimeFeed(journeys) {
             const container = document.getElementById("realtime-feed");
             const countLabel = document.getElementById("realtime-count-label");
@@ -992,60 +1394,48 @@
                 const currentPage = j.exitPage || j.entryPage || "/";
                 const device = j.deviceModel || "Appareil non identifié";
                 const ip = j.ipAddress || "IP masquée";
+                const profileKey = `${(j.ipAddress || "IP inconnue").trim()}|||${(j.deviceModel || "Modèle non détecté").trim()}`;
 
-                return `<div class="realtime-card">
+                return `<div class="realtime-card" style="cursor:pointer;" data-profile-key="${escapeHtml(profileKey)}">
                     <div class="realtime-card-top">
                         <span>📍 ${escapeHtml(location)}</span>
                         <span class="realtime-badge">${escapeHtml(formatRelativeTime(j.endedAt || j.startedAt))}</span>
                     </div>
                     <div class="realtime-detail"><strong>Page :</strong> ${escapeHtml(currentPage)}</div>
                     <div class="realtime-detail"><strong>Appareil :</strong> ${escapeHtml(device)}</div>
-                    <div class="realtime-detail"><strong>IP :</strong> ${escapeHtml(ip)} · ${formatNumber(j.pageCount || 1)} page(s)</div>
+                    <div class="realtime-detail"><strong>IP :</strong> ${escapeHtml(ip)} · Voir le détail →</div>
                 </div>`;
             }).join("");
+
+            container.querySelectorAll(".realtime-card[data-profile-key]").forEach(card => {
+                card.addEventListener("click", () => openDeviceDetailModal(card.dataset.profileKey));
+            });
         }
 
-        function renderIpAndDevicesAnalytics(journeys, ipGroupsFromApi) {
+        function renderIpAndDevicesAnalytics(profiles) {
             const ipMap = new Map();
 
-            if (Array.isArray(ipGroupsFromApi) && ipGroupsFromApi.length) {
-                ipGroupsFromApi.forEach(item => {
-                    ipMap.set(item.ipAddress, {
-                        ip: item.ipAddress,
-                        city: item.city || "",
-                        country: item.country || "UNKNOWN",
-                        sessionsCount: Number(item.sessionsCount || 1),
-                        devices: Array.isArray(item.devices) ? item.devices : []
+            profiles.forEach(profile => {
+                if (!ipMap.has(profile.ip)) {
+                    ipMap.set(profile.ip, {
+                        ip: profile.ip,
+                        city: profile.city,
+                        country: profile.country,
+                        totalSessions: 0,
+                        devices: []
                     });
-                });
-            } else {
-                (journeys || []).forEach(j => {
-                    const ip = j.ipAddress || "Inconnue";
-                    if (!ipMap.has(ip)) {
-                        ipMap.set(ip, {
-                            ip,
-                            city: j.city || "",
-                            country: j.country || "UNKNOWN",
-                            sessionsCount: 0,
-                            devices: new Set()
-                        });
-                    }
-                    const entry = ipMap.get(ip);
-                    entry.sessionsCount += 1;
-                    if (j.city && !entry.city) entry.city = j.city;
-                    if (j.deviceModel) entry.devices.add(j.deviceModel);
-                });
-                ipMap.forEach(val => {
-                    val.devices = [...val.devices];
-                });
-            }
+                }
+                const entry = ipMap.get(profile.ip);
+                if (!entry.city && profile.city) entry.city = profile.city;
+                entry.totalSessions += profile.sessions.length;
+                entry.devices.push(profile);
+            });
 
-            const ipGroups = [...ipMap.values()].sort((a, b) => b.sessionsCount - a.sessionsCount);
-            const sharedIps = ipGroups.filter(g => g.sessionsCount > 1 || g.devices.length > 1);
+            const ipGroups = [...ipMap.values()].sort((a, b) => b.totalSessions - a.totalSessions);
+            const sharedIps = ipGroups.filter(g => g.devices.length > 1 || g.totalSessions > 1);
 
             document.getElementById("unique-ips").textContent = formatNumber(ipGroups.length);
-            document.getElementById("shared-ip-note").textContent = `${formatNumber(sharedIps.length)} IP${sharedIps.length > 1 ? "s" : ""} multi-sessions/appareils`;
-            document.getElementById("ip-groups-label").textContent = `${formatNumber(ipGroups.length)} IPs suivies`;
+            document.getElementById("shared-ip-note").textContent = `${formatNumber(sharedIps.length)} IP${sharedIps.length > 1 ? "s" : ""} multi-visites/appareils`;
 
             const topIps = ipGroups.slice(0, 8);
             const ipCtx = document.getElementById("ip-devices-chart");
@@ -1056,14 +1446,14 @@
                     labels: topIps.map(g => g.city ? `${g.ip} (${g.city})` : g.ip),
                     datasets: [
                         {
-                            label: "Sessions / Personnes",
-                            data: topIps.map(g => g.sessionsCount),
+                            label: "Visites cumulées",
+                            data: topIps.map(g => g.totalSessions),
                             backgroundColor: "#FC8FB0",
                             borderRadius: 6
                         },
                         {
                             label: "Appareils distincts",
-                            data: topIps.map(g => Math.max(1, g.devices.length)),
+                            data: topIps.map(g => g.devices.length),
                             backgroundColor: "#94305F",
                             borderRadius: 6
                         }
@@ -1086,36 +1476,46 @@
             if (!ipGroups.length) {
                 listContainer.innerHTML = '<div class="empty-state">Aucune donnée IP enregistrée</div>';
             } else {
-                listContainer.innerHTML = ipGroups.slice(0, 15).map(g => {
+                listContainer.innerHTML = ipGroups.slice(0, 20).map(g => {
                     const loc = [g.city, countryLabel(g.country)].filter(Boolean).join(", ");
-                    const deviceBadges = (g.devices.length ? g.devices : ["Modèle standard"])
-                        .map(d => `<span class="device-chip">📱 ${escapeHtml(d)}</span>`)
-                        .join("");
+                    const deviceRows = g.devices
+                        .sort((a, b) => b.sessions.length - a.sessions.length)
+                        .map(dev => `
+                            <button type="button" class="device-row-btn" data-profile-key="${escapeHtml(dev.key)}">
+                                <span>📱 ${escapeHtml(dev.device)}</span>
+                                <span class="device-row-meta">
+                                    ${formatNumber(dev.sessions.length)} visite${dev.sessions.length > 1 ? "s" : ""} · ${formatDuration(dev.totalDurationSeconds)} · Détails ↗
+                                </span>
+                            </button>
+                        `).join("");
 
                     return `<div class="ip-group-card">
                         <div class="ip-group-header">
                             <span class="ip-address-tag">${escapeHtml(g.ip)}</span>
                             <span style="font-size:11px;font-weight:800;color:var(--rose-dark);">
-                                ${formatNumber(g.sessionsCount)} visite${g.sessionsCount > 1 ? "s" : ""} · ${formatNumber(Math.max(1, g.devices.length))} appareil${g.devices.length > 1 ? "s" : ""}
+                                ${formatNumber(g.devices.length)} appareil${g.devices.length > 1 ? "s" : ""} · ${formatNumber(g.totalSessions)} visite${g.totalSessions > 1 ? "s" : ""}
                             </span>
                         </div>
                         <div style="font-size:11px;color:var(--muted);">📍 ${escapeHtml(loc || "Localisation inconnue")}</div>
-                        <div class="device-tags">${deviceBadges}</div>
+                        <div class="device-tags">${deviceRows}</div>
                     </div>`;
                 }).join("");
+
+                listContainer.querySelectorAll(".device-row-btn").forEach(btn => {
+                    btn.addEventListener("click", () => openDeviceDetailModal(btn.dataset.profileKey));
+                });
             }
 
-            // Graphique des modèles d'appareils exacts
+            // Graphique des modèles d'appareils regroupés
             const deviceCounts = new Map();
-            (journeys || []).forEach(j => {
-                const model = j.deviceModel || "Non détecté";
-                deviceCounts.set(model, (deviceCounts.get(model) || 0) + 1);
+            profiles.forEach(p => {
+                deviceCounts.set(p.device, (deviceCounts.get(p.device) || 0) + 1);
             });
             const sortedDevices = [...deviceCounts.entries()]
                 .sort((a, b) => b[1] - a[1])
                 .slice(0, 10);
 
-            document.getElementById("devices-total-label").textContent = `${formatNumber(deviceCounts.size)} modèle${deviceCounts.size > 1 ? "s" : ""}`;
+            document.getElementById("devices-total-label").textContent = `${formatNumber(profiles.length)} appareil${profiles.length > 1 ? "s" : ""} unique${profiles.length > 1 ? "s" : ""}`;
 
             const devCtx = document.getElementById("devices-chart");
             if (devicesChart) devicesChart.destroy();
@@ -1440,7 +1840,7 @@
                 data: {
                     labels: series.labels,
                     datasets: [{
-                        label: "Visiteurs uniques",
+                        label: "Visites",
                         data: series.values,
                         borderColor: "#FC8FB0",
                         backgroundColor: "rgba(252,143,176,.16)",
@@ -1517,45 +1917,39 @@
             ).join("");
         }
 
-        function renderJourneys(journeys) {
+        function renderGroupedDeviceTable(profiles) {
             const body = document.getElementById("journeys-body");
-            if (!journeys?.length) {
-                body.innerHTML = '<tr><td colspan="6" class="empty-state">Aucun parcours récent</td></tr>';
+            const sortedProfiles = [...profiles.values()].sort(
+                (a, b) => new Date(b.lastSeen || 0) - new Date(a.lastSeen || 0)
+            );
+
+            if (!sortedProfiles.length) {
+                body.innerHTML = '<tr><td colspan="6" class="empty-state">Aucun appareil enregistré</td></tr>';
                 return;
             }
-            body.innerHTML = journeys.slice(0, 20).map(journey => {
-                const steps = Array.isArray(journey.steps) && journey.steps.length
-                    ? journey.steps
-                    : [{ pagePath: journey.entryPage || "—", durationSeconds: journey.totalDurationSeconds || 0 }];
 
-                const compactSteps = [];
-                steps.forEach(s => {
-                    const prev = compactSteps[compactSteps.length - 1];
-                    if (prev && prev.pagePath === s.pagePath) {
-                        prev.durationSeconds = Number(prev.durationSeconds || 0) + Number(s.durationSeconds || 0);
-                    } else {
-                        compactSteps.push({ ...s });
-                    }
-                });
-
-                const trail = compactSteps.map(s =>
+            body.innerHTML = sortedProfiles.slice(0, 30).map(profile => {
+                const latestSession = profile.sessions[0] || { steps: [] };
+                const trail = latestSession.steps.map(s =>
                     `<span class="path-chip" title="${escapeHtml(s.pagePath)} (${formatDuration(s.durationSeconds)})">${escapeHtml(s.pagePath)}</span>`
                 ).join('<span class="path-arrow">→</span>');
 
-                const cityPart = journey.city && journey.city !== "UNKNOWN" ? `${journey.city}, ` : "";
-                const locationText = `${cityPart}${countryLabel(journey.country)}`;
-                const ipText = journey.ipAddress || "—";
-                const deviceText = journey.deviceModel || "Non détecté";
+                const cityPart = profile.city ? `${profile.city}, ` : "";
+                const locationText = `${cityPart}${countryLabel(profile.country)}`;
 
-                return `<tr>
+                return `<tr class="clickable-row" data-profile-key="${escapeHtml(profile.key)}">
                     <td><span class="page-dot"></span>${escapeHtml(locationText)}</td>
-                    <td><span class="ip-address-tag">${escapeHtml(ipText)}</span></td>
-                    <td><strong>${escapeHtml(deviceText)}</strong></td>
+                    <td><span class="ip-address-tag">${escapeHtml(profile.ip)}</span></td>
+                    <td><strong>${escapeHtml(profile.device)}</strong></td>
                     <td><div class="path-trail">${trail}</div></td>
-                    <td>${formatNumber(compactSteps.length)}</td>
-                    <td><strong>${formatDuration(journey.totalDurationSeconds)}</strong></td>
+                    <td><strong>${formatNumber(profile.sessions.length)} visite${profile.sessions.length > 1 ? "s" : ""}</strong> · ${formatNumber(profile.totalPages)} p.</td>
+                    <td><strong>${formatDuration(profile.totalDurationSeconds)}</strong></td>
                 </tr>`;
             }).join("");
+
+            body.querySelectorAll("tr.clickable-row").forEach(row => {
+                row.addEventListener("click", () => openDeviceDetailModal(row.dataset.profileKey));
+            });
         }
 
         async function loadAnalytics(isSilentRefresh = false) {
@@ -1569,6 +1963,8 @@
                 const journeys = data?.recentJourneys || [];
                 const pages = data?.pages || [];
 
+                const profiles = buildIpDeviceRegistry(journeys);
+
                 const avgSessionSec = journeys.length
                     ? Math.round(journeys.reduce((acc, j) => acc + Number(j.totalDurationSeconds || 0), 0) / journeys.length)
                     : 0;
@@ -1577,7 +1973,7 @@
                 const totalTrackedViews = pages.reduce((acc, p) => acc + Number(p.views || 0), 0);
                 const avgPageSec = totalTrackedViews > 0 ? Math.round(totalTrackedSeconds / totalTrackedViews) : 0;
 
-                document.getElementById("unique-visitors").textContent = formatNumber(totalSessions);
+                document.getElementById("unique-visitors").textContent = formatNumber(profiles.size || totalSessions);
                 document.getElementById("page-views").textContent = formatNumber(totalPageViews);
                 document.getElementById("avg-session-duration").textContent = formatDuration(avgSessionSec);
                 document.getElementById("avg-page-duration-note").textContent = `Moy. ${formatDuration(avgPageSec)} / page`;
@@ -1585,7 +1981,7 @@
                 document.getElementById("live-last-update").textContent = `Màj ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
 
                 renderRealtimeFeed(journeys);
-                renderIpAndDevicesAnalytics(journeys, data?.ipGroups);
+                renderIpAndDevicesAnalytics(profiles);
                 if (!isSilentRefresh || !worldMapInstance) {
                     renderWorldMap(data?.countries || [], totalSessions);
                 }
@@ -1593,7 +1989,7 @@
                 renderTypicalJourney(journeys, data?.exitPages || []);
                 renderVisitorsChart(journeys, days);
                 renderPagesChart(pages);
-                renderJourneys(journeys);
+                renderGroupedDeviceTable(profiles);
             } catch (error) {
                 if (!isSilentRefresh) {
                     document.getElementById("country-map").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
@@ -1613,6 +2009,14 @@
         }
 
         injectComponents();
+
+        document.getElementById("modal-close-btn").addEventListener("click", closeDeviceDetailModal);
+        document.getElementById("device-detail-modal").addEventListener("click", (e) => {
+            if (e.target.id === "device-detail-modal") closeDeviceDetailModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeDeviceDetailModal();
+        });
 
         document.getElementById("live-toggle-btn").addEventListener("click", () => {
             isLiveEnabled = !isLiveEnabled;

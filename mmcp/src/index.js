@@ -644,8 +644,7 @@ async function ensureAnalyticsTables(db) {
       `),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_events_session ON analytics_events(session_id)`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_started ON analytics_sessions(started_at)`),
-      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ended ON analytics_sessions(ended_at)`),
-      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ip ON analytics_sessions(ip_address)`)
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ended ON analytics_sessions(ended_at)`)
     ]);
 
     const alterStatements = [
@@ -660,6 +659,12 @@ async function ensureAnalyticsTables(db) {
       } catch (e) {
         // Colonne déjà présente
       }
+    }
+
+    try {
+      await db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ip ON analytics_sessions(ip_address)`).run();
+    } catch (e) {
+      // Index déjà présent
     }
 
     analyticsTablesChecked = true;
