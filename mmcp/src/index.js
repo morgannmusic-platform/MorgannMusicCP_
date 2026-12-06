@@ -1699,8 +1699,9 @@ export default {
         const isSelf = uid === userId;
         if (!isSelf && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
         if (!(await userHasDriveAccess(env, uid))) return corsJson({ error: "Le Drive est réservé aux abonnés Pro et Future Légende." }, 403);
-        if (method === "PATCH" || method === "PUT") return await updateUserDriveItem(env, uid, itemId, request);
-        if (method === "DELETE") return await deleteUserDriveItem(env, uid, itemId);
+        const driveTypeHint = new URL(request.url).searchParams.get("type");
+        if (method === "PATCH" || method === "PUT") return await updateUserDriveItem(env, uid, itemId, request, driveTypeHint);
+        if (method === "DELETE") return await deleteUserDriveItem(env, uid, itemId, driveTypeHint);
       }
 
       // GREENLIST & BLACKLIST UTILISATEUR
@@ -3680,18 +3681,74 @@ async function getUserDocuments(env, uid) {
   }
 }
 
+// --- Helpers Drive -----------------------------------------------------------
+
+function normalizeDrivePath(value) {
+  if (Array.isArray(value)) value = value.join("/");
+  return String(value || "").split("/").map(part => part.trim()).filter(Boolean).join("/");
+}
+
+function joinDrivePath(base, name) {
+  return base ? `${base}/${name}` : name;
+}
+
+function formatDriveSize(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " Mo";
+  if (n >= 1024) return Math.round(n / 1024) + " Ko";
+  return n + " o";
+}
+
+function getDriveFileExt(filename) {
+  const name = String(filename || "");
+  if (!name.includes(".")) return "";
+  return name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10);
+}
+
+// Retrouve la clé R2 d'un fichier du drive à partir de son URL (uniquement drive/<uid>/...)
+function driveKeyFromUrl(fileUrl, uid) {
+  const raw = String(fileUrl || "");
+  const marker = "/api/files/";
+  const i = raw.indexOf(marker);
+  if (i === -1) return null;
+  let key = raw.slice(i + marker.length).split(/[?#]/)[0];
+  try { key = decodeURIComponent(key); } catch { }
+  return key.startsWith(`drive/${uid}/`) ? key : null;
+}
+
+async function deleteDriveR2Keys(env, keys) {
+  const bucket = getBucket(env, "storage");
+  if (!bucket) return;
+  for (const key of keys.filter(Boolean)) {
+    try { await bucket.delete(key); } catch (e) { console.error("Drive R2 delete:", key, e); }
+  }
+}
+
+async function driveFolderExists(env, uid, fullPath) {
+  if (!fullPath) return true;
+  const parts = fullPath.split("/");
+  const name = parts.pop();
+  const parent = parts.join("/");
+  const row = await env.DB.prepare(
+    "SELECT id FROM user_drive_folders WHERE user_uid = ? AND name = ? AND COALESCE(path, '') = ?"
+  ).bind(uid, name, parent).first();
+  return !!row;
+}
+
+// --- Liste -------------------------------------------------------------------
+
 async function listUserDrive(env, uid) {
   try {
     const [foldersResult, filesResult] = await Promise.all([
-      env.DB.prepare("SELECT *, 'folder' AS type FROM user_drive_folders WHERE user_uid = ? ORDER BY created_at ASC").bind(uid).all(),
-      env.DB.prepare("SELECT *, 'file' AS type FROM user_drive_files WHERE user_uid = ? ORDER BY created_at DESC").bind(uid).all()
+      env.DB.prepare("SELECT * FROM user_drive_folders WHERE user_uid = ? ORDER BY created_at ASC").bind(uid).all(),
+      env.DB.prepare("SELECT * FROM user_drive_files WHERE user_uid = ? ORDER BY created_at DESC").bind(uid).all()
     ]);
 
     const folders = (foldersResult.results || []).map(folder => ({
       ...folder,
       type: "folder",
       source: "user_drive_folders",
-      path: folder.path || "",
+      path: normalizeDrivePath(folder.path).split("/").filter(Boolean),
       color: folder.color || "#3b82f6",
       url: null,
       file_url: null
@@ -3702,26 +3759,37 @@ async function listUserDrive(env, uid) {
       type: "file",
       source: "user_drive_files",
       folder_path: file.folder_path || "",
-      path: file.folder_path || "",
+      path: normalizeDrivePath(file.folder_path).split("/").filter(Boolean),
       url: file.file_url || null,
       file_url: file.file_url || null
     }));
 
     return corsJson([...folders, ...files]);
   } catch (err) {
-    return corsJson([], 200);
+    console.error("listUserDrive:", err);
+    return corsJson({ error: err.message }, 500);
   }
 }
+
+// --- Dossiers ----------------------------------------------------------------
 
 async function createUserDriveFolder(env, uid, request) {
   try {
     const data = await request.json();
     const name = String(data.name || "").trim();
     const color = String(data.color || "#3b82f6").trim();
-    const path = String(data.path || "").trim();
+    const path = normalizeDrivePath(data.path);
     const now = new Date().toISOString();
 
     if (!name) return corsJson({ error: "Nom de dossier requis" }, 400);
+    if (name.includes("/")) return corsJson({ error: "Le nom ne peut pas contenir « / »" }, 400);
+    if (!/^#[0-9a-fA-F]{6}$/.test(color)) return corsJson({ error: "Couleur invalide" }, 400);
+    if (!(await driveFolderExists(env, uid, path))) return corsJson({ error: "Dossier parent introuvable" }, 400);
+
+    const dup = await env.DB.prepare(
+      "SELECT id FROM user_drive_folders WHERE user_uid = ? AND name = ? AND COALESCE(path, '') = ?"
+    ).bind(uid, name, path).first();
+    if (dup) return corsJson({ error: "Un dossier portant ce nom existe déjà ici" }, 409);
 
     const res = await env.DB.prepare(`
       INSERT INTO user_drive_folders (user_uid, name, color, path, created_at)
@@ -3739,17 +3807,59 @@ async function updateUserDriveFolder(env, uid, folderId, request) {
     const data = await request.json();
     const name = data.name !== undefined ? String(data.name).trim() : null;
     const color = data.color !== undefined ? String(data.color).trim() : null;
+    const newParentInput = data.path !== undefined ? normalizeDrivePath(data.path) : null;
 
-    const exists = await env.DB.prepare("SELECT id FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(folderId, uid).first();
-    if (!exists) return corsJson({ error: "Dossier introuvable" }, 404);
+    const folder = await env.DB.prepare("SELECT id, name, path FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(folderId, uid).first();
+    if (!folder) return corsJson({ error: "Dossier introuvable" }, 404);
 
-    await env.DB.prepare(`
-      UPDATE user_drive_folders
-      SET name = COALESCE(?, name),
-          color = COALESCE(?, color)
-      WHERE id = ? AND user_uid = ?
-    `).bind(name, color, folderId, uid).run();
+    if (name !== null) {
+      if (!name) return corsJson({ error: "Nom de dossier requis" }, 400);
+      if (name.includes("/")) return corsJson({ error: "Le nom ne peut pas contenir « / »" }, 400);
+    }
+    if (color !== null && !/^#[0-9a-fA-F]{6}$/.test(color)) return corsJson({ error: "Couleur invalide" }, 400);
 
+    const oldParent = normalizeDrivePath(folder.path);
+    const finalName = name !== null ? name : folder.name;
+    const finalParent = newParentInput !== null ? newParentInput : oldParent;
+    const oldFull = joinDrivePath(oldParent, folder.name);
+    const newFull = joinDrivePath(finalParent, finalName);
+    const statements = [];
+
+    // Renommage et/ou déplacement : les éléments sont rattachés à leur dossier par son chemin
+    if (newFull !== oldFull) {
+      if (finalParent === oldFull || finalParent.startsWith(oldFull + "/")) {
+        return corsJson({ error: "Impossible de déplacer un dossier dans lui-même" }, 400);
+      }
+      if (finalParent !== oldParent && !(await driveFolderExists(env, uid, finalParent))) {
+        return corsJson({ error: "Dossier de destination introuvable" }, 400);
+      }
+
+      const dup = await env.DB.prepare(
+        "SELECT id FROM user_drive_folders WHERE user_uid = ? AND name = ? AND COALESCE(path, '') = ? AND id != ?"
+      ).bind(uid, finalName, finalParent, folderId).first();
+      if (dup) return corsJson({ error: "Un dossier portant ce nom existe déjà ici" }, 409);
+
+      const cut = oldFull.length + 1;
+      const prefix = oldFull + "/";
+      statements.push(
+        env.DB.prepare(`UPDATE user_drive_folders SET path = ? || substr(path, ?) WHERE user_uid = ? AND (path = ? OR substr(path, 1, ?) = ?)`)
+          .bind(newFull, cut, uid, oldFull, cut, prefix),
+        env.DB.prepare(`UPDATE user_drive_files SET folder_path = ? || substr(folder_path, ?) WHERE user_uid = ? AND (folder_path = ? OR substr(folder_path, 1, ?) = ?)`)
+          .bind(newFull, cut, uid, oldFull, cut, prefix)
+      );
+    }
+
+    statements.push(
+      env.DB.prepare(`
+        UPDATE user_drive_folders
+        SET name = COALESCE(?, name),
+            color = COALESCE(?, color),
+            path = COALESCE(?, path)
+        WHERE id = ? AND user_uid = ?
+      `).bind(name, color, newParentInput, folderId, uid)
+    );
+
+    await env.DB.batch(statements);
     return corsJson({ success: true, type: "folder" });
   } catch (err) {
     return corsJson({ error: err.message }, 500);
@@ -3758,49 +3868,69 @@ async function updateUserDriveFolder(env, uid, folderId, request) {
 
 async function deleteUserDriveFolder(env, uid, folderId) {
   try {
-    const exists = await env.DB.prepare("SELECT id FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(folderId, uid).first();
-    if (!exists) return corsJson({ error: "Dossier introuvable" }, 404);
+    const folder = await env.DB.prepare("SELECT id, name, path FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(folderId, uid).first();
+    if (!folder) return corsJson({ error: "Dossier introuvable" }, 404);
 
-    await env.DB.prepare("DELETE FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(folderId, uid).run();
+    // Suppression en cascade : sous-dossiers, fichiers et objets R2
+    const fullPath = joinDrivePath(normalizeDrivePath(folder.path), folder.name);
+    const cut = fullPath.length + 1;
+    const prefix = fullPath + "/";
+
+    const { results: files } = await env.DB.prepare(
+      "SELECT file_url FROM user_drive_files WHERE user_uid = ? AND (folder_path = ? OR substr(folder_path, 1, ?) = ?)"
+    ).bind(uid, fullPath, cut, prefix).all();
+
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM user_drive_files WHERE user_uid = ? AND (folder_path = ? OR substr(folder_path, 1, ?) = ?)").bind(uid, fullPath, cut, prefix),
+      env.DB.prepare("DELETE FROM user_drive_folders WHERE user_uid = ? AND (path = ? OR substr(path, 1, ?) = ?)").bind(uid, fullPath, cut, prefix),
+      env.DB.prepare("DELETE FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(folderId, uid)
+    ]);
+
+    await deleteDriveR2Keys(env, (files || []).map(f => driveKeyFromUrl(f.file_url, uid)));
     return corsJson({ success: true });
   } catch (err) {
     return corsJson({ error: err.message }, 500);
   }
 }
 
+// --- Fichiers ----------------------------------------------------------------
+
 async function uploadUserDriveFile(env, uid, request) {
+  let key = null;
   try {
     const formData = await request.formData();
     const file = formData.get("file");
-    const folderPath = String(formData.get("folderPath") || "").trim();
+    const folderPath = normalizeDrivePath(formData.get("folderPath"));
 
-    if (!file) return corsJson({ error: "Aucun fichier fourni" }, 400);
+    if (!file || typeof file === "string") return corsJson({ error: "Aucun fichier fourni" }, 400);
+    if (!(await driveFolderExists(env, uid, folderPath))) return corsJson({ error: "Dossier de destination introuvable" }, 400);
 
     const filename = file.name || "fichier";
-    const ext = filename.split(".").pop().toLowerCase();
-    const key = `drive/${uid}/${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
-    const sizeBytes = file.size || 0;
-    const sizeText = sizeBytes > 1024 * 1024
-      ? (sizeBytes / (1024 * 1024)).toFixed(1) + " Mo"
-      : (sizeBytes / 1024).toFixed(0) + " Ko";
+    const ext = getDriveFileExt(filename);
+    key = `drive/${uid}/${Date.now()}_${Math.random().toString(36).substring(2, 7)}${ext ? "." + ext : ""}`;
+    const sizeText = formatDriveSize(file.size);
 
     const bucket = getBucket(env, "storage");
-    if (bucket) {
-      await bucket.put(key, file.stream(), {
-        httpMetadata: { contentType: file.type || getContentType(ext) },
-      });
-    } else {
-      return corsJson({ error: "Stockage R2 non configuré" }, 500);
-    }
+    if (!bucket) return corsJson({ error: "Stockage R2 non configuré" }, 500);
+
+    await bucket.put(key, file.stream(), {
+      httpMetadata: { contentType: file.type || getContentType(ext) },
+    });
 
     const fileUrl = `https://api.worker.mm-cp.uk/api/files/${encodeURIComponent(key)}`;
     const now = new Date().toISOString();
-    const formattedDate = new Date().toLocaleDateString("fr-FR");
 
-    const res = await env.DB.prepare(`
-      INSERT INTO user_drive_files (user_uid, name, ext, size, file_url, folder_path, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).bind(uid, filename, ext, sizeText, fileUrl, folderPath, now).run();
+    let res;
+    try {
+      res = await env.DB.prepare(`
+        INSERT INTO user_drive_files (user_uid, name, ext, size, file_url, folder_path, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).bind(uid, filename, ext, sizeText, fileUrl, folderPath, now).run();
+    } catch (dbErr) {
+      // Évite un objet orphelin dans R2 si l'insertion échoue
+      await deleteDriveR2Keys(env, [key]);
+      throw dbErr;
+    }
 
     return corsJson({
       id: res.meta.last_row_id,
@@ -3810,7 +3940,7 @@ async function uploadUserDriveFile(env, uid, request) {
       size: sizeText,
       url: fileUrl,
       path: folderPath ? folderPath.split("/") : [],
-      date: formattedDate,
+      date: now.split("T")[0],
       success: true
     }, 201);
   } catch (err) {
@@ -3822,17 +3952,24 @@ async function updateUserDriveFile(env, uid, fileId, request) {
   try {
     const data = await request.json();
     const name = data.name !== undefined ? String(data.name).trim() : null;
-    const folderPath = data.path !== undefined ? String(data.path).trim() : null;
+    const folderPath = data.path !== undefined ? normalizeDrivePath(data.path) : null;
+
+    if (name !== null && !name) return corsJson({ error: "Nom de fichier requis" }, 400);
 
     const exists = await env.DB.prepare("SELECT id FROM user_drive_files WHERE id = ? AND user_uid = ?").bind(fileId, uid).first();
     if (!exists) return corsJson({ error: "Fichier introuvable" }, 404);
 
+    if (folderPath !== null && !(await driveFolderExists(env, uid, folderPath))) {
+      return corsJson({ error: "Dossier de destination introuvable" }, 400);
+    }
+
     await env.DB.prepare(`
       UPDATE user_drive_files
       SET name = COALESCE(?, name),
+          ext = COALESCE(?, ext),
           folder_path = COALESCE(?, folder_path)
       WHERE id = ? AND user_uid = ?
-    `).bind(name, folderPath, fileId, uid).run();
+    `).bind(name, name !== null ? getDriveFileExt(name) : null, folderPath, fileId, uid).run();
 
     return corsJson({ success: true, type: "file" });
   } catch (err) {
@@ -3842,17 +3979,26 @@ async function updateUserDriveFile(env, uid, fileId, request) {
 
 async function deleteUserDriveFile(env, uid, fileId) {
   try {
-    const exists = await env.DB.prepare("SELECT id FROM user_drive_files WHERE id = ? AND user_uid = ?").bind(fileId, uid).first();
-    if (!exists) return corsJson({ error: "Fichier introuvable" }, 404);
+    const file = await env.DB.prepare("SELECT id, file_url FROM user_drive_files WHERE id = ? AND user_uid = ?").bind(fileId, uid).first();
+    if (!file) return corsJson({ error: "Fichier introuvable" }, 404);
 
     await env.DB.prepare("DELETE FROM user_drive_files WHERE id = ? AND user_uid = ?").bind(fileId, uid).run();
+    await deleteDriveR2Keys(env, [driveKeyFromUrl(file.file_url, uid)]);
     return corsJson({ success: true });
   } catch (err) {
     return corsJson({ error: err.message }, 500);
   }
 }
 
-async function updateUserDriveItem(env, uid, itemId, request) {
+// --- Dispatch fichier / dossier ----------------------------------------------
+// Fichiers et dossiers sont dans deux tables : leurs ids peuvent se chevaucher.
+// Le client envoie ?type=file|folder ; sans indice, on garde l'ancien comportement.
+
+async function updateUserDriveItem(env, uid, itemId, request, typeHint = null) {
+  const hint = String(typeHint || "").toLowerCase();
+  if (hint === "folder") return await updateUserDriveFolder(env, uid, itemId, request);
+  if (hint === "file") return await updateUserDriveFile(env, uid, itemId, request);
+
   const folder = await env.DB.prepare("SELECT id FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(itemId, uid).first();
   if (folder) return await updateUserDriveFolder(env, uid, itemId, request);
 
@@ -3862,7 +4008,11 @@ async function updateUserDriveItem(env, uid, itemId, request) {
   return corsJson({ error: "Élément introuvable" }, 404);
 }
 
-async function deleteUserDriveItem(env, uid, itemId) {
+async function deleteUserDriveItem(env, uid, itemId, typeHint = null) {
+  const hint = String(typeHint || "").toLowerCase();
+  if (hint === "folder") return await deleteUserDriveFolder(env, uid, itemId);
+  if (hint === "file") return await deleteUserDriveFile(env, uid, itemId);
+
   const folder = await env.DB.prepare("SELECT id FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(itemId, uid).first();
   if (folder) return await deleteUserDriveFolder(env, uid, itemId);
 
@@ -4841,20 +4991,33 @@ async function createArtist(env, uid, request) {
 }
 
 async function createFeat(env, uid, request) {
-  const data = await request.json();
-  const now = new Date().toISOString();
+  const data = await request.json().catch(() => ({}));
+  const name = typeof data.name === "string" ? data.name.trim() : "";
+  if (!name) return corsJson({ error: "Le nom de l'artiste est obligatoire" }, 400);
 
+  // Évite les doublons : un feat existant avec le même nom est réutilisé
+  const existing = await env.DB.prepare(
+    "SELECT id, name FROM artists WHERE feat IS NOT NULL AND feat != '' AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
+  ).bind(name).first();
+  if (existing) {
+    return corsJson({ id: existing.id, name: existing.name, success: true, existing: true });
+  }
+
+  const now = new Date().toISOString();
   const links = data.links || {};
-  const res = await env.DB.prepare(`INSERT INTO artists (user_uid, name, feat, apple_music_id, spotify_id, created_at) VALUES (?, ?, ?, ?, ?, ?)`).bind(
+  const res = await env.DB.prepare(
+    `INSERT INTO artists (user_uid, name, feat, apple_music_id, spotify_id, link_amazon, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
     uid,
-    data.name,
+    name,
     "feat",
     links.apple || data.appleMusicId || null,
     links.spotify || data.spotifyId || null,
+    links.amazon || data.linkAmazon || null,
     now
   ).run();
 
-  return corsJson({ id: res.meta.last_row_id, name: data.name, success: true }, 201);
+  return corsJson({ id: res.meta.last_row_id, name, success: true }, 201);
 }
 
 async function patchArtist(env, uid, artistId, request, isAdminUser = false) {
@@ -5718,7 +5881,7 @@ async function serveFile(env, rawKey) {
       return corsResponse("Fichier non trouvé", 404);
     }
 
-    const isMediaKey = /^(track|atmos|inst|motion|cover|pochette|lyrics|lrics|document|logo|storage)\//.test(key);
+    const isMediaKey = /^(track|atmos|inst|motion|cover|pochette|lyrics|lrics|document|logo|storage|drive)\//.test(key);
     const bucket = isMediaKey
       ? (env.STORAGE || env.BUCKET || env.MEDIA_BUCKET || env.R2)
       : (env.BUCKET || env.MEDIA_BUCKET || env.STORAGE || env.R2);

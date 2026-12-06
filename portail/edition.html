@@ -31,12 +31,19 @@
                 --warning: #fd7e14;
                 --danger: #dc3545;
                 --success: #28a745;
+                background-color: rgba(255, 255, 255, 0.281);
+                backdrop-filter: blur(62px);
+                -webkit-backdrop-filter: blur(62px);
+                border: 1px solid rgba(189, 189, 189, 0.438);
+                border-radius: 34px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+
             }
         }
 
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #FC8FB0;
+            background: #FFEFF4;
             color: var(--dark);
             margin: 0;
             padding: 0;
@@ -54,11 +61,11 @@
 
         .navbar {
             height: 60px;
-            background: var(--bg-glass);
-            border-bottom: 1px solid var(--primary-light);
+            background-color: rgba(255, 255, 255, 0.281);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            border-bottom: 1px solid rgba(189, 189, 189, 0.438);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -113,9 +120,11 @@
 
         .sidebar-main {
             width: 240px;
-            background: var(--bg-glass);
-            border-right: 1px solid var(--primary-light);
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            background-color: rgba(255, 255, 255, 0.281);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border-left: 1px solid rgba(189, 189, 189, 0.438);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -252,12 +261,12 @@
             overflow-y: auto;
             box-sizing: border-box;
             margin: 15px;
-            background: var(--bg-glass);
+            background-color: rgba(255, 255, 255, 0.281);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--border-glass);
+            border: 1px solid rgba(189, 189, 189, 0.438);
             border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
         }
 
         .section-panel {
@@ -1430,7 +1439,7 @@
 
 
     <!-- MODAL NOUVEAU FEAT -->
-    <div id="modal-nouveau-feat" class="modal">
+    <div id="modal-nouveau-feat" class="modal" style="z-index:3000;">
         <div class="modal-content">
             <h3>Créer un nouvel Artiste (Feat)</h3>
             <p style="font-size:12px; color:#888;">Créer un artiste invité pour cette sortie uniquement.</p>
@@ -1480,7 +1489,7 @@
     </div>
 
     <!-- MODAL FEAT EXISTANT -->
-    <div id="modal-existant-feat" class="modal">
+    <div id="modal-existant-feat" class="modal" style="z-index:3000;">
         <div class="modal-content">
             <h3>Sélectionner un Artiste existant</h3>
             <p style="font-size:12px; color:#888;">Liste incluant les artistes de votre compte ainsi que les feats.</p>
@@ -1628,7 +1637,7 @@
             <div class="modal-nav">
                 <button type="button" class="modal-tab active"
                     onclick="switchTabTrack('t-info', this)">Information</button>
-                <button type="button" class="modal-tab" onclick="switchTabTrack('t-parts', this)">Participants</button>
+                <button type="button" class="modal-tab" onclick="switchTabTrack('t-parts', this)">Crédits</button>
                 <button type="button" class="modal-tab" onclick="switchTabTrack('t-audio', this)">Pistes Audio</button>
                 <button type="button" class="modal-tab" onclick="switchTabTrack('t-lyrics', this)">Paroles</button>
             </div>
@@ -1641,10 +1650,13 @@
                         Cette sortie ne contient qu'une seule piste : elle prend automatiquement le nom de la sortie.
                     </small>
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="t-edit-track-feats-group">
                     <label>Artistes en Feature sur cette piste</label>
-                    <div id="t-edit-track-feats-list"
-                        style="display:flex; flex-direction:column; gap:8px; max-height:160px; overflow-y:auto; border:1px solid rgba(252,143,176,0.2); padding:10px; border-radius:16px;">
+                    <div id="t-edit-track-feats-list" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <button type="button" class="btn-side btn-save" onclick="ouvrirPopupFeatExistant('piste')">+ Ajouter un existant</button>
+                        <button type="button" class="btn-side btn-pub" onclick="ouvrirPopupNouveauFeat('piste')">+ Nouvel artiste</button>
                     </div>
                 </div>
                 <div class="form-group">
@@ -1673,13 +1685,34 @@
             </div>
 
             <div id="t-parts" class="modal-pane">
-                <h4>Écrivains & Compositeurs</h4>
-                <div class="form-group">
-                    <input type="text" id="t-writer-name" class="form-control" placeholder="Nom Complet + Rôle">
+                <h4>Crédits de la piste</h4>
+                <p style="font-size:12px; color:#888; margin-top:0;">
+                    Choisissez un rôle, tapez un nom, puis Entrée. Le rôle reste sélectionné pour ajouter plusieurs
+                    personnes rapidement.
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <select id="t-credit-role" class="form-control" style="flex:1.2; min-width:170px;"
+                        onchange="basculerRoleCreditAutre()"></select>
+                    <input type="text" id="t-credit-name" class="form-control" list="t-credit-suggestions"
+                        placeholder="Nom complet" style="flex:2; min-width:160px;"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();ajouterCredit();}">
+                    <datalist id="t-credit-suggestions"></datalist>
+                    <button type="button" class="btn-side btn-save" style="width:auto;"
+                        onclick="ajouterCredit()">+ Ajouter</button>
                 </div>
-                <h4>Crédits Apple Music structurels</h4>
-                <div class="form-group">
-                    <input type="text" id="t-apple-credit" class="form-control" placeholder="Nom + Instrument">
+                <input type="text" id="t-credit-role-custom" class="form-control"
+                    placeholder="Rôle ou instrument (ex : Harpe)" style="display:none; margin-top:8px;"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();ajouterCredit();}">
+                <div id="t-credit-quick" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;"></div>
+
+                <div id="t-credits-list"
+                    style="display:flex; flex-direction:column; gap:8px; margin-top:15px; max-height:260px; overflow-y:auto;">
+                </div>
+
+                <div id="t-credit-copy-row" style="display:none; gap:8px; margin-top:15px; align-items:center;">
+                    <select id="t-credit-copy-src" class="form-control" style="flex:1;"></select>
+                    <button type="button" class="btn-side btn-pub" style="width:auto;"
+                        onclick="copierCreditsAutrePiste()">Copier ses crédits</button>
                 </div>
             </div>
 
@@ -2316,7 +2349,9 @@
                 document.getElementById("chk-instrumental").checked = !!objetSortie.isInstrumental;
 
                 if (objetSortie.coverUrl) afficherPochetteEnPlace(api.fileUrl(objetSortie.coverUrl));
-                featsSelectionnes = objetSortie.feats || [];
+                featsSelectionnes = (objetSortie.feats || []).map(String);
+                objetSortie.tracks.forEach(t => { t.feats = (t.feats || []).map(String); });
+                await chargerArtistesDisponibles().catch(() => { });
                 mettreAJourVueFeats();
                 window.validerStructuresDates();
                 renouvelerAffichageListePistes();
@@ -2374,27 +2409,47 @@
             }
         }
 
-        window.ouvrirPopupNouveauFeat = () => document.getElementById('modal-nouveau-feat').style.display = 'flex';
+        let featCible = 'sortie';            // 'sortie' ou 'piste' : où ajouter le feat choisi
+        let featsPisteEnEdition = [];       // feats de la piste ouverte dans l'éditeur (ids en String)
 
-        window.ouvrirPopupFeatExistant = async function () {
+        window.ouvrirPopupNouveauFeat = (cible) => {
+            featCible = cible === 'piste' ? 'piste' : 'sortie';
+            document.getElementById('modal-nouveau-feat').style.display = 'flex';
+        };
+
+        // ---- FEATS : les ids sont toujours manipulés en String (valeurs de checkbox = String) ----
+        const featsCache = new Map(); // id (String) -> nom
+        const escHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const featLabel = (id) => featsCache.get(String(id)) || String(id);
+
+        async function chargerArtistesDisponibles() {
+            const user = auth.currentUser;
+            const [artistsRes, featsRes] = await Promise.all([
+                api.get(`/api/users/${user.uid}/artists`).catch(() => []),
+                api.get(`/api/feats`).catch(() => ({ feats: [] }))
+            ]);
+            let combined = [];
+            if (Array.isArray(artistsRes)) combined = combined.concat(artistsRes);
+            else if (artistsRes && Array.isArray(artistsRes.artists)) combined = combined.concat(artistsRes.artists);
+            if (featsRes && Array.isArray(featsRes.feats)) combined = combined.concat(featsRes.feats);
+
+            const map = new Map();
+            combined.forEach(a => {
+                const key = String(a.id ?? a.name);
+                map.set(key, a);
+                featsCache.set(key, a.name);
+            });
+            tousLesArtistesDisponibles = Array.from(map.values());
+            return tousLesArtistesDisponibles;
+        }
+
+        window.ouvrirPopupFeatExistant = async function (cible) {
+            featCible = cible === 'piste' ? 'piste' : 'sortie';
             document.getElementById('modal-existant-feat').style.display = 'flex';
             const container = document.getElementById('liste-feat-existants');
             container.innerHTML = "Chargement...";
-
             try {
-                const user = auth.currentUser;
-                const artistsRes = await api.get(`/api/users/${user.uid}/artists`);
-                const featsRes = await api.get(`/api/feats`).catch(() => ({ feats: [] }));
-
-                let combined = [];
-                if (Array.isArray(artistsRes)) combined = combined.concat(artistsRes);
-                if (artistsRes && artistsRes.artists) combined = combined.concat(artistsRes.artists);
-                if (featsRes && featsRes.feats) combined = combined.concat(featsRes.feats);
-
-                let map = new Map();
-                combined.forEach(a => map.set(a.id || a.name, a));
-                tousLesArtistesDisponibles = Array.from(map.values());
-                afficherArtistesExistants(tousLesArtistesDisponibles);
+                afficherArtistesExistants(await chargerArtistesDisponibles());
             } catch (err) {
                 container.innerHTML = "Erreur de chargement des artistes.";
             }
@@ -2409,20 +2464,15 @@
             }
 
             liste.forEach(artist => {
+                const artistId = String(artist.id ?? artist.name);
+                const dejaAjoute = listeFeatsCible().includes(artistId);
                 const row = document.createElement('div');
                 row.style = "padding:8px; border-bottom:1px solid rgba(252,143,176,0.2); display:flex; justify-content:space-between; align-items:center;";
                 row.innerHTML = `
-                    <div>
-                        <strong>${artist.name}</strong> 
-                        <span style="font-size:11px; color:#888;">(ID: ${artist.id || 'N/A'})</span>
-                    </div>
-                    <button type="button" class="btn-side btn-save" style="width:auto; padding:4px 12px;">Sélectionner</button>`;
+                    <div><strong>${escHtml(artist.name)}</strong></div>
+                    <button type="button" class="btn-side btn-save" style="width:auto; padding:4px 12px;" ${dejaAjoute ? 'disabled' : ''}>${dejaAjoute ? 'Ajouté' : 'Sélectionner'}</button>`;
                 row.querySelector("button").onclick = () => {
-                    const artistId = artist.id || artist.name;
-                    if (!featsSelectionnes.includes(artistId)) {
-                        featsSelectionnes.push(artistId);
-                        mettreAJourVueFeats();
-                    }
+                    ajouterFeatCible(artistId);
                     document.getElementById('modal-existant-feat').style.display = 'none';
                 };
                 container.appendChild(row);
@@ -2452,14 +2502,15 @@
 
             try {
                 const res = await api.post(`/api/feats`, payload);
-                const featId = res?.id || name;
-                if (!featsSelectionnes.includes(featId)) featsSelectionnes.push(featId);
-                mettreAJourVueFeats();
+                if (res?.id === undefined || res?.id === null) throw new Error("Réponse invalide");
+                const featId = String(res.id);
+                featsCache.set(featId, name);
+                ajouterFeatCible(featId);
+                ['feat-new-name', 'url-feat-apple', 'url-feat-spotify', 'url-feat-amazon'].forEach(id => document.getElementById(id).value = "");
                 window.fermerPopupFeat('nouveau');
             } catch (err) {
-                if (!featsSelectionnes.includes(name)) featsSelectionnes.push(name);
-                mettreAJourVueFeats();
-                window.fermerPopupFeat('nouveau');
+                console.error("Erreur création feat :", err);
+                alert("Impossible de créer l'artiste en feat pour le moment. Réessayez.");
             }
         };
 
@@ -2467,20 +2518,56 @@
             document.getElementById(type === 'nouveau' ? 'modal-nouveau-feat' : 'modal-existant-feat').style.display = 'none';
         };
 
+        const listeFeatsCible = () => featCible === 'piste' ? featsPisteEnEdition : featsSelectionnes;
+
+        function ajouterFeatCible(id) {
+            id = String(id);
+            if (featCible === 'piste') {
+                if (!featsPisteEnEdition.includes(id)) featsPisteEnEdition.push(id);
+                mettreAJourVueFeatsPiste();
+            } else {
+                if (!featsSelectionnes.includes(id)) featsSelectionnes.push(id);
+                mettreAJourVueFeats();
+            }
+        }
+
+        function creerPilluleFeat(id, onRemove) {
+            const pill = document.createElement('div');
+            pill.style = "background:rgba(252,143,176,0.2); color:var(--dark); padding:6px 12px; border-radius:20px; font-size:13px; display:flex; align-items:center; gap:8px;";
+            const label = document.createElement('span');
+            label.textContent = featLabel(id);
+            const close = document.createElement('span');
+            close.textContent = "×";
+            close.style = "cursor:pointer; font-weight:bold; color:red;";
+            close.onclick = onRemove;
+            pill.append(label, close);
+            return pill;
+        }
+
+        function mettreAJourVueFeatsPiste() {
+            const container = document.getElementById('t-edit-track-feats-list');
+            container.innerHTML = "";
+            if (featsPisteEnEdition.length === 0) {
+                container.innerHTML = "<p style='font-size:12px; color:#777; margin:0;'>Aucun artiste en feat sur cette piste.</p>";
+                return;
+            }
+            featsPisteEnEdition.forEach(id => container.appendChild(creerPilluleFeat(id, () => {
+                featsPisteEnEdition = featsPisteEnEdition.filter(a => a !== id);
+                mettreAJourVueFeatsPiste();
+            })));
+        }
+
         function mettreAJourVueFeats() {
             const container = document.getElementById('selected-feats-list');
             container.innerHTML = "";
-            featsSelectionnes.forEach(idOrName => {
-                const pill = document.createElement('div');
-                pill.style = "background:rgba(252,143,176,0.2); color:var(--dark); padding:6px 12px; border-radius:20px; font-size:13px; display:flex; align-items:center; gap:8px;";
-                pill.innerHTML = `<span>Artiste ID/Nom: ${idOrName}</span> <span style="cursor:pointer; font-weight:bold; color:red;" onclick="retirerFeat('${idOrName}')">×</span>`;
-                container.appendChild(pill);
-            });
+            featsSelectionnes.forEach(id => container.appendChild(creerPilluleFeat(id, () => window.retirerFeat(id))));
             objetSortie.feats = featsSelectionnes;
+            if (typeof window.synchroniserTitrePisteUnique === "function") window.synchroniserTitrePisteUnique(true);
         }
 
-        window.retirerFeat = (idOrName) => {
-            featsSelectionnes = featsSelectionnes.filter(a => a !== idOrName);
+        window.retirerFeat = (id) => {
+            id = String(id);
+            featsSelectionnes = featsSelectionnes.filter(a => a !== id);
             mettreAJourVueFeats();
         };
 
@@ -2681,7 +2768,7 @@
                         isAiGenerated: false,
                         language: objetSortie.language || 'Français',
                         isrc: '', iswc: '',
-                        writers: '', appleCredits: '',
+                        writers: '', appleCredits: '', credits: [],
                         lyricsText: '', lyricType: 'Clean', syncPlatforms: false,
                         atmosUrl: null, instUrl: null, feats: []
                     });
@@ -2711,7 +2798,7 @@
                     isAiGenerated: false,
                     language: objetSortie.language || "Français",
                     isrc: "", iswc: "",
-                    writers: "", appleCredits: "",
+                    writers: "", appleCredits: "", credits: [],
                     lyricsText: "", lyricType: "Clean", syncPlatforms: false,
                     atmosUrl: null, instUrl: null, feats: []
                 };
@@ -2826,12 +2913,23 @@
 
         window.synchroniserTitrePisteUnique = function (rafraichir = false) {
             if (!window.titrePisteUniqueActif()) return;
-            const titre = (document.getElementById("rel-title")?.value || "").trim();
-            if (!titre) return; // pas de nom de sortie encore saisi : on garde le nom actuel de la piste
             const piste = objetSortie.tracks[0];
-            if (piste.title === titre) return;
-            piste.title = titre;
-            if (rafraichir) renouvelerAffichageListePistes();
+            let modifie = false;
+
+            // Piste unique : les feats sont ceux de la sortie (comme le titre)
+            const featsSortie = featsSelectionnes.map(String);
+            if (JSON.stringify(piste.feats || []) !== JSON.stringify(featsSortie)) {
+                piste.feats = featsSortie;
+                modifie = true;
+            }
+
+            const titre = (document.getElementById("rel-title")?.value || "").trim();
+            // pas de nom de sortie encore saisi : on garde le nom actuel de la piste
+            if (titre && piste.title !== titre) {
+                piste.title = titre;
+                modifie = true;
+            }
+            if (modifie && rafraichir) renouvelerAffichageListePistes();
         };
 
         function renouvelerAffichageListePistes() {
@@ -2857,7 +2955,7 @@
                     item.setAttribute("ondragend", `handleDragEnd(event)`);
                 }
 
-                const featsText = (track.feats && track.feats.length > 0) ? ` (Feats: ${track.feats.join(', ')})` : '';
+                const featsText = (track.feats && track.feats.length > 0) ? ` (Feats: ${track.feats.map(featLabel).join(', ')})` : '';
                 item.innerHTML = `
                     <div style="display:flex; align-items:center; gap:12px;">
                         ${(!isCompletelyLocked && !isPartiallyLocked) ? '<span style="color:#aaa; font-size:20px;">☰</span>' : ''}
@@ -2872,6 +2970,150 @@
         }
 
         window.supprimerPiste = (index) => { objetSortie.tracks.splice(index, 1); renouvelerAffichageListePistes(); window.analyserConsole(); };
+
+        // ================= CRÉDITS DE PISTE =================
+        // Stockés dans track.credits = [{ name, role }] ; writers / appleCredits (texte) sont régénérés pour compatibilité.
+        const ROLES_CREDITS = [
+            { groupe: "Écriture", roles: ["Auteur-compositeur", "Auteur / Parolier", "Compositeur", "Arrangeur", "Éditeur"] },
+            { groupe: "Production", roles: ["Producteur", "Réalisateur artistique", "Beatmaker", "Ingénieur du son", "Mixage", "Mastering"] },
+            { groupe: "Interprétation", roles: ["Interprète principal", "Choriste"] },
+            { groupe: "Instruments", roles: ["Guitare", "Basse", "Batterie", "Piano / Claviers", "Synthétiseur", "Violon", "Violoncelle", "Saxophone", "Trompette", "Percussions", "Programmation", "DJ / Platines"] }
+        ];
+        const ROLES_ECRITURE = ["Auteur-compositeur", "Auteur / Parolier", "Compositeur"];
+        let creditsPisteEnEdition = [];
+
+        function initialiserSelectRolesCredits() {
+            const sel = document.getElementById("t-credit-role");
+            if (sel.options.length) return;
+            ROLES_CREDITS.forEach(g => {
+                const og = document.createElement("optgroup");
+                og.label = g.groupe;
+                g.roles.forEach(r => og.appendChild(new Option(r, r)));
+                sel.appendChild(og);
+            });
+            sel.appendChild(new Option("Autre…", "__autre"));
+        }
+
+        window.basculerRoleCreditAutre = function () {
+            const custom = document.getElementById("t-credit-role-custom");
+            const autre = document.getElementById("t-credit-role").value === "__autre";
+            custom.style.display = autre ? "" : "none";
+            if (autre) custom.focus();
+        };
+
+        window.ajouterCredit = function () {
+            const nameEl = document.getElementById("t-credit-name");
+            const customEl = document.getElementById("t-credit-role-custom");
+            const sel = document.getElementById("t-credit-role");
+            const name = nameEl.value.trim();
+            if (!name) { nameEl.focus(); return; }
+            const role = sel.value === "__autre" ? customEl.value.trim() : sel.value;
+            if (!role) { customEl.focus(); return; }
+            const existe = creditsPisteEnEdition.some(c => c.name.toLowerCase() === name.toLowerCase() && c.role.toLowerCase() === role.toLowerCase());
+            if (!existe) creditsPisteEnEdition.push({ name, role });
+            nameEl.value = "";
+            customEl.value = "";
+            rendreCreditsPiste();
+            nameEl.focus();
+        };
+
+        function rendreCreditsPiste() {
+            const container = document.getElementById("t-credits-list");
+            container.innerHTML = "";
+            if (creditsPisteEnEdition.length === 0) {
+                container.innerHTML = "<p style='font-size:12px; color:#777; margin:0;'>Aucun crédit pour l'instant.</p>";
+                return;
+            }
+            // regroupés par personne
+            const parPersonne = new Map();
+            creditsPisteEnEdition.forEach(c => {
+                const k = c.name.toLowerCase();
+                if (!parPersonne.has(k)) parPersonne.set(k, { name: c.name, credits: [] });
+                parPersonne.get(k).credits.push(c);
+            });
+            parPersonne.forEach(p => {
+                const row = document.createElement("div");
+                row.style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 12px; border:1px solid rgba(252,143,176,0.2); border-radius:16px;";
+                const nom = document.createElement("strong");
+                nom.textContent = p.name;
+                nom.style.fontSize = "13px";
+                row.appendChild(nom);
+                p.credits.forEach(c => {
+                    const chip = document.createElement("span");
+                    chip.style = "background:rgba(252,143,176,0.2); color:var(--dark); padding:4px 10px; border-radius:20px; font-size:12px; display:inline-flex; align-items:center; gap:6px;";
+                    const t = document.createElement("span");
+                    t.textContent = c.role;
+                    const x = document.createElement("span");
+                    x.textContent = "×";
+                    x.style = "cursor:pointer; font-weight:bold; color:red;";
+                    x.onclick = () => { creditsPisteEnEdition = creditsPisteEnEdition.filter(o => o !== c); rendreCreditsPiste(); };
+                    chip.append(t, x);
+                    row.appendChild(chip);
+                });
+                container.appendChild(row);
+            });
+        }
+
+        function nomsSuggeresCredits() {
+            const noms = [];
+            const ajouter = (v) => { v = String(v || "").trim(); if (v && !noms.some(x => x.toLowerCase() === v.toLowerCase())) noms.push(v); };
+            ajouter(document.getElementById("rel-artist")?.value || objetSortie.artistName);
+            featsSelectionnes.forEach(id => ajouter(featLabel(id)));
+            featsPisteEnEdition.forEach(id => ajouter(featLabel(id)));
+            (objetSortie.tracks || []).forEach(t => (t.credits || []).forEach(c => ajouter(c.name)));
+            return noms;
+        }
+
+        function rafraichirSuggestionsCredits() {
+            const noms = nomsSuggeresCredits();
+            const dl = document.getElementById("t-credit-suggestions");
+            dl.innerHTML = "";
+            noms.forEach(nom => dl.appendChild(new Option(nom, nom)));
+            const quick = document.getElementById("t-credit-quick");
+            quick.innerHTML = "";
+            noms.slice(0, 8).forEach(nom => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.textContent = nom;
+                b.style = "background:transparent; border:1px dashed rgba(252,143,176,0.6); color:var(--dark); padding:4px 10px; border-radius:20px; font-size:12px; cursor:pointer;";
+                b.onclick = () => { const el = document.getElementById("t-credit-name"); el.value = nom; el.focus(); };
+                quick.appendChild(b);
+            });
+        }
+
+        function rafraichirCopieCredits() {
+            const row = document.getElementById("t-credit-copy-row");
+            const sel = document.getElementById("t-credit-copy-src");
+            sel.innerHTML = "";
+            const autres = (objetSortie.tracks || []).map((t, i) => ({ t, i })).filter(o => o.i !== indexPisteEnCoursEdition && (o.t.credits || []).length > 0);
+            row.style.display = autres.length ? "flex" : "none";
+            autres.forEach(o => sel.appendChild(new Option(`Copier depuis : ${o.t.title || "Piste " + (o.i + 1)}`, String(o.i))));
+        }
+
+        window.copierCreditsAutrePiste = function () {
+            const src = objetSortie.tracks[parseInt(document.getElementById("t-credit-copy-src").value, 10)];
+            if (!src) return;
+            (src.credits || []).forEach(c => {
+                if (!creditsPisteEnEdition.some(o => o.name.toLowerCase() === c.name.toLowerCase() && o.role.toLowerCase() === c.role.toLowerCase())) {
+                    creditsPisteEnEdition.push({ name: c.name, role: c.role });
+                }
+            });
+            rendreCreditsPiste();
+        };
+
+        // Anciennes pistes : reprend les textes "writers" / "appleCredits" sous forme de crédits modifiables
+        function importerCreditsHeritage(track) {
+            const out = [];
+            const lire = (txt, roleDefaut) => String(txt || "").split(/[;\n,]+/).map(s => s.trim()).filter(Boolean).forEach(part => {
+                let name = part, role = roleDefaut;
+                const m = part.match(/^(.*?)\s*(?:\+|\||\s-\s|\()\s*(.+?)\)?$/);
+                if (m && m[1].trim() && m[2].trim()) { name = m[1].trim(); role = m[2].trim(); }
+                out.push({ name, role });
+            });
+            lire(track.writers, "Auteur-compositeur");
+            lire(track.appleCredits, "Musicien");
+            return out;
+        }
 
         window.ouvrirEditeurPiste = function (index) {
             indexPisteEnCoursEdition = index;
@@ -2904,31 +3146,25 @@
                 iswcInput.disabled = false;
             }
 
-            document.getElementById("t-writer-name").value = track.writers || "";
-            document.getElementById("t-apple-credit").value = track.appleCredits || "";
+            initialiserSelectRolesCredits();
+            creditsPisteEnEdition = Array.isArray(track.credits)
+                ? track.credits.map(c => ({ name: c.name, role: c.role }))
+                : importerCreditsHeritage(track);
+            document.getElementById("t-credit-name").value = "";
+            document.getElementById("t-credit-role-custom").value = "";
+            window.basculerRoleCreditAutre();
+            rendreCreditsPiste();
             document.getElementById("t-lyrics-text").value = track.lyricsText || "";
             document.getElementById("chk-lyric-explicit").checked = track.lyricType === "Explicit";
             document.getElementById("chk-lyric-clean").checked = track.lyricType === "Clean";
             document.getElementById("t-edit-sync-platforms").checked = !!track.syncPlatforms;
 
-            const trackFeatsContainer = document.getElementById("t-edit-track-feats-list");
-            trackFeatsContainer.innerHTML = "";
-            if (featsSelectionnes.length === 0) {
-                trackFeatsContainer.innerHTML = "<p style='font-size:12px; color:#777; margin:0;'>Aucun artiste en feat défini sur la sortie. Ajoutez-en dans l'onglet Information basique.</p>";
-            } else {
-                featsSelectionnes.forEach((featId, idx) => {
-                    const isChecked = (track.feats || []).includes(featId) ? "checked" : "";
-                    const inputId = `cb-track-feat-${idx}`;
-                    trackFeatsContainer.innerHTML += `
-                        <div class="toggle-row compact">
-                            <label class="toggle-label-text" for="${inputId}">${featId}</label>
-                            <label class="switch sm">
-                                <input type="checkbox" id="${inputId}" class="cb-track-feat" value="${featId}" ${isChecked}>
-                                <span class="slider"></span>
-                            </label>
-                        </div>`;
-                });
-            }
+            document.getElementById("t-edit-track-feats-group").style.display = titreUnique ? "none" : "";
+            featsPisteEnEdition = (track.feats || []).map(String);
+            mettreAJourVueFeatsPiste();
+            chargerArtistesDisponibles().then(() => { mettreAJourVueFeatsPiste(); rafraichirSuggestionsCredits(); }).catch(() => { });
+            rafraichirSuggestionsCredits();
+            rafraichirCopieCredits();
 
             const mainAudioContainer = document.getElementById("t-edit-main-audio-container");
             if (track.fileUrl) {
@@ -2957,13 +3193,16 @@
                 track.iswc = document.getElementById("t-edit-iswc").value.trim();
             }
 
-            track.writers = document.getElementById("t-writer-name").value.trim();
-            track.appleCredits = document.getElementById("t-apple-credit").value.trim();
+            if (document.getElementById("t-credit-name").value.trim()) window.ajouterCredit(); // nom tapé mais pas encore ajouté
+            track.credits = creditsPisteEnEdition.map(c => ({ name: c.name, role: c.role }));
+            const fmtCredit = (c) => `${c.name} (${c.role})`;
+            track.writers = track.credits.filter(c => ROLES_ECRITURE.includes(c.role)).map(fmtCredit).join(", ");
+            track.appleCredits = track.credits.filter(c => !ROLES_ECRITURE.includes(c.role)).map(fmtCredit).join(", ");
             track.lyricsText = document.getElementById("t-lyrics-text").value.trim();
             track.lyricType = document.getElementById("chk-lyric-explicit").checked ? "Explicit" : (document.getElementById("chk-lyric-clean").checked ? "Clean" : "");
             track.syncPlatforms = document.getElementById("t-edit-sync-platforms").checked;
 
-            track.feats = Array.from(document.querySelectorAll(".cb-track-feat:checked")).map(cb => cb.value);
+            track.feats = window.titrePisteUniqueActif() ? featsSelectionnes.map(String) : [...featsPisteEnEdition];
 
             document.getElementById("modal-track-editor").style.display = "none";
             renouvelerAffichageListePistes();
