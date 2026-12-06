@@ -12,7 +12,6 @@ import {
 import { auth } from "/assets/js/firebase.js";
 import { api } from "/assets/js/api.js";
 
-// Formulaires et boutons
 const profileForm = document.getElementById("account-form");
 const emailForm = document.getElementById("email-change-form");
 const passwordForm = document.getElementById("password-change-form");
@@ -34,12 +33,10 @@ const totpSecretText = document.getElementById("totp-secret-text");
 const totpCodeInput = document.getElementById("totp-code-input");
 const qrcodeContainer = document.getElementById("qrcode");
 
-// Onglet Emails & Documents
 const newsletterCheckbox = document.getElementById("newsletter-checkbox");
 const saveEmailsBtn = document.getElementById("save-emails-btn");
 const userDocumentsList = document.getElementById("user-documents-list");
 
-// Infos utilisateur
 const roleBadge = document.getElementById("role-badge");
 const userUid = document.getElementById("user-uid");
 const userArtist = document.getElementById("user-artist");
@@ -55,7 +52,6 @@ const ibanInput = document.getElementById("iban");
 const avatarInput = document.getElementById("avatar-input");
 const avatarPreviewImg = document.getElementById("avatar-preview-img");
 
-// Éléments du changement d'e-mail
 const securityEmailInput = document.getElementById("email");
 const emailCurrentPasswordInput = document.getElementById("email-current-password");
 const emailVerificationBlock = document.getElementById("email-verification-block");
@@ -63,7 +59,6 @@ const emailSubmitBtn = document.getElementById("email-submit-btn");
 const emailCodeInputs = Array.from(document.querySelectorAll(".email-code-digit"));
 const emailCodeHiddenInput = document.getElementById("email-code-hidden");
 
-// Mot de passe
 const currentPasswordInput = document.getElementById("current-password");
 const newPasswordInput = document.getElementById("new-password");
 const confirmPasswordInput = document.getElementById("confirm-password");
@@ -76,7 +71,6 @@ const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
 const roleLabelMap = { admin: "Admin", testeur: "Testeur", vip: "V.I.P", artiste: "Artiste", user: "User" };
 const roleClassMap = { admin: "role-admin", testeur: "role-testeur", vip: "role-vip", artiste: "role-artiste", user: "role-user" };
 
-// Affichage des messages dans l'onglet actif
 const setFeedback = (message = "", type = "") => {
     const activePanel = document.querySelector(".tab-panel.is-active");
     if (!activePanel) return;
@@ -101,7 +95,6 @@ const getUserFriendlyError = (error) => {
     return error?.message || "Une erreur est survenue. Vérifiez vos informations et réessayez.";
 };
 
-// Stockage de l'état de la demande de changement d'e-mail
 const emailChangeStorageKey = "mmcp_email_change_request";
 
 const readPendingEmailChange = () => {
@@ -123,9 +116,6 @@ const clearPendingEmailChange = () => {
     sessionStorage.removeItem(emailChangeStorageKey);
 };
 
-// -------------------------------------------------------------
-// CHARGEMENT DES DOCUMENTS DE L'UTILISATEUR (RÉPARATION)
-// -------------------------------------------------------------
 const loadUserDocuments = async (uid) => {
     if (!userDocumentsList) return;
     try {
@@ -158,9 +148,6 @@ const loadUserDocuments = async (uid) => {
     }
 };
 
-// -------------------------------------------------------------
-// GESTION DE L'INTERFACE UTILISATEUR POUR LE CHANGEMENT D'EMAIL
-// -------------------------------------------------------------
 const setEmailVerificationUI = () => {
     const pending = readPendingEmailChange();
     const stage = pending?.stage || "idle";
@@ -334,9 +321,6 @@ const generateEmailTemplate = (title, message) => {
 </html>`;
 };
 
-// -------------------------------------------------------------
-// VALIDATION DU CODE A 6 CHIFFRES ET ENVOI MAIL FIREBASE
-// -------------------------------------------------------------
 const validatePendingEmailCode = async (currentUser, password, pending) => {
     const code = getEnteredEmailCode();
     if (!code || code.length !== 6) {
@@ -450,9 +434,6 @@ emailCodeInputs.forEach((input, index) => {
     });
 });
 
-// -------------------------------------------------------------
-// NAVIGATION DANS LES ONGLETS ET SOUMISSIONS DE FORMULAIRES
-// -------------------------------------------------------------
 const selectTab = (tabId) => {
     tabButtons.forEach((button) => {
         const active = button.dataset.tab === tabId;
@@ -464,7 +445,6 @@ const selectTab = (tabId) => {
 
 tabButtons.forEach((button) => button.addEventListener("click", () => selectTab(button.dataset.tab)));
 
-// Sauvegarde du profil principal
 profileForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const currentUser = auth.currentUser;
@@ -502,7 +482,6 @@ profileForm?.addEventListener("submit", async (event) => {
     }
 });
 
-// Enregistrement des préférences de l'onglet Emails (Newsletter)
 saveEmailsBtn?.addEventListener("click", async () => {
     const currentUser = auth.currentUser;
     if (!currentUser) return;
@@ -522,7 +501,6 @@ saveEmailsBtn?.addEventListener("click", async () => {
     }
 });
 
-// Changement d'e-mail dans l'onglet Sécurité
 emailForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const currentUser = auth.currentUser;
@@ -650,9 +628,208 @@ passwordForm?.addEventListener("submit", async (event) => {
     }
 });
 
-// -------------------------------------------------------------
-// LISTENER D'AUTHENTIFICATION FIREBASE & SYNCHRO D1
-// -------------------------------------------------------------
+let pendingTotpSecret = "";
+
+const base32Chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+const generateTotpSecret = (length = 16) => {
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => base32Chars[b % 32]).join("");
+};
+
+const base32ToBytes = (base32) => {
+    const clean = base32.toUpperCase().replace(/=+$/, "").replace(/\s+/g, "");
+    let bits = "";
+    for (const char of clean) {
+        const val = base32Chars.indexOf(char);
+        if (val === -1) continue;
+        bits += val.toString(2).padStart(5, "0");
+    }
+    const bytes = new Uint8Array(Math.floor(bits.length / 8));
+    for (let i = 0; i < bytes.length; i++) {
+        bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+    }
+    return bytes;
+};
+
+const generateTotpCode = async (secret, offset = 0) => {
+    const keyBytes = base32ToBytes(secret);
+    const epoch = Math.floor(Date.now() / 1000 / 30) + offset;
+    const counter = new ArrayBuffer(8);
+    const view = new DataView(counter);
+    view.setUint32(4, epoch, false);
+
+    const cryptoKey = await crypto.subtle.importKey(
+        "raw",
+        keyBytes,
+        { name: "HMAC", hash: "SHA-1" },
+        false,
+        ["sign"]
+    );
+    const signature = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, counter));
+    const offsetByte = signature[signature.length - 1] & 0x0f;
+    const binary =
+        ((signature[offsetByte] & 0x7f) << 24) |
+        ((signature[offsetByte + 1] & 0xff) << 16) |
+        ((signature[offsetByte + 2] & 0xff) << 8) |
+        (signature[offsetByte + 3] & 0xff);
+
+    return String(binary % 1000000).padStart(6, "0");
+};
+
+const verifyTotpToken = async (secret, code) => {
+    const cleanCode = String(code || "").trim();
+    if (!/^\d{6}$/.test(cleanCode)) return false;
+    for (const windowOffset of [-1, 0, 1]) {
+        const expected = await generateTotpCode(secret, windowOffset);
+        if (expected === cleanCode) return true;
+    }
+    return false;
+};
+
+const updateTotpUI = (enabled) => {
+    if (totpStatusText) {
+        totpStatusText.textContent = enabled ? "Actif 🟢" : "Inactif";
+    }
+    if (totpSetupActions) {
+        totpSetupActions.classList.toggle("is-hidden", enabled);
+    }
+    if (totpDisableContainer) {
+        totpDisableContainer.classList.toggle("is-hidden", !enabled);
+    }
+    if (totpQrSection && enabled) {
+        totpQrSection.classList.add("is-hidden");
+    }
+};
+
+const updateGoogleLinkUI = (user) => {
+    const googleProvider = user?.providerData?.find((p) => p.providerId === "google.com");
+
+    if (googleProvider) {
+        if (linkGoogleBtn) linkGoogleBtn.classList.add("is-hidden");
+        if (googleStatusContainer) {
+            googleStatusContainer.classList.remove("is-hidden");
+            googleStatusContainer.style.display = "flex";
+        }
+        if (googleEmail) googleEmail.textContent = googleProvider.email || user.email || "Compte relié";
+        if (googleAvatar) {
+            googleAvatar.src = googleProvider.photoURL || "/assets/img/photodeprofil/default-avatar.png";
+        }
+    } else {
+        if (linkGoogleBtn) linkGoogleBtn.classList.remove("is-hidden");
+        if (googleStatusContainer) {
+            googleStatusContainer.classList.add("is-hidden");
+            googleStatusContainer.style.display = "none";
+        }
+    }
+};
+
+enableTotpBtn?.addEventListener("click", () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    pendingTotpSecret = generateTotpSecret(16);
+    const label = encodeURIComponent(`Morgann Music CP:${currentUser.email || currentUser.uid}`);
+    const issuer = encodeURIComponent("Morgann Music CP");
+    const otpauthUrl = `otpauth://totp/${label}?secret=${pendingTotpSecret}&issuer=${issuer}`;
+
+    if (totpSecretText) totpSecretText.textContent = pendingTotpSecret;
+    if (qrcodeContainer) {
+        qrcodeContainer.innerHTML = "";
+        new QRCode(qrcodeContainer, {
+            text: otpauthUrl,
+            width: 180,
+            height: 180
+        });
+    }
+
+    totpQrSection?.classList.remove("is-hidden");
+    if (totpCodeInput) totpCodeInput.value = "";
+    setFeedback("Scannez le QR code puis validez avec un code à 6 chiffres.", "info");
+});
+
+verifyTotpBtn?.addEventListener("click", async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser || !pendingTotpSecret) return;
+
+    const code = totpCodeInput?.value.trim();
+    const isValid = await verifyTotpToken(pendingTotpSecret, code);
+
+    if (!isValid) {
+        setFeedback("Code 2FA invalide ou expiré. Vérifiez l'heure de votre appareil.", "error");
+        return;
+    }
+
+    try {
+        setFeedback("Activation de la double authentification...", "info");
+        await api.patch(`/api/users/${currentUser.uid}`, {
+            totpEnabled: true,
+            totpSecret: pendingTotpSecret,
+            authMethod: "totp"
+        });
+
+        pendingTotpSecret = "";
+        updateTotpUI(true);
+        setFeedback("Authentification à deux facteurs activée !", "success");
+    } catch (error) {
+        console.error("Erreur activation 2FA :", error);
+        setFeedback("Impossible d'enregistrer le 2FA sur le serveur.", "error");
+    }
+});
+
+disableTotpBtn?.addEventListener("click", async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    try {
+        setFeedback("Désactivation du 2FA...", "info");
+        await api.patch(`/api/users/${currentUser.uid}`, {
+            totpEnabled: false,
+            totpSecret: null,
+            authMethod: "password"
+        });
+
+        updateTotpUI(false);
+        setFeedback("Authentification à deux facteurs désactivée.", "success");
+    } catch (error) {
+        console.error("Erreur désactivation 2FA :", error);
+        setFeedback("Erreur lors de la désactivation du 2FA.", "error");
+    }
+});
+
+linkGoogleBtn?.addEventListener("click", async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    try {
+        setFeedback("Connexion à Google en cours...", "info");
+        const provider = new GoogleAuthProvider();
+        const result = await linkWithPopup(currentUser, provider);
+
+        const googleInfo = result.user.providerData.find((p) => p.providerId === "google.com");
+        await api.patch(`/api/users/${currentUser.uid}`, {
+            googleLinked: true,
+            googleEmail: googleInfo?.email || null
+        });
+
+        updateGoogleLinkUI(result.user);
+        setFeedback("Votre compte Google est maintenant relié !", "success");
+    } catch (error) {
+        console.error("Erreur liaison Google :", error);
+        if (error?.code === "auth/credential-already-in-use") {
+            setFeedback("Ce compte Google est déjà associé à un autre compte.", "error");
+        } else if (error?.code === "auth/provider-already-linked") {
+            updateGoogleLinkUI(currentUser);
+            setFeedback("Un compte Google est déjà relié.", "info");
+        } else if (error?.code !== "auth/popup-closed-by-user") {
+            setFeedback(getUserFriendlyError(error), "error");
+        } else {
+            setFeedback("", "");
+        }
+    }
+});
+
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "/login.html";
@@ -665,6 +842,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     if (userUid) userUid.textContent = user.uid || "Non disponible";
+    updateGoogleLinkUI(user);
 
     const currentPending = readPendingEmailChange();
 
@@ -726,6 +904,9 @@ onAuthStateChanged(auth, async (user) => {
                 avatarPreviewImg.src = api.fileUrl(data.photoURL);
             }
 
+            const isTotpActive = data.totpEnabled === true || data.totpEnabled === 1 || data.authMethod === "totp";
+            updateTotpUI(isTotpActive);
+
             const role = (data.role || "user").toLowerCase();
             const safeRole = roleClassMap[role] ? role : "user";
             if (roleBadge) {
@@ -734,7 +915,6 @@ onAuthStateChanged(auth, async (user) => {
             }
         }
 
-        // Chargement automatique des documents
         await loadUserDocuments(user.uid);
 
     } catch (err) {
