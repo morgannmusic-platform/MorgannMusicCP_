@@ -17,15 +17,47 @@ body {
     z-index: 1200;
 }
 
+body:has(.main-content) {
+    margin: 0 !important;
+    margin-top: 3.8rem !important;
+    padding: 20px !important;
+    box-sizing: border-box;
+}
+
 .main-content {
     padding: 20px 20px 110px;
+    box-sizing: border-box;
+}
+
+.main-content>.container,
+.main-content>.main-container,
+.main-content>.dashboard-container,
+.main-content>.layout-table,
+.main-content>.profile-content {
+    max-width: 1200px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 @media (min-width: 768px) {
     .main-content {
         margin-left: 210px;
         margin-right: 20px;
-        padding-bottom: 30px;
+        padding: 20px 20px 30px;
+    }
+}
+
+@media (max-width: 767px) {
+    body:has(.main-content) {
+        margin-top: 3.8rem !important;
+        padding: 12px !important;
+    }
+
+    .main-content {
+        margin-left: 0;
+        margin-right: 0;
+        padding: 20px 8px 96px;
     }
 }
 
@@ -100,4 +132,36 @@ body {
                 rgba(255, 255, 255, 0.09) 50%,
                 transparent 100%);
     }
+}
+
+/* Cohérence des cartes sans remplacer leurs couleurs locales */
+.artist-card,
+.release-card,
+.overview-card,
+.panel-card,
+.client-card,
+.wallet-card,
+.notif-card,
+.profile-header-card,
+.artist-info-card,
+.type-card,
+.modal-card {
+    border-radius: 34px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.artist-card:hover,
+.release-card:hover,
+.overview-card:hover,
+.panel-card:hover,
+.client-card:hover,
+.wallet-card:hover,
+.notif-card:hover,
+.profile-header-card:hover,
+.artist-info-card:hover,
+.type-card:hover,
+.modal-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
 }

@@ -610,7 +610,7 @@ async function addUserLitualMessage(env, uid, conversationId, payload = {}) {
 }
 
 // ============================================================================
-// ANALYTICS VISITEURS (PAYS, TEMPS PAR PAGE & PARCOURS AVANT DÉPART)
+// ANALYTICS VISITEURS (IP, VILLE, APPAREIL EXACT, ANTI-DOUBLON & TEMPS RÉEL)
 // ============================================================================
 
 let analyticsTablesChecked = false;
@@ -621,7 +621,10 @@ async function ensureAnalyticsTables(db) {
       db.prepare(`
         CREATE TABLE IF NOT EXISTS analytics_sessions (
           session_id TEXT PRIMARY KEY,
+          ip_address TEXT,
+          city TEXT,
           country TEXT NOT NULL,
+          device_model TEXT,
           started_at TEXT NOT NULL,
           ended_at TEXT,
           page_count INTEGER NOT NULL DEFAULT 1,
@@ -640,17 +643,45 @@ async function ensureAnalyticsTables(db) {
         )
       `),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_events_session ON analytics_events(session_id)`),
-      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_started ON analytics_sessions(started_at)`)
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_started ON analytics_sessions(started_at)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ended ON analytics_sessions(ended_at)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ip ON analytics_sessions(ip_address)`)
     ]);
-    try {
-      await db.prepare(`ALTER TABLE analytics_sessions ADD COLUMN entry_page TEXT`).run();
-    } catch (e) {
-      // Colonne déjà présente
+
+    const alterStatements = [
+      "ALTER TABLE analytics_sessions ADD COLUMN entry_page TEXT",
+      "ALTER TABLE analytics_sessions ADD COLUMN ip_address TEXT",
+      "ALTER TABLE analytics_sessions ADD COLUMN city TEXT",
+      "ALTER TABLE analytics_sessions ADD COLUMN device_model TEXT"
+    ];
+    for (const sql of alterStatements) {
+      try {
+        await db.prepare(sql).run();
+      } catch (e) {
+        // Colonne déjà présente
+      }
     }
+
     analyticsTablesChecked = true;
   } catch (err) {
     console.error("Erreur initialisation tables analytics:", err);
   }
+}
+
+/**
+ * Extrait l'adresse IP client réelle depuis les en-têtes Cloudflare / Proxy.
+ */
+function extractClientIp(request) {
+  const cfIp = request.headers.get("CF-Connecting-IP");
+  if (cfIp) return String(cfIp).trim().slice(0, 64);
+
+  const forwarded = request.headers.get("X-Forwarded-For");
+  if (forwarded) {
+    const firstIp = forwarded.split(",")[0];
+    if (firstIp) return String(firstIp).trim().slice(0, 64);
+  }
+
+  return "UNKNOWN";
 }
 
 async function handlePublicTrackVisit(env, request) {
@@ -678,26 +709,86 @@ async function handlePublicTrackVisit(env, request) {
 
     const stepOrder = Math.max(1, Math.min(500, Math.round(Number(payload.stepOrder ?? payload.step_order) || 1)));
     const durationSeconds = Math.max(0, Math.min(86400, Math.round(Number(payload.durationSeconds ?? payload.duration_seconds) || 0)));
+    const deviceModel = String(payload.deviceModel || payload.device_model || "").trim().slice(0, 128) || "Non détecté";
+    const ipAddress = extractClientIp(request);
     const country = String(request.cf?.country || request.headers.get("CF-IPCountry") || "UNKNOWN").toUpperCase().slice(0, 16);
+    const city = String(request.cf?.city || request.headers.get("CF-IPCity") || "").trim().slice(0, 128) || "UNKNOWN";
     const now = new Date().toISOString();
 
     await ensureAnalyticsTables(env.DB);
 
-    await env.DB.batch([
-      env.DB.prepare(`
-        INSERT INTO analytics_sessions (session_id, country, started_at, ended_at, page_count, entry_page, exit_page)
-        VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?5)
-        ON CONFLICT(session_id) DO UPDATE SET
-          ended_at = ?3,
-          page_count = MAX(page_count, ?4),
-          exit_page = ?5
-      `).bind(sessionId, country, now, stepOrder, pagePath),
+    // 1. Vérifie si un événement existe déjà pour cette session et cette même page (même étape ou actualisation F5)
+    // ou si la même IP + le même appareil vient d'actualiser la même page dans les 30 dernières minutes
+    const existingEventForStep = await env.DB.prepare(`
+      SELECT id, duration_seconds
+      FROM analytics_events
+      WHERE session_id = ?1 AND page_path = ?2 AND step_order = ?3
+      ORDER BY id DESC
+      LIMIT 1
+    `).bind(sessionId, pagePath, stepOrder).first();
 
+    let targetEventId = existingEventForStep?.id || null;
+
+    if (!targetEventId && ipAddress !== "UNKNOWN") {
+      const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+      const duplicateSameIpDevice = await env.DB.prepare(`
+        SELECT e.id, e.duration_seconds, s.session_id
+        FROM analytics_events e
+        INNER JOIN analytics_sessions s ON s.session_id = e.session_id
+        WHERE s.ip_address = ?1
+          AND COALESCE(s.device_model, '') = ?2
+          AND e.page_path = ?3
+          AND e.created_at >= ?4
+        ORDER BY e.id DESC
+        LIMIT 1
+      `).bind(ipAddress, deviceModel, pagePath, thirtyMinsAgo).first();
+
+      if (duplicateSameIpDevice) {
+        targetEventId = duplicateSameIpDevice.id;
+      }
+    }
+
+    const statements = [
       env.DB.prepare(`
-        INSERT INTO analytics_events (session_id, page_path, step_order, duration_seconds, created_at)
-        VALUES (?1, ?2, ?3, ?4, ?5)
-      `).bind(sessionId, pagePath, stepOrder, durationSeconds, now)
-    ]);
+        INSERT INTO analytics_sessions (
+          session_id, ip_address, city, country, device_model,
+          started_at, ended_at, page_count, entry_page, exit_page
+        )
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7, ?8, ?8)
+        ON CONFLICT(session_id) DO UPDATE SET
+          ip_address = CASE WHEN ?2 != 'UNKNOWN' THEN ?2 ELSE COALESCE(ip_address, ?2) END,
+          city = CASE WHEN ?3 != 'UNKNOWN' THEN ?3 ELSE COALESCE(city, ?3) END,
+          country = CASE WHEN ?4 != 'UNKNOWN' THEN ?4 ELSE COALESCE(country, ?4) END,
+          device_model = CASE WHEN ?5 != 'Non détecté' THEN ?5 ELSE COALESCE(device_model, ?5) END,
+          ended_at = ?6,
+          page_count = MAX(page_count, ?7),
+          exit_page = ?8
+      `).bind(sessionId, ipAddress, city, country, deviceModel, now, stepOrder, pagePath)
+    ];
+
+    if (targetEventId) {
+      // Met à jour la durée cumulée sans créer de ligne en double
+      statements.push(
+        env.DB.prepare(`
+          UPDATE analytics_events
+          SET duration_seconds = CASE
+            WHEN ?1 > 0 THEN MAX(duration_seconds, ?1)
+            ELSE duration_seconds
+          END
+          WHERE id = ?2
+        `).bind(durationSeconds, targetEventId)
+      );
+    } else {
+      // Première visite réelle de cette page dans cette session
+      statements.push(
+        env.DB.prepare(`
+          INSERT INTO analytics_events (session_id, page_path, step_order, duration_seconds, created_at)
+          VALUES (?1, ?2, ?3, ?4, ?5)
+        `).bind(sessionId, pagePath, stepOrder, durationSeconds, now)
+      );
+    }
+
+    await env.DB.batch(statements);
 
     return new Response(null, { status: 204, headers: corsHeaders() });
   } catch (err) {
@@ -718,6 +809,7 @@ async function getAdminAnalytics(env, url) {
       countriesRes,
       pagesRes,
       exitPagesRes,
+      ipGroupsRes,
       sessionsRes
     ] = await Promise.all([
       env.DB.prepare(`
@@ -766,8 +858,25 @@ async function getAdminAnalytics(env, url) {
 
       env.DB.prepare(`
         SELECT
+          COALESCE(NULLIF(ip_address, ''), 'UNKNOWN') AS ip_address,
+          MAX(NULLIF(city, 'UNKNOWN')) AS city,
+          MAX(country) AS country,
+          COUNT(*) AS sessions_count,
+          GROUP_CONCAT(DISTINCT COALESCE(NULLIF(device_model, ''), 'Non détecté')) AS devices_concat
+        FROM analytics_sessions
+        WHERE started_at >= ?
+        GROUP BY COALESCE(NULLIF(ip_address, ''), 'UNKNOWN')
+        ORDER BY sessions_count DESC
+        LIMIT 30
+      `).bind(sinceIso).all(),
+
+      env.DB.prepare(`
+        SELECT
           session_id,
+          ip_address,
+          city,
           country,
+          device_model,
           started_at,
           ended_at,
           page_count,
@@ -776,7 +885,7 @@ async function getAdminAnalytics(env, url) {
         FROM analytics_sessions
         WHERE started_at >= ?
         ORDER BY ended_at DESC
-        LIMIT 40
+        LIMIT 60
       `).bind(sinceIso).all()
     ]);
 
@@ -810,7 +919,10 @@ async function getAdminAnalytics(env, url) {
         const totalDurationSeconds = steps.reduce((acc, item) => acc + (Number(item.durationSeconds) || 0), 0);
         return {
           sessionId: s.session_id,
-          country: s.country,
+          ipAddress: s.ip_address && s.ip_address !== "UNKNOWN" ? s.ip_address : "Inconnue",
+          city: s.city && s.city !== "UNKNOWN" ? s.city : "",
+          country: s.country || "UNKNOWN",
+          deviceModel: s.device_model || "Non détecté",
           startedAt: s.started_at,
           endedAt: s.ended_at,
           pageCount: s.page_count,
@@ -822,6 +934,16 @@ async function getAdminAnalytics(env, url) {
       });
     }
 
+    const ipGroups = (ipGroupsRes.results || []).map(row => ({
+      ipAddress: row.ip_address && row.ip_address !== "UNKNOWN" ? row.ip_address : "Inconnue",
+      city: row.city || "",
+      country: row.country || "UNKNOWN",
+      sessionsCount: Number(row.sessions_count || 1),
+      devices: row.devices_concat
+        ? String(row.devices_concat).split(",").map(d => d.trim()).filter(Boolean)
+        : []
+    }));
+
     return corsJson({
       periodDays: days,
       summary: {
@@ -831,6 +953,7 @@ async function getAdminAnalytics(env, url) {
       countries: countriesRes.results || [],
       pages: pagesRes.results || [],
       exitPages: exitPagesRes.results || [],
+      ipGroups,
       recentJourneys: journeys
     });
   } catch (err) {

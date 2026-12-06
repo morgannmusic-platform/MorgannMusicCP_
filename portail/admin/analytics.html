@@ -46,10 +46,12 @@
             display: flex;
             gap: 10px;
             align-items: center;
+            flex-wrap: wrap;
         }
 
         .period-select,
-        .refresh-btn {
+        .refresh-btn,
+        .live-toggle-btn {
             height: 42px;
             border: 1px solid rgba(189, 189, 189, .438);
             border-radius: 50px;
@@ -66,6 +68,46 @@
             width: 42px;
             cursor: pointer;
             font-size: 18px;
+        }
+
+        .live-toggle-btn {
+            padding: 0 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .live-toggle-btn.active {
+            background: var(--rose);
+            color: #fff;
+            border-color: var(--rose);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            display: inline-block;
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+            animation: pulseLive 1.8s infinite;
+        }
+
+        @keyframes pulseLive {
+            0% {
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 7px rgba(34, 197, 94, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+            }
         }
 
         .analytics-grid {
@@ -96,6 +138,9 @@
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: .08em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .metric-value {
@@ -426,6 +471,98 @@
             font-weight: 900;
         }
 
+        .realtime-feed {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 12px;
+        }
+
+        .realtime-card {
+            background: rgba(255, 255, 255, .72);
+            border: 1px solid rgba(252, 143, 176, .35);
+            border-radius: 22px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .realtime-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .realtime-badge {
+            background: rgba(34, 197, 94, .15);
+            color: #15803d;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 50px;
+        }
+
+        .realtime-detail {
+            font-size: 11px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .ip-group-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 300px;
+            overflow: auto;
+        }
+
+        .ip-group-card {
+            background: rgba(255, 255, 255, .64);
+            border: 1px solid rgba(189, 189, 189, .28);
+            border-radius: 20px;
+            padding: 12px 14px;
+        }
+
+        .ip-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .ip-address-tag {
+            font-family: monospace;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--text);
+            background: rgba(252, 143, 176, .18);
+            padding: 3px 9px;
+            border-radius: 8px;
+        }
+
+        .device-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        .device-chip {
+            background: #fff;
+            border: 1px solid rgba(189, 189, 189, .35);
+            color: #3f3f46;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 50px;
+        }
+
         .period-grid {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -550,9 +687,14 @@
             <div class="analytics-header">
                 <div>
                     <h1>Analytics visiteurs</h1>
-                    <p>Activité du site en temps réel, provenance géographique et parcours moyens</p>
+                    <p>Activité en temps réel, géolocalisation par ville, modèles d'appareils et parcours</p>
                 </div>
                 <div class="analytics-actions">
+                    <button id="live-toggle-btn" class="live-toggle-btn active" type="button"
+                        title="Actualisation auto toutes les 5s">
+                        <i class="live-dot"></i>
+                        <span id="live-status-text">Temps réel : ON</span>
+                    </button>
                     <select id="period-select" class="period-select" aria-label="Période">
                         <option value="7">7 derniers jours</option>
                         <option value="30" selected>30 derniers jours</option>
@@ -566,9 +708,9 @@
 
             <section class="analytics-grid">
                 <article class="metric-card">
-                    <div class="metric-label">Visiteurs actifs</div>
+                    <div class="metric-label"><i class="live-dot"></i> Visiteurs en direct</div>
                     <div id="active-visitors" class="metric-value">—</div>
-                    <div class="metric-note">Actifs dans les 15 min</div>
+                    <div class="metric-note" id="live-last-update">Actifs (5 dernières min)</div>
                 </article>
                 <article class="metric-card">
                     <div class="metric-label">Visiteurs uniques</div>
@@ -578,12 +720,12 @@
                 <article class="metric-card">
                     <div class="metric-label">Pages vues</div>
                     <div id="page-views" class="metric-value">—</div>
-                    <div class="metric-note">Toutes les visites</div>
+                    <div class="metric-note">Hors actualisations</div>
                 </article>
                 <article class="metric-card">
-                    <div class="metric-label">Pages par visite</div>
-                    <div id="pages-per-visit" class="metric-value">—</div>
-                    <div class="metric-note">Moyenne par session</div>
+                    <div class="metric-label">IPs distinctes</div>
+                    <div id="unique-ips" class="metric-value">—</div>
+                    <div class="metric-note" id="shared-ip-note">— IPs partagées</div>
                 </article>
                 <article class="metric-card">
                     <div class="metric-label">Temps moyen / visite</div>
@@ -591,6 +733,16 @@
                     <div class="metric-note" id="avg-page-duration-note">Moy. — / page</div>
                 </article>
             </section>
+
+            <article class="glass-card" style="margin-bottom:18px">
+                <div class="card-head">
+                    <h2>Activité en temps réel</h2>
+                    <span id="realtime-count-label">0 visiteur connecté</span>
+                </div>
+                <div id="realtime-feed" class="realtime-feed">
+                    <div class="empty-state">En attente de visiteurs actifs…</div>
+                </div>
+            </article>
 
             <section class="analytics-row">
                 <article class="glass-card">
@@ -616,10 +768,34 @@
                 </article>
                 <article class="glass-card">
                     <div class="card-head">
-                        <h2>Classement par pays</h2><span>Top 50</span>
+                        <h2>Classement par pays & villes</h2><span>Top 50</span>
                     </div>
                     <div id="country-map" class="country-map">
                         <div class="empty-state">Chargement…</div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="analytics-row-even">
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Utilisateurs & appareils par adresse IP</h2>
+                        <span id="ip-groups-label">Sessions / IP</span>
+                    </div>
+                    <div class="chart-wrap" style="height:220px; margin-bottom:14px;">
+                        <canvas id="ip-devices-chart"></canvas>
+                    </div>
+                    <div id="ip-groups-list" class="ip-group-list">
+                        <div class="empty-state">Chargement des données IP…</div>
+                    </div>
+                </article>
+                <article class="glass-card">
+                    <div class="card-head">
+                        <h2>Modèles d'appareils détectés</h2>
+                        <span id="devices-total-label">Modèles exacts</span>
+                    </div>
+                    <div class="chart-wrap" style="height:360px;">
+                        <canvas id="devices-chart"></canvas>
                     </div>
                 </article>
             </section>
@@ -671,21 +847,23 @@
 
             <article class="glass-card" style="margin-bottom:18px">
                 <div class="card-head">
-                    <h2>Derniers parcours détaillés</h2><span>Temps réel</span>
+                    <h2>Derniers parcours détaillés</h2><span>IP, Ville & Appareil exact</span>
                 </div>
                 <div class="table-wrap">
                     <table>
                         <thead>
                             <tr>
-                                <th>Pays</th>
+                                <th>Ville / Pays</th>
+                                <th>Adresse IP</th>
+                                <th>Appareil exact</th>
                                 <th>Parcours suivi</th>
                                 <th>Pages</th>
-                                <th>Durée totale</th>
+                                <th>Durée</th>
                             </tr>
                         </thead>
                         <tbody id="journeys-body">
                             <tr>
-                                <td colspan="4" class="empty-state">Chargement…</td>
+                                <td colspan="6" class="empty-state">Chargement…</td>
                             </tr>
                         </tbody>
                     </table>
@@ -714,8 +892,12 @@
 
         let visitorsChart;
         let pagesChart;
+        let ipDevicesChart;
+        let devicesChart;
         let worldMapInstance = null;
         let selectedCountryCode = null;
+        let isLiveEnabled = true;
+        let liveTimer = null;
 
         async function injectComponents() {
             const sidebarRes = await fetch("sidebar.html");
@@ -752,6 +934,15 @@
             return `${hours}h ${remMins}m`;
         }
 
+        function formatRelativeTime(isoString) {
+            if (!isoString) return "À l'instant";
+            const diffSec = Math.max(0, Math.round((Date.now() - new Date(isoString).getTime()) / 1000));
+            if (diffSec < 15) return "À l'instant";
+            if (diffSec < 60) return `Il y a ${diffSec}s`;
+            const mins = Math.floor(diffSec / 60);
+            return `Il y a ${mins} min`;
+        }
+
         function countryLabel(code) {
             const upper = String(code || "UNKNOWN").toUpperCase();
             if (countryNames[upper]) return countryNames[upper];
@@ -775,6 +966,182 @@
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;");
+        }
+
+        function renderRealtimeFeed(journeys) {
+            const container = document.getElementById("realtime-feed");
+            const countLabel = document.getElementById("realtime-count-label");
+            const activeCutoff = Date.now() - 5 * 60 * 1000;
+
+            const activeList = (journeys || []).filter(j => {
+                const lastSeen = j.endedAt || j.startedAt;
+                return lastSeen && new Date(lastSeen).getTime() >= activeCutoff;
+            });
+
+            document.getElementById("active-visitors").textContent = formatNumber(activeList.length);
+            countLabel.textContent = `${formatNumber(activeList.length)} visiteur${activeList.length > 1 ? "s" : ""} actif${activeList.length > 1 ? "s" : ""}`;
+
+            if (!activeList.length) {
+                container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Aucun visiteur actif dans les 5 dernières minutes</div>';
+                return;
+            }
+
+            container.innerHTML = activeList.slice(0, 8).map(j => {
+                const city = j.city && j.city !== "UNKNOWN" ? `${j.city}, ` : "";
+                const location = `${city}${countryLabel(j.country)}`;
+                const currentPage = j.exitPage || j.entryPage || "/";
+                const device = j.deviceModel || "Appareil non identifié";
+                const ip = j.ipAddress || "IP masquée";
+
+                return `<div class="realtime-card">
+                    <div class="realtime-card-top">
+                        <span>📍 ${escapeHtml(location)}</span>
+                        <span class="realtime-badge">${escapeHtml(formatRelativeTime(j.endedAt || j.startedAt))}</span>
+                    </div>
+                    <div class="realtime-detail"><strong>Page :</strong> ${escapeHtml(currentPage)}</div>
+                    <div class="realtime-detail"><strong>Appareil :</strong> ${escapeHtml(device)}</div>
+                    <div class="realtime-detail"><strong>IP :</strong> ${escapeHtml(ip)} · ${formatNumber(j.pageCount || 1)} page(s)</div>
+                </div>`;
+            }).join("");
+        }
+
+        function renderIpAndDevicesAnalytics(journeys, ipGroupsFromApi) {
+            const ipMap = new Map();
+
+            if (Array.isArray(ipGroupsFromApi) && ipGroupsFromApi.length) {
+                ipGroupsFromApi.forEach(item => {
+                    ipMap.set(item.ipAddress, {
+                        ip: item.ipAddress,
+                        city: item.city || "",
+                        country: item.country || "UNKNOWN",
+                        sessionsCount: Number(item.sessionsCount || 1),
+                        devices: Array.isArray(item.devices) ? item.devices : []
+                    });
+                });
+            } else {
+                (journeys || []).forEach(j => {
+                    const ip = j.ipAddress || "Inconnue";
+                    if (!ipMap.has(ip)) {
+                        ipMap.set(ip, {
+                            ip,
+                            city: j.city || "",
+                            country: j.country || "UNKNOWN",
+                            sessionsCount: 0,
+                            devices: new Set()
+                        });
+                    }
+                    const entry = ipMap.get(ip);
+                    entry.sessionsCount += 1;
+                    if (j.city && !entry.city) entry.city = j.city;
+                    if (j.deviceModel) entry.devices.add(j.deviceModel);
+                });
+                ipMap.forEach(val => {
+                    val.devices = [...val.devices];
+                });
+            }
+
+            const ipGroups = [...ipMap.values()].sort((a, b) => b.sessionsCount - a.sessionsCount);
+            const sharedIps = ipGroups.filter(g => g.sessionsCount > 1 || g.devices.length > 1);
+
+            document.getElementById("unique-ips").textContent = formatNumber(ipGroups.length);
+            document.getElementById("shared-ip-note").textContent = `${formatNumber(sharedIps.length)} IP${sharedIps.length > 1 ? "s" : ""} multi-sessions/appareils`;
+            document.getElementById("ip-groups-label").textContent = `${formatNumber(ipGroups.length)} IPs suivies`;
+
+            const topIps = ipGroups.slice(0, 8);
+            const ipCtx = document.getElementById("ip-devices-chart");
+            if (ipDevicesChart) ipDevicesChart.destroy();
+            ipDevicesChart = new Chart(ipCtx, {
+                type: "bar",
+                data: {
+                    labels: topIps.map(g => g.city ? `${g.ip} (${g.city})` : g.ip),
+                    datasets: [
+                        {
+                            label: "Sessions / Personnes",
+                            data: topIps.map(g => g.sessionsCount),
+                            backgroundColor: "#FC8FB0",
+                            borderRadius: 6
+                        },
+                        {
+                            label: "Appareils distincts",
+                            data: topIps.map(g => Math.max(1, g.devices.length)),
+                            backgroundColor: "#94305F",
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: "top", labels: { boxWidth: 12, font: { size: 11 } } }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 }, color: "#7c495c" } },
+                        y: { beginAtZero: true, ticks: { precision: 0, color: "#7c495c" }, grid: { color: "rgba(189,189,189,.18)" } }
+                    }
+                }
+            });
+
+            const listContainer = document.getElementById("ip-groups-list");
+            if (!ipGroups.length) {
+                listContainer.innerHTML = '<div class="empty-state">Aucune donnée IP enregistrée</div>';
+            } else {
+                listContainer.innerHTML = ipGroups.slice(0, 15).map(g => {
+                    const loc = [g.city, countryLabel(g.country)].filter(Boolean).join(", ");
+                    const deviceBadges = (g.devices.length ? g.devices : ["Modèle standard"])
+                        .map(d => `<span class="device-chip">📱 ${escapeHtml(d)}</span>`)
+                        .join("");
+
+                    return `<div class="ip-group-card">
+                        <div class="ip-group-header">
+                            <span class="ip-address-tag">${escapeHtml(g.ip)}</span>
+                            <span style="font-size:11px;font-weight:800;color:var(--rose-dark);">
+                                ${formatNumber(g.sessionsCount)} visite${g.sessionsCount > 1 ? "s" : ""} · ${formatNumber(Math.max(1, g.devices.length))} appareil${g.devices.length > 1 ? "s" : ""}
+                            </span>
+                        </div>
+                        <div style="font-size:11px;color:var(--muted);">📍 ${escapeHtml(loc || "Localisation inconnue")}</div>
+                        <div class="device-tags">${deviceBadges}</div>
+                    </div>`;
+                }).join("");
+            }
+
+            // Graphique des modèles d'appareils exacts
+            const deviceCounts = new Map();
+            (journeys || []).forEach(j => {
+                const model = j.deviceModel || "Non détecté";
+                deviceCounts.set(model, (deviceCounts.get(model) || 0) + 1);
+            });
+            const sortedDevices = [...deviceCounts.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+
+            document.getElementById("devices-total-label").textContent = `${formatNumber(deviceCounts.size)} modèle${deviceCounts.size > 1 ? "s" : ""}`;
+
+            const devCtx = document.getElementById("devices-chart");
+            if (devicesChart) devicesChart.destroy();
+            devicesChart = new Chart(devCtx, {
+                type: "doughnut",
+                data: {
+                    labels: sortedDevices.map(d => d[0]),
+                    datasets: [{
+                        data: sortedDevices.map(d => d[1]),
+                        backgroundColor: sortedDevices.map((_, i) => shadeForRank(i % 6)),
+                        borderWidth: 2,
+                        borderColor: "rgba(255,255,255,0.85)"
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "62%",
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: { boxWidth: 11, font: { size: 11 }, color: "#3f3f46" }
+                        }
+                    }
+                }
+            });
         }
 
         function renderWorldMap(countries, totalSessions) {
@@ -860,7 +1227,7 @@
             });
         }
 
-        function renderCountries(countries, totalSessions) {
+        function renderCountries(countries, totalSessions, journeys) {
             const container = document.getElementById("country-map");
             document.getElementById("countries-total-label").textContent = `${formatNumber((countries || []).length)} pays`;
 
@@ -868,6 +1235,15 @@
                 container.innerHTML = '<div class="empty-state">Aucune donnée pays disponible</div>';
                 return;
             }
+
+            const citiesByCountry = new Map();
+            (journeys || []).forEach(j => {
+                if (!j.city || j.city === "UNKNOWN") return;
+                const code = String(j.country || "UNKNOWN").toUpperCase();
+                if (!citiesByCountry.has(code)) citiesByCountry.set(code, new Set());
+                citiesByCountry.get(code).add(j.city);
+            });
+
             const max = Math.max(...countries.map(c => Number(c.sessions || 0)), 1);
             container.innerHTML = countries.map((country, index) => {
                 const code = String(country.country || "UNKNOWN").toUpperCase();
@@ -875,11 +1251,13 @@
                 const avgPages = Number(country.avg_pages || 1);
                 const share = totalSessions > 0 ? Math.round((sessions / totalSessions) * 100) : 0;
                 const width = Math.max(8, Math.round((sessions / max) * 100));
+                const cities = citiesByCountry.get(code) ? [...citiesByCountry.get(code)].slice(0, 3).join(", ") : "";
+
                 return `<div class="country-item" data-country-code="${escapeHtml(code)}">
                     <div class="country-flag" style="background:${shadeForRank(index)}">${escapeHtml(code.slice(0, 2))}</div>
                     <div>
                         <div class="country-name">${escapeHtml(countryLabel(code))}</div>
-                        <div class="country-sub">Moy. ${String(avgPages).replace(".", ",")} pages · ${share}%</div>
+                        <div class="country-sub">${cities ? `📍 ${escapeHtml(cities)} · ` : ""}Moy. ${String(avgPages).replace(".", ",")} p. · ${share}%</div>
                         <div class="country-bar"><i style="width:${width}%"></i></div>
                     </div>
                     <div class="country-count">${formatNumber(sessions)}</div>
@@ -1142,28 +1520,45 @@
         function renderJourneys(journeys) {
             const body = document.getElementById("journeys-body");
             if (!journeys?.length) {
-                body.innerHTML = '<tr><td colspan="4" class="empty-state">Aucun parcours récent</td></tr>';
+                body.innerHTML = '<tr><td colspan="6" class="empty-state">Aucun parcours récent</td></tr>';
                 return;
             }
-            body.innerHTML = journeys.slice(0, 12).map(journey => {
+            body.innerHTML = journeys.slice(0, 20).map(journey => {
                 const steps = Array.isArray(journey.steps) && journey.steps.length
                     ? journey.steps
                     : [{ pagePath: journey.entryPage || "—", durationSeconds: journey.totalDurationSeconds || 0 }];
 
-                const trail = steps.map(s =>
+                const compactSteps = [];
+                steps.forEach(s => {
+                    const prev = compactSteps[compactSteps.length - 1];
+                    if (prev && prev.pagePath === s.pagePath) {
+                        prev.durationSeconds = Number(prev.durationSeconds || 0) + Number(s.durationSeconds || 0);
+                    } else {
+                        compactSteps.push({ ...s });
+                    }
+                });
+
+                const trail = compactSteps.map(s =>
                     `<span class="path-chip" title="${escapeHtml(s.pagePath)} (${formatDuration(s.durationSeconds)})">${escapeHtml(s.pagePath)}</span>`
                 ).join('<span class="path-arrow">→</span>');
 
+                const cityPart = journey.city && journey.city !== "UNKNOWN" ? `${journey.city}, ` : "";
+                const locationText = `${cityPart}${countryLabel(journey.country)}`;
+                const ipText = journey.ipAddress || "—";
+                const deviceText = journey.deviceModel || "Non détecté";
+
                 return `<tr>
-                    <td><span class="page-dot"></span>${escapeHtml(countryLabel(journey.country))}</td>
+                    <td><span class="page-dot"></span>${escapeHtml(locationText)}</td>
+                    <td><span class="ip-address-tag">${escapeHtml(ipText)}</span></td>
+                    <td><strong>${escapeHtml(deviceText)}</strong></td>
                     <td><div class="path-trail">${trail}</div></td>
-                    <td>${formatNumber(journey.pageCount || steps.length || 0)}</td>
+                    <td>${formatNumber(compactSteps.length)}</td>
                     <td><strong>${formatDuration(journey.totalDurationSeconds)}</strong></td>
                 </tr>`;
             }).join("");
         }
 
-        async function loadAnalytics() {
+        async function loadAnalytics(isSilentRefresh = false) {
             const days = Number(document.getElementById("period-select").value);
             document.getElementById("period-note").textContent = `Sur ${days === 365 ? "12 mois" : `${days} jours`}`;
             document.getElementById("line-period-label").textContent = days === 365 ? "12 mois" : `${days} jours`;
@@ -1173,8 +1568,6 @@
                 const totalPageViews = Number(data?.summary?.totalPageViews || 0);
                 const journeys = data?.recentJourneys || [];
                 const pages = data?.pages || [];
-                const activeCutoff = Date.now() - 15 * 60 * 1000;
-                const activeSessions = journeys.filter(j => j.endedAt && new Date(j.endedAt).getTime() >= activeCutoff).length;
 
                 const avgSessionSec = journeys.length
                     ? Math.round(journeys.reduce((acc, j) => acc + Number(j.totalDurationSeconds || 0), 0) / journeys.length)
@@ -1184,31 +1577,55 @@
                 const totalTrackedViews = pages.reduce((acc, p) => acc + Number(p.views || 0), 0);
                 const avgPageSec = totalTrackedViews > 0 ? Math.round(totalTrackedSeconds / totalTrackedViews) : 0;
 
-                document.getElementById("active-visitors").textContent = formatNumber(activeSessions);
                 document.getElementById("unique-visitors").textContent = formatNumber(totalSessions);
                 document.getElementById("page-views").textContent = formatNumber(totalPageViews);
-                document.getElementById("pages-per-visit").textContent = totalSessions ? (totalPageViews / totalSessions).toFixed(1).replace(".", ",") : "0";
                 document.getElementById("avg-session-duration").textContent = formatDuration(avgSessionSec);
                 document.getElementById("avg-page-duration-note").textContent = `Moy. ${formatDuration(avgPageSec)} / page`;
                 document.getElementById("pages-count").textContent = `${formatNumber(pages.length)} pages`;
+                document.getElementById("live-last-update").textContent = `Màj ${new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
 
-                renderWorldMap(data?.countries || [], totalSessions);
-                renderCountries(data?.countries || [], totalSessions);
+                renderRealtimeFeed(journeys);
+                renderIpAndDevicesAnalytics(journeys, data?.ipGroups);
+                if (!isSilentRefresh || !worldMapInstance) {
+                    renderWorldMap(data?.countries || [], totalSessions);
+                }
+                renderCountries(data?.countries || [], totalSessions, journeys);
                 renderTypicalJourney(journeys, data?.exitPages || []);
                 renderVisitorsChart(journeys, days);
                 renderPagesChart(pages);
                 renderJourneys(journeys);
             } catch (error) {
-                document.getElementById("country-map").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
-                document.getElementById("typical-journey-steps").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
-                document.getElementById("journeys-body").innerHTML = `<tr><td colspan="4" class="empty-state">${escapeHtml(error.message)}</td></tr>`;
+                if (!isSilentRefresh) {
+                    document.getElementById("country-map").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+                    document.getElementById("typical-journey-steps").innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
+                    document.getElementById("journeys-body").innerHTML = `<tr><td colspan="6" class="empty-state">${escapeHtml(error.message)}</td></tr>`;
+                }
             }
         }
 
+        function startLivePolling() {
+            if (liveTimer) clearInterval(liveTimer);
+            liveTimer = setInterval(() => {
+                if (isLiveEnabled && document.visibilityState === "visible") {
+                    loadAnalytics(true);
+                }
+            }, 5000);
+        }
+
         injectComponents();
-        document.getElementById("period-select").addEventListener("change", loadAnalytics);
+
+        document.getElementById("live-toggle-btn").addEventListener("click", () => {
+            isLiveEnabled = !isLiveEnabled;
+            const btn = document.getElementById("live-toggle-btn");
+            const txt = document.getElementById("live-status-text");
+            btn.classList.toggle("active", isLiveEnabled);
+            txt.textContent = isLiveEnabled ? "Temps réel : ON" : "Temps réel : OFF";
+            if (isLiveEnabled) loadAnalytics(true);
+        });
+
+        document.getElementById("period-select").addEventListener("change", () => loadAnalytics(false));
         document.getElementById("refresh-btn").addEventListener("click", () => {
-            loadAnalytics();
+            loadAnalytics(false);
             loadPeriodSummaries();
         });
         document.getElementById("reset-map-btn").addEventListener("click", () => {
@@ -1223,8 +1640,9 @@
                 return;
             }
             chargerProfilNavbar(null, user);
-            loadAnalytics();
+            loadAnalytics(false);
             loadPeriodSummaries();
+            startLivePolling();
         });
     </script>
 </body>

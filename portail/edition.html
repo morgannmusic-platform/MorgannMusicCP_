@@ -6,6 +6,7 @@
     <title>Éditeur de Sortie - MM-CP</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#FFEFF4">
+    <link rel="stylesheet" href="js/reponsive.css">
     <style>
         :root {
             --primary: #FC8FB0;
@@ -1111,7 +1112,8 @@
                 </div>
                 <div class="form-group">
                     <label>Nom de la sortie *</label>
-                    <input type="text" id="rel-title" class="form-control" oninput="synchroniserTitrePisteUnique(true); analyserConsole()">
+                    <input type="text" id="rel-title" class="form-control"
+                        oninput="synchroniserTitrePisteUnique(true); analyserConsole()">
                 </div>
                 <div class="form-group">
                     <label>Artiste principal *</label>
@@ -2658,7 +2660,7 @@
                 type: 'image',
                 onSelect: ({ url, name }) => {
                     objetSortie.coverUrl = url;
-                    afficherPochetteEnPlace(api.fileUrl(url));
+                    afficherPochetteEnPlace(api.fileUrl(objetSortie.coverUrl));
                     window.analyserConsole();
                 }
             });
