@@ -401,7 +401,7 @@ async function isAdmin(env, uid) {
   }
 
   const row = await env.DB.prepare("SELECT role FROM users WHERE uid = ?").bind(uid).first();
-  const role = row?.role || "artist";
+  const role = row?.role || "user";
 
   if (userRoleCache.size > 300) {
     userRoleCache.clear();
@@ -1009,30 +1009,120 @@ function parseYoutubeState(rawState) {
   };
 }
 
+function resolveSafeReturnUrl(rawReturnUrl) {
+  const defaultUrl = new URL("/portail/artiste.html", "https://mm-cp.uk");
+  if (!rawReturnUrl) return defaultUrl;
+
+  try {
+    const parsed = new URL(String(rawReturnUrl), "https://mm-cp.uk");
+    const allowedHosts = ["mm-cp.uk", "www.mm-cp.uk"];
+    if (!allowedHosts.includes(parsed.hostname.toLowerCase())) {
+      return defaultUrl;
+    }
+    return parsed;
+  } catch {
+    return defaultUrl;
+  }
+}
+
+function buildYoutubeRedirectUrl(baseUrl, artistId, status, reason = null) {
+  const target = new URL(baseUrl.toString());
+  if (artistId) {
+    target.searchParams.set("id", String(artistId));
+  }
+  target.searchParams.set("youtube", status);
+  if (reason) {
+    target.searchParams.set("reason", reason);
+  } else {
+    target.searchParams.delete("reason");
+  }
+  return target.toString();
+}
+
+async function disconnectArtistYoutube(env, uid, artistId, isAdminUser = false) {
+  const existing = isAdminUser
+    ? await env.DB.prepare("SELECT id FROM artists WHERE id = ?").bind(artistId).first()
+    : await env.DB.prepare("SELECT id FROM artists WHERE id = ? AND user_uid = ?").bind(artistId, uid).first();
+
+  if (!existing) {
+    return corsJson({ error: "Artiste non trouvé" }, 404);
+  }
+
+  await env.DB.prepare(`
+    UPDATE artists
+    SET youtube_refresh_token = NULL,
+        youtube_channel_id = NULL,
+        youtube_channel_name = NULL,
+        youtube_connected_at = NULL
+    WHERE id = ?
+  `).bind(artistId).run();
+
+  return corsJson({ success: true });
+}
+
 async function handleYoutubeOAuthCallback(request, env, url) {
+  const oauthError = url.searchParams.get("error");
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const parsedState = parseYoutubeState(state);
+  const safeBaseUrl = resolveSafeReturnUrl(parsedState.returnUrl);
 
-  const fallbackBase = parsedState.returnUrl ? new URL(parsedState.returnUrl, "https://mm-cp.uk") : new URL("/portail/artiste.html", "https://mm-cp.uk");
-  const redirectError = new URL(fallbackBase);
-  redirectError.searchParams.set("youtube", "error");
+  if (oauthError) {
+    console.error("Erreur OAuth renvoyée par Google:", oauthError);
+    return Response.redirect(
+      buildYoutubeRedirectUrl(safeBaseUrl, parsedState.artistId, "error", oauthError),
+      302
+    );
+  }
 
   if (!code) {
     console.error("Code d'autorisation YouTube absent dans les paramètres.");
-    return Response.redirect(redirectError.toString(), 302);
+    return Response.redirect(
+      buildYoutubeRedirectUrl(safeBaseUrl, parsedState.artistId, "error", "missing_code"),
+      302
+    );
   }
 
-  const clientId = "666812685196-hgqruqvtlfgb5b5ac8c8fma96aag5trr.apps.googleusercontent.com";
-  const redirectUri = "https://api.worker.mm-cp.uk/auth/youtube/callback";
+  const clientId = env.YOUTUBE_CLIENT_ID || "666812685196-hgqruqvtlfgb5b5ac8c8fma96aag5trr.apps.googleusercontent.com";
+  const redirectUri = env.YOUTUBE_REDIRECT_URI || "https://api.worker.mm-cp.uk/auth/youtube/callback";
   const clientSecret = env.YOUTUBE_CLIENT_SECRET;
 
   if (!clientSecret) {
     console.error("YOUTUBE_CLIENT_SECRET manquant dans les secrets du Worker.");
-    return Response.redirect(redirectError.toString(), 302);
+    return Response.redirect(
+      buildYoutubeRedirectUrl(safeBaseUrl, parsedState.artistId, "error", "missing_secret"),
+      302
+    );
+  }
+
+  if (!parsedState.artistId) {
+    console.error("Identifiant artiste absent du state OAuth YouTube.");
+    return Response.redirect(
+      buildYoutubeRedirectUrl(safeBaseUrl, null, "error", "missing_artist_id"),
+      302
+    );
   }
 
   try {
+    let connectedArtist = null;
+    if (parsedState.userUid) {
+      connectedArtist = await env.DB.prepare(
+        "SELECT * FROM artists WHERE id = ? AND user_uid = ?"
+      ).bind(Number(parsedState.artistId), String(parsedState.userUid)).first();
+    } else {
+      connectedArtist = await env.DB.prepare(
+        "SELECT * FROM artists WHERE id = ?"
+      ).bind(Number(parsedState.artistId)).first();
+    }
+
+    if (!connectedArtist) {
+      console.error("Artiste introuvable ou non autorisé pour le state:", parsedState);
+      return Response.redirect(
+        buildYoutubeRedirectUrl(safeBaseUrl, parsedState.artistId, "error", "artist_not_found"),
+        302
+      );
+    }
+
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -1048,7 +1138,10 @@ async function handleYoutubeOAuthCallback(request, env, url) {
     const tokenData = await tokenResponse.json().catch(() => ({}));
     if (!tokenResponse.ok || !tokenData.access_token) {
       console.error("Erreur réponse Google Token:", tokenData);
-      return Response.redirect(redirectError.toString(), 302);
+      return Response.redirect(
+        buildYoutubeRedirectUrl(safeBaseUrl, connectedArtist.id, "error", tokenData.error || "token_exchange_failed"),
+        302
+      );
     }
 
     const channelResponse = await fetch(
@@ -1062,81 +1155,50 @@ async function handleYoutubeOAuthCallback(request, env, url) {
     );
 
     const channelData = await channelResponse.json().catch(() => ({}));
-    if (!channelResponse.ok || !channelData.items || !channelData.items.length) {
+    if (!channelResponse.ok || !Array.isArray(channelData.items) || !channelData.items.length) {
       console.error("Erreur récupération chaîne YouTube:", channelData);
-      return Response.redirect(redirectError.toString(), 302);
+      return Response.redirect(
+        buildYoutubeRedirectUrl(safeBaseUrl, connectedArtist.id, "error", "no_channel"),
+        302
+      );
     }
 
     const channelId = channelData.items[0].id;
     const channelName = channelData.items[0].snippet?.title || "Chaîne YouTube";
     const channelUrl = channelId ? `https://www.youtube.com/channel/${channelId}` : null;
-    const refreshToken = tokenData.refresh_token || null;
+    const finalRefreshToken = tokenData.refresh_token || connectedArtist.youtube_refresh_token || null;
     const now = new Date().toISOString();
 
-    let connectedArtist = null;
+    await env.DB.prepare(`
+      UPDATE artists
+      SET youtube_refresh_token = ?,
+          youtube_channel_id = ?,
+          youtube_channel_name = ?,
+          youtube_url = COALESCE(?, youtube_url),
+          youtube_connected_at = ?
+      WHERE id = ?
+    `).bind(
+      finalRefreshToken,
+      channelId,
+      channelName,
+      channelUrl,
+      now,
+      connectedArtist.id
+    ).run();
 
-    if (parsedState.artistId) {
-      connectedArtist = await env.DB.prepare("SELECT * FROM artists WHERE id = ?").bind(Number(parsedState.artistId)).first();
-    }
-    if (!connectedArtist && parsedState.userUid) {
-      connectedArtist = await env.DB.prepare("SELECT * FROM artists WHERE user_uid = ? ORDER BY id ASC LIMIT 1").bind(parsedState.userUid).first();
-    }
-    if (!connectedArtist && !state) {
-      connectedArtist = await env.DB.prepare("SELECT * FROM artists ORDER BY id ASC LIMIT 1").first();
-    }
-
-    if (connectedArtist) {
-      const finalRefreshToken = refreshToken || connectedArtist.youtube_refresh_token || null;
-
-      await env.DB.prepare(`
-        UPDATE artists
-        SET youtube_refresh_token = ?,
-            youtube_channel_id = ?,
-            youtube_channel_name = ?,
-            youtube_url = COALESCE(?, youtube_url),
-            youtube_connected_at = ?
-        WHERE id = ?
-      `).bind(
-        finalRefreshToken,
-        channelId,
-        channelName,
-        channelUrl,
-        now,
-        connectedArtist.id
-      ).run();
-
-      const successUrl = parsedState.returnUrl ? new URL(parsedState.returnUrl, "https://mm-cp.uk") : new URL("/portail/artiste.html", "https://mm-cp.uk");
-      successUrl.searchParams.set("id", String(connectedArtist.id));
-      successUrl.searchParams.set("youtube", "success");
-
-      return Response.redirect(successUrl.toString(), 302);
-    } else {
-      const ownerUid = parsedState.userUid || "anonymous";
-      const insertRes = await env.DB.prepare(`
-        INSERT INTO artists (user_uid, name, youtube_refresh_token, youtube_channel_id, youtube_channel_name, youtube_url, youtube_connected_at, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(
-        ownerUid,
-        channelName,
-        refreshToken,
-        channelId,
-        channelName,
-        channelUrl,
-        now,
-        now
-      ).run();
-
-      const newId = insertRes.meta.last_row_id;
-      const successUrl = parsedState.returnUrl ? new URL(parsedState.returnUrl, "https://mm-cp.uk") : new URL("/portail/artiste.html", "https://mm-cp.uk");
-      successUrl.searchParams.set("id", String(newId));
-      successUrl.searchParams.set("youtube", "success");
-      return Response.redirect(successUrl.toString(), 302);
-    }
+    return Response.redirect(
+      buildYoutubeRedirectUrl(safeBaseUrl, connectedArtist.id, "success"),
+      302
+    );
   } catch (error) {
     console.error("Exception callback YouTube:", error);
-    return Response.redirect(redirectError.toString(), 302);
+    return Response.redirect(
+      buildYoutubeRedirectUrl(safeBaseUrl, parsedState.artistId, "error", "server_error"),
+      302
+    );
   }
 }
+
 
 // ============================================================================
 // POINT D'ENTRÉE PRINCIPAL DU WORKER
@@ -1299,6 +1361,12 @@ export default {
         if (path.startsWith("/api/files/")) {
           const rawKey = path.replace("/api/files/", "");
           return await serveFile(env, rawKey);
+        }
+        if (path === "/api/config/youtube") {
+          return corsJson({
+            clientId: env.YOUTUBE_CLIENT_ID || "666812685196-hgqruqvtlfgb5b5ac8c8fma96aag5trr.apps.googleusercontent.com",
+            redirectUri: env.YOUTUBE_REDIRECT_URI || "https://api.worker.mm-cp.uk/auth/youtube/callback"
+          });
         }
         if (path.match(/^\/api\/artists\/(.+)$/)) {
           const param = decodeURIComponent(path.split("/").pop());
@@ -1832,6 +1900,15 @@ export default {
         if (!isSelf && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
         if (method === "GET") return await getUserPlays(env, uid);
         if (method === "POST") return await recordUserPlay(env, uid, request);
+      }
+
+      const userArtistYoutubeMatch = path.match(/^\/api\/users\/([^/]+)\/artists\/([^/]+)\/youtube$/);
+      if (userArtistYoutubeMatch) {
+        const uid = userArtistYoutubeMatch[1];
+        const artistId = userArtistYoutubeMatch[2];
+        const isSelf = uid === userId;
+        if (!isSelf && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+        if (method === "DELETE") return await disconnectArtistYoutube(env, uid, artistId, isAdminUser);
       }
 
       const userArtistsMatch = path.match(/^\/api\/users\/([^/]+)\/artists$/);
@@ -3570,7 +3647,7 @@ async function userHasDriveAccess(env, uid) {
 
   if (row.role === "admin") return true;
 
-  const normalizedPlan = String(row.plan_name || "starter").trim().toLowerCase();
+  const normalizedPlan = String(row.plan_name || "").trim().toLowerCase();
   return ["pro", "future legende", "future légende", "future-legende"].includes(normalizedPlan);
 }
 
@@ -4113,7 +4190,7 @@ async function createUserPayoutSafe(env, uid, request) {
 
 async function getUser(env, uid) {
   const row = await env.DB.prepare("SELECT * FROM users WHERE uid = ?").bind(uid).first();
-  if (!row) return corsJson({ uid, planName: "starter", role: "artist", blockLitualAI: false });
+  if (!row) return corsJson({ uid, planName: null, role: "user", blockLitualAI: false });
   return corsJson(formatUserRow(row, { includeTotpSecret: true }));
 }
 
@@ -4121,7 +4198,7 @@ async function getMe(env, uid) {
   let row = await env.DB.prepare("SELECT * FROM users WHERE uid = ?").bind(uid).first();
   if (!row) {
     const now = new Date().toISOString();
-    await env.DB.prepare(`INSERT INTO users (uid, role, plan_name, block_litual_ai, created_at, updated_at) VALUES (?, 'artist', 'starter', 0, ?, ?)`).bind(uid, now, now).run();
+    await env.DB.prepare(`INSERT INTO users (uid, role, plan_name, block_litual_ai, created_at, updated_at) VALUES (?, 'user', NULL, 0, ?, ?)`).bind(uid, now, now).run();
     row = await env.DB.prepare("SELECT * FROM users WHERE uid = ?").bind(uid).first();
   }
   return corsJson({ user: formatUserRow(row, { includeTotpSecret: true }) });
@@ -4239,8 +4316,8 @@ async function upsertUser(env, uid, request, isAdminUser = false) {
   const now = new Date().toISOString();
 
   const existingUser = await env.DB.prepare("SELECT role, plan_name FROM users WHERE uid = ?").bind(uid).first();
-  const safeRole = isAdminUser && data.role ? data.role : (existingUser?.role || "artist");
-  const safePlanName = isAdminUser && data.planName ? data.planName : (existingUser?.plan_name || "starter");
+  const safeRole = isAdminUser && data.role ? data.role : (existingUser?.role || "user");
+  const safePlanName = isAdminUser && data.planName !== undefined ? (data.planName || null) : (existingUser ? existingUser.plan_name : null);
 
   const rawBlockLitual = data.blockLitualAI !== undefined
     ? data.blockLitualAI
@@ -4346,9 +4423,9 @@ function formatUserRow(row, options = {}) {
     postalCode: row.postal_code,
     iban: row.iban,
     photoURL: row.photo_url,
-    role: row.role || "artist",
+    role: row.role || "user",
     authMethod: row.auth_method,
-    planName: row.plan_name || "starter",
+    planName: row.plan_name || null,
     subscriptionStatus: row.subscription_status,
     theme: row.theme,
     totpEnabled: !!row.totp_enabled,

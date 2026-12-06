@@ -4,20 +4,70 @@ import { api } from "/assets/js/api.js";
 
 let uidConnecte = null;
 let userPlan = "starter";
+let youtubeOAuthConfig = {
+    clientId: "666812685196-hgqruqvtlfgb5b5ac8c8fma96aag5trr.apps.googleusercontent.com",
+    redirectUri: "https://api.worker.mm-cp.uk/auth/youtube/callback"
+};
+
 const allDeliveries = ["YouTube Content ID", "Meta Rights Manager", "SoundCloud Monetization", "SoundExchange", "Tracklib", "Hook", "LyricFind", "EVEN", "Roblox"];
 const urlParams = new URLSearchParams(window.location.search);
-const artistId = urlParams.get('id');
+const artistId = urlParams.get("id");
 
-if (urlParams.get('youtube') === 'success') {
-    setTimeout(() => {
-        alert('Chaîne YouTube connectée avec succès !');
-    }, 200);
+const YOUTUBE_ERROR_MESSAGES = {
+    access_denied: "Connexion YouTube annulée : autorisation refusée sur Google.",
+    missing_code: "Code d'autorisation Google manquant lors du retour OAuth.",
+    missing_secret: "Configuration serveur incomplète (YOUTUBE_CLIENT_SECRET manquant).",
+    missing_artist_id: "Identifiant de l'artiste manquant dans la requête OAuth.",
+    artist_not_found: "Impossible d'associer la chaîne : fiche artiste introuvable ou non autorisée.",
+    token_exchange_failed: "Échec de l'échange de token avec Google (vérifie l'URI de redirection).",
+    no_channel: "Aucune chaîne YouTube n'a été trouvée sur ce compte Google.",
+    server_error: "Erreur interne lors de la connexion avec YouTube."
+};
+
+function afficherFeedbackYoutube(type, message) {
+    const feedbackEl = document.getElementById("youtube-feedback");
+    if (!feedbackEl) return;
+    feedbackEl.textContent = message;
+    feedbackEl.className = `youtube-feedback ${type === "success" ? "is-success" : "is-error"}`;
+    feedbackEl.hidden = false;
+}
+
+function traiterRetourOAuthYoutube() {
+    const ytStatus = urlParams.get("youtube");
+    const ytReason = urlParams.get("reason");
+    if (!ytStatus) return;
+
+    if (ytStatus === "success") {
+        afficherFeedbackYoutube("success", "Chaîne YouTube connectée avec succès !");
+    } else if (ytStatus === "error") {
+        const msg = YOUTUBE_ERROR_MESSAGES[ytReason] || `Échec de la connexion YouTube${ytReason ? ` (${ytReason})` : ""}.`;
+        afficherFeedbackYoutube("error", msg);
+    }
+
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("youtube");
+    cleanUrl.searchParams.delete("reason");
+    window.history.replaceState({}, document.title, cleanUrl.toString());
+}
+
+async function chargerConfigYoutube() {
+    try {
+        const cfg = await api.get("/api/config/youtube");
+        if (cfg && cfg.clientId) youtubeOAuthConfig.clientId = cfg.clientId;
+        if (cfg && cfg.redirectUri) youtubeOAuthConfig.redirectUri = cfg.redirectUri;
+    } catch (err) {
+        console.warn("Config YouTube distante indisponible, utilisation du fallback:", err);
+    }
 }
 
 onAuthStateChanged(auth, async (user) => {
     if (user) {
         uidConnecte = user.uid;
-        await verifierPlanUtilisateur(user.uid);
+        traiterRetourOAuthYoutube();
+        await Promise.all([
+            verifierPlanUtilisateur(user.uid),
+            chargerConfigYoutube()
+        ]);
         injecterStructureSelonPlan();
         bindYoutubeConnectButton();
         if (artistId) {
@@ -47,27 +97,116 @@ async function verifierPlanUtilisateur(uid) {
     }
 }
 
+function lancerOAuthYoutube() {
+    if (!artistId || !uidConnecte) return;
+
+    const cleanReturn = new URL(window.location.href);
+    cleanReturn.searchParams.delete("youtube");
+    cleanReturn.searchParams.delete("reason");
+
+    const stateValue = JSON.stringify({
+        artistId,
+        userUid: uidConnecte,
+        returnUrl: `${cleanReturn.origin}${cleanReturn.pathname}${cleanReturn.search}`
+    });
+
+    const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    authUrl.searchParams.set("client_id", youtubeOAuthConfig.clientId);
+    authUrl.searchParams.set("redirect_uri", youtubeOAuthConfig.redirectUri);
+    authUrl.searchParams.set("response_type", "code");
+    authUrl.searchParams.set("scope", "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly");
+    authUrl.searchParams.set("access_type", "offline");
+    authUrl.searchParams.set("prompt", "consent");
+    authUrl.searchParams.set("state", stateValue);
+    window.location.href = authUrl.toString();
+}
+
 function bindYoutubeConnectButton() {
     const youtubeButton = document.getElementById("youtube-connect-btn");
     if (!youtubeButton) return;
+    youtubeButton.onclick = lancerOAuthYoutube;
+}
 
-    youtubeButton.onclick = () => {
-        const returnUrl = `${window.location.origin}${window.location.pathname}${window.location.search || ""}`;
-        const stateValue = JSON.stringify({
-            artistId: artistId || "",
-            returnUrl
-        });
+async function deconnecterChaineYoutube() {
+    if (!uidConnecte || !artistId) return;
+    if (!confirm("Déconnecter la chaîne YouTube de cet artiste ?")) return;
 
-        const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-        authUrl.searchParams.set("client_id", "666812685196-hgqruqvtlfgb5b5ac8c8fma96aag5trr.apps.googleusercontent.com");
-        authUrl.searchParams.set("redirect_uri", "https://api.worker.mm-cp.uk/auth/youtube/callback");
-        authUrl.searchParams.set("response_type", "code");
-        authUrl.searchParams.set("scope", "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly");
-        authUrl.searchParams.set("access_type", "offline");
-        authUrl.searchParams.set("prompt", "consent");
-        authUrl.searchParams.set("state", stateValue);
-        window.location.href = authUrl.toString();
-    };
+    try {
+        const res = await api.delete(`/api/users/${uidConnecte}/artists/${artistId}/youtube`);
+        if (res && res.success) {
+            afficherFeedbackYoutube("success", "Chaîne YouTube déconnectée.");
+            afficherEtatYoutubeDeconnecte();
+        } else {
+            afficherFeedbackYoutube("error", res?.error || "Impossible de déconnecter la chaîne YouTube.");
+        }
+    } catch (err) {
+        console.error("Erreur déconnexion YouTube:", err);
+        afficherFeedbackYoutube("error", "Erreur réseau lors de la déconnexion.");
+    }
+}
+
+function afficherEtatYoutubeDeconnecte() {
+    const youtubeStatusPill = document.getElementById("youtube-status-pill");
+    const youtubeStatusBlock = document.getElementById("youtube-connect-status");
+    if (!youtubeStatusPill || !youtubeStatusBlock) return;
+
+    youtubeStatusPill.classList.remove("is-connected");
+    youtubeStatusPill.style.display = "none";
+    youtubeStatusBlock.innerHTML = "";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "youtube-connect-btn";
+    btn.className = "btn btn-primary";
+    btn.textContent = "Connecter ma chaîne YouTube";
+    btn.addEventListener("click", lancerOAuthYoutube);
+
+    youtubeStatusBlock.appendChild(btn);
+}
+
+function afficherEtatYoutubeConnecte(artistData) {
+    const youtubeStatusPill = document.getElementById("youtube-status-pill");
+    const youtubeStatusBlock = document.getElementById("youtube-connect-status");
+    if (!youtubeStatusPill || !youtubeStatusBlock) return;
+
+    youtubeStatusPill.style.display = "inline-flex";
+    youtubeStatusPill.classList.add("is-connected");
+    youtubeStatusBlock.innerHTML = "";
+
+    const infoWrapper = document.createElement("div");
+    infoWrapper.className = "youtube-channel-info";
+
+    const nameEl = document.createElement("strong");
+    nameEl.className = "youtube-channel-name";
+    nameEl.textContent = artistData.youtubeChannelName || artistData.name || "Chaîne YouTube";
+
+    const idEl = document.createElement("span");
+    idEl.className = "youtube-channel-id";
+    idEl.textContent = artistData.youtubeChannelId || "ID indisponible";
+
+    infoWrapper.appendChild(nameEl);
+    infoWrapper.appendChild(idEl);
+
+    const actionsWrapper = document.createElement("div");
+    actionsWrapper.className = "youtube-actions";
+
+    const reconnectBtn = document.createElement("button");
+    reconnectBtn.type = "button";
+    reconnectBtn.className = "btn btn-secondary btn-sm";
+    reconnectBtn.textContent = "Changer de chaîne";
+    reconnectBtn.addEventListener("click", lancerOAuthYoutube);
+
+    const disconnectBtn = document.createElement("button");
+    disconnectBtn.type = "button";
+    disconnectBtn.className = "btn btn-outline-danger btn-sm";
+    disconnectBtn.textContent = "Déconnecter";
+    disconnectBtn.addEventListener("click", deconnecterChaineYoutube);
+
+    actionsWrapper.appendChild(reconnectBtn);
+    actionsWrapper.appendChild(disconnectBtn);
+
+    youtubeStatusBlock.appendChild(infoWrapper);
+    youtubeStatusBlock.appendChild(actionsWrapper);
 }
 
 function injecterStructureSelonPlan() {
@@ -103,8 +242,6 @@ function injecterStructureSelonPlan() {
 async function chargerDetailsArtiste(uid, id) {
     try {
         const response = await api.get(`/api/users/${uid}/artists/${id}`);
-
-        // Récupération sécurisée de l'objet artiste et de l'éditeur
         const artistData = response.artist || response;
         const editorData = response.editor || {};
 
@@ -113,29 +250,13 @@ async function chargerDetailsArtiste(uid, id) {
             document.getElementById("artist-name").value = artistData.name || "";
             document.getElementById("artist-desc").value = artistData.biographie || artistData.description || "";
 
-            const youtubeStatusPill = document.getElementById("youtube-status-pill");
-            const youtubeStatusBlock = document.getElementById("youtube-connect-status");
             const youtubeConnected = Boolean(artistData.youtubeChannelId || artistData.youtubeChannelName);
-
-            if (youtubeConnected && youtubeStatusPill && youtubeStatusBlock) {
-                youtubeStatusPill.style.display = "inline-flex";
-                const channelName = artistData.youtubeChannelName || artistData.name || "Chaîne YouTube";
-                const channelId = artistData.youtubeChannelId || "ID indisponible";
-                youtubeStatusBlock.innerHTML = `
-                    <div style="display:flex; flex-direction:column; gap:4px;">
-                        <strong style="font-size:14px; color:#1f2937;">${channelName}</strong>
-                        <span style="font-size:12px; color:#475569;">${channelId}</span>
-                    </div>
-                `;
-            } else if (youtubeStatusPill && youtubeStatusBlock) {
-                youtubeStatusPill.style.display = "none";
-                youtubeStatusBlock.innerHTML = `
-                    <button type="button" id="youtube-connect-btn" class="btn btn-primary" style="padding:10px 18px; border-radius:999px;">Connecter ma chaîne YouTube</button>
-                `;
-                bindYoutubeConnectButton();
+            if (youtubeConnected) {
+                afficherEtatYoutubeConnecte(artistData);
+            } else {
+                afficherEtatYoutubeDeconnecte();
             }
 
-            // Réseaux & Plateformes (Mappage corrigé avec les champs de la BDD)
             document.getElementById("link-apple").value = artistData.linkApple || artistData.appleMusicId || artistData.apple_music_id || "";
             document.getElementById("link-spotify").value = artistData.linkSpotify || artistData.spotifyId || artistData.spotify_id || "";
             document.getElementById("link-amazon").value = artistData.linkAmazon || artistData.amazonUrl || artistData.amazon_url || "";
@@ -152,7 +273,6 @@ async function chargerDetailsArtiste(uid, id) {
             document.getElementById("id-allmusic").value = artistData.idAllmusic || "";
             document.getElementById("id-isni").value = artistData.idIsni || "";
 
-            // Chargement des données de la table editeur
             if (editorData) {
                 document.getElementById("genre-primary").value = editorData.primaryGenre || "";
                 document.getElementById("genre-secondary").value = editorData.secondaryGenre || "";
@@ -172,7 +292,7 @@ async function chargerDetailsArtiste(uid, id) {
 
                 document.getElementById("writers-container").innerHTML = "";
                 if (editorData.writers) {
-                    const parsedWriters = typeof editorData.writers === 'string' ? JSON.parse(editorData.writers) : editorData.writers;
+                    const parsedWriters = typeof editorData.writers === "string" ? JSON.parse(editorData.writers) : editorData.writers;
                     if (Array.isArray(parsedWriters)) {
                         parsedWriters.forEach(w => ajouterEcrivainRow(w));
                     }
@@ -180,7 +300,7 @@ async function chargerDetailsArtiste(uid, id) {
 
                 document.getElementById("credits-container").innerHTML = "";
                 if (editorData.credits) {
-                    const parsedCredits = typeof editorData.credits === 'string' ? JSON.parse(editorData.credits) : editorData.credits;
+                    const parsedCredits = typeof editorData.credits === "string" ? JSON.parse(editorData.credits) : editorData.credits;
                     if (Array.isArray(parsedCredits)) {
                         parsedCredits.forEach(c => ajouterCreditRow(c));
                     }
@@ -189,7 +309,7 @@ async function chargerDetailsArtiste(uid, id) {
                 const checkboxes = document.querySelectorAll(".delivery-cb");
                 let parsedDeliveries = [];
                 try {
-                    parsedDeliveries = typeof editorData.deliveries === 'string' ? JSON.parse(editorData.deliveries) : (editorData.deliveries || []);
+                    parsedDeliveries = typeof editorData.deliveries === "string" ? JSON.parse(editorData.deliveries) : (editorData.deliveries || []);
                 } catch (e) { parsedDeliveries = []; }
 
                 checkboxes.forEach(cb => {
@@ -207,20 +327,19 @@ async function chargerDetailsArtiste(uid, id) {
     }
 }
 
-
 window.ajouterEcrivainRow = function (valeurs = { nom: "", type: "Les deux" }) {
     const container = document.getElementById("writers-container");
     const div = document.createElement("div");
     div.className = "dynamic-row";
     div.innerHTML = `
-                <input type="text" class="writer-name" placeholder="Nom de l'écrivain" style="flex:2; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.nom || ''}">
-                <select class="writer-type" style="flex:1; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;">
-                    <option value="Compositeur" ${valeurs.type === 'Compositeur' ? 'selected' : ''}>Compositeur</option>
-                    <option value="Parolier" ${valeurs.type === 'Parolier' ? 'selected' : ''}>Parolier</option>
-                    <option value="Les deux" ${valeurs.type === 'Les deux' || valeurs.type === 'les deux' ? 'selected' : ''}>Les deux</option>
-                </select>
-                <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
-            `;
+        <input type="text" class="writer-name" placeholder="Nom de l'écrivain" style="flex:2; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.nom || ''}">
+        <select class="writer-type" style="flex:1; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;">
+            <option value="Compositeur" ${valeurs.type === 'Compositeur' ? 'selected' : ''}>Compositeur</option>
+            <option value="Parolier" ${valeurs.type === 'Parolier' ? 'selected' : ''}>Parolier</option>
+            <option value="Les deux" ${valeurs.type === 'Les deux' || valeurs.type === 'les deux' ? 'selected' : ''}>Les deux</option>
+        </select>
+        <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
+    `;
     container.appendChild(div);
 };
 
@@ -229,15 +348,14 @@ window.ajouterCreditRow = function (valeurs = { nom: "", instrument: "", voix: "
     const div = document.createElement("div");
     div.className = "dynamic-row";
     div.innerHTML = `
-                <input type="text" class="credit-name" placeholder="Nom complet" style="flex:1.5; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.nom || ''}">
-                <input type="text" class="credit-instrument" placeholder="Instrument" style="flex:1; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.instrument || ''}">
-                <input type="text" class="credit-voice" placeholder="Voix" style="flex:1; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.voix || ''}">
-                <input type="text" class="credit-utility" placeholder="Utilité" style="flex:1; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.utilite || ''}">
-                <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
-            `;
+        <input type="text" class="credit-name" placeholder="Nom complet" style="flex:1.5; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.nom || ''}">
+        <input type="text" class="credit-instrument" placeholder="Instrument" style="flex:1; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.instrument || ''}">
+        <input type="text" class="credit-voice" placeholder="Voix" style="flex:1; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.voix || ''}">
+        <input type="text" class="credit-utility" placeholder="Utilité" style="flex:1; padding: 8px 15px; border: 1px solid #FC8FB0; border-radius: 50px; font-size: 14px; outline: none; background: #fff;" value="${valeurs.utilite || ''}">
+        <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
+    `;
     container.appendChild(div);
 };
-
 
 window.soumettreFormulaire = async function (e) {
     e.preventDefault();
@@ -269,7 +387,6 @@ window.soumettreFormulaire = async function (e) {
     const deliveries = [];
     document.querySelectorAll(".delivery-cb:checked").forEach(cb => deliveries.push(cb.value));
 
-    // Payloads séparés
     const artistPayload = {
         biographie: document.getElementById("artist-desc").value.trim(),
         linkApple: document.getElementById("link-apple").value.trim(),
@@ -306,7 +423,6 @@ window.soumettreFormulaire = async function (e) {
     };
 
     try {
-        // Mise à jour des informations artiste + création/mise à jour de l'éditeur
         await api.put(`/api/users/${uid}/artists/${id}`, artistPayload);
         await api.put(`/api/users/${uid}/artists/${id}/editor`, editorPayload);
 
@@ -317,4 +433,3 @@ window.soumettreFormulaire = async function (e) {
         alert("Erreur lors de la sauvegarde.");
     }
 };
-

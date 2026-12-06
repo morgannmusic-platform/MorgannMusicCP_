@@ -30,13 +30,6 @@ const addressCache = new Map();
 
 let isCreatingAccount = false;
 
-const roleCodeMap = {
-    "1301": "admin",
-    "0120": "testeur",
-    "6421": "vip",
-    "1758": "artiste"
-};
-
 const setFeedback = (message = "", type = "") => {
     feedback.textContent = message;
     feedback.className = "feedback";
@@ -216,7 +209,6 @@ prevButton?.addEventListener("click", () => {
     }
 });
 
-// Enregistrement final dans D1
 form?.addEventListener("submit", async (event) => {
     event.preventDefault();
     setFeedback();
@@ -232,8 +224,7 @@ form?.addEventListener("submit", async (event) => {
     const city = document.getElementById("city").value.trim();
     const postalCode = document.getElementById("postal-code").value.trim();
     const iban = document.getElementById("iban").value.trim() || null;
-    const roleCode = document.getElementById("role-code").value.trim();
-    const role = roleCodeMap[roleCode] || "user";
+    const roleCode = document.getElementById("role-code")?.value.trim() || null;
 
     let user = auth.currentUser;
 
@@ -262,7 +253,6 @@ form?.addEventListener("submit", async (event) => {
 
         submitButton.textContent = "Enregistrement du profil...";
 
-        // Envoi direct vers Cloudflare D1 via le client api.js centralisé
         await api.put(`/api/users/${user.uid}`, {
             firstName,
             lastName,
@@ -273,12 +263,13 @@ form?.addEventListener("submit", async (event) => {
             city,
             postalCode,
             iban,
-            role,
+            roleCode,
+            role: "user",
+            planName: null,
             authMethod,
             photoURL: user.photoURL || null
         });
 
-        // E-mail de bienvenue via la fonction Cloudflare Pages
         try {
             const welcomeHtml = `<!DOCTYPE html>
 <html lang="fr">
