@@ -7,13 +7,13 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 // 1. CONFIGURATION FIREBASE 
 // ----------------------------------------------------
 const firebaseConfig = {
-    apiKey: "AIzaSyDSPUArpApBuK0Cn9VbeMtqk4JC-gqruJc",
-    authDomain: "morgann-music-cp.firebaseapp.com",
-    projectId: "morgann-music-cp",
-    storageBucket: "morgann-music-cp.firebasestorage.app",
-    messagingSenderId: "666812685196",
-    appId: "1:666812685196:web:fe3df6749ae768d68494a9",
-    measurementId: "G-FKSSXYEZF0"
+  apiKey: "AIzaSyDSPUArpApBuK0Cn9VbeMtqk4JC-gqruJc",
+  authDomain: "morgann-music-cp.firebaseapp.com",
+  projectId: "morgann-music-cp",
+  storageBucket: "morgann-music-cp.firebasestorage.app",
+  messagingSenderId: "666812685196",
+  appId: "1:666812685196:web:fe3df6749ae768d68494a9",
+  measurementId: "G-FKSSXYEZF0"
 };
 
 const firebaseApp = initializeApp(firebaseConfig);
@@ -21,10 +21,10 @@ const auth = getAuth(firebaseApp);
 
 // On force l'utilisation du Long Polling HTTP classique à la place des requêtes WebChannel/WebSocket en local
 const db = initializeFirestore(firebaseApp, {
-    experimentalAutoDetectLongPolling: true,
-    localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager()
-    })
+  experimentalAutoDetectLongPolling: true,
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager()
+  })
 });
 
 // Données partagées de session d'état (State)
@@ -35,35 +35,35 @@ let userArtists = [];
 // 2. LE ROUTEUR DE LA SPA (Gère les Urls et l'historique)
 // ----------------------------------------------------
 const routes = {
-    '/portail/': viewDashboard,
-    '/portail/artistes': viewArtists,
+  '/portail/': viewDashboard,
+  '/portail/artistes': viewArtists,
 };
 
 async function router() {
-    const path = window.location.pathname;
-    const viewFn = routes[path] || viewDashboard; // Tombe sur l'accueil par défaut
+  const path = window.location.pathname;
+  const viewFn = routes[path] || viewDashboard; // Tombe sur l'accueil par défaut
 
-    // Attendre l'auth Firebase avant de charger
-    onAuthStateChanged(auth, async (user) => {
-        if (user) {
-            await loadSessionData(user);
-            document.getElementById('app').innerHTML = await viewFn();
-            await postRenderActions(path);
-        } else {
-            document.getElementById('app').innerHTML = `
+  // Attendre l'auth Firebase avant de charger
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      await loadSessionData(user);
+      document.getElementById('app').innerHTML = await viewFn();
+      await postRenderActions(path);
+    } else {
+      document.getElementById('app').innerHTML = `
         <div class="flex flex-col items-center justify-center min-h-[50vh]">
           <h2 class="text-2xl font-bold text-red-400 mb-2">Accès refusé</h2>
           <p class="text-slate-400">Veuillez vous authentifier sur Morgann Music CP pour continuer.</p>
         </div>
       `;
-        }
-    });
+    }
+  });
 }
 
 // Permet de naviguer proprement sans recharger la page
 window.navigate = (path) => {
-    window.history.pushState({}, "", path);
-    router();
+  window.history.pushState({}, "", path);
+  router();
 };
 
 window.onpopstate = router;
@@ -72,22 +72,22 @@ window.onpopstate = router;
 // 3. CHARGEMENT DES DONNÉES UTILISATEUR & QUOTAS
 // ----------------------------------------------------
 async function loadSessionData(user) {
-    // A. Récupérer le profil utilisateur
-    const userDocRef = doc(db, "users", user.uid);
-    const userDoc = await getDoc(userDocRef);
-    if (userDoc.exists()) {
-        currentUserData = userDoc.data();
-        document.getElementById('user-plan-badge').textContent = `Plan : ${currentUserData.planName || 'Starter'}`;
-    }
+  // A. Récupérer le profil utilisateur
+  const userDocRef = doc(db, "users", user.uid);
+  const userDoc = await getDoc(userDocRef);
+  if (userDoc.exists()) {
+    currentUserData = userDoc.data();
+    document.getElementById('user-plan-badge').textContent = `Plan : ${currentUserData.planName || 'Starter'}`;
+  }
 
-    // B. Récupérer les artistes dans sa sous-collection Firestore : /users/{uid}/artists/
-    const artistsColRef = collection(db, "users", user.uid, "artists");
-    const snapshot = await getDocs(artistsColRef);
-    userArtists = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  // B. Récupérer les artistes dans sa sous-collection Firestore : /users/{uid}/artists/
+  const artistsColRef = collection(db, "users", user.uid, "artists");
+  const snapshot = await getDocs(artistsColRef);
+  userArtists = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
-    // C. Si aucun artiste n'est créé en arrivant à la racine : Ouvrir la popup d'obligation
-    if (window.location.pathname === '/portail/' && userArtists.length === 0) {
-        openModal(`
+  // C. Si aucun artiste n'est créé en arrivant à la racine : Ouvrir la popup d'obligation
+  if (window.location.pathname === '/portail/' && userArtists.length === 0) {
+    openModal(`
       <div class="text-center p-4">
         <div class="w-16 h-16 bg-teal-500/10 text-teal-400 rounded-full flex items-center justify-center mx-auto mb-4">
           <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -97,7 +97,7 @@ async function loadSessionData(user) {
         <button onclick="closeModal(); navigate('/portail/artistes');" class="bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold px-6 py-2.5 rounded-lg w-full transition">Créer mon premier artiste</button>
       </div>
     `);
-    }
+  }
 }
 
 // ----------------------------------------------------
@@ -106,7 +106,7 @@ async function loadSessionData(user) {
 
 // PAGE A : DASHBOARD ACCUEIL
 function viewDashboard() {
-    return `
+  return `
     <div class="space-y-6">
       <div class="bg-gradient-to-r from-slate-900 to-slate-800 p-8 rounded-2xl border border-slate-800">
         <h1 class="text-3xl font-extrabold text-white">Bonjour, ${currentUserData?.fullName || 'Artiste'} 👋</h1>
@@ -125,11 +125,12 @@ function viewDashboard() {
 
 // PAGE B : LISTE ET CRÉATION DES ARTISTES
 function viewArtists() {
-    const plan = currentUserData?.planName || 'Starter';
-    // Blocage de création d'artiste selon le plan (Starter = max 1 artiste)
-    const isLimitReached = (plan.toLowerCase() === 'starter' && userArtists.length >= 1);
+  const plan = currentUserData?.planName || 'Starter';
+  const isAdmin = String(currentUserData?.role || '').toLowerCase() === 'admin';
+  // Les administrateurs peuvent créer autant d'artistes que nécessaire.
+  const isLimitReached = !isAdmin && (plan.toLowerCase() === 'starter' && userArtists.length >= 1);
 
-    let artistCards = userArtists.map(artist => `
+  let artistCards = userArtists.map(artist => `
     <div class="bg-slate-900 p-5 rounded-xl border border-slate-800 flex justify-between items-center hover:border-slate-700 transition">
       <div>
         <h4 class="text-lg font-bold text-white">${artist.name}</h4>
@@ -139,11 +140,11 @@ function viewArtists() {
     </div>
   `).join('');
 
-    if (userArtists.length === 0) {
-        artistCards = `<p class="col-span-full text-slate-500 py-6 text-center">Aucun artiste enregistré pour l'instant.</p>`;
-    }
+  if (userArtists.length === 0) {
+    artistCards = `<p class="col-span-full text-slate-500 py-6 text-center">Aucun artiste enregistré pour l'instant.</p>`;
+  }
 
-    return `
+  return `
     <div class="space-y-6">
       <div class="flex justify-between items-center">
         <div>
@@ -209,85 +210,85 @@ function viewArtists() {
 // 5. ACTIONS COMPORTEMENTALES (Après injection HTML)
 // ----------------------------------------------------
 async function postRenderActions(path) {
-    if (path === '/portail/artistes') {
-        const btnOpen = document.getElementById('btn-open-create');
-        const btnCancel = document.getElementById('btn-cancel-create');
-        const formSec = document.getElementById('create-artist-section');
-        const form = document.getElementById('artist-form');
+  if (path === '/portail/artistes') {
+    const btnOpen = document.getElementById('btn-open-create');
+    const btnCancel = document.getElementById('btn-cancel-create');
+    const formSec = document.getElementById('create-artist-section');
+    const form = document.getElementById('artist-form');
 
-        if (btnOpen) {
-            btnOpen.addEventListener('click', () => formSec.classList.remove('hidden'));
-        }
-        if (btnCancel) {
-            btnCancel.addEventListener('click', () => formSec.classList.add('hidden'));
-        }
-
-        if (form) {
-            form.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const name = document.getElementById('art-name').value;
-                const genre = document.getElementById('art-genre').value;
-                const feat = document.getElementById('art-feat').value;
-                const spotifyId = document.getElementById('art-spotify').value;
-                const appleMusicId = document.getElementById('art-apple').value;
-
-                const user = auth.currentUser;
-                const token = await user.getIdToken();
-
-                try {
-                    const response = await fetch("https://api.distribution.mm-cp.uk/liaison-artiste", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": `Bearer ${token}`
-                        },
-                        body: JSON.stringify({
-                            name,
-                            genre,
-                            feat,
-                            spotifyId,
-                            appleMusicId
-                        })
-                    });
-
-                    // Sécurisation : On vérifie si la réponse est bien du JSON avant de tenter de la lire.
-                    const contentType = response.headers.get("content-type");
-                    let resData = {};
-
-                    if (contentType && contentType.includes("application/json")) {
-                        resData = await response.json();
-                    } else {
-                        // Si le serveur a crashé ou renvoyé du HTML (ex: erreur 404), on récupère le texte brut
-                        const rawText = await response.text();
-                        console.error('Réponse non-JSON reçue du serveur :', rawText);
-                        throw new Error(`Le serveur a renvoyé une réponse inattendue (Code ${response.status}).`);
-                    }
-
-                    if (response.ok && resData.success) {
-                        alert(`L'artiste ${name} a été validé par Too Lost.`);
-                        navigate('/portail/artistes');
-                    } else {
-                        console.error('API error response:', response.status, resData);
-                        const errorMsg = resData.error || `Status ${response.status}: ${response.statusText}`;
-                        alert(`Erreur lors de la création de l'artiste : ${errorMsg}`);
-                    }
-                } catch (err) {
-                    console.error('Fetch exception:', err);
-                    alert(`Erreur de communication avec l'API : ${err.message}`);
-                }
-            });
-        }
+    if (btnOpen) {
+      btnOpen.addEventListener('click', () => formSec.classList.remove('hidden'));
     }
+    if (btnCancel) {
+      btnCancel.addEventListener('click', () => formSec.classList.add('hidden'));
+    }
+
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('art-name').value;
+        const genre = document.getElementById('art-genre').value;
+        const feat = document.getElementById('art-feat').value;
+        const spotifyId = document.getElementById('art-spotify').value;
+        const appleMusicId = document.getElementById('art-apple').value;
+
+        const user = auth.currentUser;
+        const token = await user.getIdToken();
+
+        try {
+          const response = await fetch("https://api.distribution.mm-cp.uk/liaison-artiste", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              name,
+              genre,
+              feat,
+              spotifyId,
+              appleMusicId
+            })
+          });
+
+          // Sécurisation : On vérifie si la réponse est bien du JSON avant de tenter de la lire.
+          const contentType = response.headers.get("content-type");
+          let resData = {};
+
+          if (contentType && contentType.includes("application/json")) {
+            resData = await response.json();
+          } else {
+            // Si le serveur a crashé ou renvoyé du HTML (ex: erreur 404), on récupère le texte brut
+            const rawText = await response.text();
+            console.error('Réponse non-JSON reçue du serveur :', rawText);
+            throw new Error(`Le serveur a renvoyé une réponse inattendue (Code ${response.status}).`);
+          }
+
+          if (response.ok && resData.success) {
+            alert(`L'artiste ${name} a été validé par Too Lost.`);
+            navigate('/portail/artistes');
+          } else {
+            console.error('API error response:', response.status, resData);
+            const errorMsg = resData.error || `Status ${response.status}: ${response.statusText}`;
+            alert(`Erreur lors de la création de l'artiste : ${errorMsg}`);
+          }
+        } catch (err) {
+          console.error('Fetch exception:', err);
+          alert(`Erreur de communication avec l'API : ${err.message}`);
+        }
+      });
+    }
+  }
 }
 
 // ----------------------------------------------------
 // 6. ACTIONS DÉTAILS ET MODIFICATION (POPUP)
 // ----------------------------------------------------
 window.openArtistDetails = function (artistId) {
-    const artist = userArtists.find(a => a.id === artistId);
-    if (!artist) return;
+  const artist = userArtists.find(a => a.id === artistId);
+  if (!artist) return;
 
-    openModal(`
+  openModal(`
     <div class="space-y-4">
       <div class="border-b border-slate-800 pb-3">
         <h3 class="text-xl font-bold text-white">${artist.name}</h3>
@@ -318,56 +319,56 @@ window.openArtistDetails = function (artistId) {
 };
 
 window.saveArtistEdits = async function (artistId) {
-    const genre = document.getElementById('edit-genre').value;
-    const feat = document.getElementById('edit-feat').value;
-    const spotifyId = document.getElementById('edit-spotify').value;
-    const appleMusicId = document.getElementById('edit-apple').value;
+  const genre = document.getElementById('edit-genre').value;
+  const feat = document.getElementById('edit-feat').value;
+  const spotifyId = document.getElementById('edit-spotify').value;
+  const appleMusicId = document.getElementById('edit-apple').value;
 
-    const user = auth.currentUser;
-    const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/users/${user.uid}/artists/${artistId}?updateMask.fieldPaths=primaryGenre&updateMask.fieldPaths=feat&updateMask.fieldPaths=spotify_id&updateMask.fieldPaths=apple_music_id`;
+  const user = auth.currentUser;
+  const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/users/${user.uid}/artists/${artistId}?updateMask.fieldPaths=primaryGenre&updateMask.fieldPaths=feat&updateMask.fieldPaths=spotify_id&updateMask.fieldPaths=apple_music_id`;
 
-    const response = await fetch(url, {
-        method: "PATCH",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            fields: {
-                primaryGenre: { stringValue: genre },
-                feat: { stringValue: feat },
-                spotify_id: { stringValue: spotifyId },
-                apple_music_id: { stringValue: appleMusicId }
-            }
-        })
-    });
+  const response = await fetch(url, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      fields: {
+        primaryGenre: { stringValue: genre },
+        feat: { stringValue: feat },
+        spotify_id: { stringValue: spotifyId },
+        apple_music_id: { stringValue: appleMusicId }
+      }
+    })
+  });
 
-    if (response.ok) {
-        alert("Informations mises à jour !");
-        closeModal();
-        navigate('/portail/artistes');
-    } else {
-        alert("Erreur lors de la mise à jour");
-    }
+  if (response.ok) {
+    alert("Informations mises à jour !");
+    closeModal();
+    navigate('/portail/artistes');
+  } else {
+    alert("Erreur lors de la mise à jour");
+  }
 };
 
 // ----------------------------------------------------
 // 7. GESTION DU MODAL GLOBAL
 // ----------------------------------------------------
 window.openModal = function (contentHtml) {
-    const modal = document.getElementById('global-modal');
-    document.getElementById('modal-content').innerHTML = contentHtml;
-    modal.classList.remove('hidden');
-    setTimeout(() => {
-        modal.classList.add('opacity-100');
-    }, 10);
+  const modal = document.getElementById('global-modal');
+  document.getElementById('modal-content').innerHTML = contentHtml;
+  modal.classList.remove('hidden');
+  setTimeout(() => {
+    modal.classList.add('opacity-100');
+  }, 10);
 };
 
 window.closeModal = function () {
-    const modal = document.getElementById('global-modal');
-    modal.classList.remove('opacity-100');
-    setTimeout(() => {
-        modal.classList.add('hidden');
-    }, 250);
+  const modal = document.getElementById('global-modal');
+  modal.classList.remove('opacity-100');
+  setTimeout(() => {
+    modal.classList.add('hidden');
+  }, 250);
 };
 
 // Lancement initial du routeur au chargement de la page

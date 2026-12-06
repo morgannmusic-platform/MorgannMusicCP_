@@ -139,7 +139,10 @@ async function verifierPlanEtLimites(uid) {
         if (userData && !userData.error) {
             const planName = (userData.planName || "").toLowerCase().trim();
 
-            if (planName === "future légende" || planName === "future legende") {
+            if (String(userData.role || "").toLowerCase() === "admin") {
+                userPlan = "admin";
+                maxArtistsAllowed = Infinity;
+            } else if (planName === "future légende" || planName === "future legende") {
                 userPlan = "future-legende";
             } else if (planName === "starter") {
                 userPlan = "starter";
@@ -155,6 +158,11 @@ async function verifierPlanEtLimites(uid) {
         }
     } catch (err) {
         console.error("Erreur récupération plan D1:", err);
+    }
+
+    if (userPlan === "admin") {
+        maxArtistsAllowed = Infinity;
+        return;
     }
 
     if (userPlan === "future-legende" || userPlan === "starter") {

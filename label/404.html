@@ -550,7 +550,9 @@
                 if (userData && !userData.error) {
                     const planName = (userData.planName || "").toLowerCase().trim();
 
-                    if (planName === "future légende" || planName === "future legende") {
+                    if (String(userData.role || "").toLowerCase() === "admin") {
+                        userPlan = "admin";
+                    } else if (planName === "future légende" || planName === "future legende") {
                         userPlan = "future-legende";
                     } else if (planName === "starter") {
                         userPlan = "starter";
@@ -568,7 +570,9 @@
                 console.error("Erreur récupération plan D1:", err);
             }
 
-            if (userPlan === "future-legende" || userPlan === "starter") {
+            if (userPlan === "admin") {
+                maxArtistsAllowed = Infinity;
+            } else if (userPlan === "future-legende" || userPlan === "starter") {
                 maxArtistsAllowed = 1;
             } else if (userPlan === "pro") {
                 maxArtistsAllowed = 2;
