@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Gestion YouTube - MM-CP</title>
+    <link rel="stylesheet" href="js/reponsive.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FC8FB0">
+
+    <style>
+        :root {
+            --primary: #FC8FB0;
+            --primary-hover: #f96490;
+            --bg-color: #ffffff;
+            --text-main: #000000;
+            --text-muted: #64748b;
+            --text-label: #888888;
+            --filter-bg: rgba(232, 232, 232, 0.4);
+            --filter-border: rgba(255, 255, 255, 0.7);
+            --input-bg: rgb(255, 255, 255);
+            --input-border: rgb(194, 194, 194);
+            --input-text: #333333;
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --card-border: rgba(255, 255, 255, 0.9);
+            --modal-bg: rgba(255, 255, 255, 0.94);
+            --modal-title: #0f172a;
+            --modal-desc: #64748b;
+            --select-item-bg: rgba(255, 255, 255, 0.877);
+            --select-item-hover: #fff3f7;
+            --page-btn-bg: #ffffff;
+            --page-btn-border: #FC8FB0;
+            --page-btn-color: #FC8FB0;
+            --page-btn-disabled-bg: #f1f5f9;
+            --page-btn-disabled-border: #cbd5e1;
+            --page-btn-disabled-color: #94a3b8;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --primary: #FC8FB0;
+                --primary-hover: #ff7da4;
+                --bg-color: #2c000d;
+                --text-main: #ffffff;
+                --text-muted: rgba(255, 255, 255, 0.65);
+                --text-label: #caa0ad;
+                --filter-bg: rgba(0, 0, 0, 0.281);
+                --filter-border: rgb(255, 255, 255);
+                --input-bg: rgba(0, 0, 0, 0.4);
+                --input-border: rgba(252, 143, 176, 0.3);
+                --input-text: #ffffff;
+                --card-bg: rgba(0, 0, 0, 0.281);
+                --card-border: rgb(255, 255, 255);
+                --modal-bg: rgba(20, 0, 6, 0.94);
+                --modal-title: #ffffff;
+                --modal-desc: #ffccd9;
+                --select-item-bg: rgba(0, 0, 0, 0.4);
+                --select-item-hover: rgba(252, 143, 176, 0.15);
+                --page-btn-bg: #200009;
+                --page-btn-border: #4b222e;
+                --page-btn-color: #FC8FB0;
+                --page-btn-disabled-bg: #200009;
+                --page-btn-disabled-border: #4b222e;
+                --page-btn-disabled-color: #4b222e;
+            }
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            margin-top: 3.8rem;
+            box-sizing: border-box;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .header-actions h2 {
+            color: var(--text-main);
+            margin: 0;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .channel-card {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border-radius: 34px;
+            padding: 20px 26px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .channel-main {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .channel-avatar {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--primary);
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .channel-meta h3 {
+            margin: 0 0 4px 0;
+            font-size: 20px;
+            color: var(--text-main);
+        }
+
+        .channel-meta p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .channel-stats {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .stat-pill {
+            background: var(--filter-bg);
+            border: 1px solid var(--filter-border);
+            border-radius: 50px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            background-color: var(--filter-bg);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid var(--filter-border);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border-radius: 50px;
+            padding: 12px 20px;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .filter-input-wrapper {
+            position: relative;
+            flex: 1;
+            min-width: 220px;
+            display: flex;
+            align-items: center;
+        }
+
+        .filter-input-wrapper svg {
+            position: absolute;
+            left: 14px;
+            width: 18px;
+            height: 18px;
+            fill: var(--text-label);
+            pointer-events: none;
+        }
+
+        .filter-input {
+            width: 100%;
+            padding: 10px 16px 10px 42px;
+            border: 1px solid var(--input-border);
+            border-radius: 30px;
+            background-color: var(--input-bg);
+            font-size: 14px;
+            outline: none;
+            color: var(--input-text);
+            font-family: inherit;
+            box-sizing: border-box;
+        }
+
+        .filter-select {
+            padding: 10px 16px;
+            border: 1px solid var(--input-border);
+            border-radius: 30px;
+            background: var(--input-bg);
+            font-size: 14px;
+            outline: none;
+            color: var(--input-text);
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .filter-input:focus,
+        .filter-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.2);
+        }
+
+        .filter-select option {
+            background: var(--bg-color);
+            color: var(--text-main);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.3s;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: #1e293b;
+            color: white;
+            padding: 10px 18px;
+            font-size: 13px;
+        }
+
+        .btn-view {
+            background: var(--primary);
+            color: white;
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .videos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .video-card {
+            background-color: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border-radius: 34px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .video-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
+        .thumb-wrapper {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 22px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .video-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .video-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 4px 0 6px 0;
+            color: var(--text-main);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .video-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 0 0 12px 0;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 36px;
+        }
+
+        .video-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-public {
+            background: #247d3e;
+            color: #ffffff;
+        }
+
+        .badge-unlisted {
+            background: #f6733b;
+            color: #ffffff;
+        }
+
+        .badge-private {
+            background: #64748b;
+            color: #ffffff;
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: center;
+            margin-top: auto;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .page-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--page-btn-border);
+            background: var(--page-btn-bg);
+            cursor: pointer;
+            border-radius: 50px;
+            font-weight: bold;
+            color: var(--page-btn-color);
+            transition: all 0.2s;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .page-btn:disabled {
+            background: var(--page-btn-disabled-bg);
+            border-color: var(--page-btn-disabled-border);
+            cursor: not-allowed;
+            color: var(--page-btn-disabled-color);
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .popup-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .popup-content {
+            background-color: var(--modal-bg);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid var(--card-border);
+            border-radius: 34px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+            padding: 30px;
+            width: 90%;
+            max-width: 540px;
+            max-height: 85vh;
+            overflow-y: auto;
+            position: relative;
+            color: var(--text-main);
+        }
+
+        .popup-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background-color: var(--primary);
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .artist-select-item {
+            padding: 14px 20px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            background-color: var(--select-item-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 22px;
+            transition: all 0.2s ease;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            color: var(--text-main);
+        }
+
+        .artist-select-item:hover {
+            background: var(--select-item-hover);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .artist-select-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .artist-select-left img {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .artist-yt-tag {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: bold;
+            color: var(--text-label);
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            padding: 12px 16px;
+            border-radius: 16px;
+            border: 1px solid var(--input-border);
+            outline: none;
+            font-size: 14px;
+            background: var(--input-bg);
+            color: var(--input-text);
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.2);
+        }
+
+        .upload-progress-bar {
+            width: 100%;
+            height: 8px;
+            border-radius: 50px;
+            background: rgba(148, 163, 184, 0.25);
+            overflow: hidden;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .upload-progress-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.2s ease;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10001;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: #0f172a;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 14px;
+            font-size: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease, fadeOut 0.3s ease 3.2s forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0;
+            }
+        }
+
+        .mmcp-card-skeleton {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 34px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .skeleton-box {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 16px;
+            animation: pulseSkeleton 1.4s infinite ease-in-out;
+        }
+
+        @keyframes pulseSkeleton {
+
+            0%,
+            100% {
+                opacity: 0.45;
+            }
+
+            50% {
+                opacity: 0.9;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="navbar-container"></div>
+    <script type="module" src="js/navbar.js"></script>
+    <div id="sidebar-container"></div>
+    <script src="js/sidebar.js"></script>
+
+    <div class="main-content">
+        <div class="container">
+            <div class="header-actions">
+                <h2>Chaîne YouTube</h2>
+                <div class="header-buttons">
+                    <button type="button" class="btn btn-secondary" id="btn-change-artist">
+                        Changer d'artiste
+                    </button>
+                    <button type="button" class="btn btn-primary" id="btn-open-upload" disabled>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5">
+                            <path d="M12 5v14M5 12h14" />
+                        </svg>
+                        Importer une vidéo
+                    </button>
+                </div>
+            </div>
+
+            <div class="channel-card" id="channel-header" style="display: none;">
+                <div class="channel-main">
+                    <img id="channel-avatar" class="channel-avatar" src="/assets/img/icons/pdp.png" alt="Chaîne">
+                    <div class="channel-meta">
+                        <h3 id="channel-title">-</h3>
+                        <p id="channel-subtitle">-</p>
+                    </div>
+                </div>
+                <div class="channel-stats">
+                    <span class="stat-pill" id="stat-subscribers">0 abonnés</span>
+                    <span class="stat-pill" id="stat-videos">0 vidéos</span>
+                    <a id="channel-external-link" class="btn btn-view" href="#" target="_blank"
+                        rel="noopener noreferrer">Ouvrir sur YouTube</a>
+                </div>
+            </div>
+
+            <div class="filter-bar">
+                <div class="filter-input-wrapper">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                    </svg>
+                    <input type="text" id="search-input" class="filter-input"
+                        placeholder="Rechercher une vidéo par titre...">
+                </div>
+
+                <select id="privacy-filter" class="filter-select">
+                    <option value="all">Toutes les visibilités</option>
+                    <option value="public">Publique</option>
+                    <option value="unlisted">Non répertoriée</option>
+                    <option value="private">Privée</option>
+                </select>
+
+                <select id="sort-order" class="filter-select">
+                    <option value="desc">Plus récente au plus ancienne</option>
+                    <option value="asc">Plus ancienne au plus récente</option>
+                </select>
+            </div>
+
+            <div id="videos-list" class="videos-grid"></div>
+
+            <div class="pagination">
+                <button id="btn-prev" class="page-btn" onclick="pagePrecedente()">◀</button>
+                <div id="page-numbers" style="display: flex; gap: 5px;"></div>
+                <button id="btn-next" class="page-btn" onclick="pageSuivante()">▶</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="select-artist-popup" class="popup-overlay">
+        <div class="popup-content">
+            <button type="button" class="popup-close" id="close-artist-popup" style="display: none;">✕</button>
+            <h2 style="margin-top:0;">Sélectionner un artiste</h2>
+            <p style="font-size:14px; color: var(--text-muted); margin-bottom: 20px;">Choisissez un artiste ayant une
+                chaîne YouTube associée :</p>
+            <div id="user-artists-list"></div>
+        </div>
+    </div>
+
+    <div id="upload-video-popup" class="popup-overlay">
+        <div class="popup-content">
+            <button type="button" class="popup-close" id="close-upload-popup">✕</button>
+            <h2 style="margin-top:0;">Importer une vidéo sur YouTube</h2>
+            <p style="font-size:13px; color: var(--text-muted); margin-bottom: 18px;">La vidéo sera envoyée directement
+                sur la chaîne YouTube de l'artiste.</p>
+
+            <form id="youtube-upload-form">
+                <div class="form-group">
+                    <label>Fichier vidéo</label>
+                    <input type="file" id="yt-video-file" accept="video/*" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Titre de la vidéo</label>
+                    <input type="text" id="yt-video-title" maxlength="100" placeholder="Titre de votre vidéo" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="yt-video-description" maxlength="5000"
+                        placeholder="Description de la vidéo..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Visibilité</label>
+                    <select id="yt-video-privacy">
+                        <option value="public">Publique</option>
+                        <option value="unlisted" selected>Non répertoriée</option>
+                        <option value="private">Privée</option>
+                    </select>
+                </div>
+
+                <div class="upload-progress-bar" id="upload-progress-bar">
+                    <div class="upload-progress-fill" id="upload-progress-fill"></div>
+                </div>
+                <p id="upload-status-text" style="font-size: 13px; color: var(--text-muted); margin: 8px 0 0 0;"></p>
+
+                <button type="submit" id="btn-submit-upload" class="btn btn-primary"
+                    style="width: 100%; margin-top: 16px;">
+                    Publier sur YouTube
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+
+        const WORKER_URL = "https://api.worker.mm-cp.uk";
+        const PAGE_SIZE = 8;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const artistId = urlParams.get("id");
+
+        let uidConnecte = null;
+        let toutesLesVideos = [];
+        let videosFiltrees = [];
+        let pageActuelle = 1;
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "/login.html?redirect=" + encodeURIComponent(window.location.pathname + window.location.search);
+                return;
+            }
+
+            uidConnecte = user.uid;
+
+            document.getElementById("search-input").addEventListener("input", appliquerFiltresEtTri);
+            document.getElementById("privacy-filter").addEventListener("change", appliquerFiltresEtTri);
+            document.getElementById("sort-order").addEventListener("change", appliquerFiltresEtTri);
+
+            document.getElementById("btn-change-artist").addEventListener("click", () => {
+                afficherPopupSelection(uidConnecte, true);
+            });
+
+            document.getElementById("close-artist-popup").addEventListener("click", () => {
+                document.getElementById("select-artist-popup").classList.remove("show");
+            });
+
+            document.getElementById("btn-open-upload").addEventListener("click", () => {
+                document.getElementById("youtube-upload-form").reset();
+                document.getElementById("upload-status-text").textContent = "";
+                document.getElementById("upload-progress-bar").style.display = "none";
+                document.getElementById("upload-progress-fill").style.width = "0%";
+                document.getElementById("upload-video-popup").classList.add("show");
+            });
+
+            document.getElementById("close-upload-popup").addEventListener("click", () => {
+                document.getElementById("upload-video-popup").classList.remove("show");
+            });
+
+            if (!artistId) {
+                await afficherPopupSelection(uidConnecte, false);
+            } else {
+                await chargerChaineEtVideos(uidConnecte, artistId);
+            }
+        });
+
+        function hasLinkedYoutube(artist) {
+            return Boolean(
+                artist.youtubeChannelId ||
+                artist.youtube_channel_id ||
+                artist.youtubeChannelName ||
+                artist.youtube_channel_name
+            );
+        }
+
+        async function afficherPopupSelection(uid, canClose) {
+            const popup = document.getElementById("select-artist-popup");
+            const closeBtn = document.getElementById("close-artist-popup");
+            const containerList = document.getElementById("user-artists-list");
+
+            closeBtn.style.display = canClose ? "block" : "none";
+            containerList.innerHTML = "<p>Chargement de vos artistes...</p>";
+            popup.classList.add("show");
+
+            try {
+                const res = await api.get(`/api/users/${uid}/artists`);
+                const artistsList = Array.isArray(res) ? res : (res.artists || res.data || []);
+                const connectedArtists = artistsList.filter(hasLinkedYoutube);
+
+                if (connectedArtists.length === 0) {
+                    containerList.innerHTML = `
+                        <p style="margin-bottom: 16px;">Aucun artiste de votre compte n'a encore de chaîne YouTube reliée.</p>
+                        <a href="artistes.html" class="btn btn-primary" style="width: 100%; box-sizing: border-box;">Associer une chaîne sur ma fiche artiste</a>
+                    `;
+                    return;
+                }
+
+                containerList.innerHTML = "";
+                connectedArtists.forEach((art) => {
+                    const artId = art.id || art._id;
+                    const item = document.createElement("div");
+                    item.className = "artist-select-item";
+                    item.onclick = () => {
+                        window.location.href = `youtube.html?id=${artId}`;
+                    };
+
+                    const photo = api.fileUrl(art.photo || art.avatarUrl) || "/assets/img/icons/pdp.png";
+                    const channelLabel = art.youtubeChannelName || art.youtube_channel_name || art.youtubeChannelId || "Chaîne reliée";
+
+                    const leftDiv = document.createElement("div");
+                    leftDiv.className = "artist-select-left";
+
+                    const img = document.createElement("img");
+                    img.src = photo;
+                    img.alt = art.name || "Artiste";
+
+                    const nameSpan = document.createElement("span");
+                    nameSpan.textContent = art.name || "Artiste sans nom";
+
+                    leftDiv.appendChild(img);
+                    leftDiv.appendChild(nameSpan);
+
+                    const ytSpan = document.createElement("span");
+                    ytSpan.className = "artist-yt-tag";
+                    ytSpan.textContent = channelLabel;
+
+                    item.appendChild(leftDiv);
+                    item.appendChild(ytSpan);
+                    containerList.appendChild(item);
+                });
+            } catch (err) {
+                console.error("Erreur récupération artistes :", err);
+                containerList.innerHTML = "<p>Erreur lors du chargement des artistes.</p>";
+            }
+        }
+
+        async function chargerChaineEtVideos(uid, id) {
+            const listContainer = document.getElementById("videos-list");
+            listContainer.innerHTML = Array.from({ length: 4 }, () => `
+                <div class="mmcp-card-skeleton">
+                    <div class="skeleton-box" style="width: 100%; aspect-ratio: 16/9;"></div>
+                    <div class="skeleton-box" style="height: 18px; width: 75%;"></div>
+                    <div class="skeleton-box" style="height: 14px; width: 55%;"></div>
+                </div>
+            `).join("");
+
+            try {
+                const data = await api.get(`/api/users/${uid}/artists/${id}/youtube/videos`);
+
+                if (data.error) {
+                    listContainer.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ef4444; padding: 30px;">${data.error}</p>`;
+                    return;
+                }
+
+                const channel = data.channel || {};
+                document.getElementById("channel-header").style.display = "flex";
+                document.getElementById("channel-title").textContent = channel.title || "Chaîne YouTube";
+                document.getElementById("channel-subtitle").textContent = `${data.artistName || "Artiste"} • ${channel.id || ""}`;
+                if (channel.thumbnail) {
+                    document.getElementById("channel-avatar").src = channel.thumbnail;
+                }
+                document.getElementById("stat-subscribers").textContent = `${Number(channel.subscriberCount || 0).toLocaleString("fr-FR")} abonnés`;
+                document.getElementById("stat-videos").textContent = `${Number(channel.videoCount || 0).toLocaleString("fr-FR")} vidéos`;
+                document.getElementById("channel-external-link").href = channel.url || `https://www.youtube.com/channel/${channel.id}`;
+                document.getElementById("btn-open-upload").disabled = false;
+
+                toutesLesVideos = Array.isArray(data.videos) ? data.videos : [];
+                appliquerFiltresEtTri();
+            } catch (err) {
+                console.error("Erreur chargement vidéos YouTube :", err);
+                listContainer.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ef4444; padding: 30px;">Impossible de charger la chaîne YouTube : ${err.message}</p>`;
+            }
+        }
+
+        function appliquerFiltresEtTri() {
+            const recherche = document.getElementById("search-input").value.toLowerCase().trim();
+            const filtreVisibilite = document.getElementById("privacy-filter").value.toLowerCase();
+            const ordreTri = document.getElementById("sort-order").value;
+
+            videosFiltrees = toutesLesVideos.filter((video) => {
+                const titre = (video.title || "").toLowerCase();
+                const visibilite = (video.privacyStatus || "public").toLowerCase();
+                const matchRecherche = titre.includes(recherche);
+                const matchVisibilite = filtreVisibilite === "all" || visibilite === filtreVisibilite;
+                return matchRecherche && matchVisibilite;
+            });
+
+            videosFiltrees.sort((a, b) => {
+                const dateA = new Date(a.publishedAt || 0);
+                const dateB = new Date(b.publishedAt || 0);
+                return ordreTri === "asc" ? dateA - dateB : dateB - dateA;
+            });
+
+            afficherPage(1);
+        }
+
+        function formatPrivacyBadge(status) {
+            if (status === "unlisted") return { label: "Non répertoriée", cls: "badge-unlisted" };
+            if (status === "private") return { label: "Privée", cls: "badge-private" };
+            return { label: "Publique", cls: "badge-public" };
+        }
+
+        function afficherPage(numeroPage) {
+            pageActuelle = numeroPage;
+            const listContainer = document.getElementById("videos-list");
+            listContainer.innerHTML = "";
+
+            if (videosFiltrees.length === 0) {
+                listContainer.innerHTML = "<p style='grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-muted);'>Aucune vidéo trouvée sur cette chaîne.</p>";
+                genererNumerosPage(0);
+                return;
+            }
+
+            const debut = (pageActuelle - 1) * PAGE_SIZE;
+            const videosPage = videosFiltrees.slice(debut, debut + PAGE_SIZE);
+
+            videosPage.forEach((video) => {
+                const badgeInfo = formatPrivacyBadge(video.privacyStatus);
+                const dateFormatted = video.publishedAt ? new Date(video.publishedAt).toLocaleDateString("fr-FR") : "-";
+
+                const card = document.createElement("div");
+                card.className = "video-card";
+
+                const topDiv = document.createElement("div");
+
+                const thumbWrap = document.createElement("div");
+                thumbWrap.className = "thumb-wrapper";
+                const thumbImg = document.createElement("img");
+                thumbImg.className = "video-thumb";
+                thumbImg.src = video.thumbnail || "/assets/img/icons/brouillon.png";
+                thumbImg.alt = video.title || "Miniature";
+                thumbWrap.appendChild(thumbImg);
+
+                const titleEl = document.createElement("div");
+                titleEl.className = "video-title";
+                titleEl.textContent = video.title || "Sans titre";
+
+                const descEl = document.createElement("div");
+                descEl.className = "video-desc";
+                descEl.textContent = video.description || "Aucune description";
+
+                topDiv.appendChild(thumbWrap);
+                topDiv.appendChild(titleEl);
+                topDiv.appendChild(descEl);
+
+                const bottomDiv = document.createElement("div");
+
+                const metaRow = document.createElement("div");
+                metaRow.className = "video-meta-row";
+
+                const badgeSpan = document.createElement("span");
+                badgeSpan.className = `badge ${badgeInfo.cls}`;
+                badgeSpan.textContent = badgeInfo.label;
+
+                const statsSpan = document.createElement("span");
+                statsSpan.textContent = `${Number(video.viewCount || 0).toLocaleString("fr-FR")} vues • ${dateFormatted}`;
+
+                metaRow.appendChild(badgeSpan);
+                metaRow.appendChild(statsSpan);
+
+                const actionsDiv = document.createElement("div");
+                actionsDiv.className = "card-actions";
+
+                const watchLink = document.createElement("a");
+                watchLink.className = "btn btn-view";
+                watchLink.href = video.url || `https://www.youtube.com/watch?v=${video.id}`;
+                watchLink.target = "_blank";
+                watchLink.rel = "noopener noreferrer";
+                watchLink.textContent = "Voir sur YouTube";
+
+                actionsDiv.appendChild(watchLink);
+                bottomDiv.appendChild(metaRow);
+                bottomDiv.appendChild(actionsDiv);
+
+                card.appendChild(topDiv);
+                card.appendChild(bottomDiv);
+                listContainer.appendChild(card);
+            });
+
+            const totalPages = Math.ceil(videosFiltrees.length / PAGE_SIZE);
+            genererNumerosPage(totalPages);
+        }
+
+        function genererNumerosPage(totalPages) {
+            const container = document.getElementById("page-numbers");
+            container.innerHTML = "";
+
+            document.getElementById("btn-prev").disabled = (pageActuelle === 1 || totalPages === 0);
+            document.getElementById("btn-next").disabled = (pageActuelle === totalPages || totalPages === 0);
+
+            for (let i = 1; i <= totalPages; i++) {
+                const btn = document.createElement("button");
+                btn.className = `page-btn ${i === pageActuelle ? "active" : ""}`;
+                btn.textContent = i;
+                btn.onclick = () => afficherPage(i);
+                container.appendChild(btn);
+            }
+        }
+
+        window.pageSuivante = function () {
+            const totalPages = Math.ceil(videosFiltrees.length / PAGE_SIZE);
+            if (pageActuelle < totalPages) afficherPage(pageActuelle + 1);
+        };
+
+        window.pagePrecedente = function () {
+            if (pageActuelle > 1) afficherPage(pageActuelle - 1);
+        };
+
+        document.getElementById("youtube-upload-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!uidConnecte || !artistId) return;
+
+            const fileInput = document.getElementById("yt-video-file");
+            const titleInput = document.getElementById("yt-video-title");
+            const descInput = document.getElementById("yt-video-description");
+            const privacyInput = document.getElementById("yt-video-privacy");
+            const submitBtn = document.getElementById("btn-submit-upload");
+            const statusText = document.getElementById("upload-status-text");
+            const progressBar = document.getElementById("upload-progress-bar");
+            const progressFill = document.getElementById("upload-progress-fill");
+
+            if (!fileInput.files || !fileInput.files[0]) {
+                afficherToast("Veuillez sélectionner un fichier vidéo.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("video", fileInput.files[0]);
+            formData.append("title", titleInput.value.trim());
+            formData.append("description", descInput.value.trim());
+            formData.append("privacyStatus", privacyInput.value);
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Envoi vers YouTube...";
+            progressBar.style.display = "block";
+            progressFill.style.width = "35%";
+            statusText.textContent = "Téléversement de la vidéo directement vers YouTube en cours...";
+
+            try {
+                const token = await auth.currentUser.getIdToken();
+                const response = await fetch(`${WORKER_URL}/api/users/${uidConnecte}/artists/${artistId}/youtube/upload`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: formData
+                });
+
+                progressFill.style.width = "85%";
+                const resData = await response.json().catch(() => ({}));
+
+                if (!response.ok || resData.error) {
+                    throw new Error(resData.error || `Erreur serveur (${response.status})`);
+                }
+
+                progressFill.style.width = "100%";
+                document.getElementById("upload-video-popup").classList.remove("show");
+                afficherToast("Vidéo publiée sur YouTube avec succès !");
+                await chargerChaineEtVideos(uidConnecte, artistId);
+            } catch (err) {
+                console.error("Erreur upload YouTube :", err);
+                statusText.textContent = "Erreur : " + err.message;
+                afficherToast("Échec de l'import : " + err.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Publier sur YouTube";
+            }
+        });
+
+        function afficherToast(message) {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            toast.className = "toast";
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+    </script>
+</body>
+
+</html>

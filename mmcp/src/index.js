@@ -1911,6 +1911,24 @@ export default {
         if (method === "DELETE") return await disconnectArtistYoutube(env, uid, artistId, isAdminUser);
       }
 
+      const userArtistYoutubeVideosMatch = path.match(/^\/api\/users\/([^/]+)\/artists\/([^/]+)\/youtube\/videos$/);
+      if (userArtistYoutubeVideosMatch) {
+        const uid = userArtistYoutubeVideosMatch[1];
+        const artistId = userArtistYoutubeVideosMatch[2];
+        const isSelf = uid === userId;
+        if (!isSelf && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+        if (method === "GET") return await getArtistYoutubeVideos(env, uid, artistId, isAdminUser);
+      }
+
+      const userArtistYoutubeUploadMatch = path.match(/^\/api\/users\/([^/]+)\/artists\/([^/]+)\/youtube\/upload$/);
+      if (userArtistYoutubeUploadMatch) {
+        const uid = userArtistYoutubeUploadMatch[1];
+        const artistId = userArtistYoutubeUploadMatch[2];
+        const isSelf = uid === userId;
+        if (!isSelf && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+        if (method === "POST") return await uploadArtistYoutubeVideo(request, env, uid, artistId, isAdminUser);
+      }
+
       const userArtistsMatch = path.match(/^\/api\/users\/([^/]+)\/artists$/);
       if (userArtistsMatch) {
         const uid = userArtistsMatch[1];
@@ -4216,6 +4234,208 @@ async function getUserFinancesSafe(env, uid) {
     return corsJson(results || []);
   } catch (err) {
     return corsJson([], 200);
+  }
+}
+
+async function getFreshYoutubeAccessToken(env, refreshToken) {
+  const clientId = env.YOUTUBE_CLIENT_ID || "666812685196-hgqruqvtlfgb5b5ac8c8fma96aag5trr.apps.googleusercontent.com";
+  const clientSecret = env.YOUTUBE_CLIENT_SECRET;
+
+  if (!clientSecret) {
+    throw new Error("YOUTUBE_CLIENT_SECRET manquant dans la configuration du serveur.");
+  }
+
+  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: "refresh_token"
+    }).toString()
+  });
+
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData.access_token) {
+    throw new Error(tokenData.error_description || tokenData.error || "Impossible de renouveler le jeton YouTube.");
+  }
+
+  return tokenData.access_token;
+}
+
+async function getArtistYoutubeVideos(env, uid, artistId, isAdminUser = false) {
+  const artist = isAdminUser
+    ? await env.DB.prepare("SELECT * FROM artists WHERE id = ?").bind(artistId).first()
+    : await env.DB.prepare("SELECT * FROM artists WHERE id = ? AND user_uid = ?").bind(artistId, uid).first();
+
+  if (!artist) {
+    return corsJson({ error: "Artiste introuvable." }, 404);
+  }
+
+  if (!artist.youtube_refresh_token) {
+    return corsJson({ error: "Aucune chaîne YouTube connectée avec un jeton valide pour cet artiste." }, 400);
+  }
+
+  try {
+    const accessToken = await getFreshYoutubeAccessToken(env, artist.youtube_refresh_token);
+
+    const channelRes = await fetch(
+      "https://www.googleapis.com/youtube/v3/channels?mine=true&part=snippet,contentDetails,statistics",
+      {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      }
+    );
+    const channelData = await channelRes.json().catch(() => ({}));
+
+    if (!channelRes.ok || !Array.isArray(channelData.items) || !channelData.items.length) {
+      return corsJson({ error: "Impossible de récupérer les informations de la chaîne YouTube." }, 400);
+    }
+
+    const ch = channelData.items[0];
+    const uploadsPlaylistId = ch.contentDetails?.relatedPlaylists?.uploads;
+    let videos = [];
+
+    if (uploadsPlaylistId) {
+      const playlistRes = await fetch(
+        `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails,status&maxResults=50&playlistId=${encodeURIComponent(uploadsPlaylistId)}`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        }
+      );
+      const playlistData = await playlistRes.json().catch(() => ({}));
+      const items = Array.isArray(playlistData.items) ? playlistData.items : [];
+
+      const videoIds = items
+        .map((it) => it.contentDetails?.videoId || it.snippet?.resourceId?.videoId)
+        .filter(Boolean);
+
+      const statsMap = {};
+      if (videoIds.length > 0) {
+        const statsRes = await fetch(
+          `https://www.googleapis.com/youtube/v3/videos?part=statistics,status&id=${encodeURIComponent(videoIds.join(","))}`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` }
+          }
+        );
+        const statsData = await statsRes.json().catch(() => ({}));
+        if (Array.isArray(statsData.items)) {
+          statsData.items.forEach((v) => {
+            statsMap[v.id] = {
+              viewCount: v.statistics?.viewCount || "0",
+              privacyStatus: v.status?.privacyStatus || "public"
+            };
+          });
+        }
+      }
+
+      videos = items.map((it) => {
+        const vid = it.contentDetails?.videoId || it.snippet?.resourceId?.videoId;
+        const thumbs = it.snippet?.thumbnails || {};
+        const thumbUrl = thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || "";
+        const extra = statsMap[vid] || {};
+        return {
+          id: vid,
+          title: it.snippet?.title || "Sans titre",
+          description: it.snippet?.description || "",
+          publishedAt: it.contentDetails?.videoPublishedAt || it.snippet?.publishedAt || null,
+          thumbnail: thumbUrl,
+          viewCount: extra.viewCount || "0",
+          privacyStatus: extra.privacyStatus || it.status?.privacyStatus || "public",
+          url: `https://www.youtube.com/watch?v=${vid}`
+        };
+      });
+    }
+
+    return corsJson({
+      artistName: artist.name,
+      channel: {
+        id: ch.id,
+        title: ch.snippet?.title || artist.youtube_channel_name || "Chaîne YouTube",
+        thumbnail: ch.snippet?.thumbnails?.high?.url || ch.snippet?.thumbnails?.default?.url || "",
+        subscriberCount: ch.statistics?.subscriberCount || "0",
+        videoCount: ch.statistics?.videoCount || String(videos.length),
+        url: `https://www.youtube.com/channel/${ch.id}`
+      },
+      videos
+    });
+  } catch (error) {
+    console.error("Erreur getArtistYoutubeVideos:", error);
+    return corsJson({ error: error.message || "Erreur lors de la récupération des vidéos YouTube." }, 500);
+  }
+}
+
+async function uploadArtistYoutubeVideo(request, env, uid, artistId, isAdminUser = false) {
+  const artist = isAdminUser
+    ? await env.DB.prepare("SELECT * FROM artists WHERE id = ?").bind(artistId).first()
+    : await env.DB.prepare("SELECT * FROM artists WHERE id = ? AND user_uid = ?").bind(artistId, uid).first();
+
+  if (!artist) {
+    return corsJson({ error: "Artiste introuvable." }, 404);
+  }
+
+  if (!artist.youtube_refresh_token) {
+    return corsJson({ error: "Aucune chaîne YouTube connectée pour cet artiste." }, 400);
+  }
+
+  try {
+    const incomingForm = await request.formData();
+    const videoFile = incomingForm.get("video");
+    const title = String(incomingForm.get("title") || "").trim();
+    const description = String(incomingForm.get("description") || "").trim();
+    const privacyStatusRaw = String(incomingForm.get("privacyStatus") || "unlisted").trim();
+    const privacyStatus = ["public", "unlisted", "private"].includes(privacyStatusRaw) ? privacyStatusRaw : "unlisted";
+
+    if (!videoFile || typeof videoFile === "string") {
+      return corsJson({ error: "Aucun fichier vidéo fourni." }, 400);
+    }
+
+    if (!title) {
+      return corsJson({ error: "Le titre de la vidéo est obligatoire." }, 400);
+    }
+
+    const accessToken = await getFreshYoutubeAccessToken(env, artist.youtube_refresh_token);
+
+    const metadata = {
+      snippet: {
+        title,
+        description,
+        categoryId: "10"
+      },
+      status: {
+        privacyStatus
+      }
+    };
+
+    const ytForm = new FormData();
+    ytForm.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json; charset=UTF-8" }));
+    ytForm.append("media", videoFile, videoFile.name || "video.mp4");
+
+    const uploadRes = await fetch(
+      "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=multipart&part=snippet,status",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: ytForm
+      }
+    );
+
+    const uploadData = await uploadRes.json().catch(() => ({}));
+    if (!uploadRes.ok || !uploadData.id) {
+      const apiMsg = uploadData.error?.message || "Échec de l'envoi vers YouTube.";
+      return corsJson({ error: apiMsg }, uploadRes.status || 500);
+    }
+
+    return corsJson({
+      success: true,
+      videoId: uploadData.id,
+      url: `https://www.youtube.com/watch?v=${uploadData.id}`
+    });
+  } catch (error) {
+    console.error("Erreur uploadArtistYoutubeVideo:", error);
+    return corsJson({ error: error.message || "Erreur serveur lors de l'import vidéo." }, 500);
   }
 }
 
