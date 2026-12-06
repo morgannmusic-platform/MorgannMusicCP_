@@ -5,7 +5,7 @@ import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10
 
 const firebaseConfig = {
   apiKey: "AIzaSyDSPUArpApBuK0Cn9VbeMtqk4JC-gqruJc",
-  authDomain: "api.auth.mm-cp.uk",
+  authDomain: "auth.mm-cp.uk",
   storageBucket: "morgann-music-cp.firebasestorage.app",
   messagingSenderId: "666812685196",
   appId: "1:666812685196:web:fe3df6749ae768d68494a9",
