@@ -781,6 +781,7 @@
 
         const urlParams = new URLSearchParams(window.location.search);
         const artistId = urlParams.get("id");
+        const targetUid = urlParams.get("uid");
 
         let uidConnecte = null;
         let toutesLesVideos = [];
@@ -794,6 +795,10 @@
             }
 
             uidConnecte = user.uid;
+
+            if (targetUid) {
+                uidConnecte = targetUid;
+            }
 
             document.getElementById("search-input").addEventListener("input", appliquerFiltresEtTri);
             document.getElementById("privacy-filter").addEventListener("change", appliquerFiltresEtTri);

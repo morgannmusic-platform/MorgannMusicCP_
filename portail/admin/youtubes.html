@@ -1,0 +1,305 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChaÃ®nes YouTube | MMCP Admin</title>
+    <link rel="stylesheet" href="admin.css">
+    <style>
+        .youtube-header {
+            margin-top: 50px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: end;
+            justify-content: space-between;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .youtube-header p {
+            color: #64748b;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .youtube-search {
+            min-width: 280px;
+            padding: 11px 16px;
+            border: 1px solid rgba(189, 189, 189, 0.55);
+            border-radius: 34px;
+            background: rgba(255, 255, 255, 0.72);
+            outline: none;
+            color: #1e293b;
+        }
+
+        .youtube-search:focus {
+            border-color: #FC8FB0;
+            box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.16);
+        }
+
+        .youtube-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .youtube-card {
+            background: rgba(232, 232, 232, 0.349);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            border-radius: 34px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.18);
+            padding: 22px;
+            color: #1e293b;
+            cursor: pointer;
+            transition: 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .youtube-card:hover {
+            transform: translateY(-4px);
+            border-color: #FC8FB0;
+            box-shadow: 0 10px 24px rgba(252, 143, 176, 0.22);
+        }
+
+        .youtube-card-main {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .youtube-avatar {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #FC8FB0;
+            background: #fff;
+        }
+
+        .youtube-card h3 {
+            color: #111827;
+            font-size: 16px;
+            margin: 0 0 4px;
+        }
+
+        .youtube-channel-name {
+            color: #64748b;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+        }
+
+        .youtube-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .youtube-status {
+            background: rgba(252, 143, 176, 0.18);
+            color: #c75d83;
+            border: 1px solid rgba(252, 143, 176, 0.45);
+            border-radius: 20px;
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .youtube-open {
+            border: none;
+            border-radius: 20px;
+            background: #FC8FB0;
+            color: #fff;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .youtube-empty,
+        .youtube-loading,
+        .youtube-error {
+            grid-column: 1 / -1;
+            border-radius: 34px;
+            background: rgba(232, 232, 232, 0.349);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            padding: 40px 20px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .youtube-error {
+            color: #dc2626;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+
+            <div class="youtube-header">
+                <div>
+                    <h2 class="page-title" style="margin-bottom: 4px;">ChaÃ®nes YouTube des artistes</h2>
+                    <p><span id="youtube-count">0</span> chaÃ®ne(s) associÃ©e(s)</p>
+                </div>
+                <input id="youtube-search" class="youtube-search" type="search"
+                    placeholder="Rechercher un artiste ou une chaÃ®ne...">
+            </div>
+
+            <div id="youtube-grid" class="youtube-grid">
+                <div class="youtube-loading">Chargement des chaÃ®nes YouTube...</div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        let linkedArtists = [];
+
+        function hasLinkedYoutube(artist) {
+            return Boolean(
+                artist.youtubeChannelId || artist.youtube_channel_id ||
+                artist.youtubeChannelName || artist.youtube_channel_name ||
+                artist.youtubeUrl || artist.youtube_url
+            );
+        }
+
+        function imageUrl(artist) {
+            const raw = artist.photo || artist.photoUrl || artist.logoUrl;
+            if (!raw) return "/assets/img/icons/pdp.png";
+            if (/^(https?:|data:)/i.test(raw)) return raw;
+            return typeof api.fileUrl === "function" ? api.fileUrl(raw) : raw;
+        }
+
+        async function injectComponents() {
+            const sidebar = await fetch("sidebar.html");
+            if (sidebar.ok) {
+                document.getElementById("sidebar-injector").innerHTML = await sidebar.text();
+                initSidebar(auth);
+                document.querySelectorAll(".sidebar-link").forEach((link) => {
+                    link.classList.toggle("active", link.getAttribute("href") === "youtubes.html");
+                });
+            }
+
+            const navbar = await fetch("navbar.html");
+            if (navbar.ok) {
+                document.getElementById("navbar-injector").innerHTML = await navbar.text();
+                if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
+            }
+        }
+
+        async function loadLinkedArtists() {
+            const grid = document.getElementById("youtube-grid");
+            try {
+                const response = await api.get("/api/artists");
+                const artists = Array.isArray(response) ? response : (response.artists || response.data || []);
+                linkedArtists = artists.filter(hasLinkedYoutube);
+                document.getElementById("youtube-count").textContent = linkedArtists.length;
+                renderArtists(linkedArtists);
+            } catch (error) {
+                console.error(error);
+                grid.innerHTML = `<div class="youtube-error">Impossible de charger les chaÃ®nes YouTube : ${error.message}</div>`;
+            }
+        }
+
+        function renderArtists(artists) {
+            const grid = document.getElementById("youtube-grid");
+
+            if (!artists.length) {
+                grid.innerHTML = `<div class="youtube-empty">Aucune chaÃ®ne YouTube n'est actuellement associÃ©e Ã  un artiste.</div>`;
+                return;
+            }
+
+            grid.innerHTML = "";
+            artists.forEach((artist) => {
+                const id = artist.id || artist._id;
+                const uid = artist.userUid || artist.user_uid;
+                const name = artist.name || artist.nom || "Artiste inconnu";
+                const channelName = artist.youtubeChannelName || artist.youtube_channel_name ||
+                    artist.youtubeChannelId || artist.youtube_channel_id || "ChaÃ®ne YouTube associÃ©e";
+
+                const card = document.createElement("article");
+                card.className = "youtube-card";
+                card.tabIndex = 0;
+
+                const openChannel = () => {
+                    if (!id || !uid) {
+                        alert("Informations de l'artiste incomplÃ¨tes.");
+                        return;
+                    }
+                    window.location.href = `/portail/youtube.html?uid=${encodeURIComponent(uid)}&id=${encodeURIComponent(id)}`;
+                };
+
+                card.onclick = openChannel;
+                card.onkeydown = (event) => {
+                    if (event.key === "Enter" || event.key === " ") openChannel();
+                };
+
+                card.innerHTML = `
+                    <div class="youtube-card-main">
+                        <img class="youtube-avatar" src="${imageUrl(artist)}" alt="${name}">
+                        <div>
+                            <h3></h3>
+                            <div class="youtube-channel-name"></div>
+                        </div>
+                    </div>
+                    <div class="youtube-card-footer">
+                        <span class="youtube-status">ChaÃ®ne associÃ©e</span>
+                        <button type="button" class="youtube-open">Voir la chaÃ®ne</button>
+                    </div>
+                `;
+
+                card.querySelector("h3").textContent = name;
+                card.querySelector(".youtube-channel-name").textContent = channelName;
+                const avatar = card.querySelector(".youtube-avatar");
+                avatar.onerror = () => { avatar.src = "/assets/img/icons/pdp.png"; };
+                grid.appendChild(card);
+            });
+        }
+
+        document.getElementById("youtube-search").addEventListener("input", (event) => {
+            const query = event.target.value.toLowerCase().trim();
+            const filtered = linkedArtists.filter((artist) => {
+                const text = [
+                    artist.name,
+                    artist.nom,
+                    artist.youtubeChannelName,
+                    artist.youtube_channel_name,
+                    artist.youtubeChannelId,
+                    artist.youtube_channel_id,
+                    artist.youtubeUrl,
+                    artist.youtube_url
+                ].filter(Boolean).join(" ").toLowerCase();
+                return text.includes(query);
+            });
+            renderArtists(filtered);
+            document.getElementById("youtube-count").textContent = query ? filtered.length : linkedArtists.length;
+        });
+
+        injectComponents();
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "/login.html";
+                return;
+            }
+            chargerProfilNavbar(null, user);
+            loadLinkedArtists();
+        });
+    </script>
+</body>
+
+</html>

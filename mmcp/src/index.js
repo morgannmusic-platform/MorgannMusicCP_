@@ -4863,7 +4863,7 @@ async function patchArtist(env, uid, artistId, request, isAdminUser = false) {
   let schemaJson = null;
   if (data.schemaJson !== undefined || data.schema_json !== undefined) {
     const val = data.schemaJson !== undefined ? data.schemaJson : data.schema_json;
-    schemaJson = typeof val === "object" ? JSON.stringify(val) : val;
+    schemaJson = val !== null && typeof val === "object" ? JSON.stringify(val) : (val ?? null);
   }
 
   await env.DB.prepare(`
@@ -4901,8 +4901,8 @@ async function patchArtist(env, uid, artistId, request, isAdminUser = false) {
     WHERE id = ? AND (user_uid = ? OR ? = 1)
   `).bind(
     data.name !== undefined ? data.name : null,
-    data.primaryGenre !== undefined ? (data.primaryGenre || data.genre) : null,
-    data.genre !== undefined ? (data.genre || data.primaryGenre) : null,
+    data.primaryGenre !== undefined ? (data.primaryGenre || data.genre || null) : null,
+    data.genre !== undefined ? (data.genre || data.primaryGenre || null) : null,
     data.spotifyId !== undefined ? data.spotifyId : null,
     data.appleMusicId !== undefined ? data.appleMusicId : null,
     data.facebookUrl !== undefined ? data.facebookUrl : null,
@@ -4937,6 +4937,7 @@ async function patchArtist(env, uid, artistId, request, isAdminUser = false) {
 
   return corsJson({ success: true });
 }
+
 
 async function deleteArtist(env, uid, artistId, isAdminUser = false) {
   await env.DB.prepare("DELETE FROM artists WHERE id = ? AND (user_uid = ? OR ? = 1)").bind(artistId, uid, isAdminUser ? 1 : 0).run();
