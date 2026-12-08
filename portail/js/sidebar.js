@@ -18,9 +18,18 @@ document.addEventListener("DOMContentLoaded", () => {
             initCopyrightYear();
             initSiteVersion();
             updateUserFeaturesAccess();
+            initSubscriptionPopup();
         })
         .catch(error => console.error("Détails de l'erreur sidebar :", error));
 });
+
+async function initSubscriptionPopup() {
+    try {
+        await import("/portail/js/subscription-popup.js");
+    } catch (error) {
+        console.warn("Impossible d'initialiser la popup d'abonnement :", error);
+    }
+}
 
 async function updateUserFeaturesAccess() {
     const driveLinks = [...document.querySelectorAll('a[href="/portail/drive.html"], a[href="drive.html"]')];

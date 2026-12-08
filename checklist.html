@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description"
+        content="Checklist de sortie Morgann Music CP : le strict minimum pour distribuer votre musique et tout ce qu’il faut pour une sortie boostée.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="theme-color" content="#FC8FB0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#52303c" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-capable" content="no">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Morgann Music CP">
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://mm-cp.uk/chcklist.html">
+    <meta property="og:title" content="Checklist de sortie | Morgann Music CP">
+    <meta property="og:description"
+        content="Préparez votre sortie musicale : checklist du strict minimum et checklist de sortie boostée (Dolby Atmos, Apple Digital Masters, Motion Artwork).">
+    <meta property="og:image" content="https://mm-cp.uk/assets/img/Bani%C3%A8res/accueil.png">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="Morgann Music CP">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Checklist de sortie | Morgann Music CP">
+    <meta name="twitter:description"
+        content="Ne rien oublier avant de distribuer votre musique : le strict minimum et la sortie boostée.">
+    <meta name="twitter:image" content="https://mm-cp.uk/assets/img/Bani%C3%A8res/accueil.png">
+
+    <link rel="icon" type="image/png" href="/assets/img/icons/sombre.png">
+    <link rel="icon" type="image/png" href="/assets/img/icons/clair.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="/assets/img/icons/sombre.png" media="(prefers-color-scheme: dark)">
+    <link rel="apple-touch-icon" href="/assets/img/icons/icon.png">
+    <meta name="msapplication-TileColor" content="#7494ec">
+    <meta name="msapplication-TileImage" content="/assets/img/icons/accueil.png">
+
+    <link rel="canonical" href="https://mm-cp.uk/chcklist.html">
+
+    <title>Checklist de sortie | Morgann Music CP</title>
+
+    <link rel="stylesheet" href="/assets/css/styles-accueil.css">
+    <link rel="stylesheet" href="/assets/footers/accueil/footer.css">
+
+    <script src="/assets/js/background.js" defer></script>
+    <script type="module" src="/assets/js/navbar.js" defer></script>
+    <script src="/assets/footers/accueil/footer.js" defer></script>
+    <script src="/assets/js/analytics.js" defer></script>
+
+    <style>
+        /* ==========================================
+           PAGE CHECKLIST
+           ========================================== */
+        .checklist-hero {
+            position: relative;
+            z-index: 1;
+            margin: 1.5rem auto 2rem;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1.1rem;
+        }
+
+        .checklist-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            border-radius: 64px;
+            background: linear-gradient(145deg, var(--container2), var(--container3));
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.04);
+        }
+
+        .checklist-hero h1 {
+            font-size: clamp(2.2rem, 4.2vw, 3.4rem);
+            font-weight: 700;
+            line-height: 1.1;
+            color: var(--rose);
+        }
+
+        .checklist-hero p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 0.98rem;
+            max-width: 680px;
+        }
+
+        .checklist-hero a.inline-link,
+        .check-text a {
+            color: var(--rose);
+            font-weight: 600;
+            text-decoration: underline;
+        }
+
+        .checklists-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.8rem;
+            margin-bottom: 3rem;
+            align-items: start;
+        }
+
+        .checklist-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            padding: 2rem 1.8rem;
+            border-radius: 36px;
+            background: linear-gradient(140deg, var(--container1), var(--container3));
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.04);
+        }
+
+        .checklist-card.boost {
+            border: 2px solid var(--rose);
+        }
+
+        .checklist-head {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .checklist-tag {
+            align-self: flex-start;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.35rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            background: var(--container1);
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+
+        .checklist-card.boost .checklist-tag {
+            background: var(--rose);
+            color: var(--bg);
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+
+        .checklist-card h2 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--rose);
+            line-height: 1.2;
+        }
+
+        .checklist-card .checklist-desc {
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+
+        /* Progression */
+        .progress-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: var(--container2);
+            border: 1px solid var(--border-subtle);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0;
+            border-radius: 999px;
+            background: var(--rose);
+            transition: width 0.35s ease;
+        }
+
+        /* Items */
+        .check-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.9rem;
+            padding: 0.85rem 1rem;
+            border-radius: 22px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .check-item:hover {
+            transform: translateY(-2px);
+            border-color: var(--rose);
+        }
+
+        .check-item input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+            pointer-events: none;
+        }
+
+        .check-box {
+            flex: 0 0 auto;
+            width: 26px;
+            height: 26px;
+            margin-top: 1px;
+            border-radius: 9px;
+            border: 2px solid var(--rose);
+            background: var(--container1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .check-box svg {
+            width: 14px;
+            height: 14px;
+            stroke: var(--bg);
+            stroke-width: 3.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .check-item input:checked+.check-box {
+            background: var(--rose);
+        }
+
+        .check-item input:checked+.check-box svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .check-item input:focus-visible+.check-box {
+            outline: 3px solid var(--text-secondary);
+            outline-offset: 2px;
+        }
+
+        .check-text {
+            display: flex;
+            flex-direction: column;
+            gap: 0.15rem;
+            min-width: 0;
+        }
+
+        .check-text strong {
+            color: var(--rose);
+            font-size: 0.98rem;
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        .check-text small {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+
+        .check-item input:checked~.check-text strong {
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+            opacity: 0.65;
+        }
+
+        .check-item input:checked~.check-text small {
+            opacity: 0.65;
+        }
+
+        /* Pied de carte */
+        .checklist-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .done-message {
+            display: none;
+            color: var(--rose);
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .checklist-card.is-complete .done-message {
+            display: block;
+        }
+
+        .reset-btn {
+            margin-left: auto;
+            padding: 0.6rem 1.2rem;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--rose);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .reset-btn:hover {
+            border-color: var(--rose);
+            transform: translateY(-2px);
+        }
+
+        .checklist-cta {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 3rem;
+        }
+
+        .checklist-cta .cta-button {
+            width: auto;
+        }
+
+        @media (max-width: 900px) {
+            .checklists-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .checklist-hero {
+                padding: 2rem 1.5rem;
+            }
+
+            .checklist-hero::before {
+                border-radius: 40px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .check-item,
+            .check-box,
+            .check-box svg,
+            .progress-fill,
+            .reset-btn {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="navbar"></div>
+    <div class="content-wrapper">
+
+        <!-- HERO -->
+        <header class="checklist-hero">
+            <span class="hero-pill">✅ Préparer sa sortie</span>
+            <h1>Checklist de sortie</h1>
+            <p>
+                Avant d’envoyer votre projet, vérifiez que tout est prêt. Choisissez la liste qui correspond à votre
+                sortie : le <strong>strict minimum</strong> pour être accepté sur les plateformes, ou la
+                <strong>sortie boostée</strong> pour profiter de toutes les options (Dolby Atmos, Apple Digital Masters,
+                Motion Artwork…). Votre progression est enregistrée sur cet appareil.
+            </p>
+        </header>
+
+        <!-- CHECKLISTS -->
+        <main class="checklists-grid">
+
+            <!-- STRICT MINIMUM -->
+            <section class="checklist-card" id="checklist-minimum" data-list="minimum"
+                aria-labelledby="titre-minimum">
+                <div class="checklist-head">
+                    <span class="checklist-tag">Indispensable</span>
+                    <h2 id="titre-minimum">Strict minimum</h2>
+                    <p class="checklist-desc">Les éléments obligatoires pour que votre sortie soit validée et
+                        distribuée.</p>
+                </div>
+
+                <div class="progress-wrap">
+                    <div class="progress-meta">
+                        <span>Progression</span>
+                        <span class="progress-count" aria-live="polite">0 / 0</span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                        aria-valuenow="0" aria-label="Progression de la checklist strict minimum">
+                        <div class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <ul class="check-list">
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-nom-sortie">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Nom de sortie</strong>
+                                <small>Titre exact du single, de l’EP ou de l’album, tel qu’il doit apparaître.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-artiste">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Artiste principal</strong>
+                                <small>Nom d’artiste orthographié exactement comme sur vos autres sorties.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-pochette">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Pochette</strong>
+                                <small>Image carrée 3000×3000 px, sans texte de promotion ni logo de plateforme.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-date-sortie">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Date de sortie</strong>
+                                <small>Choisissez-la en laissant le temps à la validation (24 à 48 h) et à la
+                                    livraison.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-fichiers-audio">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Fichiers audio</strong>
+                                <small>WAV 16 ou 24 bits, sans saturation (clipping), un fichier par piste.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-titres-pistes">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Titre des pistes</strong>
+                                <small>Titres dans l’ordre voulu, sans numéro ni mention « feat. » dans le titre.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-credits">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Crédits</strong>
+                                <small>Auteur(s), compositeur(s) et producteur(s) de chaque piste.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-genre-langue">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Genre &amp; langue</strong>
+                                <small>Genre musical principal et langue des paroles (ou instrumental).</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="min-explicite">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Mention contenu explicite</strong>
+                                <small>Indiquée pour chaque piste dont les paroles sont explicites.</small>
+                            </span>
+                        </label>
+                    </li>
+                </ul>
+
+                <div class="checklist-footer">
+                    <span class="done-message">🎉 Prêt à être envoyé !</span>
+                    <button type="button" class="reset-btn">Réinitialiser</button>
+                </div>
+            </section>
+
+            <!-- SORTIE BOOSTÉE -->
+            <section class="checklist-card boost" id="checklist-boost" data-list="boost"
+                aria-labelledby="titre-boost">
+                <div class="checklist-head">
+                    <span class="checklist-tag">🚀 Recommandé</span>
+                    <h2 id="titre-boost">Sortie boostée</h2>
+                    <p class="checklist-desc">Pour une sortie complète : audio haute définition, pochette animée,
+                        pré-commande et livraisons supplémentaires.</p>
+                </div>
+
+                <div class="progress-wrap">
+                    <div class="progress-meta">
+                        <span>Progression</span>
+                        <span class="progress-count" aria-live="polite">0 / 0</span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                        aria-valuenow="0" aria-label="Progression de la checklist sortie boostée">
+                        <div class="progress-fill"></div>
+                    </div>
+                </div>
+
+                <ul class="check-list">
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-nom-sortie">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Nom de sortie</strong>
+                                <small>Titre définitif de la sortie, identique sur toutes vos communications.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-pochette">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Pochette</strong>
+                                <small>Image carrée 3000×3000 px, nette et sans texte de promotion.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-motion-artwork">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Apple Motion Artwork</strong>
+                                <small>Pochette animée pour Apple Music, vérifiée par notre équipe avant envoi.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-date-sortie">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Date de sortie</strong>
+                                <small>Choisissez un vendredi pour rejoindre les sorties de la semaine.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-date-precommande">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Date de pré-commande</strong>
+                                <small>Doit être antérieure à la date de sortie.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-livraison-supp">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Livraison supplémentaire</strong>
+                                <small>Découvrez les options sur la page <a
+                                        href="/livraisons-supplementaires.html">livraisons supplémentaires</a>.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-pistes-stereo">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Pistes stéréo</strong>
+                                <small>Masters WAV stéréo de chaque piste, prêts pour la distribution.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-pistes-atmos">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Pistes Dolby Atmos</strong>
+                                <small>Mixages spatialisés pour Apple Music, Tidal et Amazon Music.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-pistes-adm">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Pistes Apple Digital Masters</strong>
+                                <small>Masters haute résolution (24 bits) pour le badge Apple Digital Masters.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-pistes-instrumental">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Pistes instrumentales</strong>
+                                <small>Versions instrumentales de vos titres, à livrer en complément.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-feats">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Artistes en feat</strong>
+                                <small>Invités ajoutés sur les bonnes pistes pour éviter les doublons de profils.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-paroles">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Paroles synchronisées</strong>
+                                <small>Textes prêts pour LyricFind et l’affichage synchronisé.</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-managed-media">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Option Managed Media</strong>
+                                <small>Case cochée au téléversement pour une diffusion in-store (offre Pro).</small>
+                            </span>
+                        </label>
+                    </li>
+                    <li>
+                        <label class="check-item">
+                            <input type="checkbox" data-id="boost-promo">
+                            <span class="check-box" aria-hidden="true"><svg viewBox="0 0 24 24">
+                                    <polyline points="4 12 10 18 20 6" />
+                                </svg></span>
+                            <span class="check-text">
+                                <strong>Plan de promotion</strong>
+                                <small>Pitch playlists, texte de présentation et planning de communication, avec
+                                    l’aide de <a href="/litual.html">Litual AI</a>.</small>
+                            </span>
+                        </label>
+                    </li>
+                </ul>
+
+                <div class="checklist-footer">
+                    <span class="done-message">🚀 Sortie boostée prête !</span>
+                    <button type="button" class="reset-btn">Réinitialiser</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- CTA -->
+        <div class="checklist-cta">
+            <a href="/account.html" class="cta-button" title="Accéder à son espace pour téléverser une sortie">Créer
+                ma sortie</a>
+            <a href="/support/index.html" class="hero-cta-secondary" title="Centre d’aide et support">Besoin d’aide ?
+                Centre d’aide</a>
+        </div>
+    </div>
+
+    <div id="footer"></div>
+
+    <script>
+        (function () {
+            var STORAGE_KEY = 'mmcp-checklist-v1';
+            var state = {};
+
+            try {
+                var raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) { state = JSON.parse(raw) || {}; }
+            } catch (e) { state = {}; }
+
+            function save() {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* stockage indisponible */ }
+            }
+
+            function updateCard(card) {
+                var boxes = card.querySelectorAll('input[type="checkbox"]');
+                var total = boxes.length;
+                var done = 0;
+                boxes.forEach(function (b) { if (b.checked) { done++; } });
+                var pct = total ? Math.round((done / total) * 100) : 0;
+
+                card.querySelector('.progress-count').textContent = done + ' / ' + total;
+                card.querySelector('.progress-fill').style.width = pct + '%';
+                card.querySelector('.progress-track').setAttribute('aria-valuenow', String(pct));
+                card.classList.toggle('is-complete', total > 0 && done === total);
+            }
+
+            document.querySelectorAll('.checklist-card').forEach(function (card) {
+                var boxes = card.querySelectorAll('input[type="checkbox"]');
+
+                boxes.forEach(function (box) {
+                    box.checked = !!state[box.dataset.id];
+                    box.addEventListener('change', function () {
+                        if (box.checked) { state[box.dataset.id] = true; }
+                        else { delete state[box.dataset.id]; }
+                        save();
+                        updateCard(card);
+                    });
+                });
+
+                card.querySelector('.reset-btn').addEventListener('click', function () {
+                    boxes.forEach(function (box) {
+                        box.checked = false;
+                        delete state[box.dataset.id];
+                    });
+                    save();
+                    updateCard(card);
+                });
+
+                updateCard(card);
+            });
+        })();
+    </script>
+</body>
+
+</html>

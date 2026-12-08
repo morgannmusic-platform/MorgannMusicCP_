@@ -49,6 +49,29 @@ function injectReplyButtonsOnDashboardNotifs(notifs) {
     });
 }
 
+function hasActiveSubscription(profile) {
+    if (!profile) return false;
+
+    const role = String(profile.role || "").trim().toLowerCase();
+    if (role === "admin") return true;
+
+    const status = String(
+        profile.subscriptionStatus ||
+        profile.subscription_status ||
+        ""
+    ).trim().toLowerCase();
+
+    return ["active", "actif", "trialing", "paid", "paying", "valid"].includes(status);
+}
+
+function showSubscriptionPopup() {
+    const overlay = document.getElementById("subscription-popup-overlay");
+    if (!overlay) return;
+
+    overlay.classList.add("show");
+    overlay.setAttribute("aria-hidden", "false");
+}
+
 onAuthStateChanged(auth, async (user) => {
     if (!user) return;
 
@@ -71,6 +94,10 @@ onAuthStateChanged(auth, async (user) => {
         }
 
         if (profile) {
+            if (!hasActiveSubscription(profile)) {
+                showSubscriptionPopup();
+            }
+
             const planName = profile.planName || profile.plan_name || "starter";
             const planBadge = document.getElementById("overview-plan-badge");
             if (planBadge) planBadge.textContent = formatPlanLabel(planName);

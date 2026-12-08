@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <title>Gestion YouTube - MM-CP</title>
     <link rel="stylesheet" href="js/reponsive.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#FC8FB0">
 
     <style>
@@ -65,13 +65,18 @@
             }
         }
 
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: var(--text-main);
             margin: 0;
             padding: 20px;
             margin-top: 3.8rem;
-            box-sizing: border-box;
             transition: background 0.3s ease, color 0.3s ease;
         }
 
@@ -120,6 +125,7 @@
             display: flex;
             align-items: center;
             gap: 18px;
+            min-width: 0;
         }
 
         .channel-avatar {
@@ -129,23 +135,35 @@
             object-fit: cover;
             border: 3px solid var(--primary);
             background: rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        .channel-meta {
+            min-width: 0;
         }
 
         .channel-meta h3 {
             margin: 0 0 4px 0;
             font-size: 20px;
             color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .channel-meta p {
             margin: 0;
             font-size: 13px;
             color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .channel-stats {
             display: flex;
-            gap: 16px;
+            align-items: center;
+            gap: 12px;
             flex-wrap: wrap;
         }
 
@@ -157,6 +175,7 @@
             font-size: 13px;
             font-weight: 600;
             color: var(--text-main);
+            white-space: nowrap;
         }
 
         .filter-bar {
@@ -202,7 +221,6 @@
             outline: none;
             color: var(--input-text);
             font-family: inherit;
-            box-sizing: border-box;
         }
 
         .filter-select {
@@ -243,9 +261,11 @@
             transition: all 0.3s;
         }
 
-        .btn:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        @media (hover: hover) {
+            .btn:hover:not(:disabled) {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            }
         }
 
         .btn:disabled {
@@ -294,12 +314,15 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            min-width: 0;
             transition: all 0.3s ease;
         }
 
-        .video-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        @media (hover: hover) {
+            .video-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            }
         }
 
         .thumb-wrapper {
@@ -349,6 +372,7 @@
             margin-bottom: 14px;
             font-size: 12px;
             color: var(--text-muted);
+            flex-wrap: wrap;
         }
 
         .badge {
@@ -358,6 +382,7 @@
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
+            white-space: nowrap;
         }
 
         .badge-public {
@@ -385,12 +410,20 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .page-numbers {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
         }
 
         .page-btn {
-            padding: 8px 16px;
+            padding: 8px 14px;
             border: 1px solid var(--page-btn-border);
             background: var(--page-btn-bg);
             cursor: pointer;
@@ -429,6 +462,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            padding: 16px;
             z-index: 10000;
             opacity: 0;
             pointer-events: none;
@@ -450,10 +484,11 @@
             border-radius: 34px;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
             padding: 30px;
-            width: 90%;
+            width: 100%;
             max-width: 540px;
-            max-height: 85vh;
+            max-height: 85dvh;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             position: relative;
             color: var(--text-main);
         }
@@ -470,10 +505,13 @@
             cursor: pointer;
             font-weight: bold;
             color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .artist-select-item {
-            padding: 14px 20px;
+            padding: 14px 18px;
             margin-bottom: 10px;
             cursor: pointer;
             background-color: var(--select-item-bg);
@@ -484,7 +522,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 15px;
+            gap: 12px;
             color: var(--text-main);
         }
 
@@ -497,7 +535,8 @@
         .artist-select-left {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
+            min-width: 0;
         }
 
         .artist-select-left img {
@@ -505,12 +544,23 @@
             height: 44px;
             border-radius: 50%;
             object-fit: cover;
+            flex-shrink: 0;
+        }
+
+        .artist-select-left span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .artist-yt-tag {
             font-size: 12px;
             font-weight: 600;
             color: var(--primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 45%;
         }
 
         .form-group {
@@ -530,6 +580,7 @@
         .form-group input,
         .form-group textarea,
         .form-group select {
+            width: 100%;
             padding: 12px 16px;
             border-radius: 16px;
             border: 1px solid var(--input-border);
@@ -637,6 +688,163 @@
                 opacity: 0.9;
             }
         }
+
+        /* ===========================
+           RESPONSIVE TÉLÉPHONE
+           =========================== */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+                margin-top: 3.4rem;
+            }
+
+            .header-actions {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+
+            .header-actions h2 {
+                font-size: 22px;
+            }
+
+            .header-buttons {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                width: 100%;
+            }
+
+            .header-buttons .btn {
+                width: 100%;
+                padding: 10px 12px;
+                font-size: 13px;
+            }
+
+            .channel-card {
+                flex-direction: column;
+                align-items: stretch;
+                padding: 16px;
+                border-radius: 24px;
+                gap: 14px;
+                margin-bottom: 16px;
+            }
+
+            .channel-main {
+                gap: 12px;
+            }
+
+            .channel-avatar {
+                width: 54px;
+                height: 54px;
+            }
+
+            .channel-meta h3 {
+                font-size: 17px;
+            }
+
+            .channel-stats {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            .stat-pill {
+                text-align: center;
+                padding: 8px 10px;
+                font-size: 12px;
+            }
+
+            .channel-stats .btn-view {
+                grid-column: 1 / -1;
+                width: 100%;
+                padding: 10px 16px;
+            }
+
+            .filter-bar {
+                flex-direction: column;
+                align-items: stretch;
+                border-radius: 22px;
+                padding: 12px;
+                gap: 10px;
+                margin-bottom: 18px;
+            }
+
+            .filter-input-wrapper {
+                min-width: 100%;
+            }
+
+            .filter-input,
+            .filter-select {
+                width: 100%;
+                font-size: 16px;
+                padding-top: 10px;
+                padding-bottom: 10px;
+            }
+
+            .videos-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+                margin-bottom: 20px;
+            }
+
+            .video-card {
+                border-radius: 24px;
+                padding: 14px;
+            }
+
+            .thumb-wrapper {
+                border-radius: 16px;
+            }
+
+            .video-desc {
+                min-height: 0;
+            }
+
+            .card-actions .btn-view {
+                width: 100%;
+                padding: 10px 16px;
+            }
+
+            .popup-overlay {
+                padding: 12px;
+                align-items: flex-end;
+            }
+
+            .popup-content {
+                padding: 22px 18px;
+                border-radius: 26px 26px 20px 20px;
+                max-height: 88dvh;
+            }
+
+            .popup-close {
+                top: 16px;
+                right: 16px;
+            }
+
+            .form-group input,
+            .form-group textarea,
+            .form-group select {
+                font-size: 16px;
+            }
+
+            .artist-select-item {
+                padding: 12px 14px;
+                border-radius: 18px;
+            }
+
+            .toast-container {
+                left: 12px;
+                right: 12px;
+                bottom: 14px;
+            }
+
+            .toast {
+                text-align: center;
+                font-size: 13px;
+            }
+        }
     </style>
 </head>
 
@@ -686,7 +894,7 @@
                         <path
                             d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
                     </svg>
-                    <input type="text" id="search-input" class="filter-input"
+                    <input type="search" id="search-input" class="filter-input"
                         placeholder="Rechercher une vidéo par titre...">
                 </div>
 
@@ -707,7 +915,7 @@
 
             <div class="pagination">
                 <button id="btn-prev" class="page-btn" onclick="pagePrecedente()">◀</button>
-                <div id="page-numbers" style="display: flex; gap: 5px;"></div>
+                <div id="page-numbers" class="page-numbers"></div>
                 <button id="btn-next" class="page-btn" onclick="pageSuivante()">▶</button>
             </div>
         </div>
@@ -716,7 +924,7 @@
     <div id="select-artist-popup" class="popup-overlay">
         <div class="popup-content">
             <button type="button" class="popup-close" id="close-artist-popup" style="display: none;">✕</button>
-            <h2 style="margin-top:0;">Sélectionner un artiste</h2>
+            <h2 style="margin-top:0; padding-right: 36px;">Sélectionner un artiste</h2>
             <p style="font-size:14px; color: var(--text-muted); margin-bottom: 20px;">Choisissez un artiste ayant une
                 chaîne YouTube associée :</p>
             <div id="user-artists-list"></div>
@@ -726,7 +934,7 @@
     <div id="upload-video-popup" class="popup-overlay">
         <div class="popup-content">
             <button type="button" class="popup-close" id="close-upload-popup">✕</button>
-            <h2 style="margin-top:0;">Importer une vidéo sur YouTube</h2>
+            <h2 style="margin-top:0; padding-right: 36px;">Importer une vidéo sur YouTube</h2>
             <p style="font-size:13px; color: var(--text-muted); margin-bottom: 18px;">La vidéo sera envoyée directement
                 sur la chaîne YouTube de l'artiste.</p>
 
@@ -845,7 +1053,7 @@
             const closeBtn = document.getElementById("close-artist-popup");
             const containerList = document.getElementById("user-artists-list");
 
-            closeBtn.style.display = canClose ? "block" : "none";
+            closeBtn.style.display = canClose ? "flex" : "none";
             containerList.innerHTML = "<p>Chargement de vos artistes...</p>";
             popup.classList.add("show");
 

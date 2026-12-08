@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Litual AI | Portail utilisateur</title>
     <link rel="icon" href="/assets/img/litual/litual-logo.png" type="image/png" />
     <link rel="stylesheet" href="/portail/js/reponsive.css" />
@@ -59,7 +59,7 @@
 
         body {
             margin: 0;
-            min-height: 100vh;
+            min-height: 100dvh;
             color: var(--text);
             font-family: "Segoe UI", system-ui, sans-serif;
             overflow: hidden;
@@ -71,7 +71,6 @@
             }
         }
 
-        /* VERROUILLAGE ABSOLU DE LA ZONE DE CHAT */
         main.main-content.litual-main {
             position: fixed !important;
             top: 110px !important;
@@ -83,7 +82,6 @@
             margin: 0 !important;
             padding: 0 !important;
             max-width: none !important;
-            box-sizing: border-box !important;
             z-index: 10;
         }
 
@@ -94,7 +92,6 @@
             align-items: stretch;
             width: 100%;
             height: 100%;
-            box-sizing: border-box;
             padding: 0;
         }
 
@@ -116,7 +113,7 @@
 
         @media (prefers-color-scheme: dark) {
             .conversation-sidebar {
-                background: rgba(20, 0, 6, 0.85);
+                background: rgba(20, 0, 6, 0.92);
                 border-left: 1px solid var(--border-glass);
             }
         }
@@ -128,6 +125,7 @@
             gap: 8px;
             padding: 4px 10px 12px;
             border-bottom: 1px solid var(--line);
+            flex-shrink: 0;
         }
 
         .sidebar-title {
@@ -166,6 +164,7 @@
             padding: 9px 12px;
             cursor: pointer;
             box-shadow: 0 10px 20px rgba(117, 90, 155, 0.18);
+            white-space: nowrap;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -226,7 +225,10 @@
             gap: 10px;
             margin-top: 14px;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             padding-right: 4px;
+            flex: 1;
+            min-height: 0;
         }
 
         .conversation-item {
@@ -263,9 +265,11 @@
             }
         }
 
-        .conversation-item:hover {
-            transform: translateY(-1px);
-            border-color: var(--primary);
+        @media (hover: hover) {
+            .conversation-item:hover {
+                transform: translateY(-1px);
+                border-color: var(--primary);
+            }
         }
 
         .conversation-main {
@@ -297,6 +301,7 @@
             cursor: pointer;
             padding: 4px 6px;
             border-radius: 8px;
+            flex-shrink: 0;
         }
 
         .chat-shell {
@@ -316,13 +321,14 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 10px;
             padding: 16px 18px 12px;
             border-bottom: 1px solid var(--line);
             background: linear-gradient(135deg, rgba(255, 239, 244, 0.90), rgba(255, 239, 244, 0.35));
             backdrop-filter: blur(18px) saturate(1.2);
             -webkit-backdrop-filter: blur(18px) saturate(1.2);
             box-shadow: inset 0 -1px 0 rgba(156, 120, 170, 0.12);
+            flex-shrink: 0;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -354,7 +360,15 @@
             color: var(--text);
         }
 
+        .chat-header-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
         .rename-btn,
+        .settings-btn,
         .history-toggle {
             border: 1px solid rgba(123, 107, 246, 0.16);
             background: rgba(255, 255, 255, 0.5);
@@ -363,11 +377,23 @@
             font-weight: 700;
             padding: 9px 12px;
             cursor: pointer;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .settings-btn:hover,
+        .rename-btn:hover {
+            border-color: var(--primary);
+            transform: translateY(-1px);
         }
 
         @media (prefers-color-scheme: dark) {
 
             .rename-btn,
+            .settings-btn,
             .history-toggle {
                 background: rgba(255, 255, 255, 0.1);
                 border: 1px solid var(--border-glass);
@@ -377,6 +403,9 @@
 
         .history-toggle {
             display: none;
+            align-items: center;
+            justify-content: center;
+            min-width: 38px;
         }
 
         .conversation-name-badge {
@@ -389,6 +418,10 @@
             font-size: 0.8rem;
             font-weight: 700;
             color: var(--text);
+            max-width: calc(100% - 36px);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -406,17 +439,18 @@
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 14px;
             padding: 16px 18px 10px;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             min-height: 0;
         }
 
         .msg {
             max-width: 78%;
             padding: 14px 16px;
-            border-radius: 36px;
-            line-height: 1.6;
+            border-radius: 28px;
+            line-height: 1.55;
             word-break: break-word;
             box-shadow: 0 12px 24px rgba(24, 17, 35, 0.04);
         }
@@ -533,14 +567,15 @@
             position: relative;
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 14px 18px 18px;
+            gap: 10px;
+            padding: 12px 16px 14px;
             border-top: 1px solid var(--line);
             border-bottom: 1px solid var(--line);
             background: linear-gradient(135deg, rgba(255, 239, 244, 0.45), rgba(255, 239, 244, 0.75));
             backdrop-filter: blur(18px) saturate(1.2);
             -webkit-backdrop-filter: blur(18px) saturate(1.2);
             box-shadow: inset 0 1px 0 rgba(156, 120, 170, 0.10), 0 -10px 20px rgba(123, 107, 246, 0.04);
+            flex-shrink: 0;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -553,13 +588,14 @@
 
         .chat-input-wrap {
             flex: 1;
+            min-width: 0;
             display: flex;
             align-items: center;
-            min-height: 52px;
+            min-height: 48px;
             background: rgba(255, 255, 255, 0.8);
             border: 1px solid #fc8fb048;
-            border-radius: 36px;
-            padding: 12px 14px;
+            border-radius: 28px;
+            padding: 10px 14px;
             transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
@@ -581,17 +617,15 @@
 
         textarea {
             width: 100%;
-            min-height: 52px;
-            max-height: 180px;
-            resize: vertical;
+            min-height: 28px;
+            max-height: 140px;
+            resize: none;
             border: none;
             background: transparent;
             outline: none;
             color: var(--text);
             font: inherit;
-            line-height: 1.5;
-            display: flex;
-            align-items: center;
+            line-height: 1.45;
         }
 
         textarea::placeholder {
@@ -600,10 +634,10 @@
 
         .send-button {
             border: none;
-            border-radius: 16px;
-            min-width: 136px;
-            height: 52px;
-            padding: 0 18px;
+            border-radius: 20px;
+            min-width: 112px;
+            height: 48px;
+            padding: 0 16px;
             background: var(--primary);
             color: #341d3f;
             font-weight: 800;
@@ -612,7 +646,7 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            align-self: center;
+            flex-shrink: 0;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -628,7 +662,7 @@
 
         .empty-state {
             margin: auto;
-            padding: 18px 10px;
+            padding: 18px 14px;
             text-align: center;
             color: var(--muted);
             border: 1px dashed rgba(123, 107, 246, 0.2);
@@ -644,12 +678,219 @@
             }
         }
 
+        /* =========================================================
+           POP-UP PARAMÈTRES LITUAL AI
+           ========================================================= */
+        .litual-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(20, 10, 24, 0.55);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 2500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .litual-modal {
+            width: 100%;
+            max-width: 460px;
+            background: #fff6f9;
+            border: 1px solid rgba(252, 143, 176, 0.45);
+            border-radius: 28px;
+            padding: 22px 22px 20px;
+            box-shadow: 0 24px 60px rgba(24, 10, 32, 0.28);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .litual-modal {
+                background: #24040e;
+                border-color: var(--border-glass);
+                color: #ffffff;
+            }
+        }
+
+        .litual-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .litual-modal-title {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .litual-modal-close {
+            border: none;
+            background: rgba(252, 143, 176, 0.2);
+            color: var(--text);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-grid;
+            place-items: center;
+        }
+
+        .litual-setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px 14px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.65);
+            border: 1px solid var(--line);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .litual-setting-group {
+                background: rgba(255, 255, 255, 0.05);
+            }
+        }
+
+        .litual-setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .litual-setting-label {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .litual-setting-desc {
+            font-size: 0.8rem;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .litual-segmented {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: rgba(252, 143, 176, 0.14);
+            padding: 4px;
+            border-radius: 14px;
+        }
+
+        .litual-segmented button {
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .litual-segmented button.active {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(252, 143, 176, 0.35);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .litual-segmented button.active {
+                color: #2c000d;
+            }
+        }
+
+        /* Interrupteur Switch */
+        .litual-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        .litual-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .litual-slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: rgba(156, 120, 170, 0.28);
+            transition: 0.25s;
+            border-radius: 999px;
+        }
+
+        .litual-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #ffffff;
+            transition: 0.25s;
+            border-radius: 50%;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .litual-switch input:checked+.litual-slider {
+            background-color: var(--primary);
+        }
+
+        .litual-switch input:checked+.litual-slider:before {
+            transform: translateX(22px);
+        }
+
+        .litual-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 4px;
+        }
+
+        .litual-modal-save {
+            border: none;
+            border-radius: 14px;
+            padding: 10px 18px;
+            background: var(--primary);
+            color: #ffffff;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .litual-modal-save {
+                color: #2c000d;
+            }
+        }
+
+        /* =========================================================
+           TABLETTE (769px - 980px)
+           ========================================================= */
         @media (max-width: 980px) {
             main.main-content.litual-main {
-                top: 100px !important;
-                bottom: 110px !important;
-                left: 12px !important;
-                right: 12px !important;
+                top: 105px !important;
+                bottom: 20px !important;
+                left: 205px !important;
+                right: 14px !important;
             }
 
             .litual-shell {
@@ -658,19 +899,25 @@
 
             .conversation-sidebar {
                 position: fixed;
-                right: 12px;
-                top: 100px;
-                bottom: 110px;
-                width: min(300px, calc(100vw - 24px));
+                left: 205px;
+                top: 105px;
+                bottom: 20px;
+                height: auto;
+                width: min(290px, calc(100vw - 220px));
                 z-index: 30;
-                transform: translateX(110%);
-                transition: transform 0.25s ease;
+                border-radius: 26px;
+                border: 1px solid var(--border-glass);
+                box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+                transform: translateX(-115%);
+                transition: transform 0.25s ease, opacity 0.25s ease;
                 opacity: 0;
+                pointer-events: none;
             }
 
             .conversation-sidebar.open {
                 transform: translateX(0);
                 opacity: 1;
+                pointer-events: auto;
             }
 
             .history-toggle {
@@ -680,34 +927,124 @@
             .chat-shell {
                 min-height: 0;
                 height: 100%;
+                border-radius: 26px;
+            }
+        }
+
+        /* =========================================================
+           TÉLÉPHONE (<= 768px)
+           ========================================================= */
+        @media (max-width: 768px) {
+            main.main-content.litual-main {
+                top: 94px !important;
+                bottom: 94px !important;
+                left: 12px !important;
+                right: 12px !important;
+            }
+
+            .conversation-sidebar {
+                position: fixed;
+                top: 94px;
+                bottom: 94px;
+                left: 12px;
+                right: auto;
+                height: auto;
+                width: min(300px, calc(100vw - 24px));
+                z-index: 950;
+                border-radius: 28px;
+                border: 1px solid var(--border-glass);
+                box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+                transform: translateX(calc(-100% - 24px));
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            .conversation-sidebar.open {
+                transform: translateX(0);
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+            .chat-shell {
+                border-radius: 28px;
             }
         }
 
         @media (max-width: 640px) {
             .chat-header {
-                padding: 12px 12px 10px;
+                padding: 10px 12px;
+                gap: 8px;
+            }
+
+            .chat-header-label {
+                display: none;
+            }
+
+            .current-conversation-title {
+                font-size: 0.95rem;
+            }
+
+            .rename-btn,
+            .settings-btn {
+                padding: 7px 10px;
+                font-size: 12px;
+            }
+
+            .conversation-name-badge {
+                margin: 8px 12px 0;
+                max-width: calc(100% - 24px);
+                font-size: 0.75rem;
+                padding: 6px 10px;
             }
 
             .chat-messages {
-                padding-left: 12px;
-                padding-right: 12px;
-            }
-
-            .chat-form {
-                flex-direction: column;
-                align-items: stretch;
-                padding-left: 12px;
-                padding-right: 12px;
-            }
-
-            .send-button {
-                width: 100%;
+                padding: 12px;
+                gap: 10px;
             }
 
             .msg {
-                max-width: 90%;
+                max-width: 88%;
+                padding: 11px 14px;
+                font-size: 14px;
+                border-radius: 22px;
+            }
+
+            .chat-form {
+                flex-direction: row;
+                align-items: flex-end;
+                gap: 8px;
+                padding: 10px 10px 12px;
+            }
+
+            .chat-input-wrap {
+                min-height: 44px;
+                padding: 8px 12px;
+                border-radius: 22px;
+            }
+
+            textarea {
+                font-size: 16px;
+                min-height: 24px;
+                max-height: 100px;
+            }
+
+            .send-button {
+                width: auto;
+                min-width: 78px;
+                height: 44px;
+                padding: 0 14px;
+                font-size: 13px;
+                border-radius: 22px;
             }
         }
+        .rename-btn.delete-btn {
+            color: #d93a5b;
+        }
+
+        .rename-btn.delete-btn:hover {
+            border-color: #d93a5b;
+        }
+
     </style>
 </head>
 
@@ -774,7 +1111,14 @@
                         <div id="current-conversation-title" class="current-conversation-title">Nouvelle conversation
                         </div>
                     </div>
-                    <button type="button" class="rename-btn" id="rename-conversation">Renommer</button>
+                    <div class="chat-header-actions">
+                        <button type="button" class="settings-btn" id="open-settings" title="Paramètres de Litual">
+                            <span>⚙️</span>
+                            <span>Paramètres</span>
+                        </button>
+                        <button type="button" class="rename-btn" id="rename-conversation">Renommer</button>
+                        <button type="button" class="rename-btn delete-btn" id="delete-conversation">Supprimer</button>
+                    </div>
                 </div>
 
                 <div id="conversation-name-badge" class="conversation-name-badge hidden"></div>
@@ -784,13 +1128,65 @@
                 <form id="chat-form" class="chat-form">
                     <div class="chat-input-wrap">
                         <textarea id="user-input" rows="1"
-                            placeholder="Parle-moi de ton profil, tes artistes ou tes sorties…"></textarea>
+                            placeholder="Posez votre question sur votre compte, vos artistes ou vos sorties…"></textarea>
                     </div>
                     <button type="submit" class="send-button" id="send-button">Envoyer</button>
                 </form>
             </section>
         </div>
     </main>
+
+    <!-- Modale Paramètres Litual -->
+    <div id="litual-settings-modal" class="litual-modal-backdrop hidden" role="dialog" aria-modal="true"
+        aria-labelledby="litual-settings-title">
+        <div class="litual-modal">
+            <div class="litual-modal-header">
+                <h2 id="litual-settings-title" class="litual-modal-title">⚙️ Paramètres de Litual</h2>
+                <button type="button" class="litual-modal-close" id="close-settings" aria-label="Fermer">✕</button>
+            </div>
+
+            <div class="litual-setting-group">
+                <div class="litual-setting-label">Forme d'adresse</div>
+                <div class="litual-setting-desc">Choisissez si Litual doit vous vouvoyer ou vous tutoyer dans ses
+                    réponses.</div>
+                <div class="litual-segmented" id="address-mode-group">
+                    <button type="button" data-address-mode="vous" class="active">Vouvoyer (Vous)</button>
+                    <button type="button" data-address-mode="tu">Tutoyer (Tu)</button>
+                </div>
+            </div>
+
+            <div class="litual-setting-group">
+                <div class="litual-setting-row">
+                    <div>
+                        <div class="litual-setting-label">Utiliser des emojis</div>
+                        <div class="litual-setting-desc">Autoriser Litual à ajouter des emojis dans ses messages.</div>
+                    </div>
+                    <label class="litual-switch">
+                        <input type="checkbox" id="setting-use-emojis" checked />
+                        <span class="litual-slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="litual-setting-group">
+                <div class="litual-setting-row">
+                    <div>
+                        <div class="litual-setting-label">Enlever le Markdown</div>
+                        <div class="litual-setting-desc">Supprimer toute mise en forme Markdown (**, *, #, etc.) des
+                            réponses.</div>
+                    </div>
+                    <label class="litual-switch">
+                        <input type="checkbox" id="setting-strip-markdown" />
+                        <span class="litual-slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="litual-modal-footer">
+                <button type="button" class="litual-modal-save" id="save-settings">Enregistrer</button>
+            </div>
+        </div>
+    </div>
 
     <script type="module" src="/portail/js/litual.js"></script>
 </body>

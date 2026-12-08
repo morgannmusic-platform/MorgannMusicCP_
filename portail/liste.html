@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <title>Gestion des Listes (GreenList & BlackList) - MM-CP</title>
     <link rel="stylesheet" href="js/reponsive.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#FFEFF4">
 
     <style>
@@ -29,13 +29,18 @@
             }
         }
 
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             color: var(--dark);
             margin: 0;
             padding: 20px;
             margin-top: 3.8rem;
-            box-sizing: border-box;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -72,7 +77,7 @@
 
         .header-actions p {
             color: #6b7280;
-            margin-top: 4px;
+            margin: 4px 0 0 0;
             font-size: 14px;
         }
 
@@ -103,9 +108,11 @@
             transition: all 0.3s ease;
         }
 
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        @media (hover: hover) {
+            .btn:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            }
         }
 
         .btn-green {
@@ -219,18 +226,19 @@
             }
         }
 
-        /* Modal Styles */
         .modal-overlay {
             position: fixed;
             top: 0;
             left: 0;
-            width: 100vw;
-            height: 100vh;
+            width: 100%;
+            height: 100%;
             background: rgba(0, 0, 0, 0.5);
             backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 16px;
             z-index: 9999;
             opacity: 0;
             pointer-events: none;
@@ -247,13 +255,13 @@
             padding: 28px;
             border-radius: 28px;
             max-width: 580px;
-            width: 90%;
-            max-height: 90vh;
+            width: 100%;
+            max-height: 90dvh;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
             transform: scale(0.92);
             transition: transform 0.25s ease;
-            box-sizing: border-box;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -274,7 +282,8 @@
         .modal-header {
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
+            gap: 12px;
             margin-bottom: 20px;
             padding-bottom: 12px;
             border-bottom: 1px solid rgba(200, 200, 200, 0.2);
@@ -292,15 +301,22 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            line-height: 1.3;
+        }
+
+        .modal-title svg {
+            flex-shrink: 0;
         }
 
         .close-btn {
             background: none;
             border: none;
-            font-size: 24px;
+            font-size: 26px;
             cursor: pointer;
             color: #888;
             line-height: 1;
+            padding: 0 4px;
+            flex-shrink: 0;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -334,7 +350,6 @@
             border-radius: 16px;
             font-size: 14px;
             outline: none;
-            box-sizing: border-box;
             background: #ffffff;
             color: #111827;
             transition: border-color 0.2s;
@@ -356,7 +371,6 @@
             box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.3);
         }
 
-        /* Custom Platform Selector with Logos */
         .platform-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -377,6 +391,13 @@
             font-size: 13px;
             font-weight: 600;
             color: var(--dark);
+            min-width: 0;
+        }
+
+        .platform-option span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -419,8 +440,8 @@
             background: #fee2e2;
             color: #ef4444;
             border: none;
-            width: 38px;
-            height: 38px;
+            width: 42px;
+            height: 42px;
             border-radius: 12px;
             cursor: pointer;
             display: flex;
@@ -444,6 +465,8 @@
         }
 
         .period-group span {
+            display: block;
+            margin-bottom: 4px;
             font-size: 12px;
             color: #888;
         }
@@ -454,7 +477,14 @@
             }
         }
 
-        /* Items List Display */
+        .modal-footer-actions {
+            margin-top: 24px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
         .data-card-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -472,6 +502,7 @@
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
             transition: transform 0.2s, box-shadow 0.2s;
             position: relative;
+            min-width: 0;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -480,9 +511,11 @@
             }
         }
 
-        .item-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
+        @media (hover: hover) {
+            .item-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
+            }
         }
 
         .item-card-header {
@@ -490,6 +523,7 @@
             align-items: center;
             gap: 12px;
             margin-bottom: 12px;
+            flex-wrap: wrap;
         }
 
         .item-platform-badge {
@@ -518,6 +552,7 @@
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
+            white-space: nowrap;
         }
 
         .status-demande {
@@ -603,7 +638,6 @@
             }
         }
 
-        /* Toast notifications */
         .toast-container {
             position: fixed;
             bottom: 20px;
@@ -653,6 +687,140 @@
                 opacity: 0;
             }
         }
+
+        /* ===========================
+           RESPONSIVE TÉLÉPHONE
+           =========================== */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+                margin-top: 3.4rem;
+            }
+
+            .header-actions {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 14px;
+                margin-bottom: 18px;
+            }
+
+            .header-actions h2 {
+                font-size: 22px;
+            }
+
+            .header-actions p {
+                font-size: 13px;
+            }
+
+            .action-buttons {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 8px;
+                width: 100%;
+            }
+
+            .action-buttons .btn {
+                width: 100%;
+                padding: 11px 16px;
+                font-size: 14px;
+            }
+
+            .tabs-container {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                padding-bottom: 8px;
+                margin-bottom: 16px;
+            }
+
+            .tab-btn {
+                padding: 10px 8px;
+                font-size: 13px;
+                text-align: center;
+                border-radius: 20px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .data-card-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+
+            .item-card {
+                padding: 16px;
+                border-radius: 20px;
+            }
+
+            .item-details {
+                font-size: 13.5px;
+            }
+
+            .modal-overlay {
+                padding: 10px;
+                align-items: flex-end;
+            }
+
+            .modal-card {
+                padding: 20px 16px;
+                border-radius: 24px 24px 18px 18px;
+                max-height: 90dvh;
+            }
+
+            .modal-title {
+                font-size: 17px;
+            }
+
+            .platform-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            .platform-option {
+                padding: 9px 10px;
+                font-size: 12.5px;
+                border-radius: 14px;
+            }
+
+            .form-input,
+            .form-select {
+                font-size: 16px;
+                padding: 11px 14px;
+            }
+
+            .period-group {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .modal-footer-actions {
+                flex-direction: column-reverse;
+                align-items: stretch;
+            }
+
+            .modal-footer-actions .btn {
+                width: 100%;
+                padding: 12px 16px;
+            }
+
+            .empty-state-container {
+                padding: 32px 16px;
+                border-radius: 20px;
+                font-size: 14px;
+            }
+
+            .toast-container {
+                left: 12px;
+                right: 12px;
+                bottom: 14px;
+            }
+
+            .toast {
+                text-align: center;
+                font-size: 13px;
+            }
+        }
     </style>
 </head>
 
@@ -687,20 +855,16 @@
                 </div>
             </div>
 
-            <!-- Onglets d'affichage -->
             <div class="tabs-container">
                 <button id="tab-green-btn" class="tab-btn active-green" onclick="changerOnglet('green')">
-                    💚 GreenList (Liste Verte)
+                    💚 GreenList
                 </button>
                 <button id="tab-red-btn" class="tab-btn" onclick="changerOnglet('red')">
-                    🚨 BlackList (Liste Rouge)
+                    🚨 BlackList
                 </button>
             </div>
 
-            <!-- Contenu de la liste -->
-            <div id="list-content" class="data-card-grid">
-                <!-- Les cartes seront chargées dynamiquement -->
-            </div>
+            <div id="list-content" class="data-card-grid"></div>
         </div>
     </div>
 
@@ -713,13 +877,12 @@
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                         <polyline points="22 4 12 14.01 9 11.01" />
                     </svg>
-                    Ajouter à la Liste Verte (GreenList)
+                    <span>Ajouter à la Liste Verte (GreenList)</span>
                 </div>
                 <button class="close-btn" onclick="fermerModal('modal-greenlist')">&times;</button>
             </div>
 
             <form id="form-greenlist" onsubmit="soumettreGreenList(event)">
-                <!-- Sélection de la plateforme -->
                 <div class="form-group">
                     <label class="form-label">Choisir la plateforme *</label>
                     <div class="platform-grid" id="green-platforms">
@@ -766,7 +929,6 @@
                     </div>
                 </div>
 
-                <!-- Sélection de la sortie -->
                 <div class="form-group">
                     <label class="form-label" for="green-release-select">Choisir une sortie *</label>
                     <select id="green-release-select" class="form-select" required>
@@ -774,7 +936,6 @@
                     </select>
                 </div>
 
-                <!-- Liens vers chaîne / profil / compte -->
                 <div class="form-group">
                     <label class="form-label">Lien(s) de la chaîne / profil / compte *</label>
                     <div id="green-links-container">
@@ -784,12 +945,12 @@
                         </div>
                     </div>
                     <button type="button" class="btn btn-outline"
-                        style="margin-top: 8px; font-size: 13px; padding: 6px 14px;" onclick="ajouterChampLienGreen()">
+                        style="margin-top: 8px; font-size: 13px; padding: 8px 14px;" onclick="ajouterChampLienGreen()">
                         + Ajouter un autre lien
                     </button>
                 </div>
 
-                <div style="margin-top: 24px; text-align: right;">
+                <div class="modal-footer-actions">
                     <button type="button" class="btn btn-secondary"
                         onclick="fermerModal('modal-greenlist')">Annuler</button>
                     <button type="submit" class="btn btn-green">Envoyer la demande</button>
@@ -809,13 +970,12 @@
                         <line x1="12" y1="9" x2="12" y2="13" />
                         <line x1="12" y1="17" x2="12.01" y2="17" />
                     </svg>
-                    Ajouter à la Liste Rouge (BlackList)
+                    <span>Ajouter à la Liste Rouge (BlackList)</span>
                 </div>
                 <button class="close-btn" onclick="fermerModal('modal-blacklist')">&times;</button>
             </div>
 
             <form id="form-blacklist" onsubmit="soumettreBlackList(event)">
-                <!-- Plateformes BlackList -->
                 <div class="form-group">
                     <label class="form-label">Choisir la plateforme *</label>
                     <div class="platform-grid" id="red-platforms">
@@ -886,7 +1046,6 @@
                     </div>
                 </div>
 
-                <!-- Sélection de la sortie -->
                 <div class="form-group">
                     <label class="form-label" for="red-release-select">Choisir une sortie *</label>
                     <select id="red-release-select" class="form-select" required>
@@ -894,14 +1053,12 @@
                     </select>
                 </div>
 
-                <!-- Sélection de la piste -->
                 <div class="form-group">
                     <label class="form-label" for="red-track-input">Piste (Titre ou numéro de morceau) *</label>
                     <input type="text" id="red-track-input" class="form-input"
                         placeholder="Ex: Morceau #1 ou Nom du titre" required>
                 </div>
 
-                <!-- Période (optionnel) -->
                 <div class="form-group">
                     <label class="form-label">Période d'effet (Optionnel)</label>
                     <div class="period-group">
@@ -916,7 +1073,7 @@
                     </div>
                 </div>
 
-                <div style="margin-top: 24px; text-align: right;">
+                <div class="modal-footer-actions">
                     <button type="button" class="btn btn-secondary"
                         onclick="fermerModal('modal-blacklist')">Annuler</button>
                     <button type="submit" class="btn btn-red">Envoyer la demande</button>
@@ -925,7 +1082,6 @@
         </div>
     </div>
 
-    <!-- Conteneur de Notifications Toast -->
     <div id="toast-container" class="toast-container"></div>
 
     <script type="module">

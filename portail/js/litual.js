@@ -2,1402 +2,1331 @@ import { auth } from "/assets/js/firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { api } from "/assets/js/api.js";
 
-const state = {
-    user: null,
-    profile: {},
-    artists: [],
-    releases: [],
-    tracks: [],
-    plays: [],
-    tracklists: [],
-    events: [],
-    freeboard: [],
-    payouts: [],
-    withdrawals: [],
-    reviews: [],
-    supportTickets: [],
-    conversations: [],
-    activeConversationId: null,
-    pendingPrompt: null,
-    pendingProfileUpdate: null,
-    pendingSuggestedUpdate: null,
+// ============================================================================
+// CONFIG
+// ============================================================================
+
+const LITUAL_ENDPOINT = "https://mm-cp-ai-worker.morgann-rachedi.workers.dev";
+const LITUAL_PREFS_STORAGE_KEY = "litual_ai_preferences_v1";
+
+const MAX_TOOL_ROUNDS = 3;          // nombre max d'allers-retours "lecture de données"
+const MAX_TOOLS_PER_ROUND = 3;      // ressources lues en même temps
+const MAX_REPLY_CHARS = 500;        // limite d'une réponse de Litual, en CARACTÈRES (pas en tokens)
+const TARGET_REPLY_CHARS = 450;     // cible donnée à l'IA pour garder de la marge
+const MAX_HISTORY_MESSAGES = 12;    // messages envoyés à l'IA (économie de tokens)
+const MAX_HISTORY_CHARS = 1800;     // taille max par message d'historique
+const MAX_RESOURCE_ROWS = 40;
+const MAX_RESOURCE_CHARS = 7000;
+const CONTEXT_TTL_MS = 60 * 1000;
+const REQUEST_TIMEOUT_MS = 60 * 1000;
+
+const DEFAULT_PREFERENCES = {
+    addressMode: "vous",   // "vous" | "tu"
+    useEmojis: true,
+    stripMarkdown: false
 };
 
+/**
+ * Ressources que Litual peut LIRE (lecture seule), uniquement à la demande.
+ * - scope "account" : données du compte connecté
+ * - scope "global"  : tables globales de la plateforme (app_versions, etc.)
+ * - ctx      : chemin dans la réponse de /api/users/:uid/litual-context
+ * - endpoint : route de secours si litual-context ne contient pas la donnée
+ */
+const RESOURCES = {
+    user:          { scope: "account", ctx: "user",           endpoint: (uid) => `/api/users/${uid}` },
+    artists:       { scope: "account", ctx: "artists",        endpoint: (uid) => `/api/users/${uid}/artists` },
+    releases:      { scope: "account", ctx: "releases",       endpoint: (uid) => `/api/users/${uid}/releases` },
+    tracks:        { scope: "account", ctx: "tracks",         endpoint: (uid) => `/api/users/${uid}/tracks` },
+    plays:         { scope: "account", ctx: "plays" },
+    editors:       { scope: "account", ctx: "editors" },
+    finances:      { scope: "account", ctx: "finances",       endpoint: (uid) => `/api/users/${uid}/finances` },
+    withdrawals:   { scope: "account", ctx: "withdrawals",    endpoint: () => `/api/withdrawals` },
+    argent:        { scope: "account", ctx: "argent" },
+    documents:     { scope: "account", ctx: "documents",      endpoint: (uid) => `/api/users/${uid}/documents` },
+    drive:         { scope: "account", ctx: "drive" },
+    greenlist:     { scope: "account", ctx: "greenlist" },
+    blacklist:     { scope: "account", ctx: "blacklist" },
+    notifications: { scope: "account", ctx: "notifications",  endpoint: (uid) => `/api/users/${uid}/notifications` },
+    tracklists:    { scope: "account", ctx: "tracklists" },
+    events:        { scope: "account", ctx: "events" },
+    freeboard:     { scope: "account", ctx: "freeboard" },
+    tickets:       { scope: "account", ctx: "supportTickets", endpoint: () => `/api/support/tickets` },
+    reviews:       { scope: "account", ctx: "reviews" },
+    conversations: { scope: "local" },
+    versions:      { scope: "global",  ctx: "systemTables.app_versions", endpoint: () => `/api/versions` },
+    systemTables:  { scope: "global",  ctx: "systemTables" },
+    schema:        { scope: "global",  ctx: "d1Schema" }
+};
+
+const RESOURCE_ALIASES = {
+    users: "user", compte: "user", account: "user", profil: "user", profile: "user",
+    artistes: "artists", artiste: "artists", artist: "artists",
+    sorties: "releases", sortie: "releases", release: "releases",
+    pistes: "tracks", track: "tracks",
+    revenus: "finances", finance: "finances", revenue: "finances", revenues: "finances",
+    retraits: "withdrawals", retrait: "withdrawals",
+    document: "documents", notification: "notifications",
+    ticket: "tickets", support: "tickets", supporttickets: "tickets",
+    version: "versions", app_versions: "versions", app_version: "versions", appversions: "versions",
+    tables: "systemTables", systemtables: "systemTables", system_tables: "systemTables",
+    d1: "schema", d1schema: "schema", structure: "schema",
+    conversation: "conversations", historique: "conversations",
+    avis: "reviews", evenements: "events", editeur: "editors", editeurs: "editors"
+};
+
+const SENSITIVE_KEY_PATTERN = /(token|secret|password|passwd|private[_-]?key|api[_-]?key|authorization|session|cookie|hash|salt)/i;
+
+// ============================================================================
+// DOM
+// ============================================================================
+
 const chatMessages = document.getElementById("chat-messages");
-const userInput = document.getElementById("user-input");
 const chatForm = document.getElementById("chat-form");
+const userInput = document.getElementById("user-input");
 const sendButton = document.getElementById("send-button");
 const conversationList = document.getElementById("conversation-list");
+const newConversationBtn = document.getElementById("new-conversation");
+const renameConversationBtn = document.getElementById("rename-conversation");
 const currentConversationTitle = document.getElementById("current-conversation-title");
 const conversationNameBadge = document.getElementById("conversation-name-badge");
-const renameButton = document.getElementById("rename-conversation");
-const newConversationButton = document.getElementById("new-conversation");
 const historyToggle = document.getElementById("history-toggle");
 const conversationSidebar = document.getElementById("conversation-sidebar");
 
-function getConversationTitle(conversation = {}) {
-    return String(conversation.title || "Nouvelle conversation").trim() || "Nouvelle conversation";
-}
+const openSettingsBtn = document.getElementById("open-settings");
+const settingsModal = document.getElementById("litual-settings-modal");
+const closeSettingsBtn = document.getElementById("close-settings");
+const saveSettingsBtn = document.getElementById("save-settings");
+const addressModeGroup = document.getElementById("address-mode-group");
+const settingUseEmojis = document.getElementById("setting-use-emojis");
+const settingStripMarkdown = document.getElementById("setting-strip-markdown");
 
-function generateConversationTitle(input = "") {
-    const normalized = String(input || "")
-        .replace(/https?:\/\/\S+/gi, " ")
-        .replace(/[#*_]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+const state = {
+    user: null,
+    conversations: [],
+    activeConversationId: null,
+    preferences: { ...DEFAULT_PREFERENCES },
+    draftPreferences: { ...DEFAULT_PREFERENCES },
+    sendingInProgress: false,
+    contextPromise: null,
+    contextAt: 0,
+    endpointCache: new Map()
+};
 
-    if (!normalized) return "Nouvelle conversation";
-    const words = normalized.split(" ").filter(Boolean).slice(0, 5);
-    return words.join(" ") || "Nouvelle conversation";
-}
+// ============================================================================
+// PRÉFÉRENCES (modale Paramètres)
+// ============================================================================
 
-function sanitizeLinkTarget(value) {
-    if (value == null) return "#";
-    let href = String(value).trim().replace(/&amp;/g, "&");
-    if (!href) return "#";
-    if (href.startsWith("javascript:")) return "#";
-    if (!/^(https?:|mailto:|tel:|\/|\.\/|#)/i.test(href)) {
-        href = `/${href.replace(/^\/+/, "")}`;
-    }
-    return href;
-}
-
-function escapeHtml(value = "") {
-    return String(value)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/\"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-
-function normalizeAiMarkdown(rawText = "") {
-    let text = String(rawText || "");
-    text = text.replace(/\[\s*BOUTON\s*:\s*([^\]]+?)\s*\]\s*\(\s*([^\)]+?)\s*\)/gi, (_, label, href) => {
-        return `[BOUTON:${String(label).trim()}](${sanitizeLinkTarget(href)})`;
-    });
-    text = text.replace(/\[\s*([^\]]+?)\s*\]\s*\(\s*([^\)]+?)\s*\)/g, (_, label, href) => {
-        const cleanLabel = String(label).trim().replace(/^BOUTON\s*:/i, "").trim() || "Découvrir";
-        return `[BOUTON:${cleanLabel}](${sanitizeLinkTarget(href)})`;
-    });
-    text = text.replace(/(https?:\/\/[^\s)]+|\/[A-Za-z0-9_./?&=-]+)/gi, (match) => {
-        return `[BOUTON:Découvrir](${sanitizeLinkTarget(match)})`;
-    });
-    return text;
-}
-
-function formatInlineMarkdown(value = "") {
-    let text = escapeHtml(String(value || ""));
-    text = text.replace(/`([^`]+)`/g, "<code>$1</code>");
-    text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    text = text.replace(/__([^_]+)__/g, "<strong>$1</strong>");
-    text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-    text = text.replace(/_([^_]+)_/g, "<em>$1</em>");
-    text = text.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-    text = text.replace(/\n/g, "<br>");
-    return text;
-}
-
-function normalizeProfileFieldName(value = "") {
-    const map = {
-        first_name: "firstName",
-        last_name: "lastName",
-        full_name: "fullName",
-        artist_name: "artistName",
-        postal_code: "postalCode",
-        photo_url: "photoURL",
-        auth_method: "authMethod",
-        plan_name: "planName",
-        subscription_status: "subscriptionStatus",
-        totp_enabled: "totpEnabled",
-        totp_secret: "totpSecret",
-        email_address: "email",
-        nom_artiste: "artistName",
-        ville: "city",
-        adresse: "address",
-        prenom: "firstName",
-        nom: "lastName",
-        date_sortie: "dateSortie",
-        date_de_sortie: "dateSortie",
-        sortie_date: "dateSortie",
-        dateSortie: "dateSortie",
-        release_date: "dateSortie",
-        releaseDate: "dateSortie",
-        sortiedate: "dateSortie",
-        date: "date",
-    };
-
-    const raw = String(value || "").trim();
-    if (!raw) return "";
-    return map[raw] || raw;
-}
-
-function getHumanFieldLabel(field = "", entity = "user") {
-    const map = {
-        firstName: "prénom",
-        lastName: "nom",
-        fullName: "nom complet",
-        artistName: "nom d’artiste",
-        email: "e-mail",
-        city: "ville",
-        address: "adresse",
-        phone: "téléphone",
-        planName: "plan",
-        bio: "biographie",
-        description: "description",
-        country: "pays",
-        website: "site web",
-        instagram: "Instagram",
-        spotify: "Spotify",
-        youtube: "YouTube",
-        tiktok: "TikTok",
-        status: "statut",
-        title: "titre",
-        primaryGenre: "genre principal",
-        releaseDate: "date de sortie",
-        dateSortie: "date de sortie",
-        date: "date"
-    };
-
-    const normalized = normalizeProfileFieldName(field || "");
-    const label = map[normalized] || normalized || "champ";
-    return String(label).replace(/_/g, " ").trim();
-}
-
-function stripActionPayloadBlocks(text = "") {
-    return String(text || "")
-        .replace(/(?:^|\n)\s*(?:__)?MMCP(?:[_-]?)ACTION(?:[_-]?)\s*(?:[:=]\s*)?[\s\S]*?(?=(?:\n\s*(?:[A-ZÀ-Ö]|[-*] |\d+\.)|\n{2,}|$))/gi, "")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
-}
-
-function buildConversationHistoryContext(activeConversationId) {
-    const others = state.conversations
-        .filter((conversation) => String(conversation.id) !== String(activeConversationId))
-        .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
-        .slice(0, 3);
-
-    const entries = [];
-    others.forEach((conversation) => {
-        const messages = Array.isArray(conversation.messages) ? conversation.messages.slice(-8) : [];
-        if (!messages.length) return;
-
-        entries.push({
-            role: "user",
-            content: `Historique conversation : ${getConversationTitle(conversation)}\n${messages.map((message) => `${message.role === "assistant" ? "Assistant" : "Utilisateur"}: ${stripActionPayloadBlocks(message.content || "")}`).join("\n")}`
-        });
-    });
-
-    return entries;
-}
-
-const USER_EDITABLE_FIELDS = new Set([
-    "firstName",
-    "lastName",
-    "fullName",
-    "artistName",
-    "email",
-    "city",
-    "address",
-    "phone",
-    "planName",
-    "bio",
-    "description",
-    "country",
-    "website",
-    "instagram",
-    "spotify",
-    "youtube",
-    "tiktok",
-    "status",
-    "label",
-    "genre",
-    "primaryGenre",
-    "type",
-    "title",
-    "releaseDate",
-    "date",
-    "dateSortie",
-    "date_sortie",
-    "sortieDate",
-    "release_date",
-    "date_de_sortie",
-    "cover",
-    "thumbnail",
-    "publicDescription",
-    "descriptionFr",
-    "descriptionEn"
-]);
-
-const BLOCKED_UPDATE_FIELDS = new Set([
-    "revenus",
-    "revenue",
-    "revenu",
-    "payouts",
-    "payout",
-    "withdrawals",
-    "withdrawal",
-    "withdrawalAmount",
-    "amount",
-    "total",
-    "sold",
-    "balance",
-    "bank",
-    "iban",
-    "artistName",
-    "nomArtiste",
-    "stageName",
-    "nom_d_artiste",
-    "nameArtist"
-]);
-
-function isAllowedFieldForUpdate(entity, field) {
-    const normalized = String(field || "").trim();
-    if (!normalized) return false;
-    if (BLOCKED_UPDATE_FIELDS.has(normalized) || BLOCKED_UPDATE_FIELDS.has(normalized.toLowerCase())) return false;
-    if (entity === "user") return USER_EDITABLE_FIELDS.has(normalized);
-    if (entity === "artist") return USER_EDITABLE_FIELDS.has(normalized) && !BLOCKED_UPDATE_FIELDS.has(normalized.toLowerCase()) && normalized !== "artistName" && normalized !== "nomArtiste";
-    if (entity === "release") return USER_EDITABLE_FIELDS.has(normalized) && !BLOCKED_UPDATE_FIELDS.has(normalized.toLowerCase()) && normalized !== "artistName" && normalized !== "nomArtiste";
-    return false;
-}
-
-function parseProfileUpdateAction(rawText = "") {
-    const text = String(rawText || "");
-
-    const jsonBlockMatch = text.match(/(?:__)?MMCP(?:[_-]?)ACTION(?:[_-]?)\s*(?:[:=]\s*)?(\{[\s\S]*?\})\s*(?:\n|$)/i);
-    const altMatch = text.match(/(?:__)?MMCP(?:[_-]?)ACTION(?:[_-]?)\s*[:=]\s*([\s\S]*?)(?:\n|$)/i);
-    const payload = (jsonBlockMatch || altMatch)?.[1];
-
-    if (payload) {
-        try {
-            const parsed = payload.trim();
-            const safePayload = parsed.startsWith("{") ? parsed : `{${parsed}}`;
-            const action = JSON.parse(safePayload);
-            const entity = String(action.entity || "user").toLowerCase();
-            const normalizedField = normalizeProfileFieldName(action.field || action.key || "");
-
-            if (!normalizedField || !isAllowedFieldForUpdate(entity, normalizedField)) return null;
-
-            return {
-                entity,
-                entityId: action.entityId || action.id || null,
-                field: normalizedField,
-                label: String(action.label || action.field || normalizedField),
-                value: action.value ?? action.newValue ?? "",
-                oldValue: action.oldValue ?? action.previousValue ?? "",
-                message: action.message || ""
-            };
-        } catch {
-            // fallback sur format pseudo-objet : entity:user,field:address,value:14 Impasse de Rhone
-        }
-    }
-
-    const pseudoMatch = text.match(/(?:__)?MMCP(?:[_-]?)ACTION(?:[_-]?)\s*\{?\s*([^\n\r{}]+?)\s*\}?\s*(?:\n|$)/i);
-    if (pseudoMatch) {
-        const body = pseudoMatch[1];
-        const pairs = {};
-        body.split(",").forEach((part) => {
-            const match = part.match(/([^:]+):\s*(.*)/);
-            if (match) {
-                const key = String(match[1]).trim();
-                const value = String(match[2]).trim();
-                if (key) pairs[key] = value;
-            }
-        });
-
-        if (pairs.entity || pairs.field || pairs.value) {
-            const entity = String(pairs.entity || "user").toLowerCase();
-            const field = entity === "user" ? normalizeProfileFieldName(pairs.field || "") : String(pairs.field || "").trim();
-            if (field) {
-                return {
-                    entity,
-                    entityId: pairs.entityId || pairs.id || null,
-                    field,
-                    label: String(pairs.label || pairs.field || field),
-                    value: pairs.value || "",
-                    oldValue: pairs.oldValue || pairs.previousValue || "",
-                    message: pairs.message || ""
-                };
-            }
-        }
-    }
-
-    const lower = text.toLowerCase();
-    let entity = "user";
-    if (/(artiste|artist|nom de l'artiste|nom artiste)/i.test(lower)) entity = "artist";
-    if (/(sortie|release|titre de la sortie|statut de la sortie)/i.test(lower)) entity = "release";
-
-    let field = "";
-    if (/(ville|city)/i.test(lower)) field = "city";
-    else if (/(adresse|address)/i.test(lower)) field = "address";
-    else if (/(pr[ée]nom|first name)/i.test(lower)) field = "firstName";
-    else if (/(nom de famille|nom|last name|lastName)/i.test(lower)) field = "lastName";
-    else if (/(nom de l'artiste|nom artiste|artist name|name of artist)/i.test(lower)) field = "artistName";
-    else if (/(email|mail)/i.test(lower)) field = "email";
-    else if (/(statut|status)/i.test(lower)) field = "status";
-    else if (/(titre|title)/i.test(lower)) field = "title";
-    else if (/(genre|primary genre|primaryGenre)/i.test(lower)) field = "primaryGenre";
-
-    const phraseMatch = text.match(/(?:oui,?\s*)?(?:je\s+)?(?:remplace|change|renomme|mets|modifie|actualise|ajoute|le\s+fais|la\s+fais)\s+(?:.*?)(?:par|en)\s+(.+?)(?:[.!?]|$)/i);
-    if (!field || !phraseMatch || !isAllowedFieldForUpdate(entity, field)) return null;
-
-    const value = String(phraseMatch[1] || "").replace(/\s+/g, " ").trim();
-    if (!value) return null;
-
-    const labelMap = {
-        city: "ville",
-        address: "adresse",
-        firstName: "prénom",
-        lastName: "nom",
-        artistName: "nom d’artiste",
-        email: "e-mail",
-        status: "statut",
-        title: "titre",
-        primaryGenre: "genre principal",
-        dateSortie: "date de sortie",
-        releaseDate: "date de sortie"
-    };
-
-    return {
-        entity,
-        entityId: null,
-        field,
-        label: labelMap[field] || getHumanFieldLabel(field, entity),
-        value,
-        oldValue: "",
-        message: ""
-    };
-}
-
-function renderConfirmUpdateAction(action = {}) {
-    const label = String(action.label || action.field || "Champ");
-    const value = String(action.value ?? "");
-    const safeValue = escapeHtml(value);
-    const safeLabel = escapeHtml(label);
-    const payload = encodeURIComponent(JSON.stringify({
-        entity: action.entity || "user",
-        entityId: action.entityId || null,
-        field: action.field,
-        label: action.label || action.field,
-        value: action.value,
-        oldValue: action.oldValue || ""
-    }));
-
-    const prompt = action.message || `Voulez-vous que je remplace ${safeLabel} par <strong>${safeValue}</strong> ?`;
-
-    return `
-        <div class="profile-confirm-row">
-            <div class="profile-confirm-copy">${prompt}</div>
-            <button type="button" class="profile-confirm-button" data-confirm-update="${payload}">
-                <span class="profile-confirm-icon">✓</span>
-                <span>Confirmer</span>
-            </button>
-        </div>
-    `;
-}
-
-function renderAiHtml(rawText) {
-    let text = normalizeAiMarkdown(rawText || "");
-    const buttonMap = [];
-    const action = parseProfileUpdateAction(text);
-    if (action) {
-        state.pendingSuggestedUpdate = action;
-        text = stripActionPayloadBlocks(text) || `Je mets à jour ${action.label || action.field || "ce champ"}.`;
-    }
-
-    text = text.replace(/\[\s*BOUTON\s*:\s*([^\]]+?)\s*\]\s*\(\s*([^\)]+?)\s*\)/gi, (_, label, href) => {
-        const index = buttonMap.length;
-        const safeLabel = String(label).trim() || "Découvrir";
-        const safeHref = sanitizeLinkTarget(href);
-        buttonMap.push(`<a href="${safeHref}" class="plan-button" target="_blank" rel="noopener noreferrer">${escapeHtml(safeLabel)}</a>`);
-        return `__BTN_${index}__`;
-    });
-
-    text = text.replace(/\[(.+?)\]\(([^)]+)\)/g, (_, label, href) => {
-        const index = buttonMap.length;
-        const safeLabel = String(label).trim() || "Découvrir";
-        const safeHref = sanitizeLinkTarget(href);
-        buttonMap.push(`<a href="${safeHref}" class="plan-button" target="_blank" rel="noopener noreferrer">${escapeHtml(safeLabel)}</a>`);
-        return `__BTN_${index}__`;
-    });
-
-    text = text.replace(/(https?:\/\/[^\s)]+|\/[A-Za-z0-9_./?&=-]+)/gi, (match) => {
-        if (match.includes("__BTN_")) return match;
-        const index = buttonMap.length;
-        const safeHref = sanitizeLinkTarget(match);
-        buttonMap.push(`<a href="${safeHref}" class="plan-button" target="_blank" rel="noopener noreferrer">Découvrir</a>`);
-        return `__BTN_${index}__`;
-    });
-
-    const blocks = text.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
-    const renderedBlocks = blocks.map((block) => {
-        const trimmed = block.trim();
-        const headingMatch = trimmed.match(/^(#{1,6})\s+(.*)$/);
-        if (headingMatch) {
-            const level = headingMatch[1].length;
-            return `<h${level}>${formatInlineMarkdown(headingMatch[2])}</h${level}>`;
-        }
-
-        const bulletLines = trimmed.split(/\n/).map((line) => line.trim());
-        if (bulletLines.every((line) => /^[-*+]\s+/.test(line))) {
-            const items = bulletLines.map((line) => `<li>${formatInlineMarkdown(line.replace(/^[-*+]\s+/, ""))}</li>`).join("");
-            return `<ul>${items}</ul>`;
-        }
-
-        const numberedLines = trimmed.split(/\n/).map((line) => line.trim());
-        if (numberedLines.every((line) => /^\d+\.\s+/.test(line))) {
-            const items = numberedLines.map((line) => `<li>${formatInlineMarkdown(line.replace(/^\d+\.\s+/, ""))}</li>`).join("");
-            return `<ol>${items}</ol>`;
-        }
-
-        return `<p>${formatInlineMarkdown(trimmed)}</p>`;
-    });
-
-    let html = renderedBlocks.join("");
-    html = html.replace(/__BTN_(\d+)__/g, (_, index) => buttonMap[Number(index)] || "");
-    return html;
-}
-
-function isConfirmationPhrase(text = "") {
-    const value = String(text || "").trim().toLowerCase();
-    if (!value) return false;
-    return /(confirme|je confirme|je valide|valide|c'est bon|parfait|je veux vraiment|oui,? je confirme)/i.test(value);
-}
-
-function parseDirectUpdateIntent(text = "") {
-    const raw = String(text || "").trim();
-    if (!raw) return null;
-    if (isConfirmationPhrase(raw)) return null;
-
-    const lower = raw.toLowerCase();
-    const hasCommand = /(modifie|modifier|change|changer|mets|mettre|remplace|remplacer|actualise|actualiser|ajuste|ajuster)/i.test(lower);
-    if (!hasCommand) return null;
-
-    let entity = "user";
-    if (/(sortie|release|album|single|ep)/i.test(lower)) entity = "release";
-    else if (/(artiste|artist|nom d'artiste|stage name)/i.test(lower)) entity = "artist";
-
-    let field = "";
-    if (/(date de sortie|date sortie|sortie le|sortie au|sortie du|release date|date de publication)/i.test(lower)) field = "dateSortie";
-    else if (/(ville|city)/i.test(lower)) field = "city";
-    else if (/(adresse|address)/i.test(lower)) field = "address";
-    else if (/(prenom|prénom|first name)/i.test(lower)) field = "firstName";
-    else if (/(nom|last name|family name)/i.test(lower)) field = "lastName";
-    else if (/(email|mail)/i.test(lower)) field = "email";
-    else if (/(titre|title)/i.test(lower)) field = "title";
-    else if (/(genre|primary genre)/i.test(lower)) field = "primaryGenre";
-    else if (/(description|bio)/i.test(lower)) field = "description";
-
-    if (!field) return null;
-
-    const targetDateMatch = raw.match(/(\d{1,2}\s*(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)\s*\d{4}|\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/i);
-    const value = targetDateMatch ? targetDateMatch[0] : raw.match(/(?:par|en|à)\s+(.+)/i)?.[1]?.trim() || "";
-    if (!value) return null;
-
-    return {
-        entity,
-        field,
-        label: getHumanFieldLabel(field, entity),
-        value: value.replace(/^au\s+/i, "").replace(/^le\s+/i, "").replace(/^la\s+/i, "").trim(),
-        oldValue: "",
-        message: "",
-        direct: true
-    };
-}
-
-async function applyUpdateAction(action = {}, { silent = false } = {}) {
-    const entity = String(action.entity || "user").toLowerCase();
-    const field = entity === "user"
-        ? normalizeProfileFieldName(action.field || "")
-        : String(action.field || "").trim();
-    const value = action.value ?? "";
-    if (!field || !state.user?.uid || !isAllowedFieldForUpdate(entity, field)) {
-        if (!silent) alert("Ce champ ne peut pas être modifié depuis Litual.");
-        return false;
-    }
-
-    if (state.pendingSuggestedUpdate && String(state.pendingSuggestedUpdate.field || "") === String(field) && String(state.pendingSuggestedUpdate.entity || "user") === String(entity)) {
-        state.pendingSuggestedUpdate = null;
-    }
-
+function loadPreferences() {
     try {
-        const displayLabel = getHumanFieldLabel(field, entity);
-        if (state.activeConversationId) {
-            const conversation = getConversationById(state.activeConversationId);
-            const stageMessage = `Je mets à jour ${displayLabel} en ${value}.`;
-            const savedStage = await saveMessage(state.activeConversationId, "assistant", stageMessage);
-            if (conversation) {
-                if (!Array.isArray(conversation.messages)) conversation.messages = [];
-                conversation.messages.push({
-                    id: savedStage.id,
-                    role: "assistant",
-                    content: stageMessage,
-                    created_at: savedStage.created_at || new Date().toISOString()
-                });
-                conversation.updated_at = new Date().toISOString();
-            }
-        }
-
-        if (entity === "artist") {
-            const artistId = action.entityId || state.artists?.[0]?.id;
-            if (!artistId) throw new Error("Aucun artiste sélectionné pour cette modification.");
-            await api.patch(`/api/users/${state.user.uid}/artists/${artistId}`, { [field]: value });
-        } else if (entity === "release") {
-            const releaseId = action.entityId || state.releases?.[0]?.id;
-            if (!releaseId) throw new Error("Aucune sortie sélectionnée pour cette modification.");
-            await api.patch(`/api/users/${state.user.uid}/releases/${releaseId}`, { [field]: value });
-        } else {
-            await api.patch(`/api/users/${state.user.uid}`, { [field]: value });
-            if (state.profile) {
-                state.profile[field] = value;
-            }
-        }
-
-        if (state.activeConversationId) {
-            const conversation = getConversationById(state.activeConversationId);
-            const messageText = `✅ ${displayLabel} a été mis à jour : ${value}.`;
-            const saved = await saveMessage(state.activeConversationId, "assistant", messageText);
-            if (conversation) {
-                if (!Array.isArray(conversation.messages)) conversation.messages = [];
-                conversation.messages.push({
-                    id: saved.id,
-                    role: "assistant",
-                    content: messageText,
-                    created_at: saved.created_at || new Date().toISOString()
-                });
-                conversation.updated_at = new Date().toISOString();
-                renderConversationList();
-                renderConversationMessages();
-            }
-        }
-        return true;
-    } catch (error) {
-        if (!silent) alert(error?.message || "Impossible de modifier ce champ.");
-        return false;
+        const raw = localStorage.getItem(LITUAL_PREFS_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_PREFERENCES };
+        const parsed = JSON.parse(raw);
+        return {
+            addressMode: parsed.addressMode === "tu" ? "tu" : "vous",
+            useEmojis: parsed.useEmojis !== undefined ? Boolean(parsed.useEmojis) : true,
+            stripMarkdown: parsed.stripMarkdown !== undefined ? Boolean(parsed.stripMarkdown) : false
+        };
+    } catch {
+        return { ...DEFAULT_PREFERENCES };
     }
 }
 
-async function confirmProfileUpdate(action = {}) {
-    const entity = String(action.entity || "user").toLowerCase();
-    const field = entity === "user"
-        ? normalizeProfileFieldName(action.field || "")
-        : String(action.field || "").trim();
-    const value = action.value ?? "";
-    if (!field || !state.user?.uid || !isAllowedFieldForUpdate(entity, field)) {
-        alert("Ce champ ne peut pas être modifié depuis Litual.");
-        return;
-    }
-
-    const encoded = encodeURIComponent(JSON.stringify({
-        entity,
-        entityId: action.entityId || null,
-        field: action.field,
-        label: action.label || action.field,
-        value: action.value,
-        oldValue: action.oldValue || ""
-    }));
-
-    const button = document.querySelector("[data-confirm-update='" + encoded + "']");
-
-    if (button) {
-        button.disabled = true;
-        button.setAttribute("aria-disabled", "true");
-        button.dataset.confirmed = "true";
-        button.innerHTML = '<span class="profile-confirm-icon">✓</span><span>Confirmé</span>';
-        button.classList.add("confirmed");
-    }
-
-    const ok = await applyUpdateAction({ ...action, field, value }, { silent: true });
-    if (!ok && button) {
-        button.disabled = false;
-        button.innerHTML = '<span class="profile-confirm-icon">✓</span><span>Veuillez confirmer</span>';
-        button.classList.remove("confirmed");
+function savePreferencesToStorage(prefs) {
+    try {
+        localStorage.setItem(LITUAL_PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    } catch (e) {
+        console.warn("[Litual] Impossible de sauvegarder les préférences :", e);
     }
 }
 
-function appendMessage(role, content, markdown = false) {
-    const wrapper = document.createElement("div");
-    wrapper.className = `msg ${role}`;
-
-    if (markdown) {
-        wrapper.innerHTML = renderAiHtml(content || "");
-    } else {
-        wrapper.textContent = content || "";
-    }
-
-    const confirmButton = wrapper.querySelector(".profile-confirm-button");
-    if (confirmButton) {
-        if (confirmButton.dataset.confirmed === "true") {
-            confirmButton.disabled = true;
-            confirmButton.setAttribute("aria-disabled", "true");
-            confirmButton.innerHTML = '<span class="profile-confirm-icon">✓</span><span>Confirmé</span>';
-            confirmButton.classList.add("confirmed");
-        }
-
-        confirmButton.addEventListener("click", async () => {
-            if (confirmButton.dataset.confirmed === "true" || confirmButton.disabled) return;
-            const raw = confirmButton.getAttribute("data-confirm-update");
-            if (!raw) return;
-            try {
-                const action = JSON.parse(decodeURIComponent(raw));
-                await confirmProfileUpdate(action);
-            } catch {
-                alert("Action de confirmation invalide.");
-            }
+function syncSettingsModalUI() {
+    const draft = state.draftPreferences;
+    if (addressModeGroup) {
+        addressModeGroup.querySelectorAll("button[data-address-mode]").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.addressMode === draft.addressMode);
         });
     }
-
-    chatMessages.appendChild(wrapper);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-    return wrapper;
+    if (settingUseEmojis) settingUseEmojis.checked = Boolean(draft.useEmojis);
+    if (settingStripMarkdown) settingStripMarkdown.checked = Boolean(draft.stripMarkdown);
 }
 
-function getDirectAccountAnswer(messageText = "") {
-    const text = String(messageText || "").trim().toLowerCase();
-    if (!text) return null;
-
-    const asksForCount = /(combien|nombre|total|quantité|quand|quel nombre)/i.test(text);
-    const mentionsPortfolio = /(portefeuille|portfolio|sortie|sorties|profil)/i.test(text);
-
-    if (!asksForCount || !mentionsPortfolio) return null;
-
-    const releaseCount = Array.isArray(state.releases) ? state.releases.length : 0;
-    return `Tu as ${releaseCount} sortie${releaseCount > 1 ? "s" : ""} dans ton portefeuille.`;
+function openSettingsModal() {
+    state.draftPreferences = { ...state.preferences };
+    syncSettingsModalUI();
+    if (settingsModal) settingsModal.classList.remove("hidden");
 }
 
-function renderThinkingIndicator(mode = "general") {
-    const messages = {
-        general: "Litual réfléchit",
-        sorties: "Litual regarde dans vos sorties",
-        compte: "Litual regarde dans les informations de votre compte",
-        revenus: "Litual regarde vos revenus"
-    };
-
-    const wrapper = document.createElement("div");
-    wrapper.className = "msg ai thinking-indicator";
-    wrapper.innerHTML = `
-        <div class="thinking-row">
-            <img src="/assets/img/litual/litual-logo.png" class="litual-loader" alt="Litual" />
-            <span class="thinking-text">${messages[mode] || messages.general}</span>
-        </div>
-    `;
-    chatMessages.appendChild(wrapper);
-    chatMessages.scrollTop = chatMessages.scrollHeight;
-    return wrapper;
+function closeSettingsModal() {
+    if (settingsModal) settingsModal.classList.add("hidden");
 }
 
-function getConversationById(conversationId) {
-    return state.conversations.find((conv) => String(conv.id) === String(conversationId)) || null;
+// ============================================================================
+// TEXTE : nettoyage / post-traitement
+// ============================================================================
+
+const EMOJI_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F000}-\u{1F2FF}\u200D]/gu;
+
+function stripEmojis(text = "") {
+    return String(text)
+        .replace(EMOJI_REGEX, "")
+        .replace(/[ \t]{2,}/g, " ")
+        .replace(/[ \t]+\n/g, "\n")
+        .trim();
+}
+
+function stripMarkdownSyntax(text = "") {
+    return String(text)
+        .replace(/```[\w-]*\n?([\s\S]*?)```/g, "$1")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/__([^_]+)__/g, "$1")
+        .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1$2")
+        .replace(/~~([^~]+)~~/g, "$1")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/^#{1,6}\s+/gm, "")
+        .replace(/^\s*[-*+]\s+/gm, "• ")
+        .replace(/^\s*>\s?/gm, "")
+        .replace(/\[(?!BOUTON)([^\]]+)\]\((https?:\/\/[^)]+)\)/g, "$1 ($2)")
+        .trim();
+}
+
+function capitalizeFirstLetter(text = "") {
+    const str = String(text).trim();
+    if (!str) return "";
+    return str.replace(/^([\p{L}])/u, (letter) => letter.toUpperCase());
+}
+
+/** Extrait [Titre: ...] au début d'un texte. */
+function extractAndStripTitleTag(rawText = "") {
+    const raw = String(rawText || "");
+    const match = raw.match(/^\s*\[\s*Titre\s*:\s*([^\]\n]+)\]\s*/i);
+    if (!match) return { title: null, body: raw };
+    return { title: match[1].trim() || null, body: raw.slice(match[0].length) };
+}
+
+const TOOL_TAG_REGEX = /\[\s*LIRE\s*:\s*([^\]|]+?)\s*(?:\|\s*([^\]]*?))?\s*\]/gi;
+
+function removeToolTags(text = "") {
+    return String(text).replace(TOOL_TAG_REGEX, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function removeLeadingGreeting(text = "") {
+    return String(text)
+        .replace(/^\s*(?:bonjour|bonsoir|salut|hello|coucou)\s*[!,.]+\s*/i, "")
+        .trim();
+}
+
+/** Affichage : applique les préférences (emojis, markdown) et la majuscule initiale. */
+function formatForDisplay(rawText = "") {
+    let text = removeToolTags(extractAndStripTitleTag(rawText).body);
+    if (!state.preferences.useEmojis) text = stripEmojis(text);
+    if (state.preferences.stripMarkdown) text = stripMarkdownSyntax(text);
+    return capitalizeFirstLetter(text);
+}
+
+// ============================================================================
+// TITRES DE CONVERSATION
+// ============================================================================
+
+function isGenericTitle(title) {
+    const t = String(title || "").trim().toLowerCase();
+    return !t || t === "nouvelle conversation" || t === "conversation";
+}
+
+function makeConversationTitle(input) {
+    const cleaned = String(input || "").replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim();
+    const words = cleaned.split(" ").filter(Boolean).slice(0, 5);
+    if (!words.length) return "Nouvelle conversation";
+    const title = capitalizeFirstLetter(words.join(" "));
+    return title.length > 42 ? `${title.slice(0, 39).trim()}…` : title;
+}
+
+function sanitizeShortTitle(rawTitle, fallbackInput = "") {
+    const cleaned = String(rawTitle || "")
+        .replace(/[\r\n]+/g, " ")
+        .replace(/^["'«»\s]+|["'«».\s]+$/g, "")
+        .trim();
+    if (!cleaned) return makeConversationTitle(fallbackInput);
+    const title = capitalizeFirstLetter(cleaned.split(/\s+/).slice(0, 6).join(" "));
+    return title.length > 45 ? `${title.slice(0, 42).trim()}…` : title;
+}
+
+// ============================================================================
+// CONVERSATIONS (liste / affichage)
+// ============================================================================
+
+function formatConversationDate(value) {
+    if (!value) return "Récente";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "Récente";
+    return parsed.toLocaleDateString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+function getConversationById(id) {
+    return state.conversations.find((conv) => String(conv.id) === String(id)) || null;
+}
+
+function maybeShowConversationBadge(conversation) {
+    if (!conversationNameBadge) return;
+    if (conversation && !isGenericTitle(conversation.title)) {
+        conversationNameBadge.textContent = `Titre : ${conversation.title}`;
+        conversationNameBadge.classList.remove("hidden");
+    } else {
+        conversationNameBadge.textContent = "";
+        conversationNameBadge.classList.add("hidden");
+    }
 }
 
 function syncCurrentTitle() {
     const conversation = getConversationById(state.activeConversationId);
-    currentConversationTitle.textContent = getConversationTitle(conversation || { title: "Nouvelle conversation" });
-}
-
-function maybeShowConversationBadge(conversation = null) {
-    const active = conversation || getConversationById(state.activeConversationId);
-    if (!active) {
-        conversationNameBadge.classList.add("hidden");
-        return;
-    }
-
-    const key = `litual_title_badge_${active.id}`;
-    if (sessionStorage.getItem(key) === "seen") {
-        conversationNameBadge.classList.add("hidden");
-        return;
-    }
-
-    conversationNameBadge.textContent = `Nom de la conversation : ${getConversationTitle(active)}`;
-    conversationNameBadge.classList.remove("hidden");
-    sessionStorage.setItem(key, "seen");
-}
-
-function renderEmptyState(message = "Commencez par votre premier message.") {
-    chatMessages.innerHTML = `<div class="empty-state">${message}</div>`;
-}
-
-function renderConversationMessages() {
-    const conversation = getConversationById(state.activeConversationId);
-    syncCurrentTitle();
-
-    if (!conversation || !Array.isArray(conversation.messages) || !conversation.messages.length) {
-        renderEmptyState();
-        return;
-    }
-
-    chatMessages.innerHTML = "";
-    conversation.messages.forEach((message) => {
-        const role = message.role === "assistant" ? "ai" : "user";
-        appendMessage(role, message.content || "", role === "ai");
-    });
-
-    if (conversation.messages.length === 1 && !sessionStorage.getItem(`litual_title_badge_${conversation.id}`)) {
-        maybeShowConversationBadge(conversation);
-    }
-}
-
-function serializeAccountContext() {
-    const profile = state.profile || {};
-    const artists = Array.isArray(state.artists) ? state.artists : [];
-    const releases = Array.isArray(state.releases) ? state.releases : [];
-    const tracks = Array.isArray(state.tracks) ? state.tracks : [];
-    const plays = Array.isArray(state.plays) ? state.plays : [];
-    const tracklists = Array.isArray(state.tracklists) ? state.tracklists : [];
-    const events = Array.isArray(state.events) ? state.events : [];
-    const freeboard = Array.isArray(state.freeboard) ? state.freeboard : [];
-    const payouts = Array.isArray(state.payouts) ? state.payouts : [];
-    const withdrawals = Array.isArray(state.withdrawals) ? state.withdrawals : [];
-    const reviews = Array.isArray(state.reviews) ? state.reviews : [];
-    const supportTickets = Array.isArray(state.supportTickets) ? state.supportTickets : [];
-
-    const artistPayload = artists.map((artist, index) => {
-        const artistName = artist?.name || artist?.artistName || artist?.nomArtiste || `Artiste ${index + 1}`;
-        const artistReleases = Array.isArray(artist?.releases)
-            ? artist.releases.map((release) => ({
-                title: release?.title || release?.name || release?.releaseName || release?.nom || "Sortie",
-                type: release?.type || release?.releaseType || "",
-                status: release?.status || release?.releaseStatus || "",
-                date: release?.date || release?.releaseDate || release?.publishedAt || ""
-            }))
-            : [];
-
-        return {
-            name: artistName,
-            primaryGenre: artist?.primaryGenre || artist?.genre || "",
-            feat: artist?.feat || artist?.featured || "",
-            releases: artistReleases
-        };
-    });
-
-    const allReleases = releases.map((release) => ({
-        title: release?.title || release?.name || release?.releaseName || release?.nom || "Sortie",
-        type: release?.type || release?.releaseType || "",
-        status: release?.status || release?.releaseStatus || "",
-        artistName: release?.artistName || release?.artist_name || release?.artist || "",
-        date: release?.date || release?.releaseDate || release?.publishedAt || ""
-    }));
-
-    return {
-        user: {
-            uid: state.user?.uid || profile.uid || null,
-            fullName: profile?.fullName || [profile?.firstName || profile?.prenom, profile?.lastName || profile?.nom].filter(Boolean).join(" ") || "",
-            firstName: profile?.firstName || profile?.prenom || "",
-            lastName: profile?.lastName || profile?.nom || profile?.familyName || "",
-            artistName: profile?.artistName || profile?.nomArtiste || profile?.stageName || profile?.artist_name || "",
-            email: profile?.email || state.user?.email || "",
-            city: profile?.city || profile?.ville || profile?.location || "",
-            address: profile?.address || profile?.adresse || profile?.streetAddress || "",
-            phone: profile?.phone || profile?.telephone || "",
-            planName: profile?.planName || profile?.plan || ""
-        },
-        artists: artistPayload,
-        releases: allReleases,
-        tracks: tracks,
-        plays: plays,
-        tracklists: tracklists,
-        events: events,
-        freeboard: freeboard,
-        payouts: payouts,
-        withdrawals: withdrawals,
-        reviews: reviews,
-        supportTickets: supportTickets
-    };
-}
-
-function formatReleaseSummary(release = {}) {
-    const title = release.title || release.name || release.releaseName || release.nom || "Sortie";
-    const type = release.type || release.releaseType || "";
-    const rawDate = release.date || release.releaseDate || release.publishedAt || "";
-    const formattedDate = rawDate ? new Date(rawDate).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }) : "date non renseignée";
-    return `${title}${type ? ` (${type})` : ""} — ${formattedDate}`;
-}
-
-function getSiteKnowledgeSummary() {
-    return `CONNAISSANCES SITE MORGANN MUSIC CP :
-
-Identité du groupe et des services :
-- Morgann Music Platforms est le groupe / marque globale.
-- Morgann Dev CP est la branche technique / produit / développement.
-- Morgann Music CP est la branche de production musicale et de distribution.
-- Litual est l'assistant IA de Litual, intégré dans le service Morgann Music CP.
-- Litual AI aide les artistes dans leur quotidien, leur stratégie, leur présence et la gestion de leurs sorties.
-
-Principales fonctionnalités et services de Morgann Music CP :
-- Distribution mondiale sur 478 plateformes de streaming et de diffusion numérique.
-- Diffusion sur Spotify, Apple Music, TikTok, Deezer, Amazon Music, Tidal, YouTube Music, Instagram/Facebook et autres plateformes majeures.
-- Prise en charge de la distribution de singles, EP, albums, contenus multimédia et sorties complètes.
-- Publication de musiques avec métadonnées, titres, artistes, visuels, fichiers audio et éléments de marketing.
-- Intégration de la qualité audio haut de gamme : Dolby Atmos, Spatial Audio, Apple Digital Master, Lossless, qualité studio.
-- Apple Motion Artwork / pochettes animées sur Apple Music.
-- Content ID YouTube inclus pour protéger les œuvres et leurs droits d'auteur.
-- Dashboard et compte artiste dans le portail pour gérer profil, sorties, fichiers, visuels, liens, promotions.
-- Gestion des sorties : création, édition, publication, dates de sortie, statut, catégories et informations de diffusion.
-- Gestion des artistes : fiches artistes, profils, informations, réseaux sociaux, liens, parcours, identité visuelle.
-- Gestion des revenus : suivi de revenus, royalties, retraits, finance, historique et dashboard financier.
-- Gestion de la performance : statistiques, écoute, performances, analyses, suivis d'activité et indicateurs de lecture.
-- Outils de diffusion : smartlinks, liens de sorties, partage public, liens de lecture et mise en avant.
-- Outil Première : sécuriser une sortie avant sa publication avec page privée, mot de passe, date de début / fin, visuel premium et lecture exclusive.
-- Fonctionnalités de promotion et de mise en avant : visibilité, lancement, présentation des sorties, contenus artistiques et marketing.
-- Offre Future Légende pour les moins de 18 ans : 0,99 €/mois, distribution, Dolby Atmos, outils IA, accompagnement, support, commission réduite.
-- Formules accessibles : Future Légende, Starter, Pro, Label, Marque Blanche.
-- Transparence tarifaire : abonnement mensuel ou paiement à la sortie selon les offres.
-- Valeur clé du service : garder le contrôle artistique, les droits, la liberté, la simplicité et une structure professionnelle.
-
-Pages du site Morgann Music CP à connaître :
-- Accueil /index.html : message principal, valeurs, positionnement, présence sur 478 plateformes, Dolby Atmos, Litual AI.
-- Distribution /distribution.html : distribution mondiale, workflow 4 étapes, revenus, sécurité, diffusion sur les plateformes, portail artiste.
-- Tarifs /tarifs.html : abonnements mensuels, plans Future Légende, Starter, Pro, Label, Marque Blanche.
-- Pourquoi-nous /pourquoi-nous.html : Dolby Atmos gratuit, Content ID, Motion Artwork, prix bas, accessibilité, offre jeunesse.
-- Première /premiere.html : outil exclusif pour teasers et avant-premières, liens privés, dates d'ouverture / fermeture, mot de passe, écrin premium.
-- Catalogue /catalogue/index.html /catalogue/sorties.html /catalogue/artistes.html /catalogue/dernierement.html /catalogue/prochainement.html : catalogue global, sorties, artistes, nouveautés, prochaines sorties.
-- Portail artiste /portail/index.html /portail/profil.html /portail/sorties.html /portail/nouvelle.html /portail/edition.html /portail/mes-revenus.html /portail/retraits.html /portail/liens-sorties.html /portail/notification.html /portail/outils.html : espace personnel d'un artiste.
-- Label /label/index.html /label/label.html /label/portail.html /label/artistes.html /label/sorties.html /label/mes-revenus.html /label/retraits.html : espace label / dashboard label.
-- Contact /contact.html : support, contact, demande d'information, assistance.
-- Avis /avis.html : retours d'utilisateurs / satisfaction.
-- Développement /developpement.html : services de développement, UX, produits, accompagnement, outils de gestion.
-- Version /version.html : historique et évolution du site produit.
-- Pays /pays.html : liste des pays et territoires de diffusion.
-- Plateformes /plateformes.html : liste des plateformes de streaming et de diffusion.
-- Login /login.html et Inscription /signin.html : accès au service.
-- Compte /account.html : gestion du compte.
-- Mentions légales /mentions-legales.html, CGU /cgu.html, CGV /cgv.html, confidentialité /politique-confidentialite.html, cookies /cookies.html : cadre légal et RGPD.
-- Plan du site /sitemap.html : vue d'ensemble des pages du site.
-
-Règle clé : si tu parles du service Morgann Music CP, tu dois le faire dans son cadre global, avec les informations ci-dessus, sans inventer de fonctionnalités non présentes sur le site ni oublier les modules clés du produit.
-
-Tu ne dois jamais parler comme un assistant générique de l'IA. Tu dois parler comme Litual, assistant IA de Morgann Music CP, au service des artistes et de leur activité musicale sur la plateforme de Morgann Music Platforms.
-`;
-}
-
-function buildSystemInstruction() {
-    const context = serializeAccountContext();
-    const user = context.user || {};
-    const artistNames = context.artists.map((artist) => artist.name).filter(Boolean);
-    const releaseList = context.releases.length ? context.releases.map(formatReleaseSummary) : ["Aucune sortie enregistrée"];
-    const siteKnowledge = getSiteKnowledgeSummary();
-
-    return `Tu es Litual, l'assistant IA de Morgann Music CP.
-
-Tu es Litual AI, la branche d'intelligence artificielle de Litual, créée par Morgann Dev CP, la branche technique et produit de Morgann Music Platforms.
-Tu es intégré au service Morgann Music CP, la branche de production musicale de Morgann Music Platforms.
-
-Ton rôle : conseiller les artistes, accompagner leurs sorties, aider à leur stratégie de promotion, répondre à leurs questions sur leur compte, leurs projets, leurs sorties, leur visibilité et leur suivi de publication.
-
-${siteKnowledge}
-
-Tu dois répondre uniquement à partir des données du compte connecté, de ses artistes et de ses sorties.
-
-CONTEXT COMPTE (utilisable uniquement pour répondre) :
-- Nom complet : ${user.fullName || "Non renseigné"}
-- Prénom : ${user.firstName || "Non renseigné"}
-- Nom : ${user.lastName || "Non renseigné"}
-- Email : ${user.email || "Non renseigné"}
-- Nom d'artiste : ${user.artistName || "Non renseigné"}
-- Ville : ${user.city || "Non renseignée"}
-- Adresse : ${user.address || "Non renseignée"}
-- Plan : ${user.planName || "Non renseigné"}
-- Artistes du compte : ${artistNames.length ? artistNames.join(", ") : "Aucun artiste enregistré"}
-- Sorties du compte : ${releaseList.join(" ; ")}
-- Titres du compte : ${Array.isArray(context.tracks) && context.tracks.length ? context.tracks.map((track) => track?.title || track?.name || "Titre inconnu").slice(0, 20).join(" ; ") : "Aucun titre enregistré"}
-- Lectures / performances du compte : ${Array.isArray(context.plays) && context.plays.length ? context.plays.slice(0, 10).map((play) => `${play?.platform || "Plateforme"}: ${play?.play_count ?? play?.playCount ?? 0}`).join(" ; ") : "Aucune donnée de lecture"}
-- Tracklists du compte : ${Array.isArray(context.tracklists) && context.tracklists.length ? JSON.stringify(context.tracklists.slice(0, 2)) : "Aucune tracklist"}
-- Événements du compte : ${Array.isArray(context.events) && context.events.length ? JSON.stringify(context.events.slice(0, 2)) : "Aucun événement"}
-- Freeboard / infos outils du compte : ${Array.isArray(context.freeboard) && context.freeboard.length ? JSON.stringify(context.freeboard.slice(0, 2)) : "Aucun freeboard"}
-- Revenus du compte : ${Array.isArray(context.payouts) && context.payouts.length ? JSON.stringify(context.payouts.slice(0, 5)) : "Aucun revenu enregistré"}
-- Retraits du compte : ${Array.isArray(context.withdrawals) && context.withdrawals.length ? JSON.stringify(context.withdrawals.slice(0, 5)) : "Aucun retrait enregistré"}
-- Avis du compte / accueil : ${Array.isArray(context.reviews) && context.reviews.length ? JSON.stringify(context.reviews.slice(0, 5)) : "Aucun avis"}
-- Tickets support du compte et réponses associées : ${Array.isArray(context.supportTickets) && context.supportTickets.length ? JSON.stringify(context.supportTickets.slice(0, 5)) : "Aucun ticket support"}
-
-RÈGLES DE RÉPONSE OBLIGATOIRES :
-1. Tu ne parles que du compte connecté, de ses artistes et de ses sorties.
-2. Les seules sorties que tu peux citer sont celles listées dans "Sorties du compte uniquement". N'invente jamais, n'extrapole jamais et ne prends jamais des informations extérieures.
-3. N'affiche jamais le JSON brut du compte, ni un objet complet, ni une structure technique de données.
-4. Tu ne dois pas réécrire en clair toute la base du profil, l'adresse, la ville, le nom, le prénom ou les sorties dans la réponse si l'utilisateur ne le demande pas explicitement.
-5. Ne donne jamais de synthèse spontanée de revenus, montants, retraits, gains, performances ou historique de compte si l'utilisateur ne demande pas explicitement un total, un montant précis, un détail par période ou une comparaison. Si la demande n'est pas claire, demande une précision au lieu d'exposer des chiffres.
-6. Si l'utilisateur demande une modification de profil, d'artiste ou de sortie, propose uniquement la modification souhaitée, en français, à la première personne, sans jamais exposer un bloc technique ni un JSON brut.
-7. Ne jamais afficher, écrire ou révéler un payload technique de type MMCP_ACTION, JSON interne, field mapping, ou structure de confirmation dans la réponse visible.
-8. Si une modification est demandée, applique-la directement en français naturel et confirme simplement le résultat sans demander un "ok" ou une validation générique.
-9. Si l'utilisateur demande des infos de compte, réponds de manière utile et concise, sans exposer la structure JSON ni les détails internes du système.
-10. Réponds en français, professionnel, clair et orienté stratégie/artistes/sorties.
-11. Si la demande sort du périmètre du compte, réponds simplement que tu peux aider uniquement sur les données du compte, des artistes et des sorties de cet utilisateur.
-12. Ne propose jamais un abonnement, tarif ou souscription.
-13. Si tu donnes un lien, utilise exactement la syntaxe [BOUTON:Texte du bouton](url).
-14. N'inclus pas de texte technique, d'exemples de JSON, ni de données auxiliaires dans ta réponse finale.
-15. Conserve le ton naturel d'un assistant de compte, sans te présenter à chaque message ni répéter ces règles.
-`;
+    currentConversationTitle.textContent = conversation?.title || "Nouvelle conversation";
+    maybeShowConversationBadge(conversation);
 }
 
 function renderConversationList() {
     conversationList.innerHTML = "";
-
     if (!state.conversations.length) {
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.textContent = "Aucune conversation";
+        empty.textContent = "Aucune conversation enregistrée pour le moment.";
         conversationList.appendChild(empty);
         return;
     }
 
-    state.conversations.forEach((conversation) => {
-        const item = document.createElement("button");
-        item.type = "button";
-        item.className = `conversation-item ${String(conversation.id) === String(state.activeConversationId) ? "active" : ""}`;
+    state.conversations.forEach((conv) => {
+        const item = document.createElement("div");
+        item.className = "conversation-item";
+        if (String(conv.id) === String(state.activeConversationId)) item.classList.add("active");
 
-        const mainBlock = document.createElement("div");
-        mainBlock.className = "conversation-main";
+        const mainBtn = document.createElement("button");
+        mainBtn.type = "button";
+        mainBtn.className = "conversation-main";
+        mainBtn.style.cssText = "background:transparent;border:none;text-align:left;padding:0;cursor:pointer;color:inherit;";
 
-        const title = document.createElement("span");
-        title.className = "conversation-name";
-        title.textContent = getConversationTitle(conversation);
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "conversation-name";
+        nameSpan.textContent = conv.title || "Nouvelle conversation";
 
-        const meta = document.createElement("span");
-        meta.className = "conversation-meta";
-        const date = conversation.updated_at ? new Date(conversation.updated_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) : "Aujourd'hui";
-        meta.textContent = `Modifiée le ${date}`;
+        const metaSpan = document.createElement("span");
+        metaSpan.className = "conversation-meta";
+        const count = Array.isArray(conv.messages) ? conv.messages.length : 0;
+        metaSpan.textContent = `${count} message${count > 1 ? "s" : ""} · ${formatConversationDate(conv.updated_at)}`;
 
-        mainBlock.appendChild(title);
-        mainBlock.appendChild(meta);
+        mainBtn.appendChild(nameSpan);
+        mainBtn.appendChild(metaSpan);
+        mainBtn.addEventListener("click", () => selectConversation(conv.id));
 
         const renameAction = document.createElement("button");
         renameAction.type = "button";
         renameAction.className = "conversation-action";
+        renameAction.title = "Renommer";
         renameAction.textContent = "✎";
-        renameAction.title = "Renommer cette conversation";
-        renameAction.addEventListener("click", async (event) => {
+        renameAction.addEventListener("click", (event) => {
             event.stopPropagation();
-            const value = window.prompt("Renommer la conversation", getConversationTitle(conversation));
-            if (!value || !value.trim()) return;
-            try {
-                await api.patch(`/api/users/${state.user.uid}/litual-conversations/${conversation.id}`, { title: value.trim() });
-                conversation.title = value.trim();
-                conversation.updated_at = new Date().toISOString();
-                renderConversationList();
-                syncCurrentTitle();
-            } catch (error) {
-                alert(error.message || "Erreur lors du renommage.");
-            }
+            renameConversation(conv.id);
         });
 
-        item.addEventListener("click", async () => {
-            state.activeConversationId = String(conversation.id);
-            const active = getConversationById(state.activeConversationId);
-            if (active) {
-                const updated = await api.get(`/api/users/${state.user.uid}/litual-conversations/${state.activeConversationId}`);
-                const index = state.conversations.findIndex((entry) => String(entry.id) === String(state.activeConversationId));
-                if (index >= 0) state.conversations[index] = updated;
-            }
-            renderConversationList();
-            renderConversationMessages();
-            closeSidebarOnMobile();
-        });
-
-        item.appendChild(mainBlock);
+        item.appendChild(mainBtn);
         item.appendChild(renameAction);
         conversationList.appendChild(item);
     });
 }
 
-async function loadUserData(user) {
-    const [profileResult, artistsResult, releasesResult, tracksResult, playsResult, tracklistsResult, eventsResult, freeboardResult, financesResult, withdrawalsResult, reviewsResult, supportTicketsResult] = await Promise.allSettled([
-        api.get(`/api/users/${user.uid}`),
-        api.get(`/api/users/${user.uid}/artists`),
-        api.get(`/api/users/${user.uid}/releases`),
-        api.get(`/api/users/${user.uid}/tracks`),
-        api.get(`/api/users/${user.uid}/plays`),
-        api.get(`/api/users/${user.uid}/tracklists`),
-        api.get(`/api/users/${user.uid}/events`),
-        api.get(`/api/users/${user.uid}/freeboard`),
-        api.get(`/api/users/${user.uid}/finances`),
-        api.get(`/api/users/${user.uid}/payouts`),
-        api.get("/api/reviews"),
-        api.get("/api/support/tickets")
-    ]);
+// ============================================================================
+// RENDU DES MESSAGES (mini-Markdown sécurisé)
+// ============================================================================
 
-    if (profileResult.status === "fulfilled") state.profile = profileResult.value || {};
-    if (artistsResult.status === "fulfilled") state.artists = Array.isArray(artistsResult.value) ? artistsResult.value : [];
-    if (releasesResult.status === "fulfilled") state.releases = Array.isArray(releasesResult.value) ? releasesResult.value : [];
-    if (tracksResult.status === "fulfilled") state.tracks = Array.isArray(tracksResult.value) ? tracksResult.value : [];
-    if (playsResult.status === "fulfilled") state.plays = Array.isArray(playsResult.value) ? playsResult.value : [];
-    if (tracklistsResult.status === "fulfilled") state.tracklists = Array.isArray(tracklistsResult.value) ? tracklistsResult.value : [];
-    if (eventsResult.status === "fulfilled") state.events = Array.isArray(eventsResult.value) ? eventsResult.value : [];
-    if (freeboardResult.status === "fulfilled") state.freeboard = Array.isArray(freeboardResult.value) ? freeboardResult.value : [];
-    if (financesResult.status === "fulfilled") state.payouts = Array.isArray(financesResult.value) ? financesResult.value : [];
-    if (withdrawalsResult.status === "fulfilled") state.withdrawals = Array.isArray(withdrawalsResult.value) ? withdrawalsResult.value : [];
-    if (reviewsResult.status === "fulfilled") {
-        const allReviews = Array.isArray(reviewsResult.value) ? reviewsResult.value : [];
-        state.reviews = allReviews.filter((review) => {
-            const uid = String(review?.user_uid || review?.userUid || review?.uid || "");
-            const email = String(review?.email || review?.user_email || "");
-            return uid === String(user.uid) || email === String(user.email || "");
-        });
-    }
-    if (supportTicketsResult.status === "fulfilled") {
-        const allTickets = Array.isArray(supportTicketsResult.value) ? supportTicketsResult.value : [];
-        state.supportTickets = allTickets.filter((ticket) => {
-            const uid = String(ticket?.uid || ticket?.userUid || "");
-            const email = String(ticket?.user_email || ticket?.email || "");
-            return uid === String(user.uid) || email === String(user.email || "");
-        }).map((ticket) => ({
-            ...ticket,
-            messages: Array.isArray(ticket?.messages) ? ticket.messages : (() => {
-                try { return JSON.parse(ticket?.messages || "[]"); } catch { return []; }
-            })(),
-            payload: ticket?.payload && typeof ticket.payload === "string" ? (() => { try { return JSON.parse(ticket.payload); } catch { return ticket.payload; } })() : ticket?.payload || {}
-        }));
-    }
-
-    if (!state.profile || Object.keys(state.profile).length === 0) {
-        state.profile = { firstName: user.displayName || "", email: user.email || "" };
-    }
+function escapeHtml(text = "") {
+    return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
 }
 
-async function loadConversations() {
-    if (!state.user) return;
-
-    console.log("[Litual] loadConversations start", { uid: state.user.uid, activeConversationId: state.activeConversationId });
-
-    try {
-        const rows = await api.get(`/api/users/${state.user.uid}/litual-conversations`);
-        state.conversations = Array.isArray(rows) ? rows : [];
-        console.log("[Litual] conversations loaded from API", state.conversations.length, state.conversations.map((conv) => ({ id: conv.id, title: conv.title })));
-    } catch (error) {
-        console.error("Erreur chargement conversations:", error);
-        state.conversations = [];
-    }
-
-    if (state.activeConversationId) {
-        const match = state.conversations.find((conv) => String(conv.id) === String(state.activeConversationId));
-        if (!match) {
-            try {
-                const conv = await api.get(`/api/users/${state.user.uid}/litual-conversations/${state.activeConversationId}`);
-                state.conversations.unshift(conv);
-                console.log("[Litual] active conversation restored from D1", conv.id);
-            } catch (error) {
-                console.error("Erreur chargement conversation active:", error);
-            }
-        }
-    }
-
-    renderConversationList();
-    renderConversationMessages();
+function isSafeHref(href = "") {
+    return /^\/(?!\/)/.test(href) || /^https:\/\//i.test(href);
 }
 
-async function sendToLitual(history) {
-    const response = await fetch("https://litual.api.worker.mm-cp.uk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            messages: history,
-            instruction: buildSystemInstruction(),
-            context: serializeAccountContext()
-        })
+function renderInline(text, markdown) {
+    let html = escapeHtml(text);
+    if (!markdown) return html;
+
+    const codes = [];
+    html = html.replace(/`([^`\n]+)`/g, (_, c) => {
+        codes.push(c);
+        return `\u0001${codes.length - 1}\u0001`;
+    });
+    html = html
+        .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>")
+        .replace(/\[([^\]]+)\]\(((?:https:\/\/|\/)[^\s)]+)\)/g,
+            '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;">$1</a>');
+    html = html.replace(/\u0001(\d+)\u0001/g,
+        (_, i) => `<code style="background:rgba(0,0,0,.07);padding:1px 6px;border-radius:6px;">${codes[Number(i)]}</code>`);
+    return html;
+}
+
+function renderAiHtml(rawText) {
+    const markdown = !state.preferences.stripMarkdown;
+    let text = String(rawText || "").replace(/\r\n/g, "\n").trim();
+
+    const buttons = [];
+    text = text.replace(/\[\s*BOUTON\s*:\s*([^\]]+?)\s*\]\s*\(\s*([^)]+?)\s*\)/gi, (_, label, href) => {
+        if (!isSafeHref(href.trim())) return label.trim();
+        buttons.push({ label: label.trim(), href: href.trim() });
+        return `\u0002${buttons.length - 1}\u0002`;
     });
 
-    if (!response.ok) {
-        throw new Error("Le service Litual est indisponible pour le moment.");
+    const codeBlocks = [];
+    if (markdown) {
+        text = text.replace(/```[\w-]*\n?([\s\S]*?)```/g, (_, code) => {
+            codeBlocks.push(code.replace(/\n$/, ""));
+            return `\n\u0003${codeBlocks.length - 1}\u0003\n`;
+        });
     }
 
-    const reader = response.body?.getReader();
-    if (!reader) throw new Error("Aucune réponse IA reçue.");
+    const blocks = [];
+    let paragraph = [];
+    let listType = null;
+    let listItems = [];
 
+    const flushParagraph = () => {
+        if (!paragraph.length) return;
+        blocks.push(`<p>${paragraph.map((l) => renderInline(l, markdown)).join("<br>")}</p>`);
+        paragraph = [];
+    };
+    const flushList = () => {
+        if (!listType) return;
+        blocks.push(`<${listType}>${listItems.map((i) => `<li>${renderInline(i, markdown)}</li>`).join("")}</${listType}>`);
+        listType = null;
+        listItems = [];
+    };
+
+    for (const line of text.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed) { flushParagraph(); flushList(); continue; }
+
+        const codeMatch = trimmed.match(/^\u0003(\d+)\u0003$/);
+        if (codeMatch) {
+            flushParagraph(); flushList();
+            blocks.push(`<pre style="background:rgba(0,0,0,.07);padding:10px 12px;border-radius:10px;overflow-x:auto;font-size:.88em;"><code>${escapeHtml(codeBlocks[Number(codeMatch[1])])}</code></pre>`);
+            continue;
+        }
+
+        const heading = markdown ? trimmed.match(/^#{1,6}\s+(.*)$/) : null;
+        if (heading) {
+            flushParagraph(); flushList();
+            blocks.push(`<p><strong>${renderInline(heading[1], markdown)}</strong></p>`);
+            continue;
+        }
+
+        const ul = trimmed.match(/^[-*•]\s+(.*)$/);
+        const ol = trimmed.match(/^\d+[.)]\s+(.*)$/);
+        if (ul || ol) {
+            const type = ol ? "ol" : "ul";
+            flushParagraph();
+            if (listType && listType !== type) flushList();
+            listType = type;
+            listItems.push((ol || ul)[1]);
+            continue;
+        }
+
+        flushList();
+        paragraph.push(trimmed);
+    }
+    flushParagraph();
+    flushList();
+
+    let html = blocks.join("");
+    html = html.replace(/\u0002(\d+)\u0002/g, (_, i) => {
+        const btn = buttons[Number(i)];
+        return btn ? `<a class="plan-button" href="${escapeHtml(btn.href)}">${escapeHtml(btn.label)}</a>` : "";
+    });
+
+    return html || `<p>${escapeHtml(text)}</p>`;
+}
+
+function appendMessage(role, content) {
+    const emptyState = chatMessages.querySelector(".empty-state");
+    if (emptyState) emptyState.remove();
+
+    const msg = document.createElement("div");
+    msg.className = `msg ${role === "assistant" ? "ai" : "user"}`;
+    if (role === "assistant") msg.innerHTML = renderAiHtml(content);
+    else msg.textContent = content;
+
+    chatMessages.appendChild(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    return msg;
+}
+
+function renderConversationMessages() {
+    const conversation = getConversationById(state.activeConversationId);
+    chatMessages.innerHTML = "";
+
+    const showEmpty = (text) => {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = text;
+        chatMessages.appendChild(empty);
+    };
+
+    if (!conversation) return showEmpty("Sélectionnez une conversation existante ou démarrez-en une nouvelle.");
+
+    const messages = Array.isArray(conversation.messages) ? conversation.messages : [];
+    if (!messages.length) return showEmpty("Cette conversation est prête. Posez votre première question.");
+
+    messages.forEach((msg) => {
+        if (msg.role === "assistant") {
+            const display = formatForDisplay(msg.content || "");
+            if (display) appendMessage("assistant", display);
+        } else {
+            appendMessage("user", msg.content || "");
+        }
+    });
+}
+
+function showToastNotice(message, isError = false) {
+    const toast = document.createElement("div");
+    toast.textContent = message;
+    toast.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:3000;padding:12px 18px;border-radius:14px;font-weight:700;color:#fff;background:${isError ? "#c0392b" : "#299c74"};box-shadow:0 12px 28px rgba(0,0,0,.22);`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3400);
+}
+
+// ============================================================================
+// ACCÈS AUX DONNÉES (lecture seule, à la demande)
+// ============================================================================
+
+function normalizeKey(value = "") {
+    return String(value).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "");
+}
+
+function resolveResourceKey(rawKey = "") {
+    const cleaned = String(rawKey).trim();
+    if (/^table\s*:/i.test(cleaned)) {
+        return { key: "systemTables", tableName: cleaned.replace(/^table\s*:\s*/i, "").trim() };
+    }
+    const norm = normalizeKey(cleaned);
+    const direct = Object.keys(RESOURCES).find((k) => normalizeKey(k) === norm);
+    if (direct) return { key: direct };
+    const alias = RESOURCE_ALIASES[norm];
+    return alias ? { key: alias } : null;
+}
+
+function getByPath(obj, path = "") {
+    return path.split(".").reduce((acc, part) => (acc && typeof acc === "object" ? acc[part] : undefined), obj);
+}
+
+/** Charge (1 seule fois par minute) l'ensemble des données via la route litual-context. */
+function getAccountContext() {
+    const now = Date.now();
+    if (state.contextPromise && now - state.contextAt < CONTEXT_TTL_MS) return state.contextPromise;
+
+    state.contextAt = now;
+    state.contextPromise = (async () => {
+        if (!state.user?.uid) return null;
+        try {
+            const data = await api.get(`/api/users/${state.user.uid}/litual-context`);
+            return data && typeof data === "object" ? data : null;
+        } catch (err) {
+            console.warn("[Litual] litual-context indisponible, repli sur les routes individuelles :", err);
+            return null;
+        }
+    })();
+    return state.contextPromise;
+}
+
+async function fetchFromEndpoint(def) {
+    if (!def.endpoint || !state.user?.uid) return undefined;
+    const path = def.endpoint(state.user.uid);
+    const cached = state.endpointCache.get(path);
+    if (cached && Date.now() - cached.at < CONTEXT_TTL_MS) return cached.data;
+    try {
+        const data = await api.get(path);
+        state.endpointCache.set(path, { at: Date.now(), data });
+        return data;
+    } catch (err) {
+        console.warn(`[Litual] Lecture impossible (${path}) :`, err);
+        return undefined;
+    }
+}
+
+/** Supprime les secrets, les valeurs vides et raccourcit les textes trop longs (économie de tokens). */
+function cleanForPrompt(value, depth = 0) {
+    if (value === null || value === undefined || value === "") return undefined;
+    if (typeof value === "string") return value.length > 300 ? `${value.slice(0, 300)}…` : value;
+    if (typeof value !== "object") return value;
+    if (depth > 4) return undefined;
+
+    if (Array.isArray(value)) {
+        return value.map((v) => cleanForPrompt(v, depth + 1)).filter((v) => v !== undefined);
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+        if (SENSITIVE_KEY_PATTERN.test(k)) continue;
+        const cleaned = cleanForPrompt(v, depth + 1);
+        if (cleaned !== undefined) out[k] = cleaned;
+    }
+    return out;
+}
+
+function unwrapPayload(key, data) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) return data;
+    if (key === "user" && data.user && typeof data.user === "object") return data.user;
+    const def = RESOURCES[key];
+    const candidates = [def?.ctx?.split(".").pop(), key];
+    for (const c of candidates) {
+        if (c && Array.isArray(data[c])) return data[c];
+    }
+    return data;
+}
+
+function conversationsAsData() {
+    return state.conversations
+        .filter((c) => String(c.id) !== String(state.activeConversationId))
+        .slice(0, 15)
+        .map((c) => ({
+            titre: c.title,
+            date: c.updated_at,
+            derniers_messages: (Array.isArray(c.messages) ? c.messages : []).slice(-4).map((m) => ({
+                role: m.role === "assistant" ? "Litual" : "Utilisateur",
+                texte: String(m.content || "").slice(0, 300)
+            }))
+        }));
+}
+
+function shapeResource(key, data, query, tableName) {
+    const q = normalizeKey(query || "");
+
+    // systemTables : sans précision → aperçu de chaque table ; avec nom de table → table complète
+    if (key === "systemTables" && data && typeof data === "object" && !Array.isArray(data)) {
+        const wanted = normalizeKey(tableName || query || "");
+        if (wanted) {
+            const name = Object.keys(data).find((k) => normalizeKey(k) === wanted || normalizeKey(k).includes(wanted));
+            if (name) return shapeResource("systemTables:" + name, data[name], "", "");
+            return { erreur: `Table "${tableName || query}" introuvable`, tables_disponibles: Object.keys(data) };
+        }
+        const overview = {};
+        for (const [name, rows] of Object.entries(data)) {
+            overview[name] = Array.isArray(rows)
+                ? { lignes: rows.length, apercu: rows.slice(0, 2) }
+                : rows;
+        }
+        return { info: "Aperçu. Pour une table entière : [LIRE: table:NOM]", ...overview };
+    }
+
+    if (Array.isArray(data)) {
+        let rows = data;
+        if (q) {
+            const filtered = rows.filter((r) => normalizeKey(JSON.stringify(r)).includes(q));
+            rows = filtered.length ? filtered : rows;
+        }
+        return { total: data.length, affichees: Math.min(rows.length, MAX_RESOURCE_ROWS), lignes: rows.slice(0, MAX_RESOURCE_ROWS) };
+    }
+    return data;
+}
+
+async function readResource(call) {
+    const resolved = resolveResourceKey(call.key);
+    if (!resolved) {
+        return {
+            label: call.key,
+            scope: "account",
+            text: `Ressource inconnue "${call.key}". Ressources disponibles : ${Object.keys(RESOURCES).join(", ")}, table:NOM.`
+        };
+    }
+
+    const { key, tableName } = resolved;
+    const def = RESOURCES[key];
+    let data;
+
+    if (def.scope === "local") {
+        data = conversationsAsData();
+    } else {
+        const ctx = await getAccountContext();
+        data = ctx && def.ctx ? getByPath(ctx, def.ctx) : undefined;
+        if (data === undefined || data === null) data = await fetchFromEndpoint(def);
+    }
+
+    if (data === undefined || data === null) {
+        return { label: key, scope: def.scope, text: `Impossible de lire "${key}" pour le moment (donnée indisponible ou accès refusé).` };
+    }
+
+    const shaped = shapeResource(key, unwrapPayload(key, data), call.query, tableName);
+    let text = JSON.stringify(cleanForPrompt(shaped) ?? {});
+    if (text.length > MAX_RESOURCE_CHARS) {
+        text = `${text.slice(0, MAX_RESOURCE_CHARS)}…[tronqué : affine avec [LIRE: ${key} | mot-clé]]`;
+    }
+    return { label: tableName ? `table:${tableName}` : key, scope: def.scope, text };
+}
+
+function parseToolCalls(text = "") {
+    const calls = [];
+    const seen = new Set();
+    for (const match of String(text).matchAll(TOOL_TAG_REGEX)) {
+        const key = match[1].trim();
+        const query = (match[2] || "").trim();
+        const id = `${normalizeKey(key)}|${normalizeKey(query)}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        calls.push({ key, query });
+    }
+    return calls.slice(0, MAX_TOOLS_PER_ROUND);
+}
+
+// ============================================================================
+// PROMPT SYSTÈME (court : tout le reste est lu à la demande)
+// ============================================================================
+
+function buildSystemInstruction({ conversationStarted, firstEverConversation, firstMessageOfConversation, noMoreTools }) {
+    const p = state.preferences;
+    const today = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+    const lines = [
+        "Tu es Litual, l'assistante IA du portail artiste Morgann Music CP (créée par Morgann Dev CP, branche technique de Morgann Music Platforms).",
+        "Tu aides les artistes à comprendre leur compte, leurs artistes, leurs sorties, leurs revenus et le fonctionnement de la plateforme.",
+        `Date du jour : ${today}.`,
+        "",
+        "STYLE",
+        "- Réponds comme un assistant conversationnel naturel : clair, direct, utile, dans la langue de l'utilisateur (français par défaut).",
+        "- Réponds d'abord à la question posée. Pas de bavardage, pas d'informations non demandées.",
+        `- LIMITE STRICTE : chaque réponse fait ${MAX_REPLY_CHARS} CARACTÈRES MAXIMUM (espaces, ponctuation et Markdown compris). Compte les caractères, pas les mots ni les tokens. Vise ${TARGET_REPLY_CHARS} pour garder de la marge. Cela vaut aussi pour les textes que tu rédiges pour l'utilisateur (post, message, description…) : le texte entier doit tenir dans la limite. Si le sujet demande plus, donne l'essentiel (par exemple 2 options courtes au lieu de 4) et propose de continuer dans le message suivant. Ne coupe jamais une phrase en plein milieu.`,
+        "- La première lettre de ta réponse est toujours une majuscule.",
+        p.addressMode === "tu"
+            ? "- Tutoie l'utilisateur (tu, ton, ta, tes), jamais de vouvoiement."
+            : "- Vouvoie l'utilisateur (vous, votre, vos), jamais de tutoiement.",
+        p.useEmojis
+            ? "- Tu peux utiliser quelques emojis, avec modération."
+            : "- N'utilise aucun emoji.",
+        p.stripMarkdown
+            ? "- Écris en texte brut : aucun Markdown (pas de **, #, `, ni de listes à puces Markdown). Pour énumérer, utilise des phrases ou des retours à la ligne simples."
+            : "- Tu peux utiliser un Markdown léger (gras, listes) quand cela aide la lecture.",
+        "",
+        "CONVERSATION",
+        conversationStarted
+            ? "- La conversation est déjà en cours : ne dis JAMAIS bonjour, salut ou bonsoir et ne te présente pas."
+            : "- Ne dis bonjour que si le message de l'utilisateur est lui-même une simple salutation ; dans ce cas réponds par une salutation courte et propose ton aide en une phrase, sans rien lire ni énumérer. Sinon, réponds directement sans formule d'accueil.",
+        firstEverConversation && !conversationStarted
+            ? "- C'est la toute première conversation de cet utilisateur : tu peux te présenter en une courte phrase."
+            : "- Ne te présente pas, sauf si on te demande qui tu es.",
+        firstMessageOfConversation
+            ? "- TITRE : tout au début de ta réponse, avant le moindre autre caractère, écris [Titre: titre court de la conversation] (2 à 5 mots, sujet de la demande, jamais une phrase entière ; ex. [Titre: Version du site]). Si le message n'est qu'une salutation, écris [Titre: Salutation]. Si tu dois d'abord lire des données, mets quand même le titre avant la balise de lecture."
+            : "- N'écris pas de balise [Titre: ...].",
+        "",
+        "DONNÉES (LECTURE SEULE)",
+        "- Tu n'as AUCUNE donnée en mémoire. Pour consulter la base, réponds UNIQUEMENT par une balise : [LIRE: ressource] ou [LIRE: ressource | mot-clé] pour filtrer. Tu peux en demander jusqu'à 3 à la fois. Le système te renvoie les données, puis tu réponds à l'utilisateur.",
+        "- Ressources du compte connecté (jamais celles d'un autre compte) : user (toutes les infos de la table users : nom, adresse, ville, e-mail, offre…), artists, releases (sorties et leur statut), tracks, plays, editors, finances, withdrawals, argent, documents, drive, greenlist, blacklist, notifications, tracklists, events, freeboard, tickets, reviews, conversations (tes échanges précédents avec cet utilisateur).",
+        "- Ressources globales de la plateforme : versions (table app_versions : version actuelle, historique des mises à jour), systemTables (autres tables globales de la base D1 ; une table précise : [LIRE: table:NOM]), schema (liste et structure de toutes les tables D1).",
+        "- Ne lis que ce qui est nécessaire à la question. Ne lis rien pour une salutation, une question générale ou un remerciement.",
+        "- Quand tu consultes ou cites les données du compte, parle bien du compte de l'utilisateur (« dans votre compte… »), jamais d'un autre compte.",
+        "- N'invente jamais une donnée : si une information est absente ou illisible, dis-le simplement.",
+        "- Ne révèle jamais de mot de passe, token ou clé secrète.",
+        "",
+        "LECTURE SEULE",
+        "- Tu ne peux RIEN modifier (compte, artistes, sorties, base de données). Si on te demande une modification, dis-le clairement et explique où la faire dans le portail.",
+        "- Règle de la plateforme que tu peux expliquer : une sortie en brouillon est librement modifiable ; modifier une sortie livrée ou en direct la repasse automatiquement en statut « verification mmcp ».",
+        "",
+        "PORTAIL",
+        "- Pages : accueil /portail/ ; sorties /portail/sorties.html ; artistes /portail/artistes.html ; revenus /portail/revenus.html ; retraits /portail/retraits.html ; notifications /portail/notifications.html ; support /portail/support.html ; drive /portail/drive.html ; outils /portail/outils.html. Site : https://mm-cp.uk.",
+        "- Pour proposer un lien vers une page du portail, utilise [BOUTON: texte](/portail/page.html)."
+    ];
+
+    if (noMoreTools) {
+        lines.push("", "IMPORTANT : tu ne peux plus lire de données. Réponds maintenant avec ce que tu as, sans aucune balise [LIRE].");
+    }
+    return lines.join("\n");
+}
+
+// ============================================================================
+// APPEL DU WORKER + BOUCLE DE LECTURE
+// ============================================================================
+
+async function readEventStream(response, onToken) {
+    const reader = response.body.getReader();
     const decoder = new TextDecoder();
-    let finalText = "";
+    let buffer = "";
+    let full = "";
+
+    const handleLine = (line) => {
+        const t = line.trim();
+        if (!t.startsWith("data:")) return;
+        const payload = t.slice(5).trim();
+        if (!payload || payload === "[DONE]") return;
+        try {
+            const json = JSON.parse(payload);
+            const token = typeof json.response === "string"
+                ? json.response
+                : (json.choices?.[0]?.delta?.content ?? json.choices?.[0]?.text ?? "");
+            if (token) {
+                full += token;
+                if (onToken) onToken(full);
+            }
+        } catch { /* ligne incomplète ou non JSON */ }
+    };
 
     while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+        lines.forEach(handleLine);
+    }
+    if (buffer) handleLine(buffer);
+    return full;
+}
 
-        const chunk = decoder.decode(value, { stream: true });
-        const parts = chunk.split("data: ").filter(Boolean);
-
-        for (const part of parts) {
-            const trimmed = part.trim();
-            if (!trimmed || trimmed === "[DONE]") continue;
-
-            try {
-                const json = JSON.parse(trimmed);
-                if (json.response) finalText += json.response;
-                else if (json.text) finalText += json.text;
-                else if (json.token) finalText += json.token;
-            } catch {
-                if (!trimmed.startsWith("{") && !trimmed.includes("\"usage\"")) {
-                    finalText += trimmed;
-                }
-            }
-        }
+async function callWorker(messages, instruction, onToken) {
+    const headers = { "Content-Type": "application/json" };
+    try {
+        const token = await state.user?.getIdToken();
+        if (token) headers.Authorization = `Bearer ${token}`;
+    } catch (err) {
+        console.warn("[Litual] Token Firebase indisponible :", err);
     }
 
-    return finalText.trim();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    const startedAt = performance.now();
+
+    try {
+        const response = await fetch(LITUAL_ENDPOINT, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ messages, instruction }),
+            signal: controller.signal
+        });
+
+        const contentType = response.headers.get("content-type") || "";
+
+        if (!response.ok || contentType.includes("application/json")) {
+            let data = null;
+            try { data = await response.json(); } catch { /* non JSON */ }
+            if (!response.ok) throw new Error(data?.error || `Litual est indisponible (erreur ${response.status}).`);
+            const text = String(data?.response || "").trim();
+            if (!text) throw new Error("Litual n'a pas renvoyé de réponse, réessayez.");
+            if (onToken) onToken(text);
+            return text;
+        }
+
+        const text = (await readEventStream(response, onToken)).trim();
+        console.info(
+            `[Litual] ${response.headers.get("X-Litual-Model") || "modèle ?"} : ${Math.round(performance.now() - startedAt)} ms`
+        );
+        if (!text) throw new Error("Litual n'a pas renvoyé de réponse, réessayez.");
+        return text;
+    } catch (err) {
+        if (err?.name === "AbortError") throw new Error("Litual met trop de temps à répondre, réessayez.");
+        if (err instanceof TypeError) throw new Error("Impossible de joindre Litual pour le moment. Vérifiez votre connexion.");
+        throw err;
+    } finally {
+        clearTimeout(timer);
+    }
 }
+
+function createThinkingIndicator(label) {
+    const emptyState = chatMessages.querySelector(".empty-state");
+    if (emptyState) emptyState.remove();
+
+    const indicator = document.createElement("div");
+    indicator.className = "msg ai thinking-indicator";
+
+    const row = document.createElement("div");
+    row.className = "thinking-row";
+
+    const loader = document.createElement("img");
+    loader.className = "litual-loader";
+    loader.src = "/assets/img/litual/litual-logo.png";
+    loader.alt = "Litual réfléchit";
+
+    const text = document.createElement("div");
+    text.className = "thinking-text";
+    text.textContent = label;
+
+    row.appendChild(loader);
+    row.appendChild(text);
+    indicator.appendChild(row);
+    chatMessages.appendChild(indicator);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    return {
+        element: indicator,
+        setLabel(next) { text.textContent = next; },
+        remove() { indicator.remove(); }
+    };
+}
+
+/** Coupe proprement à la limite (dernière fin de phrase, sinon dernier mot). */
+function trimToLimit(text = "", max = MAX_REPLY_CHARS) {
+    const str = String(text).trim();
+    if (str.length <= max) return str;
+    const cut = str.slice(0, max);
+    const sentenceEnd = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "), cut.lastIndexOf("\n"));
+    if (sentenceEnd >= max * 0.5) return cut.slice(0, sentenceEnd + 1).trim();
+    const lastSpace = cut.lastIndexOf(" ");
+    return `${cut.slice(0, lastSpace > 0 ? lastSpace : max - 1).trim()}…`;
+}
+
+/** Si la réponse dépasse la limite : demande une version raccourcie, sinon coupe proprement. */
+async function enforceReplyLimit(answer, indicator) {
+    if (answer.length <= MAX_REPLY_CHARS) return answer;
+    indicator.setLabel("Litual ajuste sa réponse…");
+    try {
+        const form = state.preferences.addressMode === "tu" ? "au tutoiement" : "au vouvoiement";
+        const instruction =
+            `Tu raccourcis des textes. Réécris le texte de l'utilisateur en ${TARGET_REPLY_CHARS} caractères MAXIMUM ` +
+            `(espaces et ponctuation compris), en gardant le sens, la langue, le ton, le formatage et en restant fidèle ${form}. ` +
+            "Ne coupe aucune phrase. Réponds uniquement par le texte raccourci, sans introduction ni commentaire.";
+        const shortened = formatForDisplay(await callWorker([{ role: "user", content: answer }], instruction));
+        if (shortened && shortened.length <= MAX_REPLY_CHARS) return shortened;
+        return trimToLimit(shortened || answer);
+    } catch (err) {
+        console.warn("[Litual] Raccourcissement impossible, coupe propre :", err);
+        return trimToLimit(answer);
+    }
+}
+
+/** Texte à afficher pendant le streaming (null = on attend : balise [Titre]/[LIRE] en cours). */
+function liveText(accumulated, stripGreeting) {
+    const { body } = extractAndStripTitleTag(accumulated);
+    let t = body.trimStart();
+    if (!t) return null;
+    if (t.startsWith("[") && !/^\[\s*BOUTON/i.test(t)) return null;
+    if (stripGreeting) t = removeLeadingGreeting(t);
+    const view = formatForDisplay(t);
+    return view || null;
+}
+
+function createLiveBubble(indicator, stripGreeting) {
+    let el = null;
+    let pending = null;
+    let raf = 0;
+    let frozen = false; // au-delà de la limite, on fige l'affichage : la réponse sera raccourcie
+
+    const paint = () => {
+        raf = 0;
+        if (pending === null) return;
+        const view = pending;
+        pending = null;
+        if (!el) {
+            el = document.createElement("div");
+            el.className = "msg ai";
+            chatMessages.appendChild(el);
+            indicator.element.style.display = "none";
+        }
+        el.innerHTML = renderAiHtml(view);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    };
+
+    return {
+        update(accumulated) {
+            if (frozen) return;
+            const view = liveText(accumulated, stripGreeting);
+            if (view === null) return;
+            if (view.length > MAX_REPLY_CHARS) { frozen = true; return; }
+            pending = view;
+            if (!raf) raf = requestAnimationFrame(paint);
+        },
+        discard() {
+            if (raf) cancelAnimationFrame(raf);
+            raf = 0;
+            pending = null;
+            frozen = false;
+            if (el) { el.remove(); el = null; }
+            indicator.element.style.display = "";
+        },
+        remove() {
+            if (raf) cancelAnimationFrame(raf);
+            raf = 0;
+            if (el) { el.remove(); el = null; }
+        }
+    };
+}
+
+function labelForReads(results) {
+    const tu = state.preferences.addressMode === "tu";
+    const hasAccount = results.some((r) => r.scope === "account");
+    const hasGlobal = results.some((r) => r.scope === "global");
+    const hasLocal = results.some((r) => r.scope === "local");
+
+    if (hasAccount) return tu ? "Litual regarde dans ton compte…" : "Litual regarde dans votre compte…";
+    if (hasGlobal) return "Litual consulte les données de la plateforme…";
+    if (hasLocal) return tu ? "Litual relit tes conversations…" : "Litual relit vos conversations…";
+    return "Litual réfléchit…";
+}
+
+function labelForPendingReads(calls) {
+    const keys = calls.map((c) => resolveResourceKey(c.key)?.key).filter(Boolean);
+    const fake = keys.map((k) => ({ scope: RESOURCES[k].scope }));
+    return labelForReads(fake);
+}
+
+/**
+ * Un tour complet : l'IA répond, ou demande à lire des données (boucle), puis répond.
+ * Retourne { text, title }.
+ */
+async function runLitualTurn(history, flags, indicator, live) {
+    const messages = [...history];
+    let title = null;
+
+    for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+        const lastRound = round === MAX_TOOL_ROUNDS;
+        const instruction = buildSystemInstruction({ ...flags, noMoreTools: lastRound });
+        const raw = await callWorker(messages, instruction, live ? live.update : null);
+
+        const { title: foundTitle, body } = extractAndStripTitleTag(raw);
+        if (foundTitle && !title) title = foundTitle;
+
+        const calls = lastRound ? [] : parseToolCalls(body);
+        if (!calls.length) {
+            return { text: removeToolTags(body), title };
+        }
+
+        if (live) live.discard();
+        indicator.setLabel(labelForPendingReads(calls));
+        const results = await Promise.all(calls.map(readResource));
+        indicator.setLabel(labelForReads(results));
+
+        messages.push({
+            role: "assistant",
+            content: calls.map((c) => `[LIRE: ${c.key}${c.query ? ` | ${c.query}` : ""}]`).join(" ")
+        });
+        messages.push({
+            role: "user",
+            content:
+                "[RÉSULTATS DE LECTURE — données en lecture seule]\n" +
+                results.map((r) => `### ${r.label}\n${r.text}`).join("\n\n") +
+                "\n\nRéponds maintenant à ma question précédente avec ces données, en français naturel et sans balise [LIRE]. " +
+                "Si ces données ne suffisent vraiment pas, tu peux lire une autre ressource."
+        });
+    }
+
+    return { text: "", title };
+}
+
+// ============================================================================
+// PERSISTANCE & ENVOI
+// ============================================================================
 
 async function saveMessage(conversationId, role, content) {
-    return api.post(`/api/users/${state.user.uid}/litual-conversations/${conversationId}/messages`, {
-        role,
-        content
-    });
+    return await api.post(`/api/users/${state.user.uid}/litual-conversations/${conversationId}/messages`, { role, content });
 }
 
-async function sendConversationMessage(messageText, { isFirstMessage = false } = {}) {
-    if (!state.user || !state.activeConversationId) return;
-
-    const conversation = getConversationById(state.activeConversationId);
-    if (!conversation) return;
-
-    if (!Array.isArray(conversation.messages)) conversation.messages = [];
-
-    const history = [
-        ...buildConversationHistoryContext(state.activeConversationId),
-        ...conversation.messages.map((entry) => ({
-            role: entry.role,
-            content: stripActionPayloadBlocks(entry.content)
+function buildHistory(conversation) {
+    return (Array.isArray(conversation.messages) ? conversation.messages : [])
+        .map((m) => ({
+            role: m.role === "assistant" ? "assistant" : "user",
+            content: m.role === "assistant"
+                ? removeToolTags(extractAndStripTitleTag(m.content || "").body)
+                : String(m.content || "")
         }))
-    ];
+        .filter((m) => m.content.trim())
+        .slice(-MAX_HISTORY_MESSAGES)
+        .map((m) => ({ ...m, content: m.content.length > MAX_HISTORY_CHARS ? `${m.content.slice(0, MAX_HISTORY_CHARS)}…` : m.content }));
+}
 
-    if (isFirstMessage) {
-        if (!history.some((entry) => entry.role === "user" && entry.content === messageText)) {
-            history.push({ role: "user", content: messageText });
-        }
+async function ensureActiveConversation() {
+    if (state.activeConversationId && getConversationById(state.activeConversationId)) {
+        return getConversationById(state.activeConversationId);
     }
+    const created = await api.post(`/api/users/${state.user.uid}/litual-conversations`, { title: "Nouvelle conversation" });
+    const conv = { ...created, title: created.title || "Nouvelle conversation", messages: [] };
+    state.conversations = [conv, ...state.conversations.filter((c) => String(c.id) !== String(conv.id))];
+    state.activeConversationId = String(conv.id);
 
-    const searchMode = /sorti|sorties|release|album|single|ep|titre|catalogue/i.test(messageText)
-        ? "sorties"
-        : /revenu|revenus|finance|finances|argent|payout|retrait|withdraw|paiement|solde/i.test(messageText)
-            ? "revenus"
-            : /compte|profil|adresse|ville|email|info|information|artiste|identité|contact/i.test(messageText)
-                ? "compte"
-                : "general";
+    const url = new URL(window.location.href);
+    url.searchParams.set("conv", state.activeConversationId);
+    window.history.replaceState({}, "", url.toString());
 
-    const responseMessage = renderThinkingIndicator(searchMode);
+    syncCurrentTitle();
+    renderConversationList();
+    return conv;
+}
+
+async function sendUserMessage(messageText) {
+    if (state.sendingInProgress || !state.user?.uid || !messageText) return;
+    state.sendingInProgress = true;
     sendButton.disabled = true;
     sendButton.textContent = "Chargement…";
 
+    let indicator = null;
+    let live = null;
     try {
-        const responseText = await sendToLitual(history);
-        const action = parseProfileUpdateAction(responseText);
-        if (action) {
-            await applyUpdateAction(action, { silent: true });
-            conversation.updated_at = new Date().toISOString();
-            renderConversationList();
-            renderConversationMessages();
-            maybeShowConversationBadge(conversation);
-            responseMessage.remove();
-            return;
-        }
+        const conversation = await ensureActiveConversation();
+        if (!Array.isArray(conversation.messages)) conversation.messages = [];
 
-        const cleanAssistantText = stripActionPayloadBlocks(responseText) || responseText;
-        const savedMessage = await saveMessage(state.activeConversationId, "assistant", cleanAssistantText);
+        const hadAssistantReply = conversation.messages.some((m) => m.role === "assistant");
+        const isFirstMessage = conversation.messages.length === 0;
+        const firstEverConversation = !state.conversations.some(
+            (c) => Array.isArray(c.messages) && c.messages.some((m) => m.role === "assistant")
+        );
 
-        conversation.messages.push({
-            id: savedMessage.id,
-            role: "assistant",
-            content: cleanAssistantText,
-            created_at: savedMessage.created_at || new Date().toISOString()
-        });
-
-        conversation.updated_at = new Date().toISOString();
+        // 1. Le message de l'utilisateur apparaît tout de suite et ne disparaît plus
+        const userEntry = { id: `tmp-${Date.now()}`, role: "user", content: messageText, created_at: new Date().toISOString() };
+        conversation.messages.push(userEntry);
+        conversation.updated_at = userEntry.created_at;
         renderConversationList();
         renderConversationMessages();
-        maybeShowConversationBadge(conversation);
-        responseMessage.remove();
+
+        // 2. Sauvegarde en parallèle (une erreur de sauvegarde ne bloque pas la réponse)
+        const savePromise = saveMessage(conversation.id, "user", messageText)
+            .then((saved) => { if (saved?.id) userEntry.id = saved.id; })
+            .catch((err) => {
+                console.warn("[Litual] Message utilisateur non sauvegardé :", err);
+                showToastNotice("Votre message n'a pas pu être enregistré dans l'historique.", true);
+            });
+
+        indicator = createThinkingIndicator("Litual réfléchit…");
+        const userIsGreeting = /^\s*(bonjour|bonsoir|salut|hello|coucou|hey|yo)\b/i.test(messageText);
+        live = createLiveBubble(indicator, hadAssistantReply && !userIsGreeting);
+
+        // 3. Réponse de l'IA (avec lecture de données à la demande)
+        const { text, title } = await runLitualTurn(
+            buildHistory(conversation),
+            { conversationStarted: hadAssistantReply, firstEverConversation, firstMessageOfConversation: isFirstMessage },
+            indicator,
+            live
+        );
+
+        let answer = text;
+        if (hadAssistantReply && !userIsGreeting) answer = removeLeadingGreeting(answer);
+
+        // Nettoyage final (emojis, markdown, majuscule) avant sauvegarde et affichage
+        answer = formatForDisplay(answer);
+        if (!answer) throw new Error("Litual n'a pas réussi à formuler une réponse, pouvez-vous reformuler ?");
+
+        if (answer.length > MAX_REPLY_CHARS) {
+            live.discard();
+            answer = await enforceReplyLimit(answer, indicator);
+        }
+
+        await savePromise;
+
+        const assistantEntry = { id: `tmp-${Date.now()}-ai`, role: "assistant", content: answer, created_at: new Date().toISOString() };
+        conversation.messages.push(assistantEntry);
+        conversation.updated_at = assistantEntry.created_at;
+
+        saveMessage(conversation.id, "assistant", answer)
+            .then((saved) => { if (saved?.id) assistantEntry.id = saved.id; })
+            .catch((err) => console.warn("[Litual] Réponse non sauvegardée :", err));
+
+        // 4. Titre généré par Litual au premier message (repli : premiers mots du message)
+        if (isFirstMessage && isGenericTitle(conversation.title)) {
+            const newTitle = sanitizeShortTitle(title || "", messageText);
+            if (newTitle && !isGenericTitle(newTitle)) {
+                conversation.title = newTitle;
+                api.patch(`/api/users/${state.user.uid}/litual-conversations/${conversation.id}`, { title: newTitle })
+                    .catch((err) => console.warn("[Litual] Titre non sauvegardé :", err));
+            }
+        }
+
+        live.remove();
+        indicator.remove();
+        indicator = null;
+        syncCurrentTitle();
+        renderConversationList();
+        renderConversationMessages();
     } catch (error) {
-        responseMessage.textContent = error?.message || "Une erreur est survenue.";
+        if (live) live.remove();
+        if (indicator) indicator.remove();
+        appendMessage("assistant", error?.message || "Une erreur est survenue, réessayez.");
     } finally {
+        state.sendingInProgress = false;
         sendButton.disabled = false;
         sendButton.textContent = "Envoyer";
+        userInput.focus();
     }
 }
 
 async function handleSubmit(event) {
     event.preventDefault();
+    if (!state.user?.uid || state.sendingInProgress) return;
+
     const messageText = userInput.value.trim();
     if (!messageText) return;
 
-    state.pendingSuggestedUpdate = null;
-
-    if (state.activeConversationId) {
-        const conversation = getConversationById(state.activeConversationId);
-        if (conversation) {
-            if (!Array.isArray(conversation.messages)) conversation.messages = [];
-            await saveMessage(state.activeConversationId, "user", messageText);
-            conversation.messages.push({
-                id: Date.now(),
-                role: "user",
-                content: messageText,
-                created_at: new Date().toISOString()
-            });
-            conversation.updated_at = new Date().toISOString();
-            renderConversationMessages();
-        }
-    }
-
-    const directUpdate = parseDirectUpdateIntent(messageText);
-    if (directUpdate) {
-        const ok = await applyUpdateAction(directUpdate, { silent: false });
-        userInput.value = "";
-        userInput.style.height = "52px";
-        if (ok) return;
-    }
-
-    const directAnswer = getDirectAccountAnswer(messageText);
-
-    if (!state.activeConversationId) {
-        const title = generateConversationTitle(messageText);
-        const created = await api.post(`/api/users/${state.user.uid}/litual-conversations`, {
-            title,
-            first_message: messageText
-        });
-
-        state.activeConversationId = String(created.id);
-        state.conversations = [created, ...state.conversations.filter((conv) => String(conv.id) !== String(created.id))];
-
-        const params = new URLSearchParams(window.location.search);
-        params.set("conv", String(created.id));
-        window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
-
-        userInput.value = "";
-        userInput.style.height = "52px";
-        renderConversationList();
-        renderConversationMessages();
-
-        sessionStorage.removeItem("litual_pending_prompt");
-        await sendConversationMessage(messageText, { isFirstMessage: true });
-        return;
-    }
-
-    const conversation = getConversationById(state.activeConversationId);
-    if (!conversation) return;
-
     userInput.value = "";
     userInput.style.height = "52px";
-    renderConversationMessages();
+    await sendUserMessage(messageText);
+}
 
-    if (directAnswer) {
-        const saved = await saveMessage(state.activeConversationId, "assistant", directAnswer);
-        if (!Array.isArray(conversation.messages)) conversation.messages = [];
-        conversation.messages.push({
-            id: saved.id,
-            role: "assistant",
-            content: directAnswer,
-            created_at: saved.created_at || new Date().toISOString()
-        });
-        conversation.updated_at = new Date().toISOString();
+// ============================================================================
+// ACTIONS SUR LES CONVERSATIONS
+// ============================================================================
+
+async function loadConversations() {
+    if (!state.user?.uid) return;
+    const data = await api.get(`/api/users/${state.user.uid}/litual-conversations`);
+    state.conversations = Array.isArray(data) ? data : [];
+
+    const requestedId = new URLSearchParams(window.location.search).get("conv");
+    if (requestedId && getConversationById(requestedId)) {
+        state.activeConversationId = String(requestedId);
+    } else if (!state.activeConversationId && state.conversations.length) {
+        state.activeConversationId = String(state.conversations[0].id);
+    }
+
+    syncCurrentTitle();
+    renderConversationList();
+    renderConversationMessages();
+}
+
+async function selectConversation(conversationId) {
+    state.activeConversationId = String(conversationId);
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("conv", state.activeConversationId);
+    window.history.replaceState({}, "", url.toString());
+
+    syncCurrentTitle();
+    renderConversationList();
+    renderConversationMessages();
+    if (conversationSidebar) conversationSidebar.classList.remove("open");
+}
+
+async function createNewConversation() {
+    if (!state.user?.uid) return;
+    try {
+        const created = await api.post(`/api/users/${state.user.uid}/litual-conversations`, { title: "Nouvelle conversation" });
+        const conv = { ...created, title: created.title || "Nouvelle conversation", messages: [] };
+        state.conversations = [conv, ...state.conversations];
+        await selectConversation(conv.id);
+        userInput.focus();
+    } catch (err) {
+        showToastNotice(err?.message || "Impossible de créer la conversation.", true);
+    }
+}
+
+async function renameConversation(conversationId) {
+    const conv = getConversationById(conversationId);
+    if (!conv || !state.user?.uid) return;
+
+    const next = window.prompt("Nouveau nom de la conversation :", conv.title || "Nouvelle conversation");
+    if (next === null) return;
+
+    const cleanTitle = sanitizeShortTitle(next, conv.title);
+    if (!cleanTitle) return;
+
+    try {
+        await api.patch(`/api/users/${state.user.uid}/litual-conversations/${conv.id}`, { title: cleanTitle });
+        conv.title = cleanTitle;
+        conv.updated_at = new Date().toISOString();
+        syncCurrentTitle();
         renderConversationList();
+    } catch (err) {
+        showToastNotice(err?.message || "Impossible de renommer la conversation.", true);
+    }
+}
+
+// ============================================================================
+// ÉVÉNEMENTS
+// ============================================================================
+
+if (openSettingsBtn) openSettingsBtn.addEventListener("click", openSettingsModal);
+if (closeSettingsBtn) closeSettingsBtn.addEventListener("click", closeSettingsModal);
+
+if (settingsModal) {
+    settingsModal.addEventListener("click", (event) => {
+        if (event.target === settingsModal) closeSettingsModal();
+    });
+}
+
+if (addressModeGroup) {
+    addressModeGroup.addEventListener("click", (event) => {
+        const btn = event.target.closest("button[data-address-mode]");
+        if (!btn) return;
+        state.draftPreferences.addressMode = btn.dataset.addressMode === "tu" ? "tu" : "vous";
+        syncSettingsModalUI();
+    });
+}
+
+if (settingUseEmojis) {
+    settingUseEmojis.addEventListener("change", () => {
+        state.draftPreferences.useEmojis = Boolean(settingUseEmojis.checked);
+    });
+}
+
+if (settingStripMarkdown) {
+    settingStripMarkdown.addEventListener("change", () => {
+        state.draftPreferences.stripMarkdown = Boolean(settingStripMarkdown.checked);
+    });
+}
+
+if (saveSettingsBtn) {
+    saveSettingsBtn.addEventListener("click", () => {
+        state.preferences = { ...state.draftPreferences };
+        savePreferencesToStorage(state.preferences);
+        closeSettingsModal();
         renderConversationMessages();
-        return;
-    }
-
-    await sendConversationMessage(messageText, { isFirstMessage: false });
+        showToastNotice("Paramètres de Litual enregistrés.");
+    });
 }
 
-async function initConversationFromUrl() {
-    const search = new URLSearchParams(window.location.search);
-    const convId = search.get("conv");
+if (historyToggle && conversationSidebar) {
+    historyToggle.addEventListener("click", (event) => {
+        event.stopPropagation();
+        conversationSidebar.classList.toggle("open");
+    });
 
-    console.log("[Litual] initConversationFromUrl", { convId, uid: state.user?.uid });
-    await loadConversations();
-
-    if (!convId) {
-        if (state.conversations.length > 0) {
-            state.activeConversationId = String(state.conversations[0].id);
-            const params = new URLSearchParams(window.location.search);
-            params.set("conv", state.activeConversationId);
-            window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
-            console.log("[Litual] auto-select latest conversation", state.activeConversationId);
-        } else {
-            state.activeConversationId = null;
-            renderEmptyState();
-            syncCurrentTitle();
-            conversationNameBadge.classList.add("hidden");
-            return;
+    document.addEventListener("click", (event) => {
+        if (
+            conversationSidebar.classList.contains("open") &&
+            !conversationSidebar.contains(event.target) &&
+            !historyToggle.contains(event.target)
+        ) {
+            conversationSidebar.classList.remove("open");
         }
-    } else {
-        state.activeConversationId = String(convId);
-    }
-
-    renderConversationList();
-    renderConversationMessages();
-
-    const pending = JSON.parse(sessionStorage.getItem("litual_pending_prompt") || "null");
-    if (pending && String(pending.conversationId) === String(state.activeConversationId)) {
-        state.pendingPrompt = pending;
-        sessionStorage.removeItem("litual_pending_prompt");
-        const active = getConversationById(state.activeConversationId);
-        if (active && Array.isArray(active.messages) && active.messages.length >= 1) {
-            await sendConversationMessage(pending.message, { isFirstMessage: true });
-        }
-    }
+    });
 }
 
-function closeSidebarOnMobile() {
-    if (window.innerWidth <= 980 && conversationSidebar) {
-        conversationSidebar.classList.remove("open");
+newConversationBtn.addEventListener("click", createNewConversation);
+renameConversationBtn.addEventListener("click", () => {
+    if (state.activeConversationId) renameConversation(state.activeConversationId);
+});
+
+chatForm.addEventListener("submit", handleSubmit);
+
+let contextPrefetched = false;
+userInput.addEventListener("input", () => {
+    if (!contextPrefetched && state.user?.uid) {
+        contextPrefetched = true;
+        getAccountContext(); // préchauffe la lecture du compte pendant que l'utilisateur tape
     }
-}
-
-function toggleSidebar() {
-    if (!conversationSidebar) return;
-    conversationSidebar.classList.toggle("open");
-}
-
-async function renameActiveConversation() {
-    const conversation = getConversationById(state.activeConversationId);
-    if (!conversation) return;
-
-    const value = window.prompt("Renommer la conversation", getConversationTitle(conversation));
-    if (!value || !value.trim()) return;
-
-    await api.patch(`/api/users/${state.user.uid}/litual-conversations/${conversation.id}`, { title: value.trim() });
-    conversation.title = value.trim();
-    conversation.updated_at = new Date().toISOString();
-    renderConversationList();
-    renderConversationMessages();
-}
-
-onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-        window.location.href = "/login.html";
-        return;
-    }
-
-    state.user = user;
-    await loadUserData(user);
-    await initConversationFromUrl();
+    userInput.style.height = "auto";
+    userInput.style.height = `${Math.min(userInput.scrollHeight, 140)}px`;
 });
 
 userInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
-        if (!sendButton.disabled && userInput.value.trim()) {
-            chatForm.requestSubmit();
-        }
+        chatForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
     }
 });
 
-userInput.addEventListener("input", () => {
-    userInput.style.height = "auto";
-    userInput.style.height = `${Math.min(userInput.scrollHeight, 180)}px`;
-});
+// ============================================================================
+// INITIALISATION
+// ============================================================================
 
-chatForm.addEventListener("submit", handleSubmit);
-newConversationButton.addEventListener("click", () => {
-    state.activeConversationId = null;
-    const params = new URLSearchParams(window.location.search);
-    params.delete("conv");
-    const base = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
-    window.history.replaceState({}, "", base);
-    renderConversationList();
-    renderEmptyState();
-    syncCurrentTitle();
-    conversationNameBadge.classList.add("hidden");
-    closeSidebarOnMobile();
-});
+onAuthStateChanged(auth, async (user) => {
+    if (!user) return;
+    state.user = user;
+    state.preferences = loadPreferences();
+    state.draftPreferences = { ...state.preferences };
 
-renameButton.addEventListener("click", renameActiveConversation);
-historyToggle.addEventListener("click", toggleSidebar);
+    try {
+        await loadConversations();
 
-window.addEventListener("resize", () => {
-    if (window.innerWidth > 980) {
-        conversationSidebar?.classList.remove("open");
+        const pendingPrompt = sessionStorage.getItem("litual_pending_prompt");
+        if (pendingPrompt && pendingPrompt.trim()) {
+            sessionStorage.removeItem("litual_pending_prompt");
+            state.activeConversationId = null; // une question venant d'une autre page = nouvelle conversation
+            await sendUserMessage(pendingPrompt.trim());
+        }
+    } catch (err) {
+        console.error("[Litual] Erreur initialisation :", err);
+        showToastNotice("Impossible de charger vos conversations.", true);
     }
 });

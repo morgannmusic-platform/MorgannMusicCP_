@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Demande de Retrait - MM-CP</title>
     <link rel="stylesheet" href="js/reponsive.css">
     <meta name="theme-color" content="#FFEFF4">
@@ -26,6 +26,12 @@
                 --bg-glass: rgba(20, 0, 6, 0.75);
                 --border-glass: rgba(252, 143, 176, 0.25);
             }
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
         }
 
         body {
@@ -85,7 +91,6 @@
             }
         }
 
-        /* Encadré Portefeuille */
         .wallet-card {
             background: #ffffff;
             border: 1px solid var(--primary);
@@ -95,6 +100,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -117,15 +123,13 @@
             }
         }
 
-        .wallet-card small,
-        .wallet-card div>div:nth-child(2) {
+        .wallet-subtitle {
+            font-size: 11px;
             color: #888;
         }
 
         @media (prefers-color-scheme: dark) {
-
-            .wallet-card small,
-            .wallet-card div>div:nth-child(2) {
+            .wallet-subtitle {
                 color: #caa0ad !important;
             }
         }
@@ -134,6 +138,7 @@
             font-size: 22px;
             font-weight: 700;
             color: var(--primary);
+            white-space: nowrap;
         }
 
         .form-group {
@@ -156,10 +161,9 @@
         input[type="number"],
         input[type="text"] {
             width: 100%;
-            padding: 10px;
+            padding: 10px 12px;
             border: 1px solid var(--primary);
             border-radius: 12px;
-            box-sizing: border-box;
             font-size: 14px;
             outline: none;
             background: #ffffff;
@@ -181,12 +185,15 @@
             box-shadow: 0 0 5px rgba(252, 143, 176, 0.5);
         }
 
-        .form-group small {
+        .form-hint {
+            display: block;
+            margin-top: 5px;
             color: #666;
+            font-size: 12px;
         }
 
         @media (prefers-color-scheme: dark) {
-            .form-group small {
+            .form-hint {
                 color: #ffccd9 !important;
             }
         }
@@ -196,6 +203,19 @@
             align-items: center;
             gap: 10px;
             font-size: 13px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            accent-color: var(--primary);
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            font-weight: normal;
+            cursor: pointer;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -228,8 +248,8 @@
         }
 
         .alert {
-            padding: 10px;
-            border-radius: 8px;
+            padding: 12px;
+            border-radius: 12px;
             font-size: 13px;
             margin-bottom: 15px;
             display: none;
@@ -267,9 +287,9 @@
             color: var(--primary);
             text-decoration: none;
             font-weight: 600;
+            font-size: 14px;
         }
 
-        /* Tableau d'historique */
         .history-section {
             margin-top: 35px;
             border-top: 1px solid rgba(72, 39, 50, 0.2);
@@ -282,11 +302,18 @@
             }
         }
 
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 12px;
+            margin-top: 10px;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
             font-size: 13px;
-            margin-top: 10px;
         }
 
         th,
@@ -311,7 +338,14 @@
             font-weight: 600;
             text-transform: uppercase;
             font-size: 11px;
-            border-radius: 8px 8px 0 0;
+        }
+
+        th:first-child {
+            border-top-left-radius: 8px;
+        }
+
+        th:last-child {
+            border-top-right-radius: 8px;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -320,12 +354,22 @@
             }
         }
 
+        .iban-cell {
+            font-family: monospace;
+        }
+
+        .table-message {
+            text-align: center;
+            color: #999;
+        }
+
         .badge {
             padding: 3px 8px;
             border-radius: 12px;
             font-weight: 700;
             font-size: 11px;
             display: inline-block;
+            white-space: nowrap;
         }
 
         .badge-demande {
@@ -359,6 +403,69 @@
                 color: #f87171;
             }
         }
+
+        /* ===========================
+           RESPONSIVE TÉLÉPHONE
+           =========================== */
+        @media (max-width: 768px) {
+            body {
+                margin-top: 3.5rem;
+                padding: 12px;
+            }
+
+            .container {
+                margin: 10px auto 24px auto;
+                padding: 18px;
+                border-radius: 22px;
+                width: 100%;
+            }
+
+            h2 {
+                font-size: 19px;
+            }
+
+            h3 {
+                font-size: 16px;
+            }
+
+            .wallet-card {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 14px 16px;
+                gap: 8px;
+            }
+
+            .wallet-balance {
+                font-size: 24px;
+            }
+
+            input[type="number"],
+            input[type="text"] {
+                font-size: 16px;
+                padding: 12px;
+            }
+
+            .btn-submit {
+                padding: 14px;
+                font-size: 16px;
+            }
+
+            .history-section {
+                margin-top: 28px;
+                padding-top: 16px;
+            }
+
+            table {
+                min-width: 480px;
+                font-size: 12.5px;
+            }
+
+            th,
+            td {
+                padding: 10px 8px;
+                white-space: nowrap;
+            }
+        }
     </style>
 </head>
 
@@ -378,7 +485,7 @@
             <div class="wallet-card">
                 <div>
                     <div class="wallet-title">Solde disponible</div>
-                    <div style="font-size: 11px; color: #888;">Gains accumulés - retraits validés (envoyés)</div>
+                    <div class="wallet-subtitle">Gains accumulés - retraits validés (envoyés)</div>
                 </div>
                 <div class="wallet-balance" id="wallet-balance-display">... €</div>
             </div>
@@ -388,19 +495,20 @@
             <form id="withdraw-form">
                 <div class="form-group">
                     <label for="amount">Montant à retirer (€) :</label>
-                    <input type="number" id="amount" min="3" step="0.01" placeholder="Ex: 50.00" required>
-                    <small style="color: #666; font-size: 12px;">Minimum 3,00 € par retrait.</small>
+                    <input type="number" id="amount" inputmode="decimal" min="3" step="0.01" placeholder="Ex: 50.00"
+                        required>
+                    <small class="form-hint">Minimum 3,00 € par retrait.</small>
                 </div>
 
                 <div class="form-group">
                     <label for="iban">Votre IBAN :</label>
-                    <input type="text" id="iban" placeholder="FR76 XXXX XXXX XXXX XXXX XXXX XXX" required>
+                    <input type="text" id="iban" autocomplete="iban" autocapitalize="characters"
+                        placeholder="FR76 XXXX XXXX XXXX XXXX XXXX XXX" required>
                 </div>
 
                 <div class="form-group checkbox-group">
                     <input type="checkbox" id="save-iban">
-                    <label for="save-iban" style="margin:0; font-weight: normal;">Enregistrer cet IBAN pour mes
-                        prochains retraits</label>
+                    <label for="save-iban">Enregistrer cet IBAN pour mes prochains retraits</label>
                 </div>
 
                 <button type="submit" id="btn-submit" class="btn-submit">Valider la demande</button>
@@ -408,22 +516,23 @@
 
             <div class="history-section">
                 <h3>Mes demandes effectuées</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Montant</th>
-                            <th>IBAN</th>
-                            <th>Statut</th>
-                        </tr>
-                    </thead>
-                    <tbody id="user-history-body">
-                        <tr>
-                            <td colspan="4" style="text-align:center; color:#999;">Chargement de votre historique...
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Montant</th>
+                                <th>IBAN</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-history-body">
+                            <tr>
+                                <td colspan="4" class="table-message">Chargement de votre historique...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -488,7 +597,7 @@
 
                 tbody.innerHTML = "";
                 if (userWithdrawals.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#888;">Aucune demande effectuée pour le moment.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="4" class="table-message">Aucune demande effectuée pour le moment.</td></tr>`;
                     return;
                 }
 
@@ -503,11 +612,11 @@
                     if (r.status === "refusé") badgeClass = "badge-refuse";
 
                     tr.innerHTML = `
-                <td>${dateStr}</td>
-                <td><strong>${Number(r.amount || 0).toFixed(2)} €</strong></td>
-                <td style="font-family: monospace;">${r.iban || "-"}</td>
-                <td><span class="badge ${badgeClass}">${r.status || "demandé"}</span></td>
-            `;
+                        <td>${dateStr}</td>
+                        <td><strong>${Number(r.amount || 0).toFixed(2)} €</strong></td>
+                        <td class="iban-cell">${r.iban || "-"}</td>
+                        <td><span class="badge ${badgeClass}">${r.status || "demandé"}</span></td>
+                    `;
                     tbody.appendChild(tr);
                 });
 
@@ -516,6 +625,7 @@
                 tbody.innerHTML = `<tr><td colspan="4" style="color:red; text-align:center;">Erreur de chargement</td></tr>`;
             }
         }
+
         document.getElementById('withdraw-form').addEventListener('submit', async (e) => {
             e.preventDefault();
 

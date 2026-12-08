@@ -3,9 +3,9 @@
 
 <head>
     <meta charset="UTF-8">
-    <link rel="stylesheet" href="js/reponsive.css">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#FFEFF4">
+    <link rel="stylesheet" href="js/reponsive.css">
     <link rel="stylesheet" href="css/revenus.css">
     <title>Mes Rapports Financiers - MM-CP</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -24,22 +24,21 @@
                     <div id="navbar-injector" class="navbar-container"></div>
 
                     <div class="info-notice">
-                        <span><img src="/assets/img/icon/Information-Circle--Streamline-Flex.svg" alt="">
-                        </span>
+                        <span class="info-notice-icon"><img
+                                src="/assets/img/icon/Information-Circle--Streamline-Flex.svg" alt=""></span>
                         <span><strong>Information importante :</strong> Les revenus générés par les écoutes apparaissent
                             généralement avec un décalage de <strong>3 à 6 mois</strong>, correspondant aux délais
-                            d'analyse et de paiement des différentes plateformes de streaming ( Apple Music, Spotify,
+                            d'analyse et de paiement des différentes plateformes de streaming (Apple Music, Spotify,
                             Deezer, etc.).</span>
                     </div>
 
                     <div class="client-card">
                         <div class="card-header-actions">
                             <h2 class="card-title">Évolution de mes Royalties</h2>
-                            <div style="display: flex; align-items: center; gap: 15px;">
+                            <div class="header-controls">
                                 <a href="retraits.html" class="btn-withdraw">💰 Retirer mes revenus</a>
-                                <div>
-                                    <label for="select-year"
-                                        style="font-size: 13px; font-weight: 600; margin-right: 8px;">Année :</label>
+                                <div class="year-filter">
+                                    <label for="select-year" class="year-label">Année :</label>
                                     <select id="select-year" class="year-select">
                                         <option value="">Chargement...</option>
                                     </select>
@@ -52,27 +51,28 @@
                     </div>
 
                     <div class="client-card">
-                        <div class="card-title"
-                            style="border-bottom: 1px solid #482732; padding-bottom: 10px; margin-bottom: 20px;">
+                        <div class="card-title card-title-section">
                             Détails des gains par projet
                         </div>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Période</th>
-                                    <th>Projet Musical / Sortie</th>
-                                    <th>Artiste</th>
-                                    <th>Montant perçu</th>
-                                </tr>
-                            </thead>
-                            <tbody id="client-history-body">
-                                <tr>
-                                    <td colspan="4" style="color: #94a3b8; text-align:center;">
-                                        Analyse des données financières en cours...
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        <div class="table-responsive">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Période</th>
+                                        <th>Projet Musical / Sortie</th>
+                                        <th>Artiste</th>
+                                        <th>Montant perçu</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="client-history-body">
+                                    <tr>
+                                        <td colspan="4" class="table-loading">
+                                            Analyse des données financières en cours...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                 </div>

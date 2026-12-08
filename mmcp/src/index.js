@@ -244,9 +244,6 @@ function base64UrlToUint8Array(base64Url) {
   return bytes;
 }
 
-/**
- * Récupère et met en cache les clés publiques JWK officielles de Firebase Auth.
- */
 async function getFirebasePublicKeys() {
   const now = Date.now();
   if (cachedJwksMap && now < cachedJwksExpiry) {
@@ -279,9 +276,6 @@ async function getFirebasePublicKeys() {
   return cachedJwksMap;
 }
 
-/**
- * Importe une clé publique RSA au format JWK compatible nativement avec Web Crypto (Cloudflare Workers).
- */
 async function getImportedFirebasePublicKey(kid, jwk) {
   const cacheKey = `${kid}:${jwk.n ? jwk.n.slice(0, 16) : ""}`;
   const cachedKey = importedPublicKeyCache.get(cacheKey);
@@ -302,12 +296,6 @@ async function getImportedFirebasePublicKey(kid, jwk) {
   return cryptoKey;
 }
 
-/**
- * Vérifie la signature cryptographique et les revendications (aud, iss, exp, sub) d'un ID Token Firebase.
- * @param {Request} request
- * @param {object} env
- * @returns {Promise<string|null>}
- */
 async function extractUserId(request, env = {}) {
   const authHeader = request.headers.get("Authorization");
   if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
@@ -436,6 +424,181 @@ function isAllowedProxyUrl(targetUrlStr) {
 }
 
 // ============================================================================
+// CONTEXTE COMPLET D1 POUR LITUAL AI (COMPTE STRICT + SCHÉMA & TABLES GLOBALES)
+// ============================================================================
+
+async function getUserLitualFullContext(env, uid) {
+  const safeAll = async (sql, ...binds) => {
+    try {
+      const stmt = env.DB.prepare(sql);
+      const bound = binds.length ? stmt.bind(...binds) : stmt;
+      const res = await bound.all();
+      return res?.results || [];
+    } catch {
+      return [];
+    }
+  };
+
+  const safeFirst = async (sql, ...binds) => {
+    try {
+      const stmt = env.DB.prepare(sql);
+      const bound = binds.length ? stmt.bind(...binds) : stmt;
+      return await bound.first();
+    } catch {
+      return null;
+    }
+  };
+
+  // Récupération de la liste de toutes les tables D1 et de leur structure
+  const schemaRows = await safeAll(
+    "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name ASC"
+  );
+
+  // Données complètes de la table users pour le compte connecté uniquement
+  const rawUserRow = await safeFirst("SELECT * FROM users WHERE uid = ?", uid);
+  const formattedUser = rawUserRow ? formatUserRow(rawUserRow, { includeTotpSecret: false }) : { uid };
+  const mergedUser = rawUserRow ? { ...rawUserRow, ...formattedUser } : formattedUser;
+  if (mergedUser) {
+    delete mergedUser.totp_secret;
+    delete mergedUser.totpSecret;
+  }
+
+  // Données liées au compte connecté uniquement
+  const [
+    artistsRows,
+    editorRows,
+    releasesRows,
+    tracksRows,
+    playsRows,
+    financesRows,
+    withdrawalsRows,
+    argentRows,
+    documentsRows,
+    driveFoldersRows,
+    driveFilesRows,
+    greenlistRows,
+    blacklistRows,
+    notificationsRows,
+    toolsRow,
+    supportTicketsRows,
+    reviewsRows
+  ] = await Promise.all([
+    safeAll("SELECT * FROM artists WHERE user_uid = ? ORDER BY name ASC", uid),
+    safeAll("SELECT * FROM editeur WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM releases WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM user_tracks WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM user_plays WHERE user_uid = ? ORDER BY updated_at DESC", uid),
+    safeAll("SELECT * FROM finances WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM withdrawals WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM argent WHERE user_uid = ? ORDER BY date DESC, id DESC", uid),
+    safeAll("SELECT * FROM user_documents WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM user_drive_folders WHERE user_uid = ? ORDER BY created_at ASC", uid),
+    safeAll("SELECT * FROM user_drive_files WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM greenlist WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM blacklist WHERE user_uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM notifications WHERE user_uid = ? ORDER BY created_at DESC LIMIT 30", uid),
+    safeFirst("SELECT * FROM user_tools_data WHERE user_uid = ?", uid),
+    safeAll("SELECT * FROM support_tickets WHERE uid = ? ORDER BY created_at DESC", uid),
+    safeAll("SELECT * FROM reviews WHERE user_uid = ? ORDER BY created_at DESC", uid)
+  ]);
+
+  // Tables D1 globales / système (sans fuite de données d'autres utilisateurs)
+  const [
+    appVersionsRows,
+    publicReviewsRows
+  ] = await Promise.all([
+    safeAll("SELECT * FROM app_versions ORDER BY id DESC LIMIT 20"),
+    safeAll("SELECT id, author_name, rating, comment, category, created_at FROM reviews WHERE is_approved = 1 ORDER BY created_at DESC LIMIT 20")
+  ]);
+
+  // Découverte dynamique de toute autre table D1 non liée à un autre utilisateur
+  const knownTables = new Set([
+    "users", "artists", "editeur", "releases", "user_tracks", "user_plays",
+    "finances", "withdrawals", "argent", "user_documents", "user_drive_folders",
+    "user_drive_files", "greenlist", "blacklist", "notifications", "user_tools_data",
+    "support_tickets", "reviews", "app_versions", "litual_conversations",
+    "litual_conversation_messages", "messages", "newsletter", "storage_folders",
+    "storage_files", "analytics_sessions", "analytics_events"
+  ]);
+
+  const extraTables = {};
+  for (const tbl of schemaRows) {
+    const tName = String(tbl.name || "");
+    if (!tName || knownTables.has(tName)) continue;
+    const sqlDef = String(tbl.sql || "").toLowerCase();
+    // Si la table contient une colonne user_uid ou uid, on filtre strictement sur le compte connecté
+    if (sqlDef.includes("user_uid")) {
+      extraTables[tName] = await safeAll(`SELECT * FROM "${tName.replace(/"/g, "")}" WHERE user_uid = ? LIMIT 30`, uid);
+    } else if (/\buid\b/.test(sqlDef)) {
+      extraTables[tName] = await safeAll(`SELECT * FROM "${tName.replace(/"/g, "")}" WHERE uid = ? LIMIT 30`, uid);
+    } else {
+      // Table globale / référentielle (ex: configurations, versions, paramètres publics)
+      extraTables[tName] = await safeAll(`SELECT * FROM "${tName.replace(/"/g, "")}" LIMIT 30`);
+    }
+  }
+
+  let parsedTracklists = [];
+  let parsedEvents = [];
+  let parsedFreeboard = [];
+  if (toolsRow) {
+    try { parsedTracklists = JSON.parse(toolsRow.tracklists || "[]"); } catch { }
+    try { parsedEvents = JSON.parse(toolsRow.events || "[]"); } catch { }
+    try { parsedFreeboard = JSON.parse(toolsRow.freeboard || "[]"); } catch { }
+  }
+
+  const formattedArtists = artistsRows.map((a) => {
+    const clean = { ...a, ...formatArtistRow(a) };
+    delete clean.youtube_refresh_token;
+    return clean;
+  });
+
+  const formattedReleases = releasesRows.map((r) => ({
+    ...r,
+    ...formatReleaseRow(r, { includePremierePassword: true })
+  }));
+
+  return corsJson({
+    user: mergedUser,
+    artists: formattedArtists,
+    editors: editorRows.map(formatEditorRow),
+    releases: formattedReleases,
+    tracks: tracksRows,
+    plays: playsRows,
+    finances: financesRows,
+    withdrawals: withdrawalsRows,
+    argent: argentRows.map(formatArgentRow),
+    documents: documentsRows,
+    drive: {
+      folders: driveFoldersRows,
+      files: driveFilesRows
+    },
+    greenlist: greenlistRows.map(formatGreenlistRow),
+    blacklist: blacklistRows.map(formatBlacklistRow),
+    notifications: notificationsRows.map(formatNotificationRow),
+    tracklists: parsedTracklists,
+    events: parsedEvents,
+    freeboard: parsedFreeboard,
+    supportTickets: supportTicketsRows.map((row) => ({
+      ...row,
+      payload: (() => { try { return JSON.parse(row.payload || "{}"); } catch { return {}; } })(),
+      messages: (() => { try { return JSON.parse(row.messages || "[]"); } catch { return []; } })()
+    })),
+    reviews: reviewsRows,
+    systemTables: {
+      app_versions: appVersionsRows,
+      approved_reviews: publicReviewsRows,
+      platforms_count: LISTE_PLATFORMES.length,
+      countries_count: LISTE_PAYS.length,
+      ...extraTables
+    },
+    d1Schema: schemaRows.map((s) => ({
+      table: s.name,
+      definition: s.sql
+    }))
+  });
+}
+
+// ============================================================================
 // CONVERSATIONS LITUAL AI
 // ============================================================================
 
@@ -457,9 +620,6 @@ async function isLitualBlockedForUser(env, uid) {
   return Boolean(row && row.block_litual_ai === 1);
 }
 
-/**
- * Récupère les conversations d'un utilisateur avec une seule requête SQL groupée (évite les requêtes N+1).
- */
 async function listUserLitualConversations(env, uid) {
   const { results: convRows = [] } = await env.DB.prepare(`
     SELECT * FROM litual_conversations
@@ -573,6 +733,23 @@ async function renameUserLitualConversation(env, uid, conversationId, payload = 
   return corsJson({ success: true, title, updated_at: now });
 }
 
+async function deleteUserLitualConversation(env, uid, conversationId) {
+  const conversation = await env.DB.prepare(`
+    SELECT id FROM litual_conversations WHERE id = ? AND user_uid = ?
+  `).bind(conversationId, uid).first();
+
+  if (!conversation) {
+    return corsJson({ error: "Conversation introuvable" }, 404);
+  }
+
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM litual_conversation_messages WHERE conversation_id = ?").bind(conversationId),
+    env.DB.prepare("DELETE FROM litual_conversations WHERE id = ? AND user_uid = ?").bind(conversationId, uid)
+  ]);
+
+  return corsJson({ success: true, deleted_id: Number(conversationId) });
+}
+
 async function addUserLitualMessage(env, uid, conversationId, payload = {}) {
   const conversation = await env.DB.prepare(`
     SELECT id FROM litual_conversations WHERE id = ? AND user_uid = ?
@@ -656,16 +833,12 @@ async function ensureAnalyticsTables(db) {
     for (const sql of alterStatements) {
       try {
         await db.prepare(sql).run();
-      } catch (e) {
-        // Colonne déjà présente
-      }
+      } catch (e) { }
     }
 
     try {
       await db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ip ON analytics_sessions(ip_address)`).run();
-    } catch (e) {
-      // Index déjà présent
-    }
+    } catch (e) { }
 
     analyticsTablesChecked = true;
   } catch (err) {
@@ -673,9 +846,6 @@ async function ensureAnalyticsTables(db) {
   }
 }
 
-/**
- * Extrait l'adresse IP client réelle depuis les en-têtes Cloudflare / Proxy.
- */
 function extractClientIp(request) {
   const cfIp = request.headers.get("CF-Connecting-IP");
   if (cfIp) return String(cfIp).trim().slice(0, 64);
@@ -722,8 +892,6 @@ async function handlePublicTrackVisit(env, request) {
 
     await ensureAnalyticsTables(env.DB);
 
-    // 1. Vérifie si un événement existe déjà pour cette session et cette même page (même étape ou actualisation F5)
-    // ou si la même IP + le même appareil vient d'actualiser la même page dans les 30 dernières minutes
     const existingEventForStep = await env.DB.prepare(`
       SELECT id, duration_seconds
       FROM analytics_events
@@ -772,7 +940,6 @@ async function handlePublicTrackVisit(env, request) {
     ];
 
     if (targetEventId) {
-      // Met à jour la durée cumulée sans créer de ligne en double
       statements.push(
         env.DB.prepare(`
           UPDATE analytics_events
@@ -784,7 +951,6 @@ async function handlePublicTrackVisit(env, request) {
         `).bind(durationSeconds, targetEventId)
       );
     } else {
-      // Première visite réelle de cette page dans cette session
       statements.push(
         env.DB.prepare(`
           INSERT INTO analytics_events (session_id, page_path, step_order, duration_seconds, created_at)
@@ -997,9 +1163,7 @@ function parseYoutubeState(rawState) {
         returnUrl: parsed.returnUrl || parsed.return_url || null
       };
     }
-  } catch (e) {
-    // Valeur d'état simple (ID artiste ou UID utilisateur)
-  }
+  } catch (e) { }
 
   const stateValue = String(rawState).trim();
   return {
@@ -1240,8 +1404,26 @@ export default {
       (isPlayDomain && path === "/artiste") ||
       (isMmCpDomain && path === "/catalogue/artiste");
 
+    // ========================================================================
+    // INVALIDATION DU CACHE SUR LES PAGES PUBLIQUES & ASSETS STATIQUES
+    // ========================================================================
     if (!url.pathname.startsWith("/api/") && !isReleasePage && !isArtistPage) {
-      return fetch(request);
+      const originResponse = await fetch(request);
+      const acceptHeader = request.headers.get("Accept") || "";
+      const isHtmlPage = acceptHeader.includes("text/html") || url.pathname.endsWith(".html") || !url.pathname.includes(".");
+
+      if (isHtmlPage && originResponse.ok) {
+        const resHeaders = new Headers(originResponse.headers);
+        resHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        resHeaders.set("Pragma", "no-cache");
+        resHeaders.set("Expires", "0");
+        return new Response(originResponse.body, {
+          status: originResponse.status,
+          statusText: originResponse.statusText,
+          headers: resHeaders
+        });
+      }
+      return originResponse;
     }
 
     if (isReleasePage || isArtistPage) {
@@ -1326,7 +1508,17 @@ export default {
         });
       }
 
-      return fetch(request);
+      const pageRes = await fetch(request);
+      if (pageRes.ok) {
+        const resHeaders = new Headers(pageRes.headers);
+        resHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        return new Response(pageRes.body, {
+          status: pageRes.status,
+          statusText: pageRes.statusText,
+          headers: resHeaders
+        });
+      }
+      return pageRes;
     }
 
     try {
@@ -1334,6 +1526,9 @@ export default {
       // ROUTES PUBLIQUES EN LECTURE SEULE (AUCUNE VÉRIFICATION JWT REQUISE)
       // ======================================================================
       if (method === "GET") {
+        if (path === "/api/version") {
+          return await getLatestAppVersion(env);
+        }
         if (path === "/api/platforms") {
           return corsJson(LISTE_PLATFORMES);
         }
@@ -1451,11 +1646,11 @@ export default {
           return await patchWithdrawal(env, userId, path, request, isAdminUser, ctx);
         }
         if (method === "POST" && path === "/api/admin/versions") {
-          return await createVersionSafe(env, request);
+          return await createVersionSafe(env, request, ctx);
         }
         if (method === "PATCH" && path.match(/^\/api\/admin\/versions\/\d+$/)) {
           const versionId = path.split("/").pop();
-          return await patchVersionSafe(env, versionId, request);
+          return await patchVersionSafe(env, versionId, request, ctx);
         }
         if (method === "GET" && path.match(/^\/api\/admin\/releases\/\d+$/)) {
           return await getAdminRelease(env, path, isAdminUser);
@@ -1578,7 +1773,7 @@ export default {
 
       if (method === "POST" && path === "/api/versions") {
         if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
-        return await createVersionSafe(env, request);
+        return await createVersionSafe(env, request, ctx);
       }
 
       const versionMatch = path.match(/^\/api\/versions\/(\d+)$/);
@@ -1586,7 +1781,7 @@ export default {
         if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
         const versionId = versionMatch[1];
         if (method === "PUT" || method === "PATCH") {
-          return await patchVersionSafe(env, versionId, request);
+          return await patchVersionSafe(env, versionId, request, ctx);
         }
       }
 
@@ -1809,6 +2004,18 @@ export default {
         if (method === "DELETE" && docId) return await deleteUserDocument(env, uid, docId);
       }
 
+      // LITUAL AI - CONTEXTE D1 COMPLET DU COMPTE & SYSTÈME
+      const userLitualContextMatch = path.match(/^\/api\/users\/([^/]+)\/litual-context$/);
+      if (userLitualContextMatch) {
+        const uid = userLitualContextMatch[1];
+        const isSelf = uid === userId;
+        if (!isSelf && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+        if (!isAdminUser && await isLitualBlockedForUser(env, uid)) {
+          return corsJson({ error: "L'accès à Litual AI est bloqué sur ce compte." }, 403);
+        }
+        if (method === "GET") return await getUserLitualFullContext(env, uid);
+      }
+
       // LITUAL AI
       const userLitualListMatch = path.match(/^\/api\/users\/([^/]+)\/litual-conversations$/);
       if (userLitualListMatch) {
@@ -1833,6 +2040,7 @@ export default {
         }
         if (method === "GET") return await getUserLitualConversation(env, uid, conversationId);
         if (method === "PATCH" || method === "PUT") return await renameUserLitualConversation(env, uid, conversationId, await request.json().catch(() => ({})));
+        if (method === "DELETE") return await deleteUserLitualConversation(env, uid, conversationId);
       }
 
       const userLitualMessagesMatch = path.match(/^\/api\/users\/([^/]+)\/litual-conversations\/([0-9]+)\/messages$/);
@@ -2308,9 +2516,6 @@ async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, send
   }
 }
 
-/**
- * Envoie une liste d'e-mails par petits lots concurrents limités pour éviter les pics de connexions.
- */
 async function sendEmailsInBatches(env, payloads, batchSize = 8) {
   let successCount = 0;
   for (let i = 0; i < payloads.length; i += batchSize) {
@@ -2474,7 +2679,6 @@ async function handleAdminSendEmail(env, request, ctx) {
       replyToEmail
     }));
 
-    // Envoi en arrière-plan pour les campagnes larges afin de ne jamais bloquer la réponse HTTP
     if (payloads.length > 5 && ctx && typeof ctx.waitUntil === "function") {
       scheduleBackgroundTask(ctx, sendEmailsInBatches(env, payloads, 8));
       return corsJson({ success: true, queuedCount: payloads.length, total: payloads.length });
@@ -3705,7 +3909,6 @@ function getDriveFileExt(filename) {
   return name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10);
 }
 
-// Retrouve la clé R2 d'un fichier du drive à partir de son URL (uniquement drive/<uid>/...)
 function driveKeyFromUrl(fileUrl, uid) {
   const raw = String(fileUrl || "");
   const marker = "/api/files/";
@@ -3825,7 +4028,6 @@ async function updateUserDriveFolder(env, uid, folderId, request) {
     const newFull = joinDrivePath(finalParent, finalName);
     const statements = [];
 
-    // Renommage et/ou déplacement : les éléments sont rattachés à leur dossier par son chemin
     if (newFull !== oldFull) {
       if (finalParent === oldFull || finalParent.startsWith(oldFull + "/")) {
         return corsJson({ error: "Impossible de déplacer un dossier dans lui-même" }, 400);
@@ -3871,7 +4073,6 @@ async function deleteUserDriveFolder(env, uid, folderId) {
     const folder = await env.DB.prepare("SELECT id, name, path FROM user_drive_folders WHERE id = ? AND user_uid = ?").bind(folderId, uid).first();
     if (!folder) return corsJson({ error: "Dossier introuvable" }, 404);
 
-    // Suppression en cascade : sous-dossiers, fichiers et objets R2
     const fullPath = joinDrivePath(normalizeDrivePath(folder.path), folder.name);
     const cut = fullPath.length + 1;
     const prefix = fullPath + "/";
@@ -3927,7 +4128,6 @@ async function uploadUserDriveFile(env, uid, request) {
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).bind(uid, filename, ext, sizeText, fileUrl, folderPath, now).run();
     } catch (dbErr) {
-      // Évite un objet orphelin dans R2 si l'insertion échoue
       await deleteDriveR2Keys(env, [key]);
       throw dbErr;
     }
@@ -3989,10 +4189,6 @@ async function deleteUserDriveFile(env, uid, fileId) {
     return corsJson({ error: err.message }, 500);
   }
 }
-
-// --- Dispatch fichier / dossier ----------------------------------------------
-// Fichiers et dossiers sont dans deux tables : leurs ids peuvent se chevaucher.
-// Le client envoie ?type=file|folder ; sans indice, on garde l'ancien comportement.
 
 async function updateUserDriveItem(env, uid, itemId, request, typeHint = null) {
   const hint = String(typeHint || "").toLowerCase();
@@ -4995,7 +5191,6 @@ async function createFeat(env, uid, request) {
   const name = typeof data.name === "string" ? data.name.trim() : "";
   if (!name) return corsJson({ error: "Le nom de l'artiste est obligatoire" }, 400);
 
-  // Évite les doublons : un feat existant avec le même nom est réutilisé
   const existing = await env.DB.prepare(
     "SELECT id, name FROM artists WHERE feat IS NOT NULL AND feat != '' AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
   ).bind(name).first();
@@ -5355,6 +5550,20 @@ async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = fal
       return corsJson({ error: "Accès non autorisé" }, 403);
     }
 
+    // Règle métier : si un utilisateur non-admin modifie une sortie en statut "livrée" ou "direct",
+    // le statut repasse automatiquement à "verification mmcp".
+    let effectiveStatus = data.status !== undefined ? data.status : null;
+    if (!isAdminUser) {
+      const normalizedCurrentStatus = String(rel.status || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      if (normalizedCurrentStatus.includes("livree") || normalizedCurrentStatus.includes("direct")) {
+        effectiveStatus = "verification mmcp";
+      }
+    }
+
     let targetUserUid = null;
     if (data.userUid !== undefined || data.user_uid !== undefined) {
       const requestedUid = String(data.userUid !== undefined ? data.userUid : data.user_uid || "").trim();
@@ -5467,7 +5676,7 @@ async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = fal
       data.artistName !== undefined ? data.artistName : null,
       data.coverUrl !== undefined ? data.coverUrl : null,
       pochetteHd,
-      data.status !== undefined ? data.status : null,
+      effectiveStatus,
       data.releaseDate !== undefined ? data.releaseDate : null,
       data.originalReleaseDate !== undefined ? data.originalReleaseDate : null,
       data.preorderDate !== undefined ? data.preorderDate : null,
@@ -5529,68 +5738,28 @@ async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = fal
       releaseId
     ).run();
 
-    const finalUserUid = targetUserUid || rel.user_uid;
-
-    if (data.status && data.status !== rel.status) {
-      await triggerReleaseStatusNotification(env, ctx, finalUserUid, rel.title, releaseId, rel.status, data.status);
+    const finalOwnerUid = targetUserUid || rel.user_uid;
+    if (effectiveStatus && rel.status !== effectiveStatus) {
+      await triggerReleaseStatusNotification(env, ctx, finalOwnerUid, rel.title, releaseId, rel.status, effectiveStatus);
+    } else if (!isAdminUser && effectiveStatus === "verification mmcp" && rel.status !== "verification mmcp") {
+      await notifyAdmins(env, ctx, {
+        title: `Sortie mise à jour en vérification MMCP`,
+        message: `La sortie "${rel.title}" a été modifiée et passée en vérification MMCP.`,
+        type: "release",
+        link: `/portail/admin/sorties.html?release=${releaseId}`
+      });
     }
 
-    return corsJson({ id: releaseId, userUid: finalUserUid, success: true });
+    return corsJson({ success: true, status: effectiveStatus || rel.status });
   } catch (err) {
-    console.error("Erreur patchRelease :", err);
-    return corsJson({ error: `Erreur mise à jour: ${err.message}` }, 500);
+    console.error("Erreur patchRelease:", err);
+    return corsJson({ error: `Erreur mise à jour sortie: ${err.message}` }, 500);
   }
 }
 
-async function adminPatchRelease(env, userId, request, path, ctx) {
-  try {
-    const data = await request.json();
-    const releaseId = data.id || (path ? path.split("/").pop() : null);
-
-    if (!releaseId) return corsJson({ error: "ID de sortie manquant" }, 400);
-
-    const rel = await env.DB.prepare("SELECT user_uid, title, status FROM releases WHERE id = ?").bind(releaseId).first();
-
-    let targetUserUid = null;
-    if (data.userUid !== undefined || data.user_uid !== undefined) {
-      const requestedUid = String(data.userUid !== undefined ? data.userUid : data.user_uid || "").trim();
-      if (requestedUid) {
-        const targetUser = await env.DB.prepare("SELECT uid FROM users WHERE uid = ?").bind(requestedUid).first();
-        if (!targetUser) {
-          return corsJson({ error: "Compte cible introuvable" }, 404);
-        }
-        targetUserUid = targetUser.uid;
-      }
-    }
-
-    let schemaJson = null;
-    if (data.schemaJson !== undefined || data.schema_json !== undefined) {
-      const val = data.schemaJson !== undefined ? data.schemaJson : data.schema_json;
-      schemaJson = typeof val === "object" ? JSON.stringify(val) : val;
-    }
-
-    await env.DB.prepare(`UPDATE releases SET user_uid = COALESCE(?, user_uid), artist_name = COALESCE(?, artist_name), status = COALESCE(?, status), upc = COALESCE(?, upc), catalog_number = COALESCE(?, catalog_number), schema_json = COALESCE(?, schema_json), updated_at = ? WHERE id = ?`).bind(
-      targetUserUid,
-      data.artistName || null,
-      data.status || null,
-      data.upc || null,
-      data.catalogNumber || null,
-      schemaJson,
-      new Date().toISOString(),
-      releaseId
-    ).run();
-
-    const finalUserUid = targetUserUid || rel?.user_uid;
-
-    if (rel && data.status && data.status !== rel.status) {
-      await triggerReleaseStatusNotification(env, ctx, finalUserUid, rel.title, releaseId, rel.status, data.status);
-    }
-
-    return corsJson({ success: true, userUid: finalUserUid });
-  } catch (err) {
-    console.error("Erreur adminPatchRelease :", err);
-    return corsJson({ error: `Erreur mise à jour admin: ${err.message}` }, 500);
-  }
+async function adminPatchRelease(env, uid, request, path, ctx) {
+  const releaseId = path.split("/").pop();
+  return await patchRelease(env, uid, releaseId, request, ctx, true);
 }
 
 async function deleteRelease(env, uid, releaseId, isAdminUser = false) {
@@ -5601,22 +5770,19 @@ async function deleteRelease(env, uid, releaseId, isAdminUser = false) {
 function formatReleaseRow(row, options = {}) {
   if (!row) return null;
 
-  let selectedPlatforms = [];
-  try { selectedPlatforms = JSON.parse(row.selected_platforms || "[]"); } catch (e) { }
-
-  let additionalDeliveries = [];
-  try { additionalDeliveries = JSON.parse(row.additional_deliveries || "[]"); } catch (e) { }
-
   let tracks = [];
-  try { tracks = JSON.parse(row.tracks || "[]"); } catch (e) { }
-
   let feats = [];
-  try { feats = JSON.parse(row.feats || "[]"); } catch (e) { }
-
+  let selectedPlatforms = [];
+  let additionalDeliveries = [];
   let territories = row.territories || "Tous les pays (Monde entier)";
+
+  try { if (row.tracks) tracks = JSON.parse(row.tracks); } catch (e) { }
+  try { if (row.feats) feats = JSON.parse(row.feats); } catch (e) { }
+  try { if (row.selected_platforms) selectedPlatforms = JSON.parse(row.selected_platforms); } catch (e) { }
+  try { if (row.additional_deliveries) additionalDeliveries = JSON.parse(row.additional_deliveries); } catch (e) { }
   try {
-    if (typeof territories === "string" && (territories.startsWith("[") || territories.startsWith("{"))) {
-      territories = JSON.parse(territories);
+    if (row.territories && (row.territories.startsWith("{") || row.territories.startsWith("["))) {
+      territories = JSON.parse(row.territories);
     }
   } catch (e) { }
 
@@ -5627,388 +5793,264 @@ function formatReleaseRow(row, options = {}) {
     }
   } catch (e) { }
 
-  const artistName = row.artist_name || "";
-  let labelName = row.label_name || "";
-  let copyrightLineC = row.copyright_line_c || "";
-  let copyrightLineP = row.copyright_line_p || "";
-
-  if (!labelName.trim()) labelName = "Morgann Music CP";
-  if (!copyrightLineC.trim()) copyrightLineC = artistName;
-  if (!copyrightLineP.trim()) copyrightLineP = "Morgann Music CP";
+  const pochetteHd = row.pochette_haute_definition || "";
 
   const formatted = {
     id: row.id,
     userUid: row.user_uid,
-    userId: row.user_uid,
-    title: row.title || "",
-    type: row.type || "Single",
-    artistName,
-    coverUrl: row.cover_url || "",
-    pochetteHauteDefinition: row.pochette_haute_definition || "",
-    status: row.status || "brouillon",
-    releaseDate: row.release_date || "",
-    originalReleaseDate: row.original_release_date || "",
-    preorderDate: row.preorder_date || "",
-    timezone: row.timezone || "",
-    exactTime: row.exact_time || "",
-    primaryGenre: row.primary_genre || "",
-    secondaryGenre: row.secondary_genre || "",
-    language: row.language || "",
-    isInstrumental: Boolean(row.is_instrumental),
-    label: labelName,
-    labelName: labelName,
-    copyrightLineC,
-    copyrightLineP,
-    std_copyright: row.std_copyright || "",
-    manualPlatforms: Boolean(row.manual_platforms),
+    title: row.title,
+    type: row.type,
+    artistName: row.artist_name,
+    coverUrl: row.cover_url,
+    pochetteHauteDefinition: pochetteHd,
+    pochette_haute_definition: pochetteHd,
+    status: row.status,
+    releaseDate: row.release_date,
+    originalReleaseDate: row.original_release_date,
+    preorderDate: row.preorder_date,
+    timezone: row.timezone,
+    exactTime: row.exact_time,
+    primaryGenre: row.primary_genre,
+    secondaryGenre: row.secondary_genre,
+    language: row.language,
+    isInstrumental: !!row.is_instrumental,
+    labelName: row.label_name || "Morgann Music CP",
+    label: row.label_name || "Morgann Music CP",
+    copyrightLineC: row.copyright_line_c,
+    copyrightLineP: row.copyright_line_p,
+    stdCopyright: row.std_copyright,
+    manualPlatforms: !!row.manual_platforms,
     selectedPlatforms,
     additionalDeliveries,
-    versionLine: row.version_line || "",
-    licenceType: row.licence_type || "Copyright",
-    upc: row.upc || "",
-    catalogNumber: row.catalog_number || "",
+    versionLine: row.version_line,
+    licenceType: row.licence_type,
+    upc: row.upc,
+    catalogNumber: row.catalog_number,
     territories,
     tracks,
     feats,
-    appleMotion11: row.apple_motion_11 || null,
-    appleMotion34: row.apple_motion_34 || null,
-    animatedCoverUrl: row.animated_cover_url || null,
-    releaseUrl: row.release_url || null,
-    spotifyUrl: row.spotify_url || null,
-    appleUrl: row.apple_url || null,
-    deezerUrl: row.deezer_url || null,
-    amazonUrl: row.amazon_url || null,
-    youtubeMusicUrl: row.youtube_music_url || null,
-    tidalUrl: row.tidal_url || null,
-    qobuzUrl: row.qobuz_url || null,
-    soundcloudUrl: row.soundcloud_url || null,
-    bandcampUrl: row.bandcamp_url || null,
-    napsterUrl: row.napster_url || null,
-    pandoraUrl: row.pandora_url || null,
-    beatportUrl: row.beatport_url || null,
-    traxsourceUrl: row.traxsource_url || null,
-    tiktokUrl: row.tiktok_url || null,
-    instagramUrl: row.instagram_url || null,
-    shazamUrl: row.shazam_url || null,
-    tencentUrl: row.tencent_url || null,
-    neteaseUrl: row.netease_url || null,
-    boomplayUrl: row.boomplay_url || null,
-    anghamiUrl: row.anghami_url || null,
-    vkUrl: row.vk_url || null,
-    yandexUrl: row.yandex_url || null,
+    appleMotion11: row.apple_motion_11,
+    appleMotion34: row.apple_motion_34,
+    animatedCoverUrl: row.animated_cover_url,
+    releaseUrl: row.release_url,
+    spotifyUrl: row.spotify_url,
+    appleUrl: row.apple_url,
+    deezerUrl: row.deezer_url,
+    amazonUrl: row.amazon_url,
+    youtubeMusicUrl: row.youtube_music_url,
+    tidalUrl: row.tidal_url,
+    qobuzUrl: row.qobuz_url,
+    soundcloudUrl: row.soundcloud_url,
+    bandcampUrl: row.bandcamp_url,
+    napsterUrl: row.napster_url,
+    pandoraUrl: row.pandora_url,
+    beatportUrl: row.beatport_url,
+    traxsourceUrl: row.traxsource_url,
+    tiktokUrl: row.tiktok_url,
+    instagramUrl: row.instagram_url,
+    shazamUrl: row.shazam_url,
+    tencentUrl: row.tencent_url,
+    neteaseUrl: row.netease_url,
+    boomplayUrl: row.boomplay_url,
+    anghamiUrl: row.anghami_url,
+    vkUrl: row.vk_url,
+    yandexUrl: row.yandex_url,
     showOnMmcpCatalog: row.show_on_mmcp_catalog !== 0,
-    premiereSlug: row.premiere_slug || null,
-    premiereStartDate: row.premiere_start_date || null,
-    premiereEndDate: row.premiere_end_date || null,
-    premiereIsActive: Boolean(row.premiere_is_active),
-    dolbyAtmos: Boolean(row.dolby_atmos),
+    premiereSlug: row.premiere_slug,
+    premiereStartDate: row.premiere_start_date,
+    premiereEndDate: row.premiere_end_date,
+    premiereIsActive: !!row.premiere_is_active,
+    dolbyAtmos: !!row.dolby_atmos,
     schemaJson,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 
   if (options.includePremierePassword) {
-    formatted.premierePassword = row.premiere_password || null;
+    formatted.premierePassword = row.premiere_password;
   }
 
   return formatted;
 }
 
-// ============================================================================
-// UPLOAD & STREAMING R2 (STREAMING SANS BUFFER COMPLET EN MÉMOIRE)
-// ============================================================================
-
-async function uploadFile(env, userId, type, request) {
-  try {
-    const formData = await request.formData();
-    const file = formData.get("file");
-    if (!file) {
-      return corsJson({ error: "Aucun fichier fourni" }, 400);
-    }
-
-    const filename = file.name || "upload";
-    const ext = filename.split(".").pop();
-    const key = `${type}/${userId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
-
-    const bucket = getBucket(env, type);
-
-    if (bucket) {
-      await bucket.put(key, file.stream(), {
-        httpMetadata: { contentType: file.type || getContentType(ext) },
-      });
-    } else if (env.FILES_KV) {
-      await env.FILES_KV.put(key, await file.arrayBuffer());
-    } else {
-      return corsJson({ error: "Stockage R2 non configuré sur le worker" }, 500);
-    }
-
-    const url = `/api/files/${encodeURIComponent(key)}`;
-    return corsJson({ key, url, success: true });
-  } catch (err) {
-    return corsJson({ error: `Erreur de téléversement: ${err.message}` }, 500);
-  }
-}
-
-async function uploadChunk(env, userId, request) {
-  try {
-    const formData = await request.formData();
-    const file = formData.get("file");
-    const chunkIndex = Number(formData.get("chunkIndex"));
-    const totalChunks = Number(formData.get("totalChunks"));
-    const uploadId = String(formData.get("uploadId") || "");
-    const type = String(formData.get("type") || "track");
-
-    if (!file || !uploadId) {
-      return corsJson({ error: "Chunk invalide" }, 400);
-    }
-
-    const bucket = getBucket(env, type);
-    if (!bucket) {
-      return corsJson({ error: "Stockage R2 non configuré sur le worker" }, 500);
-    }
-
-    const chunkKey = `uploads/chunks/${userId}/${type}/${uploadId}/${chunkIndex}.part`;
-    await bucket.put(chunkKey, file.stream(), {
-      httpMetadata: { contentType: file.type || "application/octet-stream" },
-    });
-
-    return corsJson({ success: true, chunkIndex, totalChunks, uploadId, key: chunkKey });
-  } catch (err) {
-    return corsJson({ error: `Erreur d'envoi de chunk: ${err.message}` }, 500);
-  }
-}
-
-async function completeChunkUpload(env, userId, request) {
-  try {
-    const formData = await request.formData();
-    const uploadId = String(formData.get("uploadId") || "");
-    const type = String(formData.get("type") || "track");
-    const originalFileName = String(formData.get("originalFileName") || "upload.bin");
-
-    const bucket = getBucket(env, type);
-    if (!bucket) {
-      return corsJson({ error: "Stockage R2 non configuré sur le worker" }, 500);
-    }
-
-    const prefix = `uploads/chunks/${userId}/${type}/${uploadId}/`;
-    const listing = await bucket.list({ prefix });
-    const chunks = (listing.objects || []).sort((a, b) => {
-      const aIndex = Number((a.key.split("/").pop() || "0").replace(/\.part$/, ""));
-      const bIndex = Number((b.key.split("/").pop() || "0").replace(/\.part$/, ""));
-      return aIndex - bIndex;
-    });
-
-    if (!chunks.length) {
-      return corsJson({ error: "Aucun chunk trouvé pour reconstitution" }, 400);
-    }
-
-    const ext = originalFileName.split(".").pop() || "bin";
-    const finalKey = `${type}/${userId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
-    const contentType = getContentType(ext);
-
-    if (typeof bucket.createMultipartUpload === "function") {
-      const multipart = await bucket.createMultipartUpload(finalKey, {
-        httpMetadata: { contentType },
-      });
-
-      const uploadedParts = [];
-
-      for (let index = 0; index < chunks.length; index++) {
-        const chunk = chunks[index];
-        const object = await bucket.get(chunk.key);
-        if (!object || !object.body) {
-          throw new Error(`Chunk ${index} introuvable lors de la reconstitution`);
-        }
-
-        const partData = await object.arrayBuffer();
-        const partNumber = index + 1;
-        const uploadedPart = await multipart.uploadPart(partNumber, partData);
-        const etag = uploadedPart?.etag ?? uploadedPart?.ETag ?? uploadedPart;
-        uploadedParts.push({ partNumber, etag: String(etag) });
-      }
-
-      await multipart.complete(uploadedParts);
-    } else {
-      let totalLength = 0;
-      const buffers = [];
-      for (const chunk of chunks) {
-        const obj = await bucket.get(chunk.key);
-        if (!obj) continue;
-        const buf = await obj.arrayBuffer();
-        buffers.push(new Uint8Array(buf));
-        totalLength += buf.byteLength;
-      }
-      const combined = new Uint8Array(totalLength);
-      let offset = 0;
-      for (const buf of buffers) {
-        combined.set(buf, offset);
-        offset += buf.byteLength;
-      }
-      await bucket.put(finalKey, combined.buffer, {
-        httpMetadata: { contentType },
-      });
-    }
-
-    // Suppression des chunks en parallèle par petits groupes
-    for (let i = 0; i < chunks.length; i += 10) {
-      await Promise.all(chunks.slice(i, i + 10).map(chunk => bucket.delete(chunk.key)));
-    }
-
-    const url = `/api/files/${encodeURIComponent(finalKey)}`;
-    return corsJson({ key: finalKey, url, success: true, uploadId });
-  } catch (err) {
-    return corsJson({ error: `Erreur de reconstitution: ${err.message}` }, 500);
-  }
-}
-
-async function serveFile(env, rawKey) {
-  try {
-    let decoded = String(rawKey || "").trim();
-    try {
-      decoded = decodeURIComponent(decoded);
-    } catch {
-      // Si le nom du fichier contient déjà un '%' non encodé, on le garde tel quel sans crasher
-    }
-
-    let key = decoded.replace(/^\/+/, "");
-    if (key.startsWith("api/files/")) {
-      key = key.replace(/^api\/files\//, "");
-    }
-    if (key.startsWith("/api/files/")) {
-      key = key.replace(/^\/api\/files\//, "");
-    }
-    if (!key) {
-      return corsResponse("Fichier non trouvé", 404);
-    }
-
-    const isMediaKey = /^(track|atmos|inst|motion|cover|pochette|lyrics|lrics|document|logo|storage|drive)\//.test(key);
-    const bucket = isMediaKey
-      ? (env.STORAGE || env.BUCKET || env.MEDIA_BUCKET || env.R2)
-      : (env.BUCKET || env.MEDIA_BUCKET || env.STORAGE || env.R2);
-
-    if (bucket) {
-      const object = await bucket.get(key);
-      if (!object) return corsResponse("Fichier non trouvé", 404);
-
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-
-      const ext = key.split(".").pop()?.toLowerCase();
-      if (ext === "mp4") {
-        headers.set("content-type", "video/mp4");
-      } else if (ext === "lrc" || ext === "srt") {
-        headers.set("content-type", "text/plain; charset=utf-8");
-      } else if (ext === "pdf") {
-        headers.set("content-type", "application/pdf");
-      }
-
-      headers.set("etag", object.httpEtag);
-      headers.set("Access-Control-Allow-Origin", "*");
-      headers.set("Accept-Ranges", "bytes");
-      headers.set("Cache-Control", "public, max-age=86400");
-
-      return new Response(object.body, { headers });
-    }
-    if (env.FILES_KV) {
-      const value = await env.FILES_KV.get(key, "arrayBuffer");
-      if (!value) return corsResponse("Fichier non trouvé", 404);
-      return new Response(value, {
-        headers: {
-          ...corsHeaders(),
-          "Content-Type": "text/plain; charset=utf-8",
-        },
-      });
-    }
-    return corsResponse("Stockage non disponible", 500);
-  } catch (err) {
-    return corsResponse(`Erreur: ${err.message}`, 500);
-  }
-}
-
-// ============================================================================
-// AVIS, VERSIONS, MESSAGES & RETRAITS
-// ============================================================================
-
 async function getAllReviews(env) {
-  const { results } = await env.DB.prepare("SELECT * FROM reviews ORDER BY created_at DESC").all();
-  return corsJson(results || []);
+  try {
+    const { results } = await env.DB.prepare("SELECT * FROM reviews ORDER BY created_at DESC").all();
+    return corsJson((results || []).map(formatReviewRow));
+  } catch (err) {
+    return corsJson([], 200);
+  }
 }
 
-async function upsertReview(env, request, authenticatedUid) {
+async function upsertReview(env, request, uid) {
   try {
     const data = await request.json();
     const now = new Date().toISOString();
+    const rating = Number(data.rating || 5);
+    const comment = String(data.comment || data.review || "").trim();
+    const authorName = String(data.authorName || data.author_name || data.name || "Artiste").trim();
+    const category = String(data.category || "global").trim();
+    const isApproved = data.isApproved !== undefined ? (data.isApproved ? 1 : 0) : 1;
 
-    const userUid = authenticatedUid;
-    const artistName = String(data.artistName || data.artist_name || "").trim();
-    const rating = Math.min(5, Math.max(1, Number(data.rating) || 5));
-    const comment = String(data.comment || data.message || "").trim();
+    if (!comment) {
+      return corsJson({ error: "Le commentaire est requis" }, 400);
+    }
 
-    await env.DB.prepare(`
-      INSERT INTO reviews (user_uid, artist_name, rating, comment, message, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).bind(userUid, artistName, rating, comment, comment, now, now).run();
+    const existing = await env.DB.prepare("SELECT id FROM reviews WHERE user_uid = ? LIMIT 1").bind(uid).first();
 
-    return corsJson({ success: true });
+    if (existing) {
+      await env.DB.prepare(`
+        UPDATE reviews 
+        SET rating = ?, comment = ?, author_name = ?, category = ?, is_approved = ?, updated_at = ?
+        WHERE id = ?
+      `).bind(rating, comment, authorName, category, isApproved, now, existing.id).run();
+      return corsJson({ id: existing.id, success: true }, 200);
+    } else {
+      const res = await env.DB.prepare(`
+        INSERT INTO reviews (user_uid, author_name, rating, comment, category, is_approved, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(uid, authorName, rating, comment, category, isApproved, now, now).run();
+      return corsJson({ id: res.meta.last_row_id, success: true }, 201);
+    }
   } catch (err) {
-    console.error("Erreur upsertReview:", err);
     return corsJson({ error: err.message }, 500);
   }
 }
 
-async function updateReview(env, reviewId, request, userId, isAdminUser = false) {
+async function updateReview(env, reviewId, request, uid, isAdminUser) {
   try {
-    const existing = await env.DB.prepare("SELECT user_uid FROM reviews WHERE id = ?").bind(reviewId).first();
-    if (!existing) return corsJson({ error: "Avis non trouvé" }, 404);
-    if (!isAdminUser && existing.user_uid !== userId) {
+    const data = await request.json();
+    const now = new Date().toISOString();
+
+    const review = await env.DB.prepare("SELECT user_uid FROM reviews WHERE id = ?").bind(reviewId).first();
+    if (!review) return corsJson({ error: "Avis non trouvé" }, 404);
+    if (!isAdminUser && review.user_uid !== uid) {
       return corsJson({ error: "Accès non autorisé" }, 403);
     }
 
-    const data = await request.json();
-    const now = new Date().toISOString();
+    const sets = ["updated_at = ?"];
+    const values = [now];
 
-    const rating = Math.min(5, Math.max(1, Number(data.rating) || 5));
-    const comment = String(data.comment || data.message || "").trim();
+    if (data.rating !== undefined) {
+      sets.push("rating = ?");
+      values.push(Number(data.rating));
+    }
+    if (data.comment !== undefined || data.review !== undefined) {
+      sets.push("comment = ?");
+      values.push(String(data.comment !== undefined ? data.comment : data.review).trim());
+    }
+    if (data.authorName !== undefined || data.author_name !== undefined) {
+      sets.push("author_name = ?");
+      values.push(String(data.authorName !== undefined ? data.authorName : data.author_name).trim());
+    }
+    if (data.category !== undefined) {
+      sets.push("category = ?");
+      values.push(String(data.category).trim());
+    }
+    if (isAdminUser && (data.isApproved !== undefined || data.is_approved !== undefined)) {
+      const approvedVal = data.isApproved !== undefined ? data.isApproved : data.is_approved;
+      sets.push("is_approved = ?");
+      values.push(approvedVal ? 1 : 0);
+    }
 
-    await env.DB.prepare(`
-      UPDATE reviews 
-      SET rating = ?, comment = ?, message = ?, updated_at = ?
-      WHERE id = ?
-    `).bind(rating, comment, comment, now, reviewId).run();
+    values.push(reviewId);
+    await env.DB.prepare(`UPDATE reviews SET ${sets.join(", ")} WHERE id = ?`).bind(...values).run();
 
     return corsJson({ success: true });
   } catch (err) {
-    console.error("Erreur updateReview:", err);
     return corsJson({ error: err.message }, 500);
   }
 }
 
-async function getAllVersions(env) {
+function formatReviewRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    userUid: row.user_uid,
+    authorName: row.author_name,
+    rating: Number(row.rating || 5),
+    comment: row.comment,
+    category: row.category || "global",
+    isApproved: Boolean(row.is_approved),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  };
+}
+
+async function getAllWithdrawals(env, userId, isAdminUser) {
+  if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
   try {
-    const { results } = await env.DB.prepare("SELECT * FROM app_versions ORDER BY id DESC").all();
-    return corsJson((results || []).map(row => ({
-      id: row.id,
-      version: row.version || row.version_name || "",
-      description: row.description || row.release_notes || "",
-      date: row.date || row.created_at || ""
-    })));
+    const { results } = await env.DB.prepare("SELECT * FROM withdrawals ORDER BY created_at DESC").all();
+    return corsJson((results || []).map(formatWithdrawalRow));
   } catch (err) {
-    return corsJson([]);
+    return corsJson([], 200);
   }
 }
 
-async function createVersionSafe(env, request) {
+async function patchWithdrawal(env, userId, path, request, isAdminUser, ctx) {
+  if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
+  const withdrawalId = path.split("/").pop();
+  const data = await request.json();
+  const status = data.status;
+
+  const wRow = await env.DB.prepare("SELECT user_uid, amount, status FROM withdrawals WHERE id = ?").bind(withdrawalId).first();
+  if (!wRow) return corsJson({ error: "Demande de retrait non trouvée" }, 404);
+
+  await env.DB.prepare("UPDATE withdrawals SET status = ? WHERE id = ?").bind(status, withdrawalId).run();
+
+  if (wRow.user_uid && status) {
+    const formattedAmount = Number(wRow.amount || 0).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+    await sendNotification(
+      env,
+      ctx,
+      wRow.user_uid,
+      `Retrait (${formattedAmount}) : ${status}`,
+      `Votre demande de versement de ${formattedAmount} est désormais passée au statut : ${status}.`,
+      "withdrawal",
+      "/mes-revenus.html"
+    );
+  }
+
+  return corsJson({ success: true });
+}
+
+function formatWithdrawalRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    userUid: row.user_uid,
+    userEmail: row.user_email,
+    amount: Number(row.amount || 0),
+    iban: row.iban,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
+async function createMessage(env, request, ctx) {
   try {
     const data = await request.json();
     const now = new Date().toISOString();
-    const version = data.version || data.versionName || "";
-    const description = data.description || data.releaseNotes || "";
-    const dateStr = data.date || now;
+    const senderName = String(data.name || data.senderName || "Visiteur").trim();
+    const senderEmail = String(data.email || data.senderEmail || "").trim();
+    const subject = String(data.subject || "Nouveau message de contact").trim();
+    const message = String(data.message || "").trim();
+
+    if (!message) {
+      return corsJson({ error: "Le message est requis" }, 400);
+    }
 
     const res = await env.DB.prepare(`
-      INSERT INTO app_versions (version, description, version_name, release_notes, date, created_at) 
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(version, description, version, description, dateStr, now).run();
+      INSERT INTO messages (name, email, subject, message, status, created_at)
+      VALUES (?, ?, ?, ?, 'nouveau', ?)
+    `).bind(senderName, senderEmail, subject, message, now).run();
+
+    await notifyAdmins(env, ctx, {
+      title: `Nouveau message de contact : ${subject}`,
+      message: `De : ${senderName} (${senderEmail || "non renseigné"})\n\n${message}`,
+      type: "message",
+      link: "/portail/admin/messages.html"
+    });
 
     return corsJson({ id: res.meta.last_row_id, success: true }, 201);
   } catch (err) {
@@ -6016,151 +6058,418 @@ async function createVersionSafe(env, request) {
   }
 }
 
-async function patchVersionSafe(env, versionId, request) {
-  try {
-    const data = await request.json();
-    const version = data.version !== undefined ? data.version : (data.versionName !== undefined ? data.versionName : null);
-    const description = data.description !== undefined ? data.description : (data.releaseNotes !== undefined ? data.releaseNotes : null);
-
-    await env.DB.prepare(`
-      UPDATE app_versions 
-      SET version = COALESCE(?, version),
-          description = COALESCE(?, description),
-          version_name = COALESCE(?, version_name),
-          release_notes = COALESCE(?, release_notes)
-      WHERE id = ?
-    `).bind(version, description, version, description, versionId).run();
-
-    return corsJson({ success: true });
-  } catch (err) {
-    return corsJson({ error: err.message }, 500);
-  }
-}
-
-async function createMessage(env, request, ctx) {
-  const data = await request.json();
-  try {
-    await env.DB.prepare(`INSERT INTO messages (name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?)`).bind(
-      data.name || null,
-      data.email,
-      data.subject || "Contact direct",
-      data.message,
-      new Date().toISOString()
-    ).run();
-
-    const messageText = String(data.message || "").trim();
-    const senderName = String(data.name || "Un visiteur").trim();
-    const senderEmail = String(data.email || "").trim();
-    const subject = String(data.subject || "Contact direct").trim();
-
-    await notifyAdmins(env, ctx, {
-      title: `Nouveau message de contact – ${subject}`,
-      message: `${senderName} (${senderEmail || "email non renseigné"}) a envoyé un nouveau message : ${messageText ? messageText.slice(0, 180) + (messageText.length > 180 ? "..." : "") : "(vide)"}`,
-      type: "support",
-      link: "/portail/admin/messages.html"
-    });
-  } catch (e) {
-    console.error("Erreur insertion message D1:", e);
-    return corsJson({ error: e.message }, 500);
-  }
-  return corsJson({ success: true });
-}
-
 async function getAllMessages(env, userId, isAdminUser) {
   if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
   try {
     const { results } = await env.DB.prepare("SELECT * FROM messages ORDER BY created_at DESC").all();
     return corsJson(results || []);
-  } catch {
-    return corsJson([]);
+  } catch (err) {
+    return corsJson([], 200);
   }
 }
 
-async function getAllWithdrawals(env, userId, isAdminUser) {
-  if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
+let appVersionsTableChecked = false;
+async function ensureAppVersionsTable(db) {
+  if (appVersionsTableChecked || !db) return;
   try {
-    const { results } = await env.DB.prepare("SELECT * FROM withdrawals ORDER BY created_at DESC").all();
-    return corsJson(results || []);
-  } catch {
-    return corsJson([]);
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS app_versions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        version_name TEXT,
+        version_code TEXT,
+        release_notes TEXT,
+        version TEXT,
+        description TEXT,
+        release_date TEXT,
+        changes TEXT,
+        is_latest INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+      )
+    `).run();
+    appVersionsTableChecked = true;
+  } catch (err) {
+    console.error("Erreur initialisation table app_versions:", err);
   }
 }
 
-async function patchWithdrawal(env, userId, path, request, isAdminUser, ctx) {
-  if (!isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
-
-  const id = path.split("/").pop();
-  const data = await request.json();
-  const now = new Date().toISOString();
-
+async function getAppVersionsColumns(db) {
   try {
-    const withdrawal = await env.DB.prepare("SELECT * FROM withdrawals WHERE id = ?").bind(id).first();
-
-    if (!withdrawal) {
-      return corsJson({ error: "Retrait introuvable" }, 404);
-    }
-
-    const oldStatus = withdrawal.status;
-    const newStatus = data.status;
-
-    await env.DB.prepare("UPDATE withdrawals SET status = ? WHERE id = ?").bind(newStatus, id).run();
-
-    const amount = Math.abs(Number(withdrawal.amount));
-    const period = new Date().toISOString().substring(0, 7);
-
-    if (newStatus === "envoyé" && oldStatus !== "envoyé") {
-      await env.DB.prepare(`
-        INSERT INTO finances (user_uid, amount, period, release_id, release_title, artist_name, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).bind(
-        withdrawal.user_uid,
-        -amount,
-        period,
-        "RETRAIT",
-        `Retrait validé #${id}`,
-        "MMCP",
-        now
-      ).run();
-
-      await sendNotification(
-        env,
-        ctx,
-        withdrawal.user_uid,
-        "Retrait validé et envoyé",
-        `Votre demande de versement #${id} d'un montant de ${amount} € a été validée.`,
-        "withdrawal",
-        "/mes-revenus.html"
-      );
-    }
-
-    if (oldStatus === "envoyé" && newStatus !== "envoyé") {
-      await env.DB.prepare(`
-        INSERT INTO finances (user_uid, amount, period, release_id, release_title, artist_name, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).bind(
-        withdrawal.user_uid,
-        amount,
-        period,
-        "RETRAIT_ANNULE",
-        `Annulation retrait #${id}`,
-        "MMCP",
-        now
-      ).run();
-
-      await sendNotification(
-        env,
-        ctx,
-        withdrawal.user_uid,
-        "Retrait annulé",
-        `Le statut de votre demande de versement #${id} a été modifié.`,
-        "withdrawal",
-        "/mes-revenus.html"
-      );
-    }
-
-    return corsJson({ success: true });
-  } catch (e) {
-    console.error("Erreur patchWithdrawal:", e);
-    return corsJson({ error: e.message }, 500);
+    const { results } = await db.prepare("PRAGMA table_info(app_versions)").all();
+    return new Set((results || []).map((col) => String(col.name || "").toLowerCase()));
+  } catch (err) {
+    return new Set(["id", "version_name", "version_code", "release_notes", "created_at", "version", "description"]);
   }
+}
+
+function formatAppVersionRow(row) {
+  if (!row) return null;
+
+  const versionStr = String(row.version || row.version_name || "").trim();
+  const rawNotes =
+    row.release_notes ??
+    row.description ??
+    row.changes ??
+    "";
+
+  let notes = rawNotes;
+  try {
+    if (typeof notes === "string" && (notes.startsWith("[") || notes.startsWith("{"))) {
+      const parsed = JSON.parse(notes);
+      notes = Array.isArray(parsed)
+        ? parsed.join("\n")
+        : (typeof parsed === "object" ? JSON.stringify(parsed, null, 2) : String(parsed));
+    }
+  } catch (e) { }
+
+  const finalNotes = String(notes ?? "");
+  const dateVal = row.release_date || row.created_at || "";
+  const isLatestVal = row.is_latest !== undefined && row.is_latest !== null
+    ? Boolean(row.is_latest)
+    : false;
+
+  return {
+    id: row.id,
+    version: versionStr,
+    version_name: row.version_name || versionStr,
+    version_code: row.version_code ?? null,
+    release_notes: finalNotes,
+    releaseNotes: finalNotes,
+    description: finalNotes,
+    changes: finalNotes,
+    releaseDate: dateVal,
+    release_date: dateVal,
+    date: dateVal,
+    isLatest: isLatestVal,
+    is_latest: isLatestVal ? 1 : 0,
+    createdAt: row.created_at,
+    created_at: row.created_at
+  };
+}
+
+async function getLatestAppVersion(env) {
+  try {
+    await ensureAppVersionsTable(env.DB);
+    const cols = await getAppVersionsColumns(env.DB);
+    const orderSql = cols.has("is_latest")
+      ? "ORDER BY is_latest DESC, id DESC LIMIT 1"
+      : "ORDER BY id DESC LIMIT 1";
+    const row = await env.DB.prepare(`SELECT * FROM app_versions ${orderSql}`).first();
+    if (!row) return corsJson(null);
+    return corsJson(formatAppVersionRow(row));
+  } catch (err) {
+    console.error("Erreur getLatestAppVersion:", err);
+    return corsJson(null);
+  }
+}
+
+async function getAllVersions(env) {
+  try {
+    await ensureAppVersionsTable(env.DB);
+    const { results } = await env.DB.prepare("SELECT * FROM app_versions ORDER BY id DESC").all();
+    return corsJson((results || []).map(formatAppVersionRow));
+  } catch (err) {
+    console.error("Erreur getAllVersions:", err);
+    return corsJson([], 200);
+  }
+}
+
+async function createVersionSafe(env, request, ctx) {
+  try {
+    await ensureAppVersionsTable(env.DB);
+    const cols = await getAppVersionsColumns(env.DB);
+    const data = await request.json();
+    const now = new Date().toISOString();
+
+    const versionRaw = String(data.version || data.version_name || "").trim();
+    if (!versionRaw) {
+      return corsJson({ error: "Le numéro de version est requis" }, 400);
+    }
+
+    const versionName = String(data.version_name || (versionRaw.startsWith("v") ? versionRaw : `v${versionRaw}`)).trim();
+    const versionCode = data.version_code !== undefined && data.version_code !== null && String(data.version_code).trim() !== ""
+      ? String(data.version_code).trim()
+      : null;
+
+    const releaseDate = String(data.releaseDate || data.release_date || data.date || now.split("T")[0]).trim();
+    const rawNotesInput =
+      data.release_notes !== undefined
+        ? data.release_notes
+        : (data.description !== undefined ? data.description : (data.changes !== undefined ? data.changes : ""));
+
+    const notesText = typeof rawNotesInput === "object" && rawNotesInput !== null
+      ? (Array.isArray(rawNotesInput) ? rawNotesInput.join("\n") : JSON.stringify(rawNotesInput))
+      : String(rawNotesInput || "").trim();
+
+    const isLatest = (data.isLatest !== undefined ? data.isLatest : (data.is_latest !== undefined ? data.is_latest : 1)) ? 1 : 0;
+
+    if (isLatest && cols.has("is_latest")) {
+      await env.DB.prepare("UPDATE app_versions SET is_latest = 0").run();
+    }
+
+    const insertCols = [];
+    const insertVals = [];
+
+    if (cols.has("version_name")) { insertCols.push("version_name"); insertVals.push(versionName); }
+    if (cols.has("version_code")) { insertCols.push("version_code"); insertVals.push(versionCode); }
+    if (cols.has("release_notes")) { insertCols.push("release_notes"); insertVals.push(notesText); }
+    if (cols.has("version")) { insertCols.push("version"); insertVals.push(versionName); }
+    if (cols.has("description")) { insertCols.push("description"); insertVals.push(notesText); }
+    if (cols.has("release_date")) { insertCols.push("release_date"); insertVals.push(releaseDate); }
+    if (cols.has("changes")) { insertCols.push("changes"); insertVals.push(notesText); }
+    if (cols.has("is_latest")) { insertCols.push("is_latest"); insertVals.push(isLatest); }
+    if (cols.has("created_at")) { insertCols.push("created_at"); insertVals.push(now); }
+
+    const placeholders = insertCols.map(() => "?").join(", ");
+    const res = await env.DB.prepare(
+      `INSERT INTO app_versions (${insertCols.join(", ")}) VALUES (${placeholders})`
+    ).bind(...insertVals).run();
+
+    const createdId = res.meta.last_row_id;
+
+    if (isLatest) {
+      const { results } = await env.DB.prepare(
+        "SELECT uid FROM users WHERE role != 'admin' AND uid IS NOT NULL AND uid != ''"
+      ).all();
+      for (const u of (results || [])) {
+        await sendNotification(
+          env,
+          ctx,
+          u.uid,
+          `Nouvelle version disponible : ${versionName}`,
+          `La version ${versionName} de Morgann Music CP est maintenant disponible !`,
+          "version",
+          "/portail/"
+        );
+      }
+    }
+
+    const createdRow = await env.DB.prepare("SELECT * FROM app_versions WHERE id = ?").bind(createdId).first();
+    return corsJson({
+      ...(createdRow ? formatAppVersionRow(createdRow) : {
+        id: createdId,
+        version: versionName,
+        version_name: versionName,
+        release_notes: notesText,
+        description: notesText,
+        changes: notesText,
+        releaseDate,
+        release_date: releaseDate,
+        isLatest: Boolean(isLatest),
+        is_latest: isLatest,
+        createdAt: now
+      }),
+      success: true
+    }, 201);
+  } catch (err) {
+    console.error("Erreur createVersionSafe:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function patchVersionSafe(env, versionId, request, ctx) {
+  try {
+    await ensureAppVersionsTable(env.DB);
+    const cols = await getAppVersionsColumns(env.DB);
+    const existing = await env.DB.prepare("SELECT * FROM app_versions WHERE id = ?").bind(versionId).first();
+    if (!existing) {
+      return corsJson({ error: "Version introuvable" }, 404);
+    }
+
+    const data = await request.json();
+    const sets = [];
+    const vals = [];
+
+    if (data.version !== undefined || data.version_name !== undefined) {
+      const verVal = String(data.version_name ?? data.version ?? "").trim();
+      if (!verVal) {
+        return corsJson({ error: "Le numéro de version ne peut pas être vide" }, 400);
+      }
+      if (cols.has("version")) { sets.push("version = ?"); vals.push(verVal); }
+      if (cols.has("version_name")) { sets.push("version_name = ?"); vals.push(verVal); }
+    }
+
+    if (data.version_code !== undefined) {
+      const codeVal = data.version_code !== null && String(data.version_code).trim() !== ""
+        ? String(data.version_code).trim()
+        : null;
+      if (cols.has("version_code")) { sets.push("version_code = ?"); vals.push(codeVal); }
+    }
+
+    const rawNotesInput =
+      data.release_notes !== undefined
+        ? data.release_notes
+        : (data.description !== undefined ? data.description : data.changes);
+
+    if (rawNotesInput !== undefined) {
+      const notesText = typeof rawNotesInput === "object" && rawNotesInput !== null
+        ? (Array.isArray(rawNotesInput) ? rawNotesInput.join("\n") : JSON.stringify(rawNotesInput))
+        : String(rawNotesInput || "").trim();
+
+      if (cols.has("release_notes")) { sets.push("release_notes = ?"); vals.push(notesText); }
+      if (cols.has("description")) { sets.push("description = ?"); vals.push(notesText); }
+      if (cols.has("changes")) { sets.push("changes = ?"); vals.push(notesText); }
+    }
+
+    const releaseDateInput = data.releaseDate !== undefined ? data.releaseDate : (data.release_date !== undefined ? data.release_date : data.date);
+    if (releaseDateInput !== undefined && cols.has("release_date")) {
+      sets.push("release_date = ?");
+      vals.push(String(releaseDateInput || "").trim());
+    }
+
+    const rawLatest = data.isLatest !== undefined ? data.isLatest : data.is_latest;
+    if (rawLatest !== undefined && cols.has("is_latest")) {
+      const latestInt = rawLatest ? 1 : 0;
+      if (latestInt === 1) {
+        await env.DB.prepare("UPDATE app_versions SET is_latest = 0").run();
+      }
+      sets.push("is_latest = ?");
+      vals.push(latestInt);
+    }
+
+    if (sets.length > 0) {
+      vals.push(versionId);
+      await env.DB.prepare(`UPDATE app_versions SET ${sets.join(", ")} WHERE id = ?`).bind(...vals).run();
+    }
+
+    const updated = await env.DB.prepare("SELECT * FROM app_versions WHERE id = ?").bind(versionId).first();
+    return corsJson({ success: true, version: formatAppVersionRow(updated) });
+  } catch (err) {
+    console.error("Erreur patchVersionSafe:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function uploadChunk(env, uid, request) {
+  const formData = await request.formData();
+  const chunk = formData.get("chunk");
+  const uploadId = formData.get("uploadId");
+  const index = formData.get("index");
+
+  if (!chunk || !uploadId || index === null) {
+    return corsJson({ error: "Paramètres de chunk manquants" }, 400);
+  }
+
+  const key = `chunks/${uid}/${uploadId}/part_${String(index).padStart(5, "0")}`;
+  const bucket = getBucket(env, "file");
+  if (bucket) {
+    await bucket.put(key, chunk.stream());
+  } else {
+    return corsJson({ error: "Stockage non configuré" }, 500);
+  }
+
+  return corsJson({ success: true, index: Number(index) });
+}
+
+async function completeChunkUpload(env, uid, request) {
+  try {
+    const data = await request.json();
+    const { uploadId, totalChunks, filename, type } = data;
+
+    if (!uploadId || !totalChunks) {
+      return corsJson({ error: "uploadId ou totalChunks manquant" }, 400);
+    }
+
+    const bucket = getBucket(env, type || "file");
+    if (!bucket) return corsJson({ error: "Stockage non configuré" }, 500);
+
+    const ext = (filename || "file").split(".").pop().toLowerCase();
+    const prefix = type && type !== "file" ? `${type}/` : "";
+    const finalKey = `${prefix}${uid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+
+    const chunks = [];
+    for (let i = 0; i < totalChunks; i++) {
+      const partKey = `chunks/${uid}/${uploadId}/part_${String(i).padStart(5, "0")}`;
+      const obj = await bucket.get(partKey);
+      if (!obj) {
+        return corsJson({ error: `Chunk ${i} introuvable` }, 400);
+      }
+      const buffer = await obj.arrayBuffer();
+      chunks.push(new Uint8Array(buffer));
+    }
+
+    const totalSize = chunks.reduce((acc, c) => acc + c.length, 0);
+    const merged = new Uint8Array(totalSize);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.length;
+    }
+
+    await bucket.put(finalKey, merged, {
+      httpMetadata: { contentType: getContentType(ext) },
+    });
+
+    for (let i = 0; i < totalChunks; i++) {
+      const partKey = `chunks/${uid}/${uploadId}/part_${String(i).padStart(5, "0")}`;
+      await bucket.delete(partKey).catch(() => { });
+    }
+
+    const fileUrl = `/api/files/${encodeURIComponent(finalKey)}`;
+    return corsJson({ fileUrl, url: fileUrl, key: finalKey, filename }, 201);
+  } catch (err) {
+    console.error("Erreur completeChunkUpload:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function uploadFile(env, uid, type, request) {
+  const formData = await request.formData();
+  const file = formData.get("file");
+
+  if (!file) {
+    return corsJson({ error: "Aucun fichier fourni" }, 400);
+  }
+
+  const filename = file.name || "fichier";
+  const ext = filename.split(".").pop().toLowerCase();
+  const prefix = type && type !== "file" ? `${type}/` : "";
+  const key = `${prefix}${uid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+
+  const bucket = getBucket(env, type);
+  if (bucket) {
+    await bucket.put(key, file.stream(), {
+      httpMetadata: { contentType: file.type || getContentType(ext) },
+    });
+  } else {
+    return corsJson({ error: "Stockage non configuré" }, 500);
+  }
+
+  const fileUrl = `/api/files/${encodeURIComponent(key)}`;
+  return corsJson({ fileUrl, url: fileUrl, key, filename }, 201);
+}
+
+async function serveFile(env, rawKey) {
+  let key = decodeURIComponent(rawKey);
+  while (key.includes("%")) {
+    const decoded = decodeURIComponent(key);
+    if (decoded === key) break;
+    key = decoded;
+  }
+
+  const folderPrefix = key.split("/")[0];
+  const bucket = getBucket(env, folderPrefix);
+
+  if (!bucket) return corsResponse("Stockage non configuré", 500);
+
+  let obj = await bucket.get(key);
+  if (!obj) {
+    const fallbackBucket = bucket === env.STORAGE ? env.BUCKET : env.STORAGE;
+    if (fallbackBucket) {
+      obj = await fallbackBucket.get(key);
+    }
+  }
+
+  if (!obj) return corsResponse("Fichier non trouvé", 404);
+
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set("etag", obj.httpEtag);
+  headers.set("Access-Control-Allow-Origin", "*");
+
+  const ext = key.split(".").pop().toLowerCase();
+  if (!headers.get("content-type")) {
+    headers.set("content-type", getContentType(ext));
+  }
+
+  return new Response(obj.body, { headers });
 }
