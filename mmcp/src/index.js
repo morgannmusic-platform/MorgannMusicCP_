@@ -2471,7 +2471,147 @@ function buildNewsletterWelcomeEmail({ name }) {
 </html>`;
 }
 
-async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, senderEmail, senderName, replyToEmail }) {
+function buildContactEmailShell({ title, bodyHtml, footerText }) {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #EAFFC6; font-family: 'Segoe UI', Arial, sans-serif;">
+  <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #EAFFC6; table-layout: fixed;">
+    <tr>
+      <td align="center" style="padding: 0 0 40px 0;">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FC8FB0; text-align: center;">
+          <tr>
+            <td style="padding: 16px 20px;">
+              <a href="https://mm-cp.uk/portail/" style="color: #EAFFC6; text-decoration: none; font-weight: 700; font-size: 15px; margin-right: 25px;">Portail</a>
+              <a href="https://mm-cp.uk/" style="color: #EAFFC6; text-decoration: none; font-weight: 700; font-size: 15px;">Accueil</a>
+            </td>
+          </tr>
+        </table>
+        <table border="0" cellpadding="0" cellspacing="0" width="90%" style="max-width: 580px; margin-top: 30px; background-color: #f8ffe7; border-radius: 36px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15); border: 1px solid #e1f5be;">
+          <tr>
+            <td style="padding: 35px 30px; text-align: left;">
+              <div style="text-align: center; margin-bottom: 20px;">
+                <img src="https://mm-cp.uk/assets/img/icons/sombre.png" alt="Logo MMCP" width="90" height="auto" style="display: block; margin: 0 auto; border: 0; width: 90px; outline: none; text-decoration: none;">
+              </div>
+              ${bodyHtml}
+            </td>
+          </tr>
+        </table>
+        <table border="0" cellpadding="0" cellspacing="0" width="90%" style="max-width: 580px; margin-top: 20px; text-align: center;">
+          <tr>
+            <td style="color: #789048; font-size: 12px; line-height: 1.6; padding: 10px; font-family: sans-serif;">
+              <p style="margin: 0 0 4px 0;">© Morgann Music CP — Tous droits réservés.</p>
+              <p style="margin: 0;">${escapeHtml(footerText)}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildContactConfirmationEmail({ name, subject, message }) {
+  const safeName = escapeHtml(name || "");
+  const safeSubject = escapeHtml(subject || "");
+  const safeMessage = escapeHtml(message || "");
+  const bodyHtml = `
+              <h1 style="color: #2c3e10; font-size: 24px; font-weight: 800; margin: 0 0 10px 0; text-align: center; font-family: sans-serif;">Message bien reçu ! ✉️</h1>
+              <p style="color: #556b2f; font-size: 15px; margin: 0 0 25px 0; text-align: center; font-weight: 500; line-height: 1.5; font-family: sans-serif;">Bonjour ${safeName || "et merci"}, nous avons bien reçu votre message et nous vous répondrons sous peu.</p>
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #ffffff; border-radius: 24px; border: 1px solid #e0f0c0; margin-bottom: 20px;">
+                <tr>
+                  <td style="padding: 22px;">
+                    <h2 style="color: #FC8FB0; font-size: 15px; margin: 0 0 10px 0; font-weight: 800; font-family: sans-serif;">Récapitulatif de votre message</h2>
+                    <p style="color: #3e2837; font-size: 13px; margin: 0 0 6px 0; font-family: sans-serif;"><strong>Objet :</strong> ${safeSubject}</p>
+                    <p style="color: #3e2837; font-size: 14px; margin: 10px 0 0 0; line-height: 1.5; white-space: pre-line; font-family: sans-serif;">${safeMessage}</p>
+                  </td>
+                </tr>
+              </table>
+              <p style="color: #556b2f; font-size: 13px; margin: 0 0 20px 0; text-align: center; line-height: 1.5; font-family: sans-serif;">Inutile de renvoyer votre message : notre équipe l'a bien en main.</p>
+              <div style="text-align: center; margin-top: 10px;">
+                <a href="https://mm-cp.uk/" style="display: inline-block; background-color: #FC8FB0; color: #EAFFC6; text-decoration: none; padding: 12px 30px; border-radius: 50px; font-weight: 700; font-size: 14px; font-family: sans-serif;">Retour au site</a>
+              </div>`;
+  return buildContactEmailShell({
+    title: "Message bien reçu | Morgann Music CP",
+    bodyHtml,
+    footerText: "Cet e-mail automatique a été envoyé suite à votre message sur notre site."
+  });
+}
+
+function buildContactAdminEmail({ name, email, subject, message, messageId }) {
+  const safeName = escapeHtml(name || "Visiteur");
+  const safeEmail = escapeHtml(email || "non renseigné");
+  const safeSubject = escapeHtml(subject || "");
+  const safeMessage = escapeHtml(message || "");
+  const bodyHtml = `
+              <h1 style="color: #2c3e10; font-size: 22px; font-weight: 800; margin: 0 0 8px 0; text-align: center; font-family: sans-serif;">Nouveau message de l'accueil 📬</h1>
+              <p style="color: #556b2f; font-size: 15px; margin: 0 0 25px 0; text-align: center; line-height: 1.4; font-family: sans-serif;">Un visiteur vient d'envoyer un message via le formulaire de la page d'accueil.</p>
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #ffffff; border-radius: 24px; border: 1px solid #e0f0c0; margin-bottom: 20px;">
+                <tr>
+                  <td style="padding: 22px;">
+                    <p style="color: #3e2837; font-size: 13px; margin: 0 0 6px 0; font-family: sans-serif;"><strong>De :</strong> ${safeName}</p>
+                    <p style="color: #3e2837; font-size: 13px; margin: 0 0 6px 0; font-family: sans-serif;"><strong>E-mail :</strong> ${safeEmail}</p>
+                    <p style="color: #3e2837; font-size: 13px; margin: 0 0 12px 0; font-family: sans-serif;"><strong>Objet :</strong> ${safeSubject}</p>
+                    <p style="color: #3e2837; font-size: 14px; margin: 0; line-height: 1.5; white-space: pre-line; font-family: sans-serif;">${safeMessage}</p>
+                  </td>
+                </tr>
+              </table>
+              <div style="text-align: center; margin-top: 10px;">
+                <a href="https://mm-cp.uk/portail/admin/messages.html${messageId ? `?id=${encodeURIComponent(messageId)}` : ""}" style="display: inline-block; background-color: #FC8FB0; color: #EAFFC6; text-decoration: none; padding: 12px 28px; border-radius: 50px; font-weight: 700; font-size: 14px; font-family: sans-serif;">Ouvrir les messages</a>
+              </div>`;
+  return buildContactEmailShell({
+    title: "Nouveau message de l'accueil | Morgann Music CP",
+    bodyHtml,
+    footerText: "Notification automatique réservée à l'équipe d'administration."
+  });
+}
+
+async function sendContactEmails(env, { id, name, email, subject, message }) {
+  const payloads = [];
+  const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  const fromEmail = env.SENDER_EMAIL || "notifications@mm-cp.uk";
+  const supportEmail = env.SUPPORT_EMAIL || "support@mm-cp.uk";
+
+  // 1) Confirmation à l'expéditeur (uniquement si un e-mail valide est renseigné)
+  if (email && isValidEmail(email)) {
+    payloads.push({
+      toEmail: email.toLowerCase(),
+      toName: name || email,
+      subject: "Nous avons bien reçu votre message — Morgann Music CP",
+      htmlContent: buildContactConfirmationEmail({ name, subject, message }),
+      senderEmail: fromEmail,
+      replyToEmail: supportEmail
+    });
+  }
+
+  // 2) Alerte à tous les admins (reply-to = expéditeur pour pouvoir répondre directement)
+  const adminEmails = await getAdminRecipientEmails(env);
+  if (adminEmails.length) {
+    const adminHtml = buildContactAdminEmail({ name, email, subject, message, messageId: id });
+    const adminSubject = `Nouveau message de l'accueil : ${subject}`;
+    for (const adminEmail of adminEmails) {
+      payloads.push({
+        toEmail: adminEmail,
+        toName: "Admin MMCP",
+        subject: adminSubject,
+        htmlContent: adminHtml,
+        senderEmail: fromEmail,
+        replyToEmail: email && isValidEmail(email) ? email : supportEmail,
+        replyToName: email && isValidEmail(email) ? (name || email) : undefined
+      });
+    }
+  }
+
+  if (!payloads.length) return 0;
+  return await sendEmailsInBatches(env, payloads, 6);
+}
+
+async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, senderEmail, senderName, replyToEmail, replyToName }) {
   if (!env.BREVO_API_KEY) {
     console.error("Clé BREVO_API_KEY non disponible dans le Worker.");
     return false;
@@ -2492,7 +2632,7 @@ async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, send
         },
         replyTo: {
           email: replyToEmail || "support@mm-cp.uk",
-          name: "Support Morgann Music CP"
+          name: replyToName || "Support Morgann Music CP"
         },
         to: [{ email: toEmail, name: toName || toEmail }],
         subject: subject,
@@ -6027,6 +6167,46 @@ function formatWithdrawalRow(row) {
   };
 }
 
+let messagesTableChecked = false;
+async function ensureMessagesTable(db) {
+  if (messagesTableChecked || !db) return;
+  try {
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT,
+        email TEXT,
+        subject TEXT,
+        message TEXT,
+        status TEXT DEFAULT 'nouveau',
+        created_at TEXT
+      )
+    `).run();
+
+    const { results } = await db.prepare("PRAGMA table_info(messages)").all();
+    const cols = new Set((results || []).map((c) => String(c.name || "").toLowerCase()));
+    const missing = [
+      ["name", "TEXT"],
+      ["email", "TEXT"],
+      ["subject", "TEXT"],
+      ["message", "TEXT"],
+      ["status", "TEXT DEFAULT 'nouveau'"],
+      ["created_at", "TEXT"]
+    ].filter(([col]) => !cols.has(col));
+
+    for (const [col, type] of missing) {
+      try {
+        await db.prepare(`ALTER TABLE messages ADD COLUMN ${col} ${type}`).run();
+      } catch (alterErr) {
+        console.error(`Erreur ajout colonne messages.${col}:`, alterErr);
+      }
+    }
+    messagesTableChecked = true;
+  } catch (err) {
+    console.error("Erreur initialisation table messages:", err);
+  }
+}
+
 async function createMessage(env, request, ctx) {
   try {
     const data = await request.json();
@@ -6040,19 +6220,33 @@ async function createMessage(env, request, ctx) {
       return corsJson({ error: "Le message est requis" }, 400);
     }
 
+    await ensureMessagesTable(env.DB);
+
     const res = await env.DB.prepare(`
       INSERT INTO messages (name, email, subject, message, status, created_at)
       VALUES (?, ?, ?, ?, 'nouveau', ?)
     `).bind(senderName, senderEmail, subject, message, now).run();
 
-    await notifyAdmins(env, ctx, {
-      title: `Nouveau message de contact : ${subject}`,
-      message: `De : ${senderName} (${senderEmail || "non renseigné"})\n\n${message}`,
-      type: "message",
-      link: "/portail/admin/messages.html"
+    const messageId = res.meta.last_row_id;
+
+    // E-mail de confirmation à l'utilisateur + alerte e-mail à tous les admins.
+    // Envoi en tâche de fond : un échec d'e-mail ne doit jamais faire échouer l'envoi du message.
+    const emailsPromise = sendContactEmails(env, {
+      id: messageId,
+      name: senderName,
+      email: senderEmail,
+      subject,
+      message
+    }).catch(err => {
+      console.error("Erreur envoi e-mails de contact:", err);
+      return 0;
     });
 
-    return corsJson({ id: res.meta.last_row_id, success: true }, 201);
+    if (!scheduleBackgroundTask(ctx, emailsPromise)) {
+      await emailsPromise;
+    }
+
+    return corsJson({ id: messageId, success: true }, 201);
   } catch (err) {
     return corsJson({ error: err.message }, 500);
   }

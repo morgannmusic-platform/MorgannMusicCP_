@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Boîte de réception Mail | Admin MMCP</title>
+    <link rel="apple-touch-icon" href="/assets/img/icons/icon-portailadmin.png">
+    <link rel="stylesheet" href="admin.css">
+    <style>
+        :root {
+            --mail-pink: #FC8FB0;
+            --mail-pink-soft: rgba(252, 143, 176, 0.18);
+            --mail-on-pink: #3b0a1d;
+            --mail-ink: #0f172a;
+            --mail-ink-soft: #334155;
+            --mail-muted: #64748b;
+            --mail-line: rgba(148, 163, 184, 0.45);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .mail-header-row,
+        .mail-toolbar,
+        .mail-workspace,
+        .mail-list-card,
+        .mail-reader-card,
+        .mail-item,
+        .address-tab,
+        .filter-btn,
+        .action-btn {
+            box-sizing: border-box;
+        }
+
+        :is(.address-tab, .filter-btn, .action-btn, .mail-item, .search-input, .btn-back):focus-visible {
+            outline: 2px solid var(--mail-ink);
+            outline-offset: 2px;
+        }
+
+        /* ---------- En-tête ---------- */
+        .mail-header-row {
+            margin-top: 40px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .mail-header-row .page-title {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: #000000;
+        }
+
+        .mail-stats-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stat-pill {
+            background-color: rgba(232, 232, 232, 0.45);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 50px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #000000;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .stat-pill.unread {
+            background-color: var(--mail-pink);
+            color: var(--mail-on-pink);
+            border-color: var(--mail-pink);
+        }
+
+        .glass-panel {
+            background-color: rgba(232, 232, 232, 0.38);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid rgba(189, 189, 189, 0.48);
+            border-radius: 34px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.14);
+        }
+
+        /* ---------- Barre d'outils ---------- */
+        .mail-toolbar {
+            padding: 18px 22px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .address-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .address-tab {
+            border: 1px solid rgba(189, 189, 189, 0.6);
+            background: rgba(255, 255, 255, 0.65);
+            color: var(--mail-ink);
+            border-radius: 50px;
+            padding: 8px 15px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+
+        .address-tab:hover {
+            background: rgba(255, 255, 255, 0.92);
+        }
+
+        .address-tab.active {
+            background: var(--mail-pink);
+            color: var(--mail-on-pink);
+            border-color: var(--mail-pink);
+        }
+
+        .address-tab .tab-count {
+            background: rgba(0, 0, 0, 0.12);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .address-tab .tab-unread {
+            background: var(--mail-pink);
+            color: var(--mail-on-pink);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+        }
+
+        .address-tab.active .tab-count {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .address-tab.active .tab-unread {
+            background: var(--mail-on-pink);
+            color: #ffffff;
+        }
+
+        .toolbar-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 220px;
+            padding: 10px 16px;
+            border-radius: 50px;
+            border: 1px solid rgba(148, 163, 184, 0.55);
+            background: rgba(255, 255, 255, 0.8);
+            color: #000000;
+            font-size: 13px;
+        }
+
+        .search-input:focus {
+            border-color: var(--mail-pink);
+            background: #ffffff;
+        }
+
+        .filter-btn {
+            padding: 9px 15px;
+            border-radius: 50px;
+            border: 1px solid rgba(148, 163, 184, 0.55);
+            background: rgba(255, 255, 255, 0.72);
+            color: var(--mail-ink);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .filter-btn:hover:not(:disabled) {
+            background: #ffffff;
+        }
+
+        .filter-btn:disabled {
+            opacity: 0.6;
+            cursor: progress;
+        }
+
+        .filter-btn.active {
+            background: var(--mail-ink);
+            color: #ffffff;
+            border-color: var(--mail-ink);
+        }
+
+        .toolbar-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px 16px;
+            font-size: 12px;
+            color: var(--mail-ink-soft);
+        }
+
+        .list-summary {
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .shortcuts-hint {
+            margin: 0;
+            color: var(--mail-muted);
+        }
+
+        .shortcuts-hint kbd {
+            font: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid var(--mail-line);
+            border-bottom-width: 2px;
+            border-radius: 6px;
+            padding: 1px 6px;
+            color: var(--mail-ink);
+        }
+
+        @media (hover: none) {
+            .shortcuts-hint {
+                display: none;
+            }
+        }
+
+        /* ---------- Espace de travail ---------- */
+        .mail-workspace {
+            display: grid;
+            grid-template-columns: 400px minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .btn-back {
+            display: none;
+            align-self: flex-start;
+            border: 0;
+            background: transparent;
+            color: var(--mail-ink);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 4px 2px;
+            border-radius: 8px;
+        }
+
+        @media (max-width: 1080px) {
+            .mail-workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .mail-workspace .mail-reader-card {
+                display: none;
+            }
+
+            .mail-workspace.reader-open .mail-reader-card {
+                display: flex;
+            }
+
+            .mail-workspace.reader-open .mail-list-card {
+                display: none;
+            }
+
+            .btn-back {
+                display: inline-flex;
+            }
+
+            .mail-list-card {
+                max-height: none;
+            }
+        }
+
+        @media (min-width: 1081px) {
+            .mail-reader-card {
+                position: sticky;
+                top: 16px;
+                max-height: 88vh;
+                overflow-y: auto;
+            }
+        }
+
+        /* ---------- Liste ---------- */
+        .mail-list-card {
+            padding: 16px;
+            max-height: 74vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .address-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .address-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: var(--mail-pink-soft);
+            border-radius: 16px;
+            color: #000000;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+
+        .address-group-header span:first-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .mail-item {
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(189, 189, 189, 0.45);
+            border-radius: 22px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+            display: grid;
+            grid-template-columns: 40px minmax(0, 1fr);
+            gap: 12px;
+            align-items: start;
+        }
+
+        .mail-item:hover {
+            background: rgba(255, 255, 255, 0.95);
+            transform: translateY(-1px);
+        }
+
+        .mail-item.unread {
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: inset 5px 0 0 var(--mail-pink);
+        }
+
+        .mail-item.selected {
+            border-color: var(--mail-pink);
+            background: #ffffff;
+            box-shadow: 0 0 0 1px var(--mail-pink);
+        }
+
+        .mail-item.unread.selected {
+            box-shadow: inset 5px 0 0 var(--mail-pink), 0 0 0 1px var(--mail-pink);
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+            background: hsl(var(--hue, 330) 70% 90%);
+            color: hsl(var(--hue, 330) 45% 26%);
+            flex-shrink: 0;
+        }
+
+        .mail-item-body {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .mail-item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mail-sender {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--mail-ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mail-date {
+            font-size: 11px;
+            color: var(--mail-muted);
+            white-space: nowrap;
+        }
+
+        .mail-item.unread .mail-date {
+            color: var(--mail-ink);
+            font-weight: 700;
+        }
+
+        .mail-subject {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mail-item.unread .mail-subject {
+            font-weight: 800;
+            color: #000000;
+        }
+
+        .mail-preview {
+            font-size: 12px;
+            color: var(--mail-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mail-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 3px;
+        }
+
+        .mail-badges:empty {
+            display: none;
+        }
+
+        .mini-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: #e2e8f0;
+            color: var(--mail-ink-soft);
+        }
+
+        .mini-badge.pink {
+            background: var(--mail-pink);
+            color: var(--mail-on-pink);
+        }
+
+        .mini-badge.green {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .skeleton-item {
+            height: 92px;
+            border-radius: 22px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.5) 25%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0.5) 75%);
+            background-size: 200% 100%;
+            animation: mail-shimmer 1.4s linear infinite;
+        }
+
+        @keyframes mail-shimmer {
+            from {
+                background-position: 200% 0;
+            }
+
+            to {
+                background-position: -200% 0;
+            }
+        }
+
+        .state-box {
+            margin: auto;
+            text-align: center;
+            color: #475569;
+            font-size: 14px;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .state-box p {
+            margin: 0;
+        }
+
+        .state-box.error {
+            color: #b91c1c;
+        }
+
+        /* ---------- Lecteur ---------- */
+        .mail-reader-card {
+            padding: 24px;
+            min-height: 520px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            color: var(--mail-ink);
+        }
+
+        .reader-empty {
+            margin: auto;
+            text-align: center;
+            color: #475569;
+            font-size: 14px;
+            padding: 40px 20px;
+        }
+
+        .reader-header {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+            padding-bottom: 16px;
+        }
+
+        .reader-subject-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .reader-subject {
+            font-size: 20px;
+            font-weight: 800;
+            color: #000000;
+            margin: 0;
+            overflow-wrap: anywhere;
+            flex: 1 1 260px;
+        }
+
+        .reader-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .action-btn {
+            border: 1px solid rgba(148, 163, 184, 0.55);
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--mail-ink);
+            border-radius: 50px;
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s ease;
+        }
+
+        .action-btn:hover {
+            background: #ffffff;
+        }
+
+        .action-btn.primary {
+            background: var(--mail-ink);
+            color: #ffffff;
+            border-color: var(--mail-ink);
+        }
+
+        .action-btn.primary:hover {
+            background: #1e293b;
+        }
+
+        .action-btn.danger {
+            background: #fee2e2;
+            color: #b91c1c;
+            border-color: #fecaca;
+        }
+
+        .action-btn.danger:hover {
+            background: #fecaca;
+        }
+
+        .action-btn.primary.danger {
+            background: #b91c1c;
+            color: #ffffff;
+            border-color: #b91c1c;
+        }
+
+        .action-btn.primary.danger:hover {
+            background: #991b1b;
+        }
+
+        .reader-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px 16px;
+            background: rgba(255, 255, 255, 0.65);
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--mail-ink-soft);
+            margin: 0;
+        }
+
+        .reader-meta div {
+            min-width: 0;
+        }
+
+        .reader-meta dt {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--mail-muted);
+            margin-bottom: 2px;
+        }
+
+        .reader-meta dd {
+            margin: 0;
+            color: #000000;
+            overflow-wrap: anywhere;
+        }
+
+        .sender-line {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sender-address {
+            color: var(--mail-ink-soft);
+        }
+
+        .copy-btn {
+            border: 1px solid var(--mail-line);
+            background: rgba(255, 255, 255, 0.85);
+            color: var(--mail-ink);
+            border-radius: 50px;
+            padding: 1px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .copy-btn:focus-visible {
+            outline: 2px solid var(--mail-ink);
+            outline-offset: 2px;
+        }
+
+        .view-toggle-bar {
+            display: flex;
+            gap: 8px;
+        }
+
+        .remote-images-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            color: #9a3412;
+            border-radius: 16px;
+            padding: 10px 14px;
+            font-size: 12px;
+        }
+
+        .reader-body-frame {
+            width: 100%;
+            min-height: 320px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 22px;
+            background: #ffffff;
+            display: block;
+        }
+
+        .reader-body-text {
+            background: #ffffff;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 22px;
+            padding: 18px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: var(--mail-ink);
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            min-height: 240px;
+        }
+
+        /* ---------- Toasts & dialogue ---------- */
+        .toast-stack {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: min(380px, calc(100vw - 40px));
+        }
+
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--mail-ink);
+            color: #ffffff;
+            border-radius: 18px;
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+            animation: toast-in 0.2s ease-out;
+        }
+
+        .toast.error {
+            background: #b91c1c;
+        }
+
+        .toast.success {
+            background: #166534;
+        }
+
+        .toast span {
+            flex: 1;
+        }
+
+        .toast button {
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            background: transparent;
+            color: #ffffff;
+            border-radius: 50px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .toast button:focus-visible {
+            outline: 2px solid #ffffff;
+            outline-offset: 2px;
+        }
+
+        @keyframes toast-in {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .confirm-dialog {
+            border: 0;
+            border-radius: 28px;
+            padding: 24px;
+            width: min(420px, calc(100vw - 32px));
+            color: var(--mail-ink);
+            box-shadow: 0 20px 60px rgba(15, 23, 42, 0.35);
+        }
+
+        .confirm-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(4px);
+        }
+
+        .confirm-dialog h3 {
+            margin: 0 0 8px;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .confirm-dialog p {
+            margin: 0 0 20px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--mail-ink-soft);
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+
+            .mail-item:hover {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="admin-wrapper">
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+
+            <div class="mail-header-row">
+                <h2 class="page-title">Réception des E-mails (@mm-cp.uk)</h2>
+                <div class="mail-stats-pills">
+                    <span class="stat-pill" id="stat-total">Total : 0</span>
+                    <span class="stat-pill unread" id="stat-unread">Non lus : 0</span>
+                    <span class="stat-pill" id="stat-archived">Archivés : 0</span>
+                </div>
+            </div>
+
+            <section class="glass-panel mail-toolbar" aria-label="Filtres et recherche">
+                <div class="address-tabs" id="address-tabs" role="group" aria-label="Filtrer par adresse">
+                    <button type="button" class="address-tab active" data-address="ALL" aria-pressed="true">
+                        Toutes les adresses <span class="tab-count" id="count-all">0</span>
+                    </button>
+                </div>
+
+                <div class="toolbar-controls">
+                    <input type="search" id="search-input" class="search-input" aria-label="Rechercher dans les e-mails"
+                        placeholder="Rechercher par expéditeur, objet, adresse ou contenu..." autocomplete="off">
+                    <button type="button" id="btn-filter-unread" class="filter-btn" aria-pressed="false">Non lus uniquement</button>
+                    <button type="button" id="btn-filter-archived" class="filter-btn" aria-pressed="false">Archives</button>
+                    <button type="button" id="btn-group" class="filter-btn active" aria-pressed="true">Grouper par adresse</button>
+                    <button type="button" id="btn-mark-all-read" class="filter-btn" hidden>Tout marquer comme lu</button>
+                    <button type="button" id="btn-refresh" class="filter-btn">Actualiser</button>
+                </div>
+
+                <div class="toolbar-meta">
+                    <p class="list-summary" id="list-summary" aria-live="polite"></p>
+                    <p class="shortcuts-hint">
+                        <kbd>J</kbd> / <kbd>K</kbd> naviguer,
+                        <kbd>U</kbd> lu ou non lu,
+                        <kbd>E</kbd> archiver,
+                        <kbd>Suppr</kbd> supprimer,
+                        <kbd>/</kbd> rechercher
+                    </p>
+                </div>
+            </section>
+
+            <section class="mail-workspace" id="mail-workspace">
+                <div class="glass-panel mail-list-card" id="mail-list-container" aria-label="Liste des e-mails">
+                    <div class="skeleton-item"></div>
+                    <div class="skeleton-item"></div>
+                    <div class="skeleton-item"></div>
+                </div>
+
+                <div class="glass-panel mail-reader-card" id="mail-reader-container" aria-label="Lecture de l'e-mail">
+                    <div class="reader-empty">
+                        Sélectionnez un e-mail dans la liste pour afficher son contenu.
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div class="toast-stack" id="toast-stack"></div>
+
+    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <h3 id="confirm-title"></h3>
+        <p id="confirm-message"></p>
+        <div class="confirm-actions">
+            <button type="button" class="action-btn" id="confirm-cancel">Annuler</button>
+            <button type="button" class="action-btn primary" id="confirm-ok">Confirmer</button>
+        </div>
+    </dialog>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        /* ====================================================================
+           Configuration
+           ==================================================================== */
+        const MAIL_WORKER_BASE_URL = "https://mail-api.mm-cp.uk";
+        const REQUEST_TIMEOUT_MS = 15000;
+        const AUTO_REFRESH_MS = 60000;
+        const PREFS_KEY = "mmcp-mails-prefs";
+        const BASE_TITLE = "Boîte de réception Mail | Admin MMCP";
+        const MOBILE_QUERY = window.matchMedia("(max-width: 1080px)");
+
+        const $ = (id) => document.getElementById(id);
+
+        /* ====================================================================
+           Préférences locales (affichage uniquement)
+           ==================================================================== */
+        function chargerPrefs() {
+            const defaut = { groupByAddress: true, renderMode: "html" };
+            try {
+                const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+                return {
+                    groupByAddress: typeof saved.groupByAddress === "boolean" ? saved.groupByAddress : defaut.groupByAddress,
+                    renderMode: saved.renderMode === "text" ? "text" : "html"
+                };
+            } catch {
+                return defaut;
+            }
+        }
+
+        function sauvegarderPrefs() {
+            try {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({
+                    groupByAddress: state.groupByAddress,
+                    renderMode: state.renderMode
+                }));
+            } catch {
+                /* stockage indisponible : on ignore */
+            }
+        }
+
+        const prefs = chargerPrefs();
+
+        const state = {
+            emails: [],
+            stats: { total: 0, unread: 0, archived: 0 },
+            selectedAddress: "ALL",
+            selectedEmailId: null,
+            unreadOnly: false,
+            archivedOnly: false,
+            searchQuery: "",
+            renderMode: prefs.renderMode,
+            groupByAddress: prefs.groupByAddress,
+            remoteImages: new Set(),
+            knownIds: new Set(),
+            hasLoadedOnce: false,
+            loading: false
+        };
+
+        let loadSeq = 0;
+        let lastLoadAt = 0;
+        let autoRefreshTimer = null;
+        let lastReaderSignature = null;
+        let searchDebounce = null;
+        const textCache = new Map();
+
+        /* ====================================================================
+           Utilitaires
+           ==================================================================== */
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function sameId(a, b) {
+            return a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b);
+        }
+
+        function plural(n, singulier, pluriel) {
+            return n > 1 ? pluriel : singulier;
+        }
+
+        function toBool(value) {
+            return value === true || value === 1 || value === "1" || value === "true";
+        }
+
+        function formatDate(isoStr) {
+            if (!isoStr) return "";
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return String(isoStr);
+            return d.toLocaleString("fr-FR", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+        }
+
+        function formatDateComplete(ms, fallback) {
+            if (!ms) return fallback || "";
+            return new Date(ms).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" });
+        }
+
+        function formatRelative(ms, fallback) {
+            if (!ms) return fallback || "";
+            const d = new Date(ms);
+            const now = new Date();
+            const dayMs = 86400000;
+            const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+
+            if (ms >= startToday) return d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+            if (ms >= startToday - dayMs) return "Hier";
+            if (ms >= startToday - 6 * dayMs) return d.toLocaleDateString("fr-FR", { weekday: "short" });
+            if (d.getFullYear() === now.getFullYear()) return d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+            return d.toLocaleDateString("fr-FR");
+        }
+
+        function hueFromString(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = (hash * 31 + str.charCodeAt(i)) % 360;
+            }
+            return hash;
+        }
+
+        function initiales(mail) {
+            const base = mail.fromName || String(mail.fromAddress || "").split("@")[0] || "?";
+            const parts = base.split(/[\s.@_-]+/).filter(Boolean);
+            if (!parts.length) return "?";
+            const a = parts[0][0] || "";
+            const b = mail.fromName && parts.length > 1 ? parts[1][0] : "";
+            return (a + b).toUpperCase();
+        }
+
+        function normaliserEmail(raw) {
+            const receivedAtMs = Date.parse(raw.receivedAt);
+            return {
+                ...raw,
+                toAddress: String(raw.toAddress || "").trim().toLowerCase(),
+                fromAddress: String(raw.fromAddress || "").trim(),
+                fromName: String(raw.fromName || "").trim(),
+                subject: String(raw.subject || "").trim() || "(Sans objet)",
+                bodyText: String(raw.bodyText || ""),
+                bodyHtml: String(raw.bodyHtml || ""),
+                isRead: toBool(raw.isRead),
+                isArchived: toBool(raw.isArchived),
+                autoReplied: toBool(raw.autoReplied),
+                forwardedToIcloud: toBool(raw.forwardedToIcloud),
+                receivedAtMs: Number.isNaN(receivedAtMs) ? 0 : receivedAtMs
+            };
+        }
+
+        function trouverEmail(id) {
+            return state.emails.find((m) => sameId(m.id, id)) || null;
+        }
+
+        /** Texte brut d'un e-mail (texte, sinon texte extrait du HTML), mis en cache. */
+        function getTexte(mail) {
+            const key = `${mail.id}:${mail.bodyText.length}:${mail.bodyHtml.length}`;
+            const cached = textCache.get(key);
+            if (cached) return cached;
+
+            let text = mail.bodyText.replace(/\s+/g, " ").trim();
+            if (!text && mail.bodyHtml) {
+                try {
+                    const doc = new DOMParser().parseFromString(mail.bodyHtml, "text/html");
+                    doc.querySelectorAll("style, script, head, title").forEach((n) => n.remove());
+                    text = (doc.body ? doc.body.textContent : "").replace(/\s+/g, " ").trim();
+                } catch {
+                    text = "";
+                }
+            }
+
+            if (textCache.size > 1500) textCache.clear();
+            const entry = { text, lower: text.toLowerCase() };
+            textCache.set(key, entry);
+            return entry;
+        }
+
+        function getApercu(mail) {
+            return getTexte(mail).text.slice(0, 140) || "(Aucun contenu)";
+        }
+
+        function aImagesDistantes(html) {
+            return /<img[^>]+src\s*=\s*["']?\s*https?:|url\(\s*["']?\s*https?:|background\s*=\s*["']?\s*https?:/i.test(html);
+        }
+
+        function construireSrcdoc(mail, autoriserImages) {
+            const csp = autoriserImages
+                ? "default-src 'none'; img-src data: https:; style-src 'unsafe-inline'; font-src data:"
+                : "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:";
+
+            return `<!DOCTYPE html><html><head><meta charset="utf-8">`
+                + `<meta http-equiv="Content-Security-Policy" content="${csp}">`
+                + `<base target="_blank">`
+                + `<style>html,body{margin:0}body{padding:16px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5;color:#0f172a;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style>`
+                + `</head><body>${mail.bodyHtml}</body></html>`;
+        }
+
+        /* ====================================================================
+           Notifications & dialogue de confirmation
+           ==================================================================== */
+        function toast(message, { type = "info", actionLabel = "", onAction = null, duration = 4500 } = {}) {
+            const stack = $("toast-stack");
+            while (stack.children.length >= 3) stack.firstElementChild.remove();
+
+            const el = document.createElement("div");
+            el.className = `toast ${type}`;
+            el.setAttribute("role", type === "error" ? "alert" : "status");
+
+            const text = document.createElement("span");
+            text.textContent = message;
+            el.appendChild(text);
+
+            const fermer = () => el.remove();
+
+            if (actionLabel && typeof onAction === "function") {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = actionLabel;
+                btn.addEventListener("click", () => {
+                    fermer();
+                    onAction();
+                });
+                el.appendChild(btn);
+            }
+
+            stack.appendChild(el);
+            setTimeout(fermer, duration);
+        }
+
+        function confirmDialog({ title, message, confirmLabel = "Confirmer", danger = false }) {
+            const dlg = $("confirm-dialog");
+            if (typeof dlg.showModal !== "function") {
+                return Promise.resolve(window.confirm(message));
+            }
+
+            $("confirm-title").textContent = title;
+            $("confirm-message").textContent = message;
+
+            const okBtn = $("confirm-ok");
+            const cancelBtn = $("confirm-cancel");
+            okBtn.textContent = confirmLabel;
+            okBtn.classList.toggle("danger", danger);
+
+            return new Promise((resolve) => {
+                let confirme = false;
+
+                const onOk = () => { confirme = true; dlg.close(); };
+                const onCancel = () => dlg.close();
+                const onBackdrop = (e) => { if (e.target === dlg) dlg.close(); };
+                const onClose = () => {
+                    okBtn.removeEventListener("click", onOk);
+                    cancelBtn.removeEventListener("click", onCancel);
+                    dlg.removeEventListener("click", onBackdrop);
+                    dlg.removeEventListener("close", onClose);
+                    resolve(confirme);
+                };
+
+                okBtn.addEventListener("click", onOk);
+                cancelBtn.addEventListener("click", onCancel);
+                dlg.addEventListener("click", onBackdrop);
+                dlg.addEventListener("close", onClose);
+
+                dlg.showModal();
+                cancelBtn.focus();
+            });
+        }
+
+        /* ====================================================================
+           Composants (sidebar / navbar) et API
+           ==================================================================== */
+        async function injecterComposants() {
+            try {
+                const [resSidebar, resNavbar] = await Promise.all([
+                    fetch("sidebar.html"),
+                    fetch("navbar.html")
+                ]);
+
+                if (resSidebar.ok) {
+                    $("sidebar-injector").innerHTML = await resSidebar.text();
+                    initSidebar(auth);
+                }
+
+                if (resNavbar.ok) {
+                    $("navbar-injector").innerHTML = await resNavbar.text();
+                    if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
+                }
+            } catch (e) {
+                console.error("Erreur injection composants :", e);
+            }
+        }
+
+        async function mailApiFetch(endpoint, options = {}) {
+            const user = auth.currentUser;
+            if (!user) throw new Error("Utilisateur non connecté");
+            const token = await user.getIdToken();
+
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+            try {
+                const response = await fetch(`${MAIL_WORKER_BASE_URL}${endpoint}`, {
+                    ...options,
+                    signal: controller.signal,
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                        ...(options.headers || {})
+                    }
+                });
+
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    if (response.status === 401 || response.status === 403) {
+                        throw new Error(data.error || "Accès refusé : reconnectez-vous puis réessayez.");
+                    }
+                    throw new Error(data.error || `Erreur HTTP ${response.status}`);
+                }
+                return data;
+            } catch (err) {
+                if (err.name === "AbortError") {
+                    throw new Error("Le serveur met trop de temps à répondre. Réessayez dans un instant.");
+                }
+                throw err;
+            } finally {
+                clearTimeout(timeout);
+            }
+        }
+
+        /* ====================================================================
+           Filtrage et ordre d'affichage
+           ==================================================================== */
+        function getFilteredEmails() {
+            const q = state.searchQuery.toLowerCase();
+
+            return state.emails
+                .filter((mail) => {
+                    if (state.selectedAddress !== "ALL" && mail.toAddress !== state.selectedAddress) return false;
+                    if (state.unreadOnly && mail.isRead) return false;
+                    if (q) {
+                        const hay = `${mail.fromAddress} ${mail.fromName} ${mail.toAddress} ${mail.subject} ${getTexte(mail).lower}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) => b.receivedAtMs - a.receivedAtMs);
+        }
+
+        function getDisplayGroups(filtered) {
+            const grouper = state.groupByAddress && state.selectedAddress === "ALL";
+            if (!grouper) return [{ addr: null, items: filtered }];
+
+            const groups = new Map();
+            for (const mail of filtered) {
+                const addr = mail.toAddress || "inconnu@mm-cp.uk";
+                const list = groups.get(addr) || [];
+                list.push(mail);
+                groups.set(addr, list);
+            }
+
+            return Array.from(groups.keys())
+                .sort((a, b) => a.localeCompare(b))
+                .map((addr) => ({ addr, items: groups.get(addr) }));
+        }
+
+        function getVisibleOrder() {
+            return getDisplayGroups(getFilteredEmails()).flatMap((g) => g.items);
+        }
+
+        /* ====================================================================
+           Rendu
+           ==================================================================== */
+        function renderStats() {
+            $("stat-total").textContent = `Total : ${state.stats.total}`;
+            $("stat-unread").textContent = `Non lus : ${state.stats.unread}`;
+            $("stat-archived").textContent = `Archivés : ${state.stats.archived}`;
+
+            const unread = Number(state.stats.unread) || 0;
+            document.title = unread > 0 ? `(${unread}) ${BASE_TITLE}` : BASE_TITLE;
+        }
+
+        function syncToolbar() {
+            const reglages = [
+                ["btn-filter-unread", state.unreadOnly],
+                ["btn-filter-archived", state.archivedOnly],
+                ["btn-group", state.groupByAddress]
+            ];
+            for (const [id, actif] of reglages) {
+                const btn = $(id);
+                btn.classList.toggle("active", actif);
+                btn.setAttribute("aria-pressed", String(actif));
+            }
+            $("btn-group").disabled = state.selectedAddress !== "ALL";
+
+            const refresh = $("btn-refresh");
+            refresh.disabled = state.loading;
+            refresh.textContent = state.loading ? "Actualisation..." : "Actualiser";
+        }
+
+        function renderAddressTabs() {
+            const container = $("address-tabs");
+            const focusedAddr = document.activeElement && document.activeElement.closest
+                ? document.activeElement.closest(".address-tab")?.dataset.address
+                : undefined;
+
+            const countsByAddress = new Map();
+            for (const mail of state.emails) {
+                if (!mail.toAddress) continue;
+                const entry = countsByAddress.get(mail.toAddress) || { total: 0, unread: 0 };
+                entry.total += 1;
+                if (!mail.isRead) entry.unread += 1;
+                countsByAddress.set(mail.toAddress, entry);
+            }
+
+            const sortedAddresses = Array.from(countsByAddress.keys()).sort((a, b) => a.localeCompare(b));
+
+            if (state.selectedAddress !== "ALL" && !countsByAddress.has(state.selectedAddress)) {
+                state.selectedAddress = "ALL";
+            }
+
+            const unreadAll = state.emails.filter((m) => !m.isRead).length;
+            const tabHtml = (addr, label, total, unread) => {
+                const actif = state.selectedAddress === addr;
+                return `
+                    <button type="button" class="address-tab ${actif ? "active" : ""}" data-address="${escapeHtml(addr)}"
+                        aria-pressed="${actif}" aria-label="${escapeHtml(label)}, ${total} ${plural(total, "e-mail", "e-mails")}${unread ? `, ${unread} ${plural(unread, "non lu", "non lus")}` : ""}">
+                        ${escapeHtml(label)}
+                        <span class="tab-count">${total}</span>
+                        ${unread ? `<span class="tab-unread" title="${unread} ${plural(unread, "non lu", "non lus")}">${unread}</span>` : ""}
+                    </button>
+                `;
+            };
+
+            let html = tabHtml("ALL", "Toutes les adresses", state.emails.length, unreadAll);
+            for (const addr of sortedAddresses) {
+                const info = countsByAddress.get(addr);
+                html += tabHtml(addr, addr, info.total, info.unread);
+            }
+
+            container.innerHTML = html;
+
+            if (focusedAddr !== undefined) {
+                const target = Array.from(container.querySelectorAll(".address-tab")).find((b) => b.dataset.address === focusedAddr);
+                if (target) target.focus({ preventScroll: true });
+            }
+        }
+
+        function mailItemHtml(mail, afficherDestinataire) {
+            const selected = sameId(mail.id, state.selectedEmailId);
+            const sender = mail.fromName || mail.fromAddress || "Expéditeur inconnu";
+            const hue = hueFromString(mail.fromAddress || sender);
+
+            return `
+                <div class="mail-item${mail.isRead ? "" : " unread"}${selected ? " selected" : ""}" role="button" tabindex="0"
+                    data-id="${escapeHtml(mail.id)}"${selected ? ' aria-current="true"' : ""}>
+                    <span class="avatar" style="--hue:${hue}" aria-hidden="true">${escapeHtml(initiales(mail))}</span>
+                    <div class="mail-item-body">
+                        <div class="mail-item-top">
+                            <span class="mail-sender">${mail.isRead ? "" : '<span class="sr-only">Non lu : </span>'}${escapeHtml(sender)}</span>
+                            <span class="mail-date" title="${escapeHtml(formatDateComplete(mail.receivedAtMs, mail.receivedAt))}">${escapeHtml(formatRelative(mail.receivedAtMs, formatDate(mail.receivedAt)))}</span>
+                        </div>
+                        <div class="mail-subject">${escapeHtml(mail.subject)}</div>
+                        <div class="mail-preview">${escapeHtml(getApercu(mail))}</div>
+                        <div class="mail-badges">
+                            ${!mail.isRead ? `<span class="mini-badge pink">Non lu</span>` : ""}
+                            ${afficherDestinataire ? `<span class="mini-badge">${escapeHtml(mail.toAddress || "inconnu")}</span>` : ""}
+                            ${mail.autoReplied ? `<span class="mini-badge green">Accusé auto envoyé</span>` : ""}
+                            ${mail.forwardedToIcloud ? `<span class="mini-badge">Copie iCloud</span>` : ""}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSkeleton() {
+            $("mail-list-container").innerHTML = `
+                <div class="skeleton-item"></div>
+                <div class="skeleton-item"></div>
+                <div class="skeleton-item"></div>
+                <div class="skeleton-item"></div>
+            `;
+        }
+
+        function renderListError(message) {
+            $("mail-list-container").innerHTML = `
+                <div class="state-box error" role="alert">
+                    <p>Impossible de charger les e-mails : ${escapeHtml(message)}</p>
+                    <button type="button" class="action-btn primary" data-action="retry">Réessayer</button>
+                </div>
+            `;
+        }
+
+        function renderListSummary(filtered) {
+            const total = state.emails.length;
+            const prefixe = state.archivedOnly ? "Archives : " : "";
+            const texte = filtered.length === total
+                ? `${total} ${plural(total, "e-mail", "e-mails")}`
+                : `${filtered.length} sur ${total} ${plural(total, "e-mail", "e-mails")}`;
+            $("list-summary").textContent = prefixe + texte;
+        }
+
+        function renderMailList() {
+            const container = $("mail-list-container");
+            const filtered = getFilteredEmails();
+
+            renderListSummary(filtered);
+
+            const nonLus = filtered.filter((m) => !m.isRead).length;
+            const markAll = $("btn-mark-all-read");
+            markAll.hidden = nonLus === 0;
+            markAll.textContent = `Tout marquer comme lu (${nonLus})`;
+
+            if (!filtered.length) {
+                const aucunMail = state.emails.length === 0;
+                container.innerHTML = aucunMail
+                    ? `<div class="state-box"><p>${state.archivedOnly ? "Aucun e-mail archivé." : "Aucun e-mail reçu pour le moment."}</p></div>`
+                    : `<div class="state-box">
+                           <p>Aucun e-mail ne correspond à vos filtres.</p>
+                           <button type="button" class="action-btn" data-action="reset-filters">Réinitialiser les filtres</button>
+                       </div>`;
+                return;
+            }
+
+            const scrollTop = container.scrollTop;
+            const activeId = document.activeElement && document.activeElement.closest
+                ? document.activeElement.closest(".mail-item")?.dataset.id
+                : null;
+
+            const groups = getDisplayGroups(filtered);
+            const grouped = groups.length > 0 && groups[0].addr !== null;
+            const afficherDestinataire = !grouped && state.selectedAddress === "ALL";
+
+            let html = "";
+            for (const group of groups) {
+                if (grouped) {
+                    const unreadInGroup = group.items.filter((m) => !m.isRead).length;
+                    html += `
+                        <div class="address-group">
+                            <div class="address-group-header">
+                                <span>📥 ${escapeHtml(group.addr)}</span>
+                                <span>${group.items.length} ${plural(group.items.length, "e-mail", "e-mails")}${unreadInGroup > 0 ? `, ${unreadInGroup} ${plural(unreadInGroup, "non lu", "non lus")}` : ""}</span>
+                            </div>
+                            ${group.items.map((m) => mailItemHtml(m, false)).join("")}
+                        </div>
+                    `;
+                } else {
+                    html += group.items.map((m) => mailItemHtml(m, afficherDestinataire)).join("");
+                }
+            }
+
+            container.innerHTML = html;
+            container.scrollTop = scrollTop;
+
+            if (activeId) {
+                const target = Array.from(container.querySelectorAll(".mail-item")).find((el) => el.dataset.id === activeId);
+                if (target) target.focus({ preventScroll: true });
+            }
+        }
+
+        function monterIframe(mail) {
+            const iframe = $("email-html-frame");
+            if (!iframe) return;
+
+            iframe.addEventListener("load", () => ajusterIframe(iframe));
+            iframe.srcdoc = construireSrcdoc(mail, state.remoteImages.has(String(mail.id)));
+        }
+
+        function ajusterIframe(iframe) {
+            try {
+                const doc = iframe.contentDocument;
+                if (!doc || !doc.documentElement) return;
+
+                const redimensionner = () => {
+                    iframe.style.height = `${Math.max(320, doc.documentElement.scrollHeight + 2)}px`;
+                };
+
+                redimensionner();
+                doc.querySelectorAll("img").forEach((img) => {
+                    if (!img.complete) img.addEventListener("load", redimensionner, { once: true });
+                });
+            } catch {
+                /* accès au contenu impossible : on garde la hauteur par défaut */
+            }
+        }
+
+        function signatureLecteur(mail) {
+            if (!mail) return "none";
+            return [
+                mail.id, mail.isRead, mail.isArchived, mail.autoReplied, mail.forwardedToIcloud,
+                state.renderMode, state.remoteImages.has(String(mail.id))
+            ].join("|");
+        }
+
+        function renderMailReader(force = false) {
+            const container = $("mail-reader-container");
+            const mail = trouverEmail(state.selectedEmailId);
+
+            const signature = signatureLecteur(mail);
+            if (!force && signature === lastReaderSignature) return;
+            lastReaderSignature = signature;
+
+            if (!mail) {
+                container.innerHTML = `
+                    <div class="reader-empty">
+                        Sélectionnez un e-mail dans la liste pour afficher son contenu.
+                    </div>
+                `;
+                return;
+            }
+
+            const hasHtml = Boolean(mail.bodyHtml.trim());
+            const activeMode = hasHtml && state.renderMode === "html" ? "html" : "text";
+            const imagesBloquees = activeMode === "html"
+                && aImagesDistantes(mail.bodyHtml)
+                && !state.remoteImages.has(String(mail.id));
+
+            const sujetReponse = /^re\s*:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject}`;
+            const lienReponse = mail.fromAddress
+                ? `mailto:${encodeURIComponent(mail.fromAddress).replace(/%40/g, "@")}?subject=${encodeURIComponent(sujetReponse)}`
+                : "";
+
+            container.innerHTML = `
+                <div class="reader-header">
+                    <button type="button" class="btn-back" data-action="back">← Retour à la liste</button>
+
+                    <div class="reader-subject-row">
+                        <h3 class="reader-subject">${escapeHtml(mail.subject)}</h3>
+                        <div class="reader-actions">
+                            ${lienReponse ? `<a class="action-btn" href="${escapeHtml(lienReponse)}">Répondre</a>` : ""}
+                            <button type="button" class="action-btn" data-action="toggle-read">
+                                ${mail.isRead ? "Marquer non lu" : "Marquer lu"}
+                            </button>
+                            <button type="button" class="action-btn" data-action="toggle-archive">
+                                ${mail.isArchived ? "Désarchiver" : "Archiver"}
+                            </button>
+                            <button type="button" class="action-btn danger" data-action="delete">
+                                Supprimer
+                            </button>
+                        </div>
+                    </div>
+
+                    <dl class="reader-meta">
+                        <div>
+                            <dt>De</dt>
+                            <dd>
+                                <span class="sender-line">
+                                    ${mail.fromName ? `<strong>${escapeHtml(mail.fromName)}</strong>` : ""}
+                                    <span class="sender-address">${mail.fromName ? `&lt;${escapeHtml(mail.fromAddress)}&gt;` : escapeHtml(mail.fromAddress || "Inconnu")}</span>
+                                    ${mail.fromAddress ? `<button type="button" class="copy-btn" data-action="copy-sender">Copier</button>` : ""}
+                                </span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Pour (adresse MMCP)</dt>
+                            <dd>${escapeHtml(mail.toAddress || "Inconnue")}</dd>
+                        </div>
+                        <div>
+                            <dt>Reçu le</dt>
+                            <dd>${escapeHtml(formatDateComplete(mail.receivedAtMs, formatDate(mail.receivedAt)))}</dd>
+                        </div>
+                        <div>
+                            <dt>Statuts</dt>
+                            <dd>${mail.autoReplied ? "Accusé auto envoyé" : "Sans accusé auto"}, ${mail.forwardedToIcloud ? "transféré iCloud" : "non transféré"}${mail.isArchived ? ", archivé" : ""}</dd>
+                        </div>
+                    </dl>
+
+                    ${hasHtml ? `
+                        <div class="view-toggle-bar" role="group" aria-label="Mode d'affichage">
+                            <button type="button" class="filter-btn ${activeMode === "html" ? "active" : ""}" data-action="mode-html" aria-pressed="${activeMode === "html"}">Vue HTML</button>
+                            <button type="button" class="filter-btn ${activeMode === "text" ? "active" : ""}" data-action="mode-text" aria-pressed="${activeMode === "text"}">Texte brut</button>
+                        </div>
+                    ` : ""}
+
+                    ${imagesBloquees ? `
+                        <div class="remote-images-bar" role="status">
+                            <span>Les images distantes sont bloquées pour protéger votre vie privée (suivi d'ouverture).</span>
+                            <button type="button" class="action-btn" data-action="load-images">Afficher les images</button>
+                        </div>
+                    ` : ""}
+                </div>
+
+                ${activeMode === "html"
+                    ? `<iframe id="email-html-frame" class="reader-body-frame" title="Contenu de l'e-mail"
+                            sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>`
+                    : `<div class="reader-body-text">${escapeHtml(mail.bodyText.trim() || getTexte(mail).text || "(Aucun contenu texte)")}</div>`
+                }
+            `;
+
+            if (activeMode === "html") monterIframe(mail);
+        }
+
+        function mettreAJourMiseEnPage() {
+            const readerOpen = Boolean(trouverEmail(state.selectedEmailId)) && MOBILE_QUERY.matches;
+            $("mail-workspace").classList.toggle("reader-open", readerOpen);
+        }
+
+        function renderAll() {
+            renderStats();
+            syncToolbar();
+            renderAddressTabs();
+            renderMailList();
+            renderMailReader();
+            mettreAJourMiseEnPage();
+        }
+
+        /* ====================================================================
+           Chargement et mutations
+           ==================================================================== */
+        async function chargerEmails({ silent = false, manual = false } = {}) {
+            const seq = ++loadSeq;
+            state.loading = true;
+            syncToolbar();
+            if (!silent) renderSkeleton();
+
+            try {
+                const params = new URLSearchParams({ limit: "200" });
+                if (state.archivedOnly) params.set("archived", "1");
+
+                const data = await mailApiFetch(`/api/emails?${params.toString()}`);
+                if (seq !== loadSeq) return;
+
+                const incoming = (Array.isArray(data.emails) ? data.emails : []).map(normaliserEmail);
+
+                if (state.hasLoadedOnce && !state.archivedOnly) {
+                    const nouveaux = incoming.filter((m) => !m.isRead && !state.knownIds.has(String(m.id)));
+                    if (nouveaux.length) {
+                        toast(nouveaux.length === 1
+                            ? "1 nouvel e-mail reçu"
+                            : `${nouveaux.length} nouveaux e-mails reçus`, { type: "info" });
+                    }
+                }
+
+                state.knownIds = new Set(incoming.map((m) => String(m.id)));
+                state.hasLoadedOnce = true;
+                state.emails = incoming;
+                state.stats = data.stats || { total: incoming.length, unread: incoming.filter((m) => !m.isRead).length, archived: 0 };
+                lastLoadAt = Date.now();
+
+                if (state.selectedEmailId && !trouverEmail(state.selectedEmailId)) {
+                    state.selectedEmailId = null;
+                }
+
+                state.loading = false;
+                renderAll();
+            } catch (err) {
+                if (seq !== loadSeq) return;
+                console.error("Erreur chargement e-mails :", err);
+                state.loading = false;
+                syncToolbar();
+
+                if (!silent) {
+                    renderListError(err.message);
+                } else if (manual) {
+                    toast(`Actualisation impossible : ${err.message}`, { type: "error" });
+                }
+            } finally {
+                if (seq === loadSeq) {
+                    state.loading = false;
+                    syncToolbar();
+                }
+            }
+        }
+
+        function appliquerPatchLocal(mail, patch) {
+            if ("isRead" in patch && mail.isRead !== patch.isRead) {
+                const delta = patch.isRead ? -1 : 1;
+                state.stats.unread = Math.max(0, (Number(state.stats.unread) || 0) + delta);
+            }
+            if ("isArchived" in patch && mail.isArchived !== patch.isArchived) {
+                const delta = patch.isArchived ? 1 : -1;
+                state.stats.archived = Math.max(0, (Number(state.stats.archived) || 0) + delta);
+            }
+            Object.assign(mail, patch);
+        }
+
+        function retirerEmailLocal(emailId) {
+            const idx = state.emails.findIndex((m) => sameId(m.id, emailId));
+            if (idx !== -1) state.emails.splice(idx, 1);
+            if (sameId(state.selectedEmailId, emailId)) state.selectedEmailId = null;
+        }
+
+        async function mettreAJourEmail(emailId, patch, { resync = true } = {}) {
+            const mail = trouverEmail(emailId);
+            if (!mail) return false;
+
+            const avant = {};
+            for (const key of Object.keys(patch)) avant[key] = mail[key];
+
+            appliquerPatchLocal(mail, patch);
+            renderAll();
+
+            try {
+                const res = await mailApiFetch(`/api/emails/${encodeURIComponent(emailId)}`, {
+                    method: "PATCH",
+                    body: JSON.stringify(patch)
+                });
+
+                if (res && res.email) {
+                    Object.assign(mail, normaliserEmail({ ...mail, ...res.email }));
+                }
+
+                if ("isArchived" in patch && mail.isArchived !== state.archivedOnly) {
+                    retirerEmailLocal(emailId);
+                }
+
+                renderAll();
+                if (resync) chargerEmails({ silent: true });
+                return true;
+            } catch (err) {
+                appliquerPatchLocal(mail, avant);
+                renderAll();
+                toast(`Impossible de mettre à jour l'e-mail : ${err.message}`, { type: "error" });
+                return false;
+            }
+        }
+
+        async function basculerArchivage(mail) {
+            const ancienneValeur = mail.isArchived;
+            const emailId = mail.id;
+            const ok = await mettreAJourEmail(emailId, { isArchived: !ancienneValeur });
+            if (!ok) return;
+
+            toast(ancienneValeur ? "E-mail désarchivé" : "E-mail archivé", {
+                type: "success",
+                actionLabel: "Annuler",
+                duration: 6000,
+                onAction: async () => {
+                    try {
+                        await mailApiFetch(`/api/emails/${encodeURIComponent(emailId)}`, {
+                            method: "PATCH",
+                            body: JSON.stringify({ isArchived: ancienneValeur })
+                        });
+                        await chargerEmails({ silent: true });
+                        toast("Action annulée", { type: "success" });
+                    } catch (err) {
+                        toast(`Impossible d'annuler : ${err.message}`, { type: "error" });
+                    }
+                }
+            });
+        }
+
+        async function supprimerEmail(emailId) {
+            const mail = trouverEmail(emailId);
+            const confirme = await confirmDialog({
+                title: "Supprimer cet e-mail ?",
+                message: mail
+                    ? `« ${mail.subject} » sera supprimé définitivement de la base. Cette action est irréversible.`
+                    : "Cet e-mail sera supprimé définitivement de la base. Cette action est irréversible.",
+                confirmLabel: "Supprimer",
+                danger: true
+            });
+            if (!confirme) return;
+
+            try {
+                await mailApiFetch(`/api/emails/${encodeURIComponent(emailId)}`, { method: "DELETE" });
+                retirerEmailLocal(emailId);
+                renderAll();
+                toast("E-mail supprimé", { type: "success" });
+                chargerEmails({ silent: true });
+            } catch (err) {
+                toast(`Impossible de supprimer l'e-mail : ${err.message}`, { type: "error" });
+            }
+        }
+
+        async function toutMarquerLu() {
+            const cibles = getFilteredEmails().filter((m) => !m.isRead);
+            if (!cibles.length) return;
+
+            const confirme = await confirmDialog({
+                title: "Tout marquer comme lu ?",
+                message: `${cibles.length} ${plural(cibles.length, "e-mail sera marqué", "e-mails seront marqués")} comme lu${cibles.length > 1 ? "s" : ""}.`,
+                confirmLabel: "Marquer comme lu"
+            });
+            if (!confirme) return;
+
+            const btn = $("btn-mark-all-read");
+            btn.disabled = true;
+            let echecs = 0;
+
+            try {
+                for (let i = 0; i < cibles.length; i += 6) {
+                    const lot = cibles.slice(i, i + 6);
+                    const resultats = await Promise.allSettled(lot.map((m) =>
+                        mailApiFetch(`/api/emails/${encodeURIComponent(m.id)}`, {
+                            method: "PATCH",
+                            body: JSON.stringify({ isRead: true })
+                        })
+                    ));
+
+                    resultats.forEach((r, idx) => {
+                        if (r.status === "fulfilled") appliquerPatchLocal(lot[idx], { isRead: true });
+                        else echecs += 1;
+                    });
+                    renderAll();
+                }
+            } finally {
+                btn.disabled = false;
+            }
+
+            if (echecs) {
+                toast(`${echecs} ${plural(echecs, "e-mail n'a pas pu être mis à jour", "e-mails n'ont pas pu être mis à jour")}.`, { type: "error" });
+            } else {
+                toast("Tous les e-mails affichés sont marqués comme lus", { type: "success" });
+            }
+            chargerEmails({ silent: true });
+        }
+
+        async function ouvrirEmail(emailId, { focus = false } = {}) {
+            state.selectedEmailId = emailId;
+            const mail = trouverEmail(emailId);
+            if (!mail) {
+                renderAll();
+                return;
+            }
+
+            let pending = null;
+            if (!mail.isRead) {
+                pending = mettreAJourEmail(emailId, { isRead: true }, { resync: false });
+            } else {
+                renderAll();
+            }
+
+            if (focus) focusMailItem(emailId);
+            if (MOBILE_QUERY.matches) $("mail-workspace").scrollIntoView({ block: "start" });
+
+            if (pending) await pending;
+        }
+
+        function focusMailItem(emailId) {
+            const item = Array.from($("mail-list-container").querySelectorAll(".mail-item"))
+                .find((el) => el.dataset.id === String(emailId));
+            if (item) {
+                item.focus({ preventScroll: true });
+                item.scrollIntoView({ block: "nearest" });
+            }
+        }
+
+        function naviguer(delta) {
+            const ordre = getVisibleOrder();
+            if (!ordre.length) return;
+
+            const idx = ordre.findIndex((m) => sameId(m.id, state.selectedEmailId));
+            let next;
+            if (idx === -1) next = delta > 0 ? 0 : ordre.length - 1;
+            else next = Math.min(ordre.length - 1, Math.max(0, idx + delta));
+
+            ouvrirEmail(ordre[next].id, { focus: true });
+        }
+
+        function reinitialiserFiltres() {
+            state.searchQuery = "";
+            state.unreadOnly = false;
+            state.selectedAddress = "ALL";
+            $("search-input").value = "";
+            renderAll();
+        }
+
+        function retourListe() {
+            state.selectedEmailId = null;
+            renderAll();
+        }
+
+        /* ====================================================================
+           Événements
+           ==================================================================== */
+        $("address-tabs").addEventListener("click", (e) => {
+            const tab = e.target.closest(".address-tab");
+            if (!tab) return;
+            state.selectedAddress = tab.dataset.address;
+            renderAll();
+        });
+
+        const listContainer = $("mail-list-container");
+
+        listContainer.addEventListener("click", (e) => {
+            const item = e.target.closest(".mail-item");
+            if (item) {
+                ouvrirEmail(item.dataset.id);
+                return;
+            }
+
+            const action = e.target.closest("[data-action]")?.dataset.action;
+            if (action === "retry") chargerEmails();
+            if (action === "reset-filters") reinitialiserFiltres();
+        });
+
+        listContainer.addEventListener("keydown", (e) => {
+            if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("mail-item")) {
+                e.preventDefault();
+                ouvrirEmail(e.target.dataset.id);
+            }
+        });
+
+        $("mail-reader-container").addEventListener("click", async (e) => {
+            const action = e.target.closest("[data-action]")?.dataset.action;
+            if (!action) return;
+
+            const mail = trouverEmail(state.selectedEmailId);
+            if (action === "back") return retourListe();
+            if (!mail) return;
+
+            switch (action) {
+                case "toggle-read":
+                    await mettreAJourEmail(mail.id, { isRead: !mail.isRead });
+                    break;
+                case "toggle-archive":
+                    await basculerArchivage(mail);
+                    break;
+                case "delete":
+                    await supprimerEmail(mail.id);
+                    break;
+                case "mode-html":
+                    state.renderMode = "html";
+                    sauvegarderPrefs();
+                    renderMailReader();
+                    break;
+                case "mode-text":
+                    state.renderMode = "text";
+                    sauvegarderPrefs();
+                    renderMailReader();
+                    break;
+                case "load-images":
+                    state.remoteImages.add(String(mail.id));
+                    renderMailReader();
+                    break;
+                case "copy-sender":
+                    try {
+                        await navigator.clipboard.writeText(mail.fromAddress);
+                        toast("Adresse copiée", { type: "success", duration: 2000 });
+                    } catch {
+                        toast("Copie impossible depuis ce navigateur", { type: "error" });
+                    }
+                    break;
+            }
+        });
+
+        $("search-input").addEventListener("input", (e) => {
+            clearTimeout(searchDebounce);
+            const valeur = e.target.value.trim();
+            searchDebounce = setTimeout(() => {
+                state.searchQuery = valeur;
+                renderMailList();
+            }, 150);
+        });
+
+        $("btn-filter-unread").addEventListener("click", () => {
+            state.unreadOnly = !state.unreadOnly;
+            syncToolbar();
+            renderMailList();
+        });
+
+        $("btn-filter-archived").addEventListener("click", () => {
+            state.archivedOnly = !state.archivedOnly;
+            state.selectedEmailId = null;
+            state.hasLoadedOnce = false;
+            state.emails = [];
+            renderAll();
+            chargerEmails();
+        });
+
+        $("btn-group").addEventListener("click", () => {
+            state.groupByAddress = !state.groupByAddress;
+            sauvegarderPrefs();
+            syncToolbar();
+            renderMailList();
+        });
+
+        $("btn-mark-all-read").addEventListener("click", toutMarquerLu);
+
+        $("btn-refresh").addEventListener("click", () => {
+            chargerEmails({ silent: true, manual: true });
+        });
+
+        MOBILE_QUERY.addEventListener("change", () => mettreAJourMiseEnPage());
+
+        document.addEventListener("keydown", (e) => {
+            if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+            if (document.querySelector("dialog[open]")) return;
+
+            const target = e.target;
+            const tag = (target.tagName || "").toLowerCase();
+            const saisie = tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable;
+
+            if (saisie) {
+                if (e.key === "Escape" && target.id === "search-input") {
+                    if (target.value) {
+                        target.value = "";
+                        state.searchQuery = "";
+                        renderMailList();
+                    } else {
+                        target.blur();
+                    }
+                }
+                return;
+            }
+
+            const mail = trouverEmail(state.selectedEmailId);
+            const dansListe = Boolean(target.closest && target.closest("#mail-list-container"));
+
+            switch (e.key) {
+                case "j":
+                    e.preventDefault();
+                    naviguer(1);
+                    break;
+                case "k":
+                    e.preventDefault();
+                    naviguer(-1);
+                    break;
+                case "ArrowDown":
+                    if (dansListe) { e.preventDefault(); naviguer(1); }
+                    break;
+                case "ArrowUp":
+                    if (dansListe) { e.preventDefault(); naviguer(-1); }
+                    break;
+                case "u":
+                    if (mail) mettreAJourEmail(mail.id, { isRead: !mail.isRead });
+                    break;
+                case "e":
+                    if (mail) basculerArchivage(mail);
+                    break;
+                case "Delete":
+                    if (mail) supprimerEmail(mail.id);
+                    break;
+                case "/":
+                    e.preventDefault();
+                    $("search-input").focus();
+                    break;
+                case "Escape":
+                    if (mail) retourListe();
+                    break;
+            }
+        });
+
+        /* ====================================================================
+           Actualisation automatique
+           ==================================================================== */
+        function demarrerAutoRefresh() {
+            if (autoRefreshTimer) return;
+
+            autoRefreshTimer = setInterval(() => {
+                if (document.visibilityState === "visible" && !state.loading && auth.currentUser) {
+                    chargerEmails({ silent: true });
+                }
+            }, AUTO_REFRESH_MS);
+
+            document.addEventListener("visibilitychange", () => {
+                if (document.visibilityState === "visible" && auth.currentUser && !state.loading && Date.now() - lastLoadAt > 30000) {
+                    chargerEmails({ silent: true });
+                }
+            });
+        }
+
+        /* ====================================================================
+           Démarrage
+           ==================================================================== */
+        syncToolbar();
+        injecterComposants();
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                chargerEmails();
+                chargerProfilNavbar(null, user);
+                demarrerAutoRefresh();
+            } else {
+                window.location.href = "/login.html";
+            }
+        });
+    </script>
+</body>
+
+</html>
