@@ -6533,22 +6533,74 @@ async function patchVersionSafe(env, versionId, request, ctx) {
   }
 }
 
-async function uploadChunk(env, uid, request) {
-  const formData = await request.formData();
-  const chunk = formData.get("chunk");
-  const uploadId = formData.get("uploadId");
-  const index = formData.get("index");
+// Lit les paramètres d'une requête de chunk, quel que soit le format envoyé
+// par le client : multipart/form-data, JSON, ou corps brut + query string / en-têtes.
+async function readUploadParams(request) {
+  const url = new URL(request.url);
+  const ct = (request.headers.get("content-type") || "").toLowerCase();
+  const params = {};
+  let blob = null;
 
-  if (!chunk || !uploadId || index === null) {
-    return corsJson({ error: "Paramètres de chunk manquants" }, 400);
+  for (const [k, v] of url.searchParams.entries()) params[k] = v;
+  for (const h of ["x-upload-id", "x-chunk-index", "x-total-chunks", "x-filename", "x-upload-type"]) {
+    const v = request.headers.get(h);
+    if (v !== null) params[h.replace(/^x-/, "").replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
+  }
+
+  if (ct.includes("multipart/form-data") || ct.includes("application/x-www-form-urlencoded")) {
+    const fd = await request.formData();
+    for (const [k, v] of fd.entries()) {
+      if (typeof v === "string") params[k] = v;
+      else if (!blob) blob = v;
+      if (typeof v !== "string") params["__file_" + k] = true;
+    }
+    const named = fd.get("chunk") || fd.get("file") || fd.get("blob") || fd.get("data");
+    if (named && typeof named !== "string") blob = named;
+  } else if (ct.includes("application/json")) {
+    const json = await request.json();
+    Object.assign(params, json);
+  } else {
+    blob = await request.arrayBuffer();
+  }
+
+  return { params, blob };
+}
+
+async function uploadChunk(env, uid, request) {
+  let parsed;
+  try {
+    parsed = await readUploadParams(request);
+  } catch (err) {
+    return corsJson({ error: "Requête de chunk illisible : " + err.message }, 400);
+  }
+  const { params, blob } = parsed;
+
+  const uploadId = params.uploadId || params.upload_id || params.id;
+  const index = params.index ?? params.chunkIndex ?? params.partIndex ?? params.part;
+
+  if (!blob || !uploadId || index === undefined || index === null || index === "") {
+    return corsJson({
+      error: "Paramètres de chunk manquants",
+      receivedParams: Object.keys(params),
+      contentType: request.headers.get("content-type"),
+      hasChunk: !!blob,
+      hasUploadId: !!uploadId,
+      hasIndex: !(index === undefined || index === null || index === ""),
+    }, 400);
   }
 
   const key = `chunks/${uid}/${uploadId}/part_${String(index).padStart(5, "0")}`;
   const bucket = getBucket(env, "file");
-  if (bucket) {
-    await bucket.put(key, chunk.stream());
-  } else {
+  if (!bucket) {
     return corsJson({ error: "Stockage non configuré" }, 500);
+  }
+
+  try {
+    const body = blob instanceof ArrayBuffer ? blob : await blob.arrayBuffer();
+    await bucket.put(key, body);
+  } catch (err) {
+    console.error("Erreur uploadChunk:", err);
+    return corsJson({ error: err.message }, 500);
   }
 
   return corsJson({ success: true, index: Number(index) });
@@ -6556,15 +6608,49 @@ async function uploadChunk(env, uid, request) {
 
 async function completeChunkUpload(env, uid, request) {
   try {
-    const data = await request.json();
-    const { uploadId, totalChunks, filename, type } = data;
+    let parsed;
+    try {
+      parsed = await readUploadParams(request);
+    } catch (err) {
+      return corsJson({ error: "Requête de fin d'upload illisible : " + err.message }, 400);
+    }
+    const p = parsed.params;
 
-    if (!uploadId || !totalChunks) {
-      return corsJson({ error: "uploadId ou totalChunks manquant" }, 400);
+    const uploadId = p.uploadId || p.upload_id || p.id;
+    let totalChunks = parseInt(p.totalChunks ?? p.total ?? p.chunks ?? p.count, 10);
+    const filename = p.filename || p.fileName || p.originalFileName || p.name;
+    const type = p.type || p.uploadType;
+
+    if (!uploadId) {
+      return corsJson({
+        error: "uploadId manquant",
+        receivedParams: Object.keys(p),
+        contentType: request.headers.get("content-type"),
+      }, 400);
     }
 
-    const bucket = getBucket(env, type || "file");
-    if (!bucket) return corsJson({ error: "Stockage non configuré" }, 500);
+    // Même bucket que celui utilisé dans uploadChunk
+    const chunkBucket = getBucket(env, "file");
+    // Bucket de destination du fichier final
+    const finalBucket = getBucket(env, type || "file");
+    if (!chunkBucket || !finalBucket) return corsJson({ error: "Stockage non configuré" }, 500);
+
+    // Si le client n'envoie pas totalChunks, on le déduit des morceaux stockés
+    if (!totalChunks) {
+      const listPrefix = `chunks/${uid}/${uploadId}/`;
+      let count = 0;
+      let cursor;
+      do {
+        const listed = await chunkBucket.list({ prefix: listPrefix, cursor });
+        count += listed.objects.length;
+        cursor = listed.truncated ? listed.cursor : undefined;
+      } while (cursor);
+      totalChunks = count;
+    }
+
+    if (!totalChunks) {
+      return corsJson({ error: "Aucun morceau trouvé pour cet upload", uploadId }, 400);
+    }
 
     const ext = (filename || "file").split(".").pop().toLowerCase();
     const prefix = type && type !== "file" ? `${type}/` : "";
@@ -6573,7 +6659,7 @@ async function completeChunkUpload(env, uid, request) {
     const chunks = [];
     for (let i = 0; i < totalChunks; i++) {
       const partKey = `chunks/${uid}/${uploadId}/part_${String(i).padStart(5, "0")}`;
-      const obj = await bucket.get(partKey);
+      const obj = await chunkBucket.get(partKey);
       if (!obj) {
         return corsJson({ error: `Chunk ${i} introuvable` }, 400);
       }
@@ -6589,13 +6675,13 @@ async function completeChunkUpload(env, uid, request) {
       offset += c.length;
     }
 
-    await bucket.put(finalKey, merged, {
+    await finalBucket.put(finalKey, merged, {
       httpMetadata: { contentType: getContentType(ext) },
     });
 
     for (let i = 0; i < totalChunks; i++) {
       const partKey = `chunks/${uid}/${uploadId}/part_${String(i).padStart(5, "0")}`;
-      await bucket.delete(partKey).catch(() => { });
+      await chunkBucket.delete(partKey).catch(() => { });
     }
 
     const fileUrl = `/api/files/${encodeURIComponent(finalKey)}`;

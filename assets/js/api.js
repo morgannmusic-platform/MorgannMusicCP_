@@ -232,7 +232,9 @@ async function uploadChunkedFile(type, file, onProgress) {
 
   const completeFormData = new FormData();
   completeFormData.append("uploadId", uploadId);
+  completeFormData.append("totalChunks", String(totalChunks));
   completeFormData.append("type", type);
+  completeFormData.append("filename", file.name);
   completeFormData.append("originalFileName", file.name);
 
   return xhrUpload("/api/upload/chunk/complete", completeFormData, (percent) => {
