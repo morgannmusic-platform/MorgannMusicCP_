@@ -5192,9 +5192,62 @@ async function getAllArtists(env) {
   return corsJson({ artists: (results || []).map(formatArtistRow) });
 }
 
+// ---------------------------------------------------------------------------
+// FEATS : table dédiée "feats" (distincte de la table "artists")
+// Les ids exposés par l'API sont préfixés "feat_" (ex: "feat_12") pour ne
+// jamais entrer en collision avec les ids numériques des artistes.
+// ---------------------------------------------------------------------------
+let featsTableChecked = false;
+async function ensureFeatsTable(db) {
+  if (featsTableChecked || !db) return;
+  try {
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS feats (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_uid TEXT,
+        name TEXT NOT NULL,
+        genre TEXT,
+        apple_music_id TEXT,
+        spotify_id TEXT,
+        link_amazon TEXT,
+        created_at TEXT
+      )
+    `).run();
+    featsTableChecked = true;
+  } catch (e) {
+    console.error("ensureFeatsTable error:", e);
+  }
+}
+
+function formatFeatRow(row) {
+  if (!row) return null;
+  return {
+    id: `feat_${row.id}`,
+    dbId: row.id,
+    userUid: row.user_uid,
+    name: row.name,
+    genre: row.genre || null,
+    appleMusicId: row.apple_music_id || null,
+    spotifyId: row.spotify_id || null,
+    linkAmazon: row.link_amazon || null,
+    createdAt: row.created_at,
+    kind: "feat"
+  };
+}
+
 async function getAllFeats(env) {
-  const { results } = await env.DB.prepare("SELECT * FROM artists WHERE feat IS NOT NULL AND feat != '' ORDER BY name ASC").all();
-  return corsJson({ feats: (results || []).map(formatArtistRow) });
+  await ensureFeatsTable(env.DB);
+  const { results } = await env.DB.prepare("SELECT * FROM feats ORDER BY name COLLATE NOCASE ASC").all();
+
+  // Anciens feats (créés avant la table "feats" dans la table "artists") :
+  // renvoyés à part pour que les sorties existantes puissent toujours afficher leur nom.
+  let legacy = [];
+  try {
+    const legacyRes = await env.DB.prepare("SELECT * FROM artists WHERE feat IS NOT NULL AND feat != '' ORDER BY name ASC").all();
+    legacy = (legacyRes.results || []).map(formatArtistRow);
+  } catch (e) { }
+
+  return corsJson({ feats: (results || []).map(formatFeatRow), legacyFeats: legacy });
 }
 
 async function getUserArtists(env, uid) {
@@ -5329,30 +5382,47 @@ async function createArtist(env, uid, request) {
 async function createFeat(env, uid, request) {
   const data = await request.json().catch(() => ({}));
   const name = typeof data.name === "string" ? data.name.trim() : "";
-  if (!name) return corsJson({ error: "Le nom de l'artiste est obligatoire" }, 400);
+  if (!name) return corsJson({ error: "Le nom du feat est obligatoire" }, 400);
 
+  await ensureFeatsTable(env.DB);
+
+  const genre = typeof data.genre === "string" && data.genre.trim() ? data.genre.trim() : null;
+
+  // Un feat du même nom existe déjà : on le réutilise (et on complète son genre si besoin)
   const existing = await env.DB.prepare(
-    "SELECT id, name FROM artists WHERE feat IS NOT NULL AND feat != '' AND LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
+    "SELECT * FROM feats WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
   ).bind(name).first();
   if (existing) {
-    return corsJson({ id: existing.id, name: existing.name, success: true, existing: true });
+    if (genre && !existing.genre) {
+      await env.DB.prepare("UPDATE feats SET genre = ? WHERE id = ?").bind(genre, existing.id).run();
+      existing.genre = genre;
+    }
+    return corsJson({ ...formatFeatRow(existing), success: true, existing: true });
   }
 
   const now = new Date().toISOString();
   const links = data.links || {};
   const res = await env.DB.prepare(
-    `INSERT INTO artists (user_uid, name, feat, apple_music_id, spotify_id, link_amazon, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO feats (user_uid, name, genre, apple_music_id, spotify_id, link_amazon, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     uid,
     name,
-    "feat",
+    genre,
     links.apple || data.appleMusicId || null,
     links.spotify || data.spotifyId || null,
     links.amazon || data.linkAmazon || null,
     now
   ).run();
 
-  return corsJson({ id: res.meta.last_row_id, name, success: true }, 201);
+  const newId = res.meta.last_row_id;
+  return corsJson({
+    id: `feat_${newId}`,
+    dbId: newId,
+    name,
+    genre,
+    kind: "feat",
+    success: true
+  }, 201);
 }
 
 async function patchArtist(env, uid, artistId, request, isAdminUser = false) {

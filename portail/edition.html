@@ -1134,9 +1134,9 @@
                 </div>
                 <div style="display: flex; gap: 10px; margin-bottom: 20px;" id="feat-action-buttons">
                     <button type="button" class="btn-side btn-save" onclick="ouvrirPopupFeatExistant()">+ Ajouter un
-                        artiste existant</button>
-                    <button type="button" class="btn-side btn-pub" onclick="ouvrirPopupNouveauFeat()">+ Nouvel/Nouvelle
-                        artiste</button>
+                        artiste / feat existant</button>
+                    <button type="button" class="btn-side btn-pub" onclick="ouvrirPopupNouveauFeat()">+ Nouveau
+                        feat</button>
                 </div>
             </div>
 
@@ -1441,11 +1441,15 @@
     <!-- MODAL NOUVEAU FEAT -->
     <div id="modal-nouveau-feat" class="modal" style="z-index:3000;">
         <div class="modal-content">
-            <h3>Créer un nouvel Artiste (Feat)</h3>
-            <p style="font-size:12px; color:#888;">Créer un artiste invité pour cette sortie uniquement.</p>
+            <h3>Créer un nouveau Feat</h3>
+            <p style="font-size:12px; color:#888;">Le feat est enregistré dans la liste des feats : aucun nouvel artiste n'est créé.</p>
             <div class="form-group" style="margin-bottom:15px;">
-                <label>Nom de l'artiste *</label>
-                <input type="text" id="feat-new-name" class="form-control" placeholder="Nom de scène de l'artiste">
+                <label>Nom du feat *</label>
+                <input type="text" id="feat-new-name" class="form-control" placeholder="Nom de scène du feat">
+            </div>
+            <div class="form-group" style="margin-bottom:15px;">
+                <label>Genre</label>
+                <select id="feat-new-genre" class="form-control"></select>
             </div>
             <h4>Profils Plateformes</h4>
             <div style="margin-bottom: 15px; border-bottom: 1px solid rgba(252,143,176,0.2); padding-bottom: 10px;">
@@ -1492,7 +1496,7 @@
     <div id="modal-existant-feat" class="modal" style="z-index:3000;">
         <div class="modal-content">
             <h3>Sélectionner un Artiste existant</h3>
-            <p style="font-size:12px; color:#888;">Liste incluant les artistes de votre compte ainsi que les feats.</p>
+            <p style="font-size:12px; color:#888;">Vos artistes et les feats déjà créés sont listés séparément.</p>
             <div class="search-box">
                 <input type="text" id="search-feat-input" class="form-control" placeholder="Rechercher un artiste..."
                     oninput="filtrerArtistesExistants()">
@@ -1655,8 +1659,8 @@
                     <div id="t-edit-track-feats-list" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
                     </div>
                     <div style="display:flex; gap:10px;">
-                        <button type="button" class="btn-side btn-save" onclick="ouvrirPopupFeatExistant('piste')">+ Ajouter un existant</button>
-                        <button type="button" class="btn-side btn-pub" onclick="ouvrirPopupNouveauFeat('piste')">+ Nouvel artiste</button>
+                        <button type="button" class="btn-side btn-save" onclick="ouvrirPopupFeatExistant('piste')">+ Ajouter un artiste / feat existant</button>
+                        <button type="button" class="btn-side btn-pub" onclick="ouvrirPopupNouveauFeat('piste')">+ Nouveau feat</button>
                     </div>
                 </div>
                 <div class="form-group">
@@ -2197,6 +2201,12 @@
                 g2.innerHTML += `<option value="${g}">${g}</option>`;
             });
 
+            const gf = document.getElementById("feat-new-genre");
+            if (gf) {
+                gf.innerHTML = '<option value="">— Aucun genre —</option>';
+                listeGenres.forEach(g => { gf.innerHTML += `<option value="${g}">${g}</option>`; });
+            }
+
             const l1 = document.getElementById("rel-lang");
             const l2 = document.getElementById("t-edit-lang");
             l1.innerHTML = ""; l2.innerHTML = "";
@@ -2422,22 +2432,35 @@
         const escHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const featLabel = (id) => featsCache.get(String(id)) || String(id);
 
+        // Charge les artistes (table artists) ET les feats (table feats) ; chaque entrée porte un "kind"
         async function chargerArtistesDisponibles() {
             const user = auth.currentUser;
             const [artistsRes, featsRes] = await Promise.all([
                 api.get(`/api/users/${user.uid}/artists`).catch(() => []),
-                api.get(`/api/feats`).catch(() => ({ feats: [] }))
+                api.get(`/api/feats`).catch(() => ({ feats: [], legacyFeats: [] }))
             ]);
-            let combined = [];
-            if (Array.isArray(artistsRes)) combined = combined.concat(artistsRes);
-            else if (artistsRes && Array.isArray(artistsRes.artists)) combined = combined.concat(artistsRes.artists);
-            if (featsRes && Array.isArray(featsRes.feats)) combined = combined.concat(featsRes.feats);
+
+            let artistes = [];
+            if (Array.isArray(artistsRes)) artistes = artistes.concat(artistsRes);
+            else if (artistsRes && Array.isArray(artistsRes.artists)) artistes = artistes.concat(artistsRes.artists);
+
+            const feats = [];
+            // Anciens feats stockés dans la table artists (champ feat renseigné) : traités comme des feats
+            const vraisArtistes = [];
+            artistes.forEach(a => { (a.feat ? feats : vraisArtistes).push(a); });
+            if (featsRes && Array.isArray(featsRes.feats)) featsRes.feats.forEach(f => feats.push(f));
+            if (featsRes && Array.isArray(featsRes.legacyFeats)) featsRes.legacyFeats.forEach(f => feats.push(f));
 
             const map = new Map();
-            combined.forEach(a => {
+            vraisArtistes.forEach(a => {
                 const key = String(a.id ?? a.name);
-                map.set(key, a);
+                map.set(key, { ...a, kind: 'artist' });
                 featsCache.set(key, a.name);
+            });
+            feats.forEach(f => {
+                const key = String(f.id ?? f.name);
+                map.set(key, { ...f, kind: 'feat' });
+                featsCache.set(key, f.name);
             });
             tousLesArtistesDisponibles = Array.from(map.values());
             return tousLesArtistesDisponibles;
@@ -2459,23 +2482,41 @@
             const container = document.getElementById('liste-feat-existants');
             container.innerHTML = "";
             if (liste.length === 0) {
-                container.innerHTML = "<p style='color:#777; font-size:13px;'>Aucun artiste trouvé.</p>";
+                container.innerHTML = "<p style='color:#777; font-size:13px;'>Aucun artiste ni feat trouvé.</p>";
                 return;
             }
 
-            liste.forEach(artist => {
-                const artistId = String(artist.id ?? artist.name);
-                const dejaAjoute = listeFeatsCible().includes(artistId);
-                const row = document.createElement('div');
-                row.style = "padding:8px; border-bottom:1px solid rgba(252,143,176,0.2); display:flex; justify-content:space-between; align-items:center;";
-                row.innerHTML = `
-                    <div><strong>${escHtml(artist.name)}</strong></div>
+            const groupes = [
+                { kind: 'artist', titre: 'Artistes', items: liste.filter(a => a.kind !== 'feat') },
+                { kind: 'feat', titre: 'Feats', items: liste.filter(a => a.kind === 'feat') }
+            ];
+
+            groupes.forEach(groupe => {
+                if (groupe.items.length === 0) return;
+
+                const titre = document.createElement('div');
+                titre.style = "font-size:12px; font-weight:bold; text-transform:uppercase; letter-spacing:0.5px; color:#888; padding:8px 8px 4px;";
+                titre.textContent = `${groupe.titre} (${groupe.items.length})`;
+                container.appendChild(titre);
+
+                groupe.items.forEach(artist => {
+                    const artistId = String(artist.id ?? artist.name);
+                    const dejaAjoute = listeFeatsCible().includes(artistId);
+                    const genre = artist.kind === 'feat' ? (artist.genre || artist.primaryGenre || '') : '';
+                    const badge = artist.kind === 'feat'
+                        ? '<span style="font-size:10px; background:rgba(252,143,176,0.25); padding:2px 8px; border-radius:10px; margin-left:8px;">Feat</span>'
+                        : '<span style="font-size:10px; background:rgba(0,0,0,0.08); padding:2px 8px; border-radius:10px; margin-left:8px;">Artiste</span>';
+                    const row = document.createElement('div');
+                    row.style = "padding:8px; border-bottom:1px solid rgba(252,143,176,0.2); display:flex; justify-content:space-between; align-items:center;";
+                    row.innerHTML = `
+                    <div><strong>${escHtml(artist.name)}</strong>${badge}${genre ? `<div style="font-size:11px; color:#888;">${escHtml(genre)}</div>` : ''}</div>
                     <button type="button" class="btn-side btn-save" style="width:auto; padding:4px 12px;" ${dejaAjoute ? 'disabled' : ''}>${dejaAjoute ? 'Ajouté' : 'Sélectionner'}</button>`;
-                row.querySelector("button").onclick = () => {
-                    ajouterFeatCible(artistId);
-                    document.getElementById('modal-existant-feat').style.display = 'none';
-                };
-                container.appendChild(row);
+                    row.querySelector("button").onclick = () => {
+                        ajouterFeatCible(artistId);
+                        document.getElementById('modal-existant-feat').style.display = 'none';
+                    };
+                    container.appendChild(row);
+                });
             });
         }
 
@@ -2486,12 +2527,13 @@
 
         window.sauvegarderNouveauFeat = async function () {
             const name = document.getElementById('feat-new-name').value.trim();
-            if (!name) return alert("Le nom de l'artiste est obligatoire");
+            if (!name) return alert("Le nom du feat est obligatoire");
 
             const user = auth.currentUser;
+            const genre = (document.getElementById('feat-new-genre')?.value || "").trim();
             const payload = {
                 name: name,
-                feat: "feat",
+                genre: genre || null,
                 userUid: user.uid,
                 links: {
                     apple: document.getElementById('url-feat-apple').value.trim(),
@@ -2501,16 +2543,22 @@
             };
 
             try {
+                // Crée une ligne dans la table "feats" (et NON dans la table "artists")
                 const res = await api.post(`/api/feats`, payload);
                 if (res?.id === undefined || res?.id === null) throw new Error("Réponse invalide");
                 const featId = String(res.id);
                 featsCache.set(featId, name);
+                if (!tousLesArtistesDisponibles.some(a => String(a.id) === featId)) {
+                    tousLesArtistesDisponibles.push({ id: featId, name, genre: genre || null, kind: 'feat' });
+                }
                 ajouterFeatCible(featId);
                 ['feat-new-name', 'url-feat-apple', 'url-feat-spotify', 'url-feat-amazon'].forEach(id => document.getElementById(id).value = "");
+                const gSel = document.getElementById('feat-new-genre');
+                if (gSel) gSel.value = "";
                 window.fermerPopupFeat('nouveau');
             } catch (err) {
                 console.error("Erreur création feat :", err);
-                alert("Impossible de créer l'artiste en feat pour le moment. Réessayez.");
+                alert("Impossible de créer le feat pour le moment. Réessayez.");
             }
         };
 
