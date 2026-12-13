@@ -1555,7 +1555,7 @@ export default {
         }
         if (path.startsWith("/api/files/")) {
           const rawKey = path.replace("/api/files/", "");
-          return await serveFile(env, rawKey);
+          return await serveFile(env, rawKey, request);
         }
         if (path === "/api/config/youtube") {
           return corsJson({
@@ -2288,7 +2288,7 @@ function corsJson(data, status = 200) {
 }
 
 function getBucket(env, type = "file") {
-  const isMediaUpload = ["track", "atmos", "inst", "motion", "cover", "pochette", "lrics", "lyrics", "document", "logo", "storage"].includes(type);
+  const isMediaUpload = ["track", "atmos", "inst", "acap", "motion", "cover", "pochette", "lrics", "lyrics", "document", "logo", "storage"].includes(type);
   if (isMediaUpload) {
     return env.STORAGE || env.BUCKET || env.MEDIA_BUCKET || env.R2 || null;
   }
@@ -5147,20 +5147,34 @@ function formatUserRow(row, options = {}) {
   return formatted;
 }
 
+let userTracksColumnsChecked = false;
+async function ensureUserTracksColumns(db) {
+  if (userTracksColumnsChecked || !db) return;
+  const alters = [
+    "ALTER TABLE user_tracks ADD COLUMN acap_url TEXT"
+  ];
+  for (const sql of alters) {
+    try { await db.prepare(sql).run(); } catch (e) { }
+  }
+  userTracksColumnsChecked = true;
+}
+
 async function getUserTracks(env, uid) {
+  await ensureUserTracksColumns(env.DB);
   const { results } = await env.DB.prepare("SELECT * FROM user_tracks WHERE user_uid = ? ORDER BY created_at DESC").bind(uid).all();
   return corsJson(results || []);
 }
 
 async function createOrUpdateUserTrack(env, uid, request) {
+  await ensureUserTracksColumns(env.DB);
   const data = await request.json();
   const id = data.id || `track_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
 
-  await env.DB.prepare(`INSERT INTO user_tracks ( id, user_uid, title, file_url, version, is_ai_generated, language, isrc, iswc, writers, apple_credits, lyrics_text, lyric_type, atmos_url, inst_url ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, file_url = excluded.file_url, version = excluded.version, is_ai_generated = excluded.is_ai_generated, language = excluded.language, isrc = excluded.isrc, iswc = excluded.iswc, writers = excluded.writers, apple_credits = excluded.apple_credits, lyrics_text = excluded.lyrics_text, lyric_type = excluded.lyric_type, atmos_url = excluded.atmos_url, inst_url = excluded.inst_url`).bind(
+  await env.DB.prepare(`INSERT INTO user_tracks ( id, user_uid, title, file_url, version, is_ai_generated, language, isrc, iswc, writers, apple_credits, lyrics_text, lyric_type, atmos_url, inst_url, acap_url ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET title = excluded.title, file_url = excluded.file_url, version = excluded.version, is_ai_generated = excluded.is_ai_generated, language = excluded.language, isrc = excluded.isrc, iswc = excluded.iswc, writers = excluded.writers, apple_credits = excluded.apple_credits, lyrics_text = excluded.lyrics_text, lyric_type = excluded.lyric_type, atmos_url = excluded.atmos_url, inst_url = excluded.inst_url, acap_url = excluded.acap_url`).bind(
     id, uid, data.title || "Titre inconnu", data.fileUrl || "", data.version || "",
     data.isAiGenerated ? 1 : 0, data.language || "Français", data.isrc || "", data.iswc || "",
     data.writers || "", data.appleCredits || "", data.lyricsText || "", data.lyricType || "Clean",
-    data.atmosUrl || null, data.instUrl || null
+    data.atmosUrl || null, data.instUrl || null, data.acapUrl || null
   ).run();
 
   return corsJson({ success: true, id }, 201);
@@ -6788,7 +6802,7 @@ async function uploadFile(env, uid, type, request) {
   return corsJson({ fileUrl, url: fileUrl, key, filename }, 201);
 }
 
-async function serveFile(env, rawKey) {
+async function serveFile(env, rawKey, request) {
   let key = decodeURIComponent(rawKey);
   while (key.includes("%")) {
     const decoded = decodeURIComponent(key);
@@ -6801,11 +6815,26 @@ async function serveFile(env, rawKey) {
 
   if (!bucket) return corsResponse("Stockage non configuré", 500);
 
-  let obj = await bucket.get(key);
+  /* Support des requêtes Range : indispensable pour que le navigateur puisse se
+     positionner au milieu d'un fichier audio (mode Sing, clic sur la barre, etc.) */
+  const rangeHeader = request && request.headers ? request.headers.get("Range") : null;
+
+  const getObject = async (b) => {
+    if (!b) return null;
+    if (rangeHeader) {
+      try {
+        const partial = await b.get(key, { range: request.headers });
+        if (partial) return partial;
+      } catch (e) { }
+    }
+    return await b.get(key);
+  };
+
+  let obj = await getObject(bucket);
   if (!obj) {
     const fallbackBucket = bucket === env.STORAGE ? env.BUCKET : env.STORAGE;
     if (fallbackBucket) {
-      obj = await fallbackBucket.get(key);
+      obj = await getObject(fallbackBucket);
     }
   }
 
@@ -6815,11 +6844,31 @@ async function serveFile(env, rawKey) {
   obj.writeHttpMetadata(headers);
   headers.set("etag", obj.httpEtag);
   headers.set("Access-Control-Allow-Origin", "*");
+  headers.set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
+  headers.set("Accept-Ranges", "bytes");
 
   const ext = key.split(".").pop().toLowerCase();
   if (!headers.get("content-type")) {
     headers.set("content-type", getContentType(ext));
   }
 
-  return new Response(obj.body, { headers });
+  let status = 200;
+  const total = obj.size;
+  if (rangeHeader && obj.range && typeof total === "number") {
+    let start, end;
+    if (obj.range.suffix !== undefined) {
+      start = Math.max(0, total - obj.range.suffix);
+      end = total - 1;
+    } else {
+      start = obj.range.offset || 0;
+      end = obj.range.length !== undefined ? start + obj.range.length - 1 : total - 1;
+    }
+    headers.set("Content-Range", `bytes ${start}-${end}/${total}`);
+    headers.set("Content-Length", String(end - start + 1));
+    status = 206;
+  } else if (typeof total === "number") {
+    headers.set("Content-Length", String(total));
+  }
+
+  return new Response(obj.body, { status, headers });
 }

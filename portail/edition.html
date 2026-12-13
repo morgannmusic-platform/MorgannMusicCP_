@@ -1754,6 +1754,20 @@
                         </div>
                         <div id="status-inst" style="font-size:11px; margin-top:4px;"></div>
                     </div>
+                    <div>
+                        <label style="font-size:12px; font-weight:bold;">Version A cappella</label>
+                        <div style="display:flex; gap:10px; margin-top:4px; align-items:center;">
+                            <button type="button" class="btn-side btn-save"
+                                onclick="document.getElementById('file-audio-acap').click()">Importer A cappella
+                                (.wav)</button>
+                        </div>
+                        <input type="file" id="file-audio-acap" accept=".wav, audio/wav" style="display:none;"
+                            onchange="traiterUploadAcappella()">
+                        <div class="progress-bar" id="progress-acap-container">
+                            <div class="progress-fill" id="progress-acap-fill"></div>
+                        </div>
+                        <div id="status-acap" style="font-size:11px; margin-top:4px;"></div>
+                    </div>
                 </div>
             </div>
 
@@ -2818,7 +2832,7 @@
                         isrc: '', iswc: '',
                         writers: '', appleCredits: '', credits: [],
                         lyricsText: '', lyricType: 'Clean', syncPlatforms: false,
-                        atmosUrl: null, instUrl: null, feats: []
+                        atmosUrl: null, instUrl: null, acapUrl: null, feats: []
                     });
                     renouvelerAffichageListePistes();
                     window.analyserConsole();
@@ -2848,7 +2862,7 @@
                     isrc: "", iswc: "",
                     writers: "", appleCredits: "", credits: [],
                     lyricsText: "", lyricType: "Clean", syncPlatforms: false,
-                    atmosUrl: null, instUrl: null, feats: []
+                    atmosUrl: null, instUrl: null, acapUrl: null, feats: []
                 };
 
                 if (!Array.isArray(objetSortie.tracks)) objetSortie.tracks = [];
@@ -3223,6 +3237,7 @@
 
             document.getElementById("status-atmos").innerText = track.atmosUrl ? "Dolby Atmos disponible ✓" : "";
             document.getElementById("status-inst").innerText = track.instUrl ? "Instrumental disponible ✓" : "";
+            document.getElementById("status-acap").innerText = track.acapUrl ? "A cappella disponible ✓" : "";
             document.getElementById("modal-track-editor").style.display = "flex";
         };
 
@@ -3292,6 +3307,26 @@
                 fill.style.width = "100%";
             } catch (err) {
                 alert("Erreur upload Instrumental: " + err.message);
+            } finally {
+                setTimeout(() => container.style.display = "none", 1000);
+            }
+        };
+
+        window.traiterUploadAcappella = async function () {
+            const file = document.getElementById("file-audio-acap").files[0];
+            if (!file) return;
+            const container = document.getElementById("progress-acap-container");
+            const fill = document.getElementById("progress-acap-fill");
+            container.style.display = "block";
+            fill.style.width = "0%";
+
+            try {
+                const res = await api.uploadFile("acap", file, (percent) => { fill.style.width = `${percent}%`; });
+                objetSortie.tracks[indexPisteEnCoursEdition].acapUrl = res.key || res.url;
+                document.getElementById("status-acap").innerText = "A cappella téléversé ✓";
+                fill.style.width = "100%";
+            } catch (err) {
+                alert("Erreur upload A cappella: " + err.message);
             } finally {
                 setTimeout(() => container.style.display = "none", 1000);
             }

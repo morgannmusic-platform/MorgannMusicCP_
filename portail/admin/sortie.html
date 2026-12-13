@@ -25,7 +25,6 @@
             margin-top: 20px;
         }
 
-        /* Barre d'action supérieure fixe */
         .sticky-header {
             position: sticky;
             top: 15px;
@@ -60,9 +59,55 @@
             display: flex;
             align-items: center;
             gap: 12px;
+            flex-wrap: wrap;
         }
 
-        /* Navigation par Onglets */
+        .release-overview-card {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(252, 143, 176, 0.35);
+            border-radius: 24px;
+            padding: 18px 22px;
+            margin-top: 16px;
+        }
+
+        .release-overview-cover {
+            width: 110px;
+            height: 110px;
+            border-radius: 18px;
+            object-fit: cover;
+            background: rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            flex-shrink: 0;
+        }
+
+        .release-overview-meta {
+            flex: 1;
+            min-width: 240px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .meta-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .meta-pill {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            color: #222;
+        }
+
         .tabs-nav {
             display: flex;
             gap: 8px;
@@ -117,7 +162,6 @@
             }
         }
 
-        /* Sous-sections dans les onglets */
         .section-block {
             background: rgba(255, 255, 255, 0.35);
             border-radius: 20px;
@@ -176,7 +220,11 @@
             box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.2);
         }
 
-        /* Input avec bouton intégré (ex: tester lien) */
+        .form-control[readonly] {
+            background-color: rgba(0, 0, 0, 0.04);
+            color: #555;
+        }
+
         .input-with-btn {
             display: flex;
             gap: 6px;
@@ -208,7 +256,6 @@
             min-height: 16px;
         }
 
-        /* Pistes en accordéon */
         .track-box {
             background-color: rgba(255, 255, 255, 0.55);
             border: 1px solid rgba(189, 189, 189, 0.5);
@@ -226,6 +273,8 @@
             cursor: pointer;
             background: rgba(255, 255, 255, 0.4);
             user-select: none;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .track-header:hover {
@@ -235,7 +284,8 @@
         .track-header-left {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
         .track-badge {
@@ -254,6 +304,15 @@
             padding: 3px 8px;
             border-radius: 8px;
             font-family: monospace;
+        }
+
+        .track-audio-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 8px;
+            background: #dcfce7;
+            color: #166534;
         }
 
         .track-body {
@@ -276,7 +335,6 @@
             color: #666;
         }
 
-        /* Gestion visuelle des artistes par piste */
         .artist-row {
             display: flex;
             gap: 8px;
@@ -292,7 +350,6 @@
             flex: 1;
         }
 
-        /* Boutons */
         .btn-delete-track {
             background: #fee2e2;
             color: #dc2626;
@@ -335,10 +392,23 @@
             font-weight: bold;
             cursor: pointer;
             transition: background 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
         }
 
         .btn-action-audio:hover {
             background: #e07898;
+        }
+
+        .btn-download {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #1d4ed8;
         }
 
         .btn-save-top {
@@ -360,9 +430,46 @@
         }
 
         .audio-preview {
-            margin-top: 6px;
+            margin-top: 8px;
             font-size: 12px;
             color: #000000;
+        }
+
+        .audio-player-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 8px;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.75);
+            padding: 10px 12px;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        .audio-player-bar audio {
+            height: 36px;
+            max-width: 100%;
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .media-preview-box {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .media-preview-box img,
+        .media-preview-box video {
+            width: 110px;
+            height: 110px;
+            object-fit: cover;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.15);
+            background: #fff;
         }
 
         #loading-message {
@@ -388,7 +495,6 @@
 
                 <div id="admin-panel" style="display:none;">
 
-                    <!-- Barre supérieure fixe -->
                     <div class="sticky-header">
                         <div class="header-info">
                             <h2 id="header-release-title">Édition de la sortie</h2>
@@ -410,17 +516,18 @@
                         </div>
                     </div>
 
+                    <div id="release-overview" class="release-overview-card"></div>
+
                     <div class="card">
-                        <!-- Menu des Onglets -->
                         <div class="tabs-nav">
                             <button type="button" class="tab-btn active" onclick="changerOnglet('tab-general', this)">📋
-                                Infos Générales & Dates</button>
+                                Infos Générales, Visuels & Dates</button>
                             <button type="button" class="tab-btn" onclick="changerOnglet('tab-tracks', this)">🎵 Pistes
                                 & Audio (<span id="tab-track-count">0</span>)</button>
                             <button type="button" class="tab-btn" onclick="changerOnglet('tab-platforms', this)">🔗
                                 Liens Plateformes</button>
                             <button type="button" class="tab-btn" onclick="changerOnglet('tab-advanced', this)">⚙️
-                                Diffusion & SEO</button>
+                                Diffusion, Première & SEO</button>
                         </div>
 
                         <!-- ONGLET 1 : INFOS GÉNÉRALES -->
@@ -463,12 +570,22 @@
                                         </div>
                                         <span id="artist-transfer-status" class="transfer-status-msg"></span>
                                     </div>
+                                    <div class="form-group full-width"
+                                        style="background: rgba(255,255,255,0.5); padding: 12px; border-radius: 14px;">
+                                        <label>Artistes en Featuring (Sortie globale)</label>
+                                        <div id="release-feats-container"></div>
+                                        <button type="button" class="btn-action-audio"
+                                            style="background:#6366f1; margin-top:4px; width:fit-content;"
+                                            onclick="ajouterFeatSortie()">+ Ajouter un feat sur la sortie</button>
+                                    </div>
                                 </div>
                             </div>
 
                             <div class="section-block">
                                 <h3>Identité de la Release</h3>
                                 <div class="form-grid">
+                                    <div class="form-group"><label>ID Sortie (D1)</label><input type="text"
+                                            id="edit-releaseIdDisplay" class="form-control" readonly></div>
                                     <div class="form-group"><label>Titre</label><input type="text" id="edit-title"
                                             class="form-control" oninput="majHeaderTitre()"></div>
                                     <div class="form-group"><label>Version (Version Line)</label><input type="text"
@@ -484,6 +601,16 @@
                                             id="edit-primaryGenre" class="form-control"></div>
                                     <div class="form-group"><label>Genre Secondaire</label><input type="text"
                                             id="edit-secondaryGenre" class="form-control"></div>
+                                    <div class="form-group"><label>Sortie Instrumentale</label>
+                                        <select id="edit-isInstrumental" class="form-control">
+                                            <option value="false">Non (Avec paroles)</option>
+                                            <option value="true">Oui (Instrumentale)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group"><label>Date de création</label><input type="text"
+                                            id="edit-createdAt" class="form-control" readonly></div>
+                                    <div class="form-group"><label>Dernière mise à jour</label><input type="text"
+                                            id="edit-updatedAt" class="form-control" readonly></div>
                                 </div>
                             </div>
 
@@ -503,6 +630,8 @@
                                             id="edit-copyrightLineC" class="form-control"></div>
                                     <div class="form-group"><label>Ligne de Copyright (℗)</label><input type="text"
                                             id="edit-copyrightLineP" class="form-control"></div>
+                                    <div class="form-group"><label>Copyright Standard (stdCopyright)</label><input
+                                            type="text" id="edit-stdCopyright" class="form-control"></div>
                                     <div class="form-group"><label>Dolby Atmos (Album)</label>
                                         <select id="edit-dolbyAtmos" class="form-control">
                                             <option value="false">Non</option>
@@ -531,13 +660,65 @@
 
                             <div class="section-block"
                                 style="border: 1px dashed #d01159; background: rgba(208, 17, 89, 0.04);">
-                                <h3>Pochette Animée (Apple Music Motion - MP4 Carré)</h3>
-                                <p style="font-size: 12px; color: #555; margin: 0 0 12px 0;">Importe directement le
-                                    fichier vidéo MP4 carré (remplace l'actuelle lors de l'enregistrement).</p>
-                                <input type="file" id="edit-animatedCoverFile" class="form-control" accept="video/mp4"
-                                    style="background: white;">
-                                <input type="hidden" id="edit-animatedCoverUrl">
-                                <div id="animated-cover-preview" style="margin-top: 12px;"></div>
+                                <h3>Pochettes & Apple Music Motion</h3>
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Pochette Principale (coverUrl)</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="edit-coverUrl" class="form-control"
+                                                placeholder="URL de la pochette" oninput="majApercusVisuels()">
+                                            <button type="button" class="btn-action-audio"
+                                                onclick="importerMediaSortie('cover', 'edit-coverUrl', 'image/*')">Importer</button>
+                                        </div>
+                                        <div id="cover-preview" class="media-preview-box"></div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Pochette Haute Définition (HD)</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="edit-pochetteHauteDefinition" class="form-control"
+                                                placeholder="URL pochette HD (3000x3000)" oninput="majApercusVisuels()">
+                                            <button type="button" class="btn-action-audio"
+                                                onclick="importerMediaSortie('pochette', 'edit-pochetteHauteDefinition', 'image/*')">Importer</button>
+                                        </div>
+                                        <div id="hd-cover-preview" class="media-preview-box"></div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Pochette Animée (animatedCoverUrl - MP4)</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="edit-animatedCoverUrl" class="form-control"
+                                                placeholder="URL vidéo MP4 carrée" oninput="majApercusVisuels()">
+                                            <button type="button" class="btn-action-audio"
+                                                onclick="importerMediaSortie('motion', 'edit-animatedCoverUrl', 'video/mp4,video/quicktime')">Importer</button>
+                                        </div>
+                                        <input type="file" id="edit-animatedCoverFile" class="form-control"
+                                            accept="video/mp4" style="background: white; margin-top: 6px;">
+                                        <div id="animated-cover-preview" class="media-preview-box"></div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Apple Music Motion 1:1 (Carré)</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="edit-appleMotion11" class="form-control"
+                                                placeholder="URL Apple Motion 1:1" oninput="majApercusVisuels()">
+                                            <button type="button" class="btn-action-audio"
+                                                onclick="importerMediaSortie('motion', 'edit-appleMotion11', 'video/mp4,video/quicktime')">Importer</button>
+                                        </div>
+                                        <div id="motion-11-preview" class="media-preview-box"></div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Apple Music Motion 3:4 (Vertical)</label>
+                                        <div class="input-with-btn">
+                                            <input type="text" id="edit-appleMotion34" class="form-control"
+                                                placeholder="URL Apple Motion 3:4" oninput="majApercusVisuels()">
+                                            <button type="button" class="btn-action-audio"
+                                                onclick="importerMediaSortie('motion', 'edit-appleMotion34', 'video/mp4,video/quicktime')">Importer</button>
+                                        </div>
+                                        <div id="motion-34-preview" class="media-preview-box"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -548,9 +729,11 @@
                                 <div>
                                     <h3 style="margin:0;">Liste des pistes</h3>
                                     <span style="font-size:12px; color:#666;">Clique sur une piste pour ouvrir ou fermer
-                                        ses détails.</span>
+                                        ses détails, écouter ou télécharger ses fichiers audio.</span>
                                 </div>
-                                <div style="display:flex; gap:8px;">
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn-action-audio btn-download"
+                                        onclick="telechargerTousLesAudios()">📥 Télécharger tous les audios</button>
                                     <button type="button" class="tab-btn" onclick="toutPlierDeplier(true)">Tout
                                         ouvrir</button>
                                     <button type="button" class="tab-btn" onclick="toutPlierDeplier(false)">Tout
@@ -657,33 +840,66 @@
                             <div class="section-block">
                                 <h3>Stores Spécialisés & Internationaux</h3>
                                 <div class="form-grid">
-                                    <div class="form-group"><label>Bandcamp</label><input type="text"
-                                            id="edit-bandcampUrl" class="form-control"></div>
-                                    <div class="form-group"><label>Beatport</label><input type="text"
-                                            id="edit-beatportUrl" class="form-control"></div>
-                                    <div class="form-group"><label>Traxsource</label><input type="text"
-                                            id="edit-traxsourceUrl" class="form-control"></div>
-                                    <div class="form-group"><label>Napster</label><input type="text"
-                                            id="edit-napsterUrl" class="form-control"></div>
-                                    <div class="form-group"><label>Pandora</label><input type="text"
-                                            id="edit-pandoraUrl" class="form-control"></div>
-                                    <div class="form-group"><label>Tencent</label><input type="text"
-                                            id="edit-tencentUrl" class="form-control"></div>
-                                    <div class="form-group"><label>NetEase</label><input type="text"
-                                            id="edit-neteaseUrl" class="form-control"></div>
-                                    <div class="form-group"><label>Boomplay</label><input type="text"
-                                            id="edit-boomplayUrl" class="form-control"></div>
-                                    <div class="form-group"><label>Anghami</label><input type="text"
-                                            id="edit-anghamiUrl" class="form-control"></div>
-                                    <div class="form-group"><label>VKontakte</label><input type="text" id="edit-vkUrl"
-                                            class="form-control"></div>
-                                    <div class="form-group"><label>Yandex Music</label><input type="text"
-                                            id="edit-yandexUrl" class="form-control"></div>
+                                    <div class="form-group"><label>Bandcamp</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-bandcampUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-bandcampUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Beatport</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-beatportUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-beatportUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Traxsource</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-traxsourceUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-traxsourceUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Napster</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-napsterUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-napsterUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Pandora</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-pandoraUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-pandoraUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Tencent</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-tencentUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-tencentUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>NetEase</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-neteaseUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-neteaseUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Boomplay</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-boomplayUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-boomplayUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Anghami</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-anghamiUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-anghamiUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>VKontakte</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-vkUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-vkUrl')">↗️</button></div>
+                                    </div>
+                                    <div class="form-group"><label>Yandex Music</label>
+                                        <div class="input-with-btn"><input type="text" id="edit-yandexUrl"
+                                                class="form-control"><button type="button" class="btn-icon"
+                                                onclick="testerLien('edit-yandexUrl')">↗️</button></div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- ONGLET 4 : DIFFUSION & SEO -->
+                        <!-- ONGLET 4 : DIFFUSION, PREMIÈRE & SEO -->
                         <div id="tab-advanced" class="tab-content">
                             <div class="section-block">
                                 <h3>Paramètres de Distribution</h3>
@@ -708,6 +924,33 @@
                                     <div class="form-group full-width"><label>Livraisons Additionnelles (séparées par
                                             des virgules)</label><input type="text" id="edit-additionalDeliveries"
                                             class="form-control"></div>
+                                </div>
+                            </div>
+
+                            <div class="section-block" style="border-color: rgba(236, 72, 153, 0.45);">
+                                <h3>Avant-Première (Première MMCP)</h3>
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Première active</label>
+                                        <select id="edit-premiereIsActive" class="form-control">
+                                            <option value="false">Non (Désactivée)</option>
+                                            <option value="true">Oui (Active)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group"><label>Slug de la Première</label><input type="text"
+                                            id="edit-premiereSlug" class="form-control"
+                                            placeholder="ex: mon-titre-avant-premiere">
+                                    </div>
+                                    <div class="form-group"><label>Mot de passe Première</label><input type="text"
+                                            id="edit-premierePassword" class="form-control" placeholder="Optionnel">
+                                    </div>
+                                    <div class="form-group"><label>Début de la Première</label><input type="text"
+                                            id="edit-premiereStartDate" class="form-control"
+                                            placeholder="YYYY-MM-DD ou ISO">
+                                    </div>
+                                    <div class="form-group"><label>Fin de la Première</label><input type="text"
+                                            id="edit-premiereEndDate" class="form-control"
+                                            placeholder="YYYY-MM-DD ou ISO">
+                                    </div>
                                 </div>
                             </div>
 
@@ -745,9 +988,91 @@
         const releaseId = urlParams.get('id');
         let detectUserId = null;
         let pistesActuelles = [];
+        let featsSortieActuels = [];
         let ancienStatut = "";
         let pistesOuvertes = new Set([0]);
         let utilisateursAdminCache = [];
+
+        function escapeAttr(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function corrigerUrlFichier(url) {
+            if (!url) return "";
+            if (typeof url === "object") {
+                url = url.url || url.fileUrl || url.file_url || url.key || "";
+            }
+            const value = String(url).trim();
+            if (!value) return "";
+            if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("data:") || value.startsWith("blob:")) {
+                return value;
+            }
+            if (value.startsWith("/")) {
+                return `${WORKER_URL}${value}`;
+            }
+            return `${WORKER_URL}/api/files/${encodeURIComponent(value)}`;
+        }
+
+        function extraireUrlMedia(obj, keys) {
+            if (!obj || typeof obj !== "object") return "";
+            for (const k of keys) {
+                const val = obj[k];
+                if (typeof val === "string" && val.trim()) return val.trim();
+                if (val && typeof val === "object") {
+                    const nested = val.url || val.fileUrl || val.file_url || val.key;
+                    if (typeof nested === "string" && nested.trim()) return nested.trim();
+                }
+            }
+            return "";
+        }
+
+        function normaliserPiste(t) {
+            const track = (t && typeof t === "object") ? { ...t } : {};
+            track.audioUrl = extraireUrlMedia(track, [
+                "audioUrl", "audio_url", "fileUrl", "file_url", "wavUrl", "wav_url", "trackUrl", "track_url", "masterUrl", "url", "audio"
+            ]);
+            track.instrumentalAudioUrl = extraireUrlMedia(track, [
+                "instrumentalAudioUrl", "instrumental_audio_url", "instUrl", "inst_url", "instrumentalUrl", "instrumental_url", "instrumental"
+            ]);
+            track.acappellaAudioUrl = extraireUrlMedia(track, [
+                "acappellaAudioUrl", "acappella_audio_url", "acapUrl", "acap_url", "acappellaUrl", "acappella_url",
+                "acapellaAudioUrl", "acapella_audio_url", "acapellaUrl", "acapella_url", "acappella", "acapella"
+            ]);
+            track.atmosAudioUrl = extraireUrlMedia(track, [
+                "atmosAudioUrl", "atmos_audio_url", "atmosUrl", "atmos_url", "dolbyAtmosUrl", "dolby_atmos_url", "atmos"
+            ]);
+            track.atmosInstrumentalAudioUrl = extraireUrlMedia(track, [
+                "atmosInstrumentalAudioUrl", "atmos_instrumental_audio_url", "atmosInstUrl", "atmos_inst_url", "atmosInstrumentalUrl", "atmos_instrumental_url"
+            ]);
+            track.lyricsUrl = extraireUrlMedia(track, [
+                "lyricsUrl", "lyrics_url", "lrcUrl", "lrc_url", "ttmlUrl", "ttml_url"
+            ]);
+            track.lyricsText = track.lyricsText ?? track.lyrics_text ?? track.lyrics ?? "";
+            track.appleCredits = track.appleCredits ?? track.apple_credits ?? "";
+            track.lyricType = track.lyricType ?? track.lyric_type ?? "";
+            track.isAiGenerated = Boolean(track.isAiGenerated ?? track.is_ai_generated);
+            if (!track.tiktokStart || typeof track.tiktokStart !== "object") {
+                track.tiktokStart = {
+                    minute: Number(track.tiktokStartMinute ?? track.tiktok_start_minute ?? 0) || 0,
+                    second: Number(track.tiktokStartSecond ?? track.tiktok_start_second ?? 0) || 0
+                };
+            }
+            return track;
+        }
 
         function majAffichageProprietaireAdmin(ownerUid) {
             const infoEl = document.getElementById("current-owner-info");
@@ -839,6 +1164,198 @@
             }
         }
 
+        function afficherFeatsSortie() {
+            const container = document.getElementById("release-feats-container");
+            if (!container) return;
+            if (!Array.isArray(featsSortieActuels) || featsSortieActuels.length === 0) {
+                container.innerHTML = `<span style="font-size:12px; color:#777; display:block; margin-bottom:6px;">Aucun featuring défini au niveau de la sortie.</span>`;
+                return;
+            }
+            container.innerHTML = featsSortieActuels.map((feat, idx) => {
+                const nom = typeof feat === "string" ? feat : (feat?.name || feat?.artistName || "");
+                const featId = typeof feat === "object" && feat?.id ? feat.id : "";
+                return `
+                    <div class="artist-row release-feat-item">
+                        <input type="text" class="form-control rel-feat-name" value="${escapeAttr(nom)}" placeholder="Nom de l'artiste en featuring">
+                        <input type="text" class="form-control rel-feat-id" value="${escapeAttr(featId)}" placeholder="ID Feat (optionnel)" style="max-width:160px;">
+                        <button type="button" class="btn-delete-track" onclick="supprimerFeatSortie(${idx})">✕</button>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function capturerFeatsSortie() {
+            const rows = document.querySelectorAll(".release-feat-item");
+            if (!rows.length && document.getElementById("release-feats-container")) {
+                return;
+            }
+            const updated = [];
+            rows.forEach(row => {
+                const name = row.querySelector(".rel-feat-name")?.value.trim() || "";
+                const id = row.querySelector(".rel-feat-id")?.value.trim() || "";
+                if (name) {
+                    updated.push(id ? { id, name } : name);
+                }
+            });
+            featsSortieActuels = updated;
+        }
+
+        window.ajouterFeatSortie = function () {
+            capturerFeatsSortie();
+            featsSortieActuels.push("");
+            afficherFeatsSortie();
+        };
+
+        window.supprimerFeatSortie = function (idx) {
+            capturerFeatsSortie();
+            featsSortieActuels.splice(idx, 1);
+            afficherFeatsSortie();
+        };
+
+        function renduApercuMedia(url, typeMedia, titreTelechargement) {
+            const fullUrl = corrigerUrlFichier(url);
+            if (!fullUrl) {
+                return `<span style="font-size:12px; color:#777;">Aucun fichier renseigné</span>`;
+            }
+            const safeFullUrl = escapeAttr(fullUrl);
+            const safeRawUrl = escapeAttr(url);
+            const safeTitle = escapeAttr(titreTelechargement);
+            const mediaHtml = typeMedia === "video"
+                ? `<video autoplay loop muted playsinline src="${safeFullUrl}"></video>`
+                : `<img src="${safeFullUrl}" alt="${safeTitle}">`;
+
+            return `
+                ${mediaHtml}
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${safeRawUrl}', '${safeTitle}')">📥 Télécharger</button>
+                    <a href="${safeFullUrl}" target="_blank" rel="noopener" class="btn-action-audio" style="background:#555;">↗️ Ouvrir</a>
+                </div>
+            `;
+        }
+
+        window.majApercusVisuels = function () {
+            const titre = (document.getElementById("edit-title")?.value || "Sortie").replace(/[^a-zA-Z0-9_-]/g, "_");
+            const coverVal = document.getElementById("edit-coverUrl")?.value.trim() || "";
+            const hdVal = document.getElementById("edit-pochetteHauteDefinition")?.value.trim() || "";
+            const animVal = document.getElementById("edit-animatedCoverUrl")?.value.trim() || "";
+            const m11Val = document.getElementById("edit-appleMotion11")?.value.trim() || "";
+            const m34Val = document.getElementById("edit-appleMotion34")?.value.trim() || "";
+
+            const coverPrev = document.getElementById("cover-preview");
+            if (coverPrev) coverPrev.innerHTML = renduApercuMedia(coverVal, "image", `${titre}_Cover`);
+
+            const hdPrev = document.getElementById("hd-cover-preview");
+            if (hdPrev) hdPrev.innerHTML = renduApercuMedia(hdVal, "image", `${titre}_Cover_HD`);
+
+            const animPrev = document.getElementById("animated-cover-preview");
+            if (animPrev) animPrev.innerHTML = renduApercuMedia(animVal, "video", `${titre}_Animated_Cover`);
+
+            const m11Prev = document.getElementById("motion-11-preview");
+            if (m11Prev) m11Prev.innerHTML = renduApercuMedia(m11Val, "video", `${titre}_Apple_Motion_1_1`);
+
+            const m34Prev = document.getElementById("motion-34-preview");
+            if (m34Prev) m34Prev.innerHTML = renduApercuMedia(m34Val, "video", `${titre}_Apple_Motion_3_4`);
+
+            majCarteApercuSortie();
+        };
+
+        window.importerMediaSortie = function (uploadType, targetInputId, acceptAttr) {
+            const fileInput = document.createElement("input");
+            fileInput.type = "file";
+            fileInput.accept = acceptAttr || "*/*";
+            fileInput.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                    const formData = new FormData();
+                    formData.append("file", file);
+                    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+
+                    const resp = await fetch(`${WORKER_URL}/api/upload/${uploadType}`, {
+                        method: "POST",
+                        headers: { "Authorization": `Bearer ${idToken}` },
+                        body: formData
+                    });
+                    const resJson = await resp.json();
+                    if (!resp.ok) throw new Error(resJson.error || "Erreur de téléversement");
+
+                    const finalUrl = resJson.url || resJson.fileUrl || `/api/files/${resJson.key}`;
+                    const targetEl = document.getElementById(targetInputId);
+                    if (targetEl) targetEl.value = finalUrl;
+                    majApercusVisuels();
+                    alert("Fichier importé avec succès !");
+                } catch (err) {
+                    alert("Erreur lors de l'import : " + err.message);
+                }
+            };
+            fileInput.click();
+        };
+
+        function majCarteApercuSortie() {
+            const card = document.getElementById("release-overview");
+            if (!card) return;
+
+            const title = document.getElementById("edit-title")?.value || "Sans titre";
+            const versionLine = document.getElementById("edit-versionLine")?.value || "";
+            const artist = document.getElementById("edit-artistName")?.value || "Artiste inconnu";
+            const type = document.getElementById("edit-type")?.value || "Single";
+            const format = document.getElementById("edit-format")?.value || "";
+            const upc = document.getElementById("edit-upc")?.value || "Aucun UPC";
+            const cat = document.getElementById("edit-catalogNumber")?.value || "Aucun catalogue";
+            const label = document.getElementById("edit-label")?.value || "Morgann Music CP";
+            const releaseDate = document.getElementById("edit-releaseDate")?.value || "Non définie";
+            const exactTime = document.getElementById("edit-exactTime")?.value || "";
+            const timezone = document.getElementById("edit-timezone")?.value || "";
+            const dolby = document.getElementById("edit-dolbyAtmos")?.value === "true";
+            const instru = document.getElementById("edit-isInstrumental")?.value === "true";
+
+            const coverUrl = document.getElementById("edit-coverUrl")?.value.trim() || "";
+            const hdUrl = document.getElementById("edit-pochetteHauteDefinition")?.value.trim() || "";
+            const animUrl = document.getElementById("edit-animatedCoverUrl")?.value.trim() || "";
+            const m11Url = document.getElementById("edit-appleMotion11")?.value.trim() || "";
+            const m34Url = document.getElementById("edit-appleMotion34")?.value.trim() || "";
+
+            const displayCover = corrigerUrlFichier(coverUrl || hdUrl) || "https://mm-cp.uk/assets/img/icons/sombre.png";
+            const safeTitleFile = title.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+            const downloadButtons = [];
+            if (coverUrl) {
+                downloadButtons.push(`<button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${escapeAttr(coverUrl)}', '${escapeAttr(safeTitleFile)}_Cover')">📥 Pochette</button>`);
+            }
+            if (hdUrl) {
+                downloadButtons.push(`<button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${escapeAttr(hdUrl)}', '${escapeAttr(safeTitleFile)}_Cover_HD')">📥 Pochette HD</button>`);
+            }
+            if (animUrl) {
+                downloadButtons.push(`<button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${escapeAttr(animUrl)}', '${escapeAttr(safeTitleFile)}_Animated')">📥 Motion Carré</button>`);
+            }
+            if (m11Url) {
+                downloadButtons.push(`<button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${escapeAttr(m11Url)}', '${escapeAttr(safeTitleFile)}_Motion_1_1')">📥 Motion 1:1</button>`);
+            }
+            if (m34Url) {
+                downloadButtons.push(`<button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${escapeAttr(m34Url)}', '${escapeAttr(safeTitleFile)}_Motion_3_4')">📥 Motion 3:4</button>`);
+            }
+
+            card.innerHTML = `
+                <img src="${escapeAttr(displayCover)}" alt="Pochette" class="release-overview-cover">
+                <div class="release-overview-meta">
+                    <div style="font-size:16px; font-weight:800; color:#000;">
+                        ${escapeHtml(title)}${versionLine ? ` <span style="color:#d01159;">(${escapeHtml(versionLine)})</span>` : ""} — ${escapeHtml(artist)}
+                    </div>
+                    <div class="meta-pills">
+                        <span class="meta-pill">💿 ${escapeHtml(type)}${format ? ` (${escapeHtml(format)})` : ""}</span>
+                        <span class="meta-pill">🏷️ ${escapeHtml(label)}</span>
+                        <span class="meta-pill">🔢 UPC : ${escapeHtml(upc)}</span>
+                        <span class="meta-pill">📁 Cat : ${escapeHtml(cat)}</span>
+                        <span class="meta-pill">📅 Sortie : ${escapeHtml(releaseDate)}${exactTime ? ` à ${escapeHtml(exactTime)}` : ""}${timezone ? ` (${escapeHtml(timezone)})` : ""}</span>
+                        <span class="meta-pill">🎵 ${pistesActuelles.length} piste(s)</span>
+                        ${dolby ? `<span class="meta-pill" style="background:#dbeafe; color:#1e40af;">🌌 Dolby Atmos</span>` : ""}
+                        ${instru ? `<span class="meta-pill" style="background:#fef3c7; color:#92400e;">🎹 Instrumentale</span>` : ""}
+                    </div>
+                    ${downloadButtons.length ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">${downloadButtons.join("")}</div>` : ""}
+                </div>
+            `;
+        }
+
         document.getElementById("select-owner-account").addEventListener("change", async (e) => {
             const uid = e.target.value;
             document.getElementById("edit-ownerAccount").value = uid;
@@ -926,7 +1443,6 @@
             }
         };
 
-        // Gestion des onglets
         window.changerOnglet = function (tabId, btn) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
@@ -939,11 +1455,12 @@
             const a = document.getElementById("edit-artistName").value || "Artiste inconnu";
             document.getElementById("header-release-title").textContent = t;
             document.getElementById("header-release-subtitle").textContent = `${a} • ID: ${releaseId || 'N/A'}`;
+            majCarteApercuSortie();
         };
 
         window.testerLien = function (inputId) {
             const url = document.getElementById(inputId).value.trim();
-            if (url) window.open(url, '_blank');
+            if (url) window.open(corrigerUrlFichier(url), '_blank');
             else alert("Aucun lien renseigné dans ce champ.");
         };
 
@@ -1013,15 +1530,6 @@
             return new Blob([buffer], { type: "audio/wav" });
         }
 
-        function corrigerUrlFichier(url) {
-            if (!url) return "";
-            if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) {
-                return url;
-            }
-            const cleanPath = url.startsWith('/') ? url : '/' + url;
-            return `${WORKER_URL}${cleanPath}`;
-        }
-
         async function injecterComposants() {
             try {
                 const resSidebar = await fetch('sidebar.html');
@@ -1058,9 +1566,9 @@
                 for (let i = 0; i < 10; i++) rands += Math.floor(Math.random() * 10);
                 catEl.value = "MMCP" + rands;
             }
+            majCarteApercuSortie();
         };
 
-        // Gestion visuelle des artistes par piste
         window.ajouterArtistePiste = function (trackIndex) {
             capturerSaisiesPistes();
             if (!Array.isArray(pistesActuelles[trackIndex].artists)) {
@@ -1085,15 +1593,41 @@
                 pistesActuelles[i].version = document.getElementById(`t-version-${i}`).value;
                 pistesActuelles[i].isrc = document.getElementById(`t-isrc-${i}`).value.trim();
                 pistesActuelles[i].iswc = document.getElementById(`t-iswc-${i}`).value.trim();
+                pistesActuelles[i].duration = document.getElementById(`t-duration-${i}`).value.trim();
                 pistesActuelles[i].writers = document.getElementById(`t-writers-${i}`).value;
                 pistesActuelles[i].appleCredits = document.getElementById(`t-appleCredits-${i}`).value;
+                pistesActuelles[i].apple_credits = pistesActuelles[i].appleCredits;
                 pistesActuelles[i].language = document.getElementById(`t-language-${i}`).value;
                 pistesActuelles[i].lyricType = document.getElementById(`t-lyricType-${i}`).value;
+                pistesActuelles[i].lyric_type = pistesActuelles[i].lyricType;
                 pistesActuelles[i].isAiGenerated = document.getElementById(`t-ai-${i}`).value === "true";
-                pistesActuelles[i].audioUrl = document.getElementById(`t-audio-${i}`).value;
-                pistesActuelles[i].instrumentalAudioUrl = document.getElementById(`t-inst-${i}`).value;
-                pistesActuelles[i].atmosAudioUrl = document.getElementById(`t-atmos-${i}`).value.trim();
-                pistesActuelles[i].atmosInstrumentalAudioUrl = document.getElementById(`t-atmos-inst-${i}`).value.trim();
+                pistesActuelles[i].is_ai_generated = pistesActuelles[i].isAiGenerated;
+
+                const tkMin = Number(document.getElementById(`t-tk-m-${i}`)?.value || 0) || 0;
+                const tkSec = Number(document.getElementById(`t-tk-s-${i}`)?.value || 0) || 0;
+                pistesActuelles[i].tiktokStart = { minute: tkMin, second: tkSec };
+
+                const mainAudio = document.getElementById(`t-audio-${i}`).value.trim();
+                const instAudio = document.getElementById(`t-inst-${i}`).value.trim();
+                const acapAudio = document.getElementById(`t-acap-${i}`).value.trim();
+                const atmosAudio = document.getElementById(`t-atmos-${i}`).value.trim();
+                const atmosInstAudio = document.getElementById(`t-atmos-inst-${i}`).value.trim();
+                const lyricsUrl = document.getElementById(`t-lyrics-url-${i}`).value.trim();
+                const lyricsText = document.getElementById(`t-lyrics-text-${i}`).value;
+
+                pistesActuelles[i].audioUrl = mainAudio;
+                pistesActuelles[i].fileUrl = mainAudio;
+                pistesActuelles[i].instrumentalAudioUrl = instAudio;
+                pistesActuelles[i].instUrl = instAudio;
+                pistesActuelles[i].acappellaAudioUrl = acapAudio;
+                pistesActuelles[i].acapUrl = acapAudio;
+                pistesActuelles[i].atmosAudioUrl = atmosAudio;
+                pistesActuelles[i].atmosUrl = atmosAudio;
+                pistesActuelles[i].atmosInstrumentalAudioUrl = atmosInstAudio;
+                pistesActuelles[i].atmosInstUrl = atmosInstAudio;
+                pistesActuelles[i].lyricsUrl = lyricsUrl;
+                pistesActuelles[i].lyricsText = lyricsText;
+                pistesActuelles[i].lyrics_text = lyricsText;
 
                 const artistRows = document.querySelectorAll(`.artist-item-${i}`);
                 const nouveauxArtistes = [];
@@ -1105,6 +1639,75 @@
                 pistesActuelles[i].artists = nouveauxArtistes;
             });
         }
+
+        function genererBlocApercuAudio(rawUrl, titreTelechargement, labelVide) {
+            const fullUrl = corrigerUrlFichier(rawUrl);
+            if (!fullUrl) {
+                return `<span style="color:#777;">${escapeHtml(labelVide)}</span>`;
+            }
+            const safeFull = escapeAttr(fullUrl);
+            const safeRaw = escapeAttr(rawUrl);
+            const safeTitle = escapeAttr(titreTelechargement);
+            return `
+                <div class="audio-player-bar">
+                    <audio controls preload="metadata" src="${safeFull}"></audio>
+                    <button type="button" onclick="telechargerFichier('${safeRaw}', '${safeTitle}')" class="btn-action-audio btn-download">📥 Télécharger</button>
+                    <a href="${safeFull}" target="_blank" rel="noopener" class="btn-action-audio" style="background:#555;">↗️ Ouvrir</a>
+                </div>
+            `;
+        }
+
+        window.majApercuAudio = function (index, slot) {
+            const titleVal = document.getElementById(`t-title-${index}`)?.value || `Piste_${index + 1}`;
+            const titrePropre = titleVal.replace(/[^a-zA-Z0-9_-]/g, "_");
+
+            const config = {
+                main: { inputId: `t-audio-${index}`, previewId: `preview-audio-main-${index}`, suffix: "_Main", empty: "Aucun fichier audio principal" },
+                inst: { inputId: `t-inst-${index}`, previewId: `preview-audio-inst-${index}`, suffix: "_Instru", empty: "Aucun fichier instrumental" },
+                acap: { inputId: `t-acap-${index}`, previewId: `preview-audio-acap-${index}`, suffix: "_Acappella", empty: "Aucun fichier a cappella" },
+                atmos: { inputId: `t-atmos-${index}`, previewId: `preview-audio-atmos-${index}`, suffix: "_Atmos", empty: "Aucun fichier Dolby Atmos" },
+                atmosInst: { inputId: `t-atmos-inst-${index}`, previewId: `preview-audio-atmos-inst-${index}`, suffix: "_Atmos_Instru", empty: "Aucun fichier Atmos instrumental" }
+            }[slot];
+
+            if (!config) return;
+            const rawUrl = document.getElementById(config.inputId)?.value.trim() || "";
+            const previewEl = document.getElementById(config.previewId);
+            if (previewEl) {
+                previewEl.innerHTML = genererBlocApercuAudio(rawUrl, `${titrePropre}${config.suffix}`, config.empty);
+            }
+        };
+
+        window.importerFichierPisteBrut = function (index, targetInputId, uploadType, acceptAttr) {
+            const fileInput = document.createElement("input");
+            fileInput.type = "file";
+            fileInput.accept = acceptAttr || "audio/*";
+            fileInput.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                    const formData = new FormData();
+                    formData.append("file", file);
+                    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+
+                    const resp = await fetch(`${WORKER_URL}/api/upload/${uploadType}`, {
+                        method: "POST",
+                        headers: { "Authorization": `Bearer ${idToken}` },
+                        body: formData
+                    });
+                    const resJson = await resp.json();
+                    if (!resp.ok) throw new Error(resJson.error || "Erreur de téléversement");
+
+                    const finalUrl = resJson.url || resJson.fileUrl || `/api/files/${resJson.key}`;
+                    document.getElementById(targetInputId).value = finalUrl;
+                    capturerSaisiesPistes();
+                    afficherPistesHTML();
+                    alert("Fichier importé avec succès !");
+                } catch (err) {
+                    alert("Erreur lors de l'import : " + err.message);
+                }
+            };
+            fileInput.click();
+        };
 
         window.importerAudioLocal = function (index) {
             const fileInput = document.createElement("input");
@@ -1149,7 +1752,10 @@
             try {
                 alert("Téléchargement et conversion en WAV via le proxy en cours...");
                 const proxyUrl = `${WORKER_URL}/api/proxy-download?url=${encodeURIComponent(urlDistant)}`;
-                const response = await fetch(proxyUrl);
+                const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+                const response = await fetch(proxyUrl, {
+                    headers: idToken ? { "Authorization": `Bearer ${idToken}` } : {}
+                });
                 if (!response.ok) {
                     const errJson = await response.json().catch(() => ({}));
                     throw new Error(errJson.error || `Erreur HTTP ${response.status}`);
@@ -1168,7 +1774,6 @@
                 const convertedFile = new File([wavBlob], fileName, { type: "audio/wav" });
                 const formData = new FormData();
                 formData.append("file", convertedFile);
-                const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
 
                 const resp = await fetch(`${WORKER_URL}/api/upload/track`, {
                     method: "POST",
@@ -1189,26 +1794,76 @@
         };
 
         window.telechargerFichier = async function (url, titre) {
+            const resolvedUrl = corrigerUrlFichier(url);
+            if (!resolvedUrl) {
+                alert("Aucun fichier à télécharger.");
+                return;
+            }
+
+            let extension = ".wav";
+            const cleanUrlPath = resolvedUrl.split("?")[0].split("#")[0];
+            const decodedPath = decodeURIComponent(cleanUrlPath);
+            const extMatch = decodedPath.match(/\.([a-zA-Z0-9]{2,5})$/);
+            if (extMatch) {
+                extension = "." + extMatch[1].toLowerCase();
+            }
+
+            const safeTitle = (titre || "fichier").replace(/[^a-zA-Z0-9_-]/g, "_");
+            const filename = safeTitle.endsWith(extension) ? safeTitle : `${safeTitle}${extension}`;
+
             try {
-                const response = await fetch(url);
-                if (!response.ok) throw new Error("Le fichier est inaccessible (Erreur HTTP " + response.status + ")");
+                const headers = {};
+                if (auth.currentUser && resolvedUrl.startsWith(WORKER_URL)) {
+                    const token = await auth.currentUser.getIdToken().catch(() => "");
+                    if (token) headers["Authorization"] = `Bearer ${token}`;
+                }
+
+                const response = await fetch(resolvedUrl, { headers });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const blob = await response.blob();
                 const blobUrl = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.style.display = 'none';
                 a.href = blobUrl;
-
-                let extension = ".wav";
-                if (url.includes('.mp3')) extension = ".mp3";
-                if (url.includes('.caf')) extension = ".caf";
-
-                a.download = (titre || 'piste') + extension;
+                a.download = filename;
                 document.body.appendChild(a);
                 a.click();
-                window.URL.revokeObjectURL(blobUrl);
-                a.remove();
+                setTimeout(() => {
+                    window.URL.revokeObjectURL(blobUrl);
+                    a.remove();
+                }, 1000);
             } catch (err) {
-                alert("Échec du téléchargement : " + err.message);
+                const a = document.createElement('a');
+                a.href = resolvedUrl;
+                a.download = filename;
+                a.target = "_blank";
+                a.rel = "noopener";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
+        };
+
+        window.telechargerTousLesAudios = async function () {
+            capturerSaisiesPistes();
+            const queue = [];
+            pistesActuelles.forEach((t, i) => {
+                const base = (t.title || `Piste_${i + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+                if (t.audioUrl) queue.push({ url: t.audioUrl, name: `${base}_Main` });
+                if (t.instrumentalAudioUrl) queue.push({ url: t.instrumentalAudioUrl, name: `${base}_Instru` });
+                if (t.acappellaAudioUrl) queue.push({ url: t.acappellaAudioUrl, name: `${base}_Acappella` });
+                if (t.atmosAudioUrl) queue.push({ url: t.atmosAudioUrl, name: `${base}_Atmos` });
+                if (t.atmosInstrumentalAudioUrl) queue.push({ url: t.atmosInstrumentalAudioUrl, name: `${base}_Atmos_Instru` });
+            });
+
+            if (!queue.length) {
+                alert("Aucun fichier audio renseigné sur les pistes de cette sortie.");
+                return;
+            }
+
+            for (const item of queue) {
+                await telechargerFichier(item.url, item.name);
+                await new Promise(r => setTimeout(r, 350));
             }
         };
 
@@ -1217,27 +1872,47 @@
             document.getElementById("tab-track-count").textContent = pistesActuelles.length;
             container.innerHTML = "";
 
-            pistesActuelles.forEach((t, i) => {
+            pistesActuelles.forEach((rawTrack, i) => {
+                const t = normaliserPiste(rawTrack);
+                pistesActuelles[i] = t;
+
                 const audioSrc = corrigerUrlFichier(t.audioUrl);
                 const instSrc = corrigerUrlFichier(t.instrumentalAudioUrl);
+                const acapSrc = corrigerUrlFichier(t.acappellaAudioUrl);
                 const atmosSrc = corrigerUrlFichier(t.atmosAudioUrl);
                 const atmosInstSrc = corrigerUrlFichier(t.atmosInstrumentalAudioUrl);
-                const titrePropre = t.title ? t.title.replace(/[^a-zA-Z0-9]/g, '_') : `Piste_${i + 1}`;
+                const lyricsSrc = corrigerUrlFichier(t.lyricsUrl);
+                const titrePropre = t.title ? t.title.replace(/[^a-zA-Z0-9_-]/g, '_') : `Piste_${i + 1}`;
                 const isOpen = pistesOuvertes.has(i) ? 'open' : '';
 
                 const artistsList = Array.isArray(t.artists) ? t.artists : [];
-                let artistsHtml = artistsList.map((art, aIdx) => `
-                    <div class="artist-row artist-item-${i}">
-                        <input type="text" class="form-control art-name" value="${art.name || ''}" placeholder="Nom de l'artiste">
-                        <select class="form-control art-role">
-                            <option value="Primary" ${art.role === 'Primary' ? 'selected' : ''}>Principal</option>
-                            <option value="Featuring" ${art.role === 'Featuring' ? 'selected' : ''}>Featuring</option>
-                            <option value="Remixer" ${art.role === 'Remixer' ? 'selected' : ''}>Remixer</option>
-                            <option value="Producer" ${art.role === 'Producer' ? 'selected' : ''}>Producteur</option>
-                        </select>
-                        <button type="button" class="btn-delete-track" onclick="supprimerArtistePiste(${i}, ${aIdx})">✕</button>
-                    </div>
-                `).join('');
+                const standardRoles = ['Primary', 'Featuring', 'Remixer', 'Producer', 'Composer', 'Lyricist'];
+                let artistsHtml = artistsList.map((art, aIdx) => {
+                    const roleVal = art.role || 'Primary';
+                    const hasCustomRole = !standardRoles.includes(roleVal);
+                    return `
+                        <div class="artist-row artist-item-${i}">
+                            <input type="text" class="form-control art-name" value="${escapeAttr(art.name || '')}" placeholder="Nom de l'artiste">
+                            <select class="form-control art-role">
+                                <option value="Primary" ${roleVal === 'Primary' ? 'selected' : ''}>Principal</option>
+                                <option value="Featuring" ${roleVal === 'Featuring' ? 'selected' : ''}>Featuring</option>
+                                <option value="Remixer" ${roleVal === 'Remixer' ? 'selected' : ''}>Remixer</option>
+                                <option value="Producer" ${roleVal === 'Producer' ? 'selected' : ''}>Producteur</option>
+                                <option value="Composer" ${roleVal === 'Composer' ? 'selected' : ''}>Compositeur</option>
+                                <option value="Lyricist" ${roleVal === 'Lyricist' ? 'selected' : ''}>Parolier</option>
+                                ${hasCustomRole ? `<option value="${escapeAttr(roleVal)}" selected>${escapeHtml(roleVal)}</option>` : ''}
+                            </select>
+                            <button type="button" class="btn-delete-track" onclick="supprimerArtistePiste(${i}, ${aIdx})">✕</button>
+                        </div>
+                    `;
+                }).join('');
+
+                const badges = [];
+                if (audioSrc) badges.push(`<span class="track-audio-pill">🔊 Audio</span>`);
+                if (instSrc) badges.push(`<span class="track-audio-pill" style="background:#e0e7ff; color:#3730a3;">🎹 Instru</span>`);
+                if (acapSrc) badges.push(`<span class="track-audio-pill" style="background:#fce7f3; color:#9d174d;">🎤 A cappella</span>`);
+                if (atmosSrc || atmosInstSrc) badges.push(`<span class="track-audio-pill" style="background:#dbeafe; color:#1e40af;">🌌 Atmos</span>`);
+                if (t.lyricsText || lyricsSrc) badges.push(`<span class="track-audio-pill" style="background:#fce7f3; color:#9d174d;">📝 Paroles</span>`);
 
                 const box = document.createElement("div");
                 box.className = `track-box ${isOpen}`;
@@ -1246,11 +1921,13 @@
                     <div class="track-header" onclick="togglePiste(${i})">
                         <div class="track-header-left">
                             <span class="track-badge">#${i + 1}</span>
-                            <strong style="font-size:15px; color:#000;">${t.title || 'Piste sans titre'}</strong>
-                            ${t.isrc ? `<span class="track-isrc-tag">${t.isrc}</span>` : ''}
-                            ${audioSrc ? `<span title="Audio présent">🔊</span>` : `<span title="Pas d'audio" style="opacity:0.4;">🔇</span>`}
+                            <strong style="font-size:15px; color:#000;">${escapeHtml(t.title || 'Piste sans titre')}</strong>
+                            ${t.version ? `<span class="track-isrc-tag">${escapeHtml(t.version)}</span>` : ''}
+                            ${t.isrc ? `<span class="track-isrc-tag">${escapeHtml(t.isrc)}</span>` : ''}
+                            ${badges.length ? badges.join("") : `<span title="Pas d'audio" style="opacity:0.45; font-size:12px;">🔇 Aucun audio</span>`}
                         </div>
-                        <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            ${audioSrc ? `<button type="button" class="btn-action-audio btn-download" onclick="event.stopPropagation(); telechargerFichier('${escapeAttr(t.audioUrl)}', '${escapeAttr(titrePropre)}_Main')">📥 Audio</button>` : ''}
                             <button type="button" class="btn-delete-track" onclick="event.stopPropagation(); supprimerPiste(${i})">Supprimer</button>
                             <span class="chevron">▼</span>
                         </div>
@@ -1258,66 +1935,98 @@
 
                     <div class="track-body">
                         <div class="form-grid">
-                            <div class="form-group"><label>Titre Piste</label><input type="text" id="t-title-${i}" class="form-control" value="${t.title || ''}"></div>
-                            <div class="form-group"><label>Version</label><input type="text" id="t-version-${i}" class="form-control" value="${t.version || ''}"></div>
-                            <div class="form-group"><label>Code ISRC</label><input type="text" id="t-isrc-${i}" class="form-control" value="${t.isrc || ''}" style="font-weight:bold; color:#d01159;"></div>
-                            <div class="form-group"><label>Code ISWC</label><input type="text" id="t-iswc-${i}" class="form-control" value="${t.iswc || ''}"></div>
-                            
-                            <!-- Gestion visuelle des artistes -->
+                            <div class="form-group"><label>Titre Piste</label><input type="text" id="t-title-${i}" class="form-control" value="${escapeAttr(t.title || '')}"></div>
+                            <div class="form-group"><label>Version</label><input type="text" id="t-version-${i}" class="form-control" value="${escapeAttr(t.version || '')}"></div>
+                            <div class="form-group"><label>Code ISRC</label><input type="text" id="t-isrc-${i}" class="form-control" value="${escapeAttr(t.isrc || '')}" style="font-weight:bold; color:#d01159;"></div>
+                            <div class="form-group"><label>Code ISWC</label><input type="text" id="t-iswc-${i}" class="form-control" value="${escapeAttr(t.iswc || '')}"></div>
+                            <div class="form-group"><label>Durée (ex: 03:24)</label><input type="text" id="t-duration-${i}" class="form-control" value="${escapeAttr(t.duration || '')}" placeholder="00:00"></div>
+
                             <div class="form-group full-width" style="background: rgba(255,255,255,0.5); padding: 12px; border-radius: 14px;">
                                 <label style="margin-bottom:6px;">Artistes & Rôles de la piste</label>
                                 <div id="artists-container-${i}">${artistsHtml}</div>
-                                <button type="button" class="btn-action-audio" style="background:#6366f1; margin-top:4px;" onclick="ajouterArtistePiste(${i})">+ Ajouter un artiste</button>
+                                <button type="button" class="btn-action-audio" style="background:#6366f1; margin-top:4px; width:fit-content;" onclick="ajouterArtistePiste(${i})">+ Ajouter un artiste</button>
                             </div>
 
-                            <div class="form-group"><label>Writers (Auteurs/Compositeurs)</label><input type="text" id="t-writers-${i}" class="form-control" value="${t.writers || ''}"></div>
-                            <div class="form-group"><label>Apple Credits</label><input type="text" id="t-appleCredits-${i}" class="form-control" value="${t.appleCredits || ''}"></div>
-                            <div class="form-group"><label>Langue</label><input type="text" id="t-language-${i}" class="form-control" value="${t.language || ''}"></div>
-                            <div class="form-group"><label>Type de paroles (Clean/Explicit...)</label><input type="text" id="t-lyricType-${i}" class="form-control" value="${t.lyricType || ''}"></div>
+                            <div class="form-group"><label>Writers (Auteurs/Compositeurs)</label><input type="text" id="t-writers-${i}" class="form-control" value="${escapeAttr(t.writers || '')}"></div>
+                            <div class="form-group"><label>Apple Credits</label><input type="text" id="t-appleCredits-${i}" class="form-control" value="${escapeAttr(t.appleCredits || '')}"></div>
+                            <div class="form-group"><label>Langue</label><input type="text" id="t-language-${i}" class="form-control" value="${escapeAttr(t.language || '')}"></div>
+                            <div class="form-group"><label>Type de paroles (Clean/Explicit...)</label><input type="text" id="t-lyricType-${i}" class="form-control" value="${escapeAttr(t.lyricType || '')}"></div>
                             <div class="form-group"><label>IA Générée</label><select id="t-ai-${i}" class="form-control"><option value="true" ${t.isAiGenerated ? 'selected' : ''}>Oui</option><option value="false" ${!t.isAiGenerated ? 'selected' : ''}>Non</option></select></div>
-                            <div class="form-group"><label>TikTok Start (Min)</label><input type="number" id="t-tk-m-${i}" class="form-control" value="${t.tiktokStart?.minute || 0}"></div>
-                            <div class="form-group"><label>TikTok Start (Sec)</label><input type="number" id="t-tk-s-${i}" class="form-control" value="${t.tiktokStart?.second || 0}"></div>
-                            
+                            <div class="form-group"><label>TikTok Start (Min)</label><input type="number" id="t-tk-m-${i}" class="form-control" value="${Number(t.tiktokStart?.minute || 0)}"></div>
+                            <div class="form-group"><label>TikTok Start (Sec)</label><input type="number" id="t-tk-s-${i}" class="form-control" value="${Number(t.tiktokStart?.second || 0)}"></div>
+
                             <div class="form-group full-width" style="background: rgba(0,0,0,0.03); padding: 14px; border-radius: 16px;">
                                 <label>Fichier Audio Principal (Stéréo WAV)</label>
                                 <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                                    <button type="button" class="btn-action-audio" onclick="importerAudioLocal(${i})">+ Importer fichier local (WAV)</button>
-                                    <button type="button" class="btn-action-audio" style="background:#555;" onclick="importerAudioLien(${i})">+ Importer via lien (WAV)</button>
+                                    <button type="button" class="btn-action-audio" onclick="importerAudioLocal(${i})">+ Importer et convertir en WAV</button>
+                                    <button type="button" class="btn-action-audio" style="background:#10b981;" onclick="importerFichierPisteBrut(${i}, 't-audio-${i}', 'track', 'audio/*,.wav,.mp3,.flac,.m4a')">+ Importer fichier brut</button>
+                                    <button type="button" class="btn-action-audio" style="background:#555;" onclick="importerAudioLien(${i})">+ Importer via lien</button>
                                 </div>
-                                <input type="text" id="t-audio-${i}" class="form-control" value="${t.audioUrl || ''}" placeholder="URL du fichier audio">
-                                <div class="audio-preview">
-                                    ${audioSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;"><audio controls src="${audioSrc}"></audio><button type="button" onclick="telechargerFichier('${audioSrc}', '${titrePropre}_Main')" class="btn-action-audio" style="background:#3b82f6;">📥 Télécharger</button></div>` : '<span style="color:#777;">Aucun fichier audio</span>'}
+                                <input type="text" id="t-audio-${i}" class="form-control" value="${escapeAttr(t.audioUrl || '')}" placeholder="URL ou clé R2 du fichier audio" oninput="majApercuAudio(${i}, 'main')">
+                                <div id="preview-audio-main-${i}" class="audio-preview">
+                                    ${genererBlocApercuAudio(t.audioUrl, `${titrePropre}_Main`, "Aucun fichier audio principal")}
                                 </div>
                             </div>
-                            
-                            <div class="form-group full-width">
+
+                            <div class="form-group full-width" style="background: rgba(0,0,0,0.02); padding: 14px; border-radius: 16px;">
                                 <label>Instrumental Audio URL (Stéréo)</label>
-                                <input type="text" id="t-inst-${i}" class="form-control" value="${t.instrumentalAudioUrl || ''}">
-                                <div class="audio-preview">
-                                    ${instSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px; flex-wrap:wrap;"><audio controls src="${instSrc}"></audio><button type="button" onclick="telechargerFichier('${instSrc}', '${titrePropre}_Instru')" class="btn-action-audio" style="background:#3b82f6;">📥 Télécharger</button></div>` : ''}
+                                <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn-action-audio" style="background:#6366f1;" onclick="importerFichierPisteBrut(${i}, 't-inst-${i}', 'inst', 'audio/*,.wav,.mp3,.flac,.m4a')">+ Importer Instrumental</button>
+                                </div>
+                                <input type="text" id="t-inst-${i}" class="form-control" value="${escapeAttr(t.instrumentalAudioUrl || '')}" placeholder="URL du fichier instrumental" oninput="majApercuAudio(${i}, 'inst')">
+                                <div id="preview-audio-inst-${i}" class="audio-preview">
+                                    ${genererBlocApercuAudio(t.instrumentalAudioUrl, `${titrePropre}_Instru`, "Aucun fichier instrumental")}
                                 </div>
                             </div>
-                            
-                            <div class="form-group">
+
+                            <div class="form-group full-width" style="background: rgba(0,0,0,0.02); padding: 14px; border-radius: 16px;">
+                                <label>A cappella Audio URL (Stéréo)</label>
+                                <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn-action-audio" style="background:#db2777;" onclick="importerFichierPisteBrut(${i}, 't-acap-${i}', 'acap', 'audio/*,.wav,.mp3,.flac,.m4a')">+ Importer A cappella</button>
+                                </div>
+                                <input type="text" id="t-acap-${i}" class="form-control" value="${escapeAttr(t.acappellaAudioUrl || '')}" placeholder="URL du fichier a cappella" oninput="majApercuAudio(${i}, 'acap')">
+                                <div id="preview-audio-acap-${i}" class="audio-preview">
+                                    ${genererBlocApercuAudio(t.acappellaAudioUrl, `${titrePropre}_Acappella`, "Aucun fichier a cappella")}
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="background: rgba(37, 99, 235, 0.04); padding: 14px; border-radius: 16px;">
                                 <label style="color:#2563eb;">Dolby Atmos URL (Principal)</label>
-                                <input type="text" id="t-atmos-${i}" class="form-control" value="${t.atmosAudioUrl || ''}" placeholder="Lien .wav / .caf Atmos">
-                                <div class="audio-preview">
-                                    ${atmosSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px;"><audio controls src="${atmosSrc}"></audio><button type="button" onclick="telechargerFichier('${atmosSrc}', '${titrePropre}_Atmos')" class="btn-action-audio" style="background:#3b82f6;">📥</button></div>` : ''}
+                                <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn-action-audio" style="background:#2563eb;" onclick="importerFichierPisteBrut(${i}, 't-atmos-${i}', 'atmos', 'audio/*,.wav,.caf,.m4a')">+ Importer Atmos</button>
+                                </div>
+                                <input type="text" id="t-atmos-${i}" class="form-control" value="${escapeAttr(t.atmosAudioUrl || '')}" placeholder="Lien .wav / .caf Atmos" oninput="majApercuAudio(${i}, 'atmos')">
+                                <div id="preview-audio-atmos-${i}" class="audio-preview">
+                                    ${genererBlocApercuAudio(t.atmosAudioUrl, `${titrePropre}_Atmos`, "Aucun fichier Dolby Atmos")}
                                 </div>
                             </div>
-                            
-                            <div class="form-group">
+
+                            <div class="form-group" style="background: rgba(37, 99, 235, 0.04); padding: 14px; border-radius: 16px;">
                                 <label style="color:#2563eb;">Dolby Atmos URL (Instrumental)</label>
-                                <input type="text" id="t-atmos-inst-${i}" class="form-control" value="${t.atmosInstrumentalAudioUrl || ''}" placeholder="Lien instru Atmos">
-                                <div class="audio-preview">
-                                    ${atmosInstSrc ? `<div style="display:flex; gap:10px; align-items:center; margin-top:8px;"><audio controls src="${atmosInstSrc}"></audio><button type="button" onclick="telechargerFichier('${atmosInstSrc}', '${titrePropre}_Atmos_Instru')" class="btn-action-audio" style="background:#3b82f6;">📥</button></div>` : ''}
+                                <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                                    <button type="button" class="btn-action-audio" style="background:#2563eb;" onclick="importerFichierPisteBrut(${i}, 't-atmos-inst-${i}', 'atmos', 'audio/*,.wav,.caf,.m4a')">+ Importer Atmos Instru</button>
                                 </div>
+                                <input type="text" id="t-atmos-inst-${i}" class="form-control" value="${escapeAttr(t.atmosInstrumentalAudioUrl || '')}" placeholder="Lien instru Atmos" oninput="majApercuAudio(${i}, 'atmosInst')">
+                                <div id="preview-audio-atmos-inst-${i}" class="audio-preview">
+                                    ${genererBlocApercuAudio(t.atmosInstrumentalAudioUrl, `${titrePropre}_Atmos_Instru`, "Aucun fichier Atmos instrumental")}
+                                </div>
+                            </div>
+
+                            <div class="form-group full-width" style="background: rgba(252, 143, 176, 0.06); padding: 14px; border-radius: 16px;">
+                                <label>Paroles & Fichier Synchronisé (LRC / TTML / SRT)</label>
+                                <div class="input-with-btn" style="margin-bottom:8px;">
+                                    <input type="text" id="t-lyrics-url-${i}" class="form-control" value="${escapeAttr(t.lyricsUrl || '')}" placeholder="URL du fichier .lrc / .ttml / .srt">
+                                    <button type="button" class="btn-action-audio" onclick="importerFichierPisteBrut(${i}, 't-lyrics-url-${i}', 'lyrics', '.lrc,.ttml,.srt,.txt,text/plain')">Importer LRC</button>
+                                    ${lyricsSrc ? `<button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${escapeAttr(t.lyricsUrl)}', '${escapeAttr(titrePropre)}_Paroles')">📥 LRC</button>` : ''}
+                                </div>
+                                <textarea id="t-lyrics-text-${i}" class="form-control" rows="4" placeholder="Texte des paroles de la piste...">${escapeHtml(t.lyricsText || '')}</textarea>
                             </div>
                         </div>
                     </div>
                 `;
                 container.appendChild(box);
             });
+            majCarteApercuSortie();
         }
 
         window.supprimerPiste = function (index) {
@@ -1333,7 +2042,25 @@
             capturerSaisiesPistes();
             const newIndex = pistesActuelles.length;
             pistesActuelles.push({
-                title: "", version: "", isrc: "", iswc: "", artists: [], writers: "", appleCredits: "", language: "", lyricType: "", isAiGenerated: false, tiktokStart: { minute: 0, second: 0 }, lyricsText: "", audioUrl: "", instrumentalAudioUrl: "", atmosAudioUrl: "", atmosInstrumentalAudioUrl: ""
+                title: "",
+                version: "",
+                isrc: "",
+                iswc: "",
+                duration: "",
+                artists: [],
+                writers: "",
+                appleCredits: "",
+                language: "",
+                lyricType: "",
+                isAiGenerated: false,
+                tiktokStart: { minute: 0, second: 0 },
+                lyricsText: "",
+                lyricsUrl: "",
+                audioUrl: "",
+                instrumentalAudioUrl: "",
+                acappellaAudioUrl: "",
+                atmosAudioUrl: "",
+                atmosInstrumentalAudioUrl: ""
             });
             pistesOuvertes.add(newIndex);
             afficherPistesHTML();
@@ -1352,47 +2079,102 @@
                 detectUserId = data.userUid || data.user_uid || data.userId || data.user_id;
                 ancienStatut = data.status || "";
 
-                const simples = ["title", "versionLine", "artistName", "type", "format", "upc", "catalogNumber", "label", "primaryGenre", "secondaryGenre", "language", "licenceType", "copyrightLineC", "copyrightLineP", "releaseDate", "originalReleaseDate", "preorderDate", "exactTime", "timezone", "releaseUrl", "spotifyUrl", "appleUrl", "deezerUrl", "amazonUrl", "youtubeMusicUrl", "tidalUrl", "qobuzUrl", "soundcloudUrl", "bandcampUrl", "napsterUrl", "pandoraUrl", "beatportUrl", "traxsourceUrl", "tiktokUrl", "instagramUrl", "shazamUrl", "tencentUrl", "neteaseUrl", "boomplayUrl", "anghamiUrl", "vkUrl", "yandexUrl", "territories", "status"];
+                const idDisplayEl = document.getElementById("edit-releaseIdDisplay");
+                if (idDisplayEl) idDisplayEl.value = data.id || releaseId || "";
+
+                const createdEl = document.getElementById("edit-createdAt");
+                if (createdEl) createdEl.value = data.createdAt || data.created_at || "-";
+
+                const updatedEl = document.getElementById("edit-updatedAt");
+                if (updatedEl) updatedEl.value = data.updatedAt || data.updated_at || "-";
+
+                const simples = [
+                    "title", "versionLine", "artistName", "type", "format", "upc", "catalogNumber", "label",
+                    "primaryGenre", "secondaryGenre", "language", "licenceType", "copyrightLineC", "copyrightLineP",
+                    "stdCopyright", "releaseDate", "originalReleaseDate", "preorderDate", "exactTime", "timezone",
+                    "coverUrl", "pochetteHauteDefinition", "animatedCoverUrl", "appleMotion11", "appleMotion34",
+                    "releaseUrl", "spotifyUrl", "appleUrl", "deezerUrl", "amazonUrl", "youtubeMusicUrl",
+                    "tidalUrl", "qobuzUrl", "soundcloudUrl", "bandcampUrl", "napsterUrl", "pandoraUrl",
+                    "beatportUrl", "traxsourceUrl", "tiktokUrl", "instagramUrl", "shazamUrl", "tencentUrl",
+                    "neteaseUrl", "boomplayUrl", "anghamiUrl", "vkUrl", "yandexUrl",
+                    "premiereSlug", "premierePassword", "premiereStartDate", "premiereEndDate", "status"
+                ];
+
                 simples.forEach(f => {
                     const el = document.getElementById(`edit-${f}`);
-                    if (el) {
-                        if (f === "label") {
-                            el.value = data.label || data.labelName || "";
-                        } else {
-                            el.value = data[f] || "";
-                        }
+                    if (!el) return;
+                    if (f === "label") {
+                        el.value = data.label || data.labelName || "";
+                    } else if (f === "pochetteHauteDefinition") {
+                        el.value = data.pochetteHauteDefinition || data.pochette_haute_definition || "";
+                    } else if (f === "coverUrl") {
+                        el.value = data.coverUrl || data.cover_url || "";
+                    } else if (f === "animatedCoverUrl") {
+                        el.value = data.animatedCoverUrl || data.animated_cover_url || "";
+                    } else if (f === "appleMotion11") {
+                        el.value = data.appleMotion11 || data.apple_motion_11 || "";
+                    } else if (f === "appleMotion34") {
+                        el.value = data.appleMotion34 || data.apple_motion_34 || "";
+                    } else if (f === "stdCopyright") {
+                        el.value = data.stdCopyright || data.std_copyright || "";
+                    } else if (f === "premiereSlug") {
+                        el.value = data.premiereSlug || data.premiere_slug || "";
+                    } else if (f === "premierePassword") {
+                        el.value = data.premierePassword || data.premiere_password || "";
+                    } else if (f === "premiereStartDate") {
+                        el.value = data.premiereStartDate || data.premiere_start_date || "";
+                    } else if (f === "premiereEndDate") {
+                        el.value = data.premiereEndDate || data.premiere_end_date || "";
+                    } else {
+                        el.value = data[f] || "";
                     }
                 });
 
-                majHeaderTitre();
+                const territoriesEl = document.getElementById("edit-territories");
+                if (territoriesEl) {
+                    if (Array.isArray(data.territories)) {
+                        territoriesEl.value = data.territories.join(", ");
+                    } else if (data.territories && typeof data.territories === "object") {
+                        territoriesEl.value = JSON.stringify(data.territories);
+                    } else {
+                        territoriesEl.value = data.territories || "";
+                    }
+                }
+
+                featsSortieActuels = typeof data.feats === "string"
+                    ? (() => { try { return JSON.parse(data.feats); } catch { return []; } })()
+                    : (Array.isArray(data.feats) ? data.feats : []);
+                afficherFeatsSortie();
 
                 await Promise.all([
                     chargerComptesAdmin(detectUserId),
                     chargerArtistesAdmin(detectUserId, data.artistName || "")
                 ]);
 
-                const schemaVal = data.schemaJson || data.schema_json || "";
+                const rawSchemaVal = data.schemaJson || data.schema_json || "";
                 const schemaEl = document.getElementById("edit-schemaJson");
-                if (schemaEl) schemaEl.value = schemaVal;
+                if (schemaEl) {
+                    schemaEl.value = (rawSchemaVal && typeof rawSchemaVal === "object")
+                        ? JSON.stringify(rawSchemaVal, null, 2)
+                        : rawSchemaVal;
+                }
 
-                document.getElementById("edit-dolbyAtmos").value = data.hasDolbyAtmos || data.dolbyAtmos ? "true" : "false";
+                document.getElementById("edit-dolbyAtmos").value = (data.hasDolbyAtmos || data.dolbyAtmos || data.dolby_atmos) ? "true" : "false";
+                document.getElementById("edit-isInstrumental").value = (data.isInstrumental || data.is_instrumental) ? "true" : "false";
+                document.getElementById("edit-premiereIsActive").value = (data.premiereIsActive || data.premiere_is_active) ? "true" : "false";
                 document.getElementById("edit-showOnMmcpCatalog").value = data.showOnMmcpCatalog !== undefined ? String(data.showOnMmcpCatalog) : "true";
                 document.getElementById("edit-manualPlatforms").value = data.manualPlatforms !== undefined ? String(data.manualPlatforms) : "false";
                 document.getElementById("edit-selectedPlatforms").value = Array.isArray(data.selectedPlatforms) ? data.selectedPlatforms.join(", ") : "";
                 document.getElementById("edit-additionalDeliveries").value = Array.isArray(data.additionalDeliveries) ? data.additionalDeliveries.join(", ") : "";
 
-                const animUrl = data.animatedCoverUrl || "";
-                document.getElementById("edit-animatedCoverUrl").value = animUrl;
-                const animPreview = document.getElementById("animated-cover-preview");
-                if (animUrl) {
-                    const fullAnimUrl = corrigerUrlFichier(animUrl);
-                    animPreview.innerHTML = `<div style="display:flex; align-items:center; gap:12px;"><video autoplay loop muted playsinline src="${fullAnimUrl}" style="width:100px; height:100px; object-fit:cover; border-radius:16px; border:1px solid #ccc;"></video><span style="font-size:12px; color:#10b981; font-weight:bold;">✓ Pochette animée active</span></div>`;
-                } else {
-                    animPreview.innerHTML = `<span style="font-size:12px; color:#666;">Aucune pochette animée importée</span>`;
-                }
+                const rawTracks = typeof data.tracks === 'string'
+                    ? (() => { try { return JSON.parse(data.tracks); } catch { return []; } })()
+                    : (Array.isArray(data.tracks) ? data.tracks : []);
+                pistesActuelles = rawTracks.map(normaliserPiste);
 
-                pistesActuelles = typeof data.tracks === 'string' ? JSON.parse(data.tracks) : (data.tracks || []);
                 afficherPistesHTML();
+                majApercusVisuels();
+                majHeaderTitre();
 
                 document.getElementById("loading-message").style.display = "none";
                 document.getElementById("admin-panel").style.display = "block";
@@ -1404,7 +2186,7 @@
 
         async function envoyerNotificationStatut(userId, titleRelease, nouveauStatut) {
             if (!userId) return;
-            let message = `Le statut de votre sortie "${titleRelease}" a été mis à jour vers "${nouveauStatut}".`;
+            const message = `Le statut de votre sortie "${titleRelease}" a été mis à jour vers "${nouveauStatut}".`;
             try {
                 await api.post(`/api/users/${userId}/notifications`, {
                     titre: "Mise à jour de votre sortie",
@@ -1417,6 +2199,7 @@
 
         window.sauvegarderSortieAdmin = async function () {
             capturerSaisiesPistes();
+            capturerFeatsSortie();
 
             const selPlat = document.getElementById("edit-selectedPlatforms").value;
             const addDel = document.getElementById("edit-additionalDeliveries").value;
@@ -1432,7 +2215,7 @@
                 }
             }
 
-            let animatedCoverUrl = document.getElementById("edit-animatedCoverUrl").value;
+            let animatedCoverUrl = document.getElementById("edit-animatedCoverUrl").value.trim();
             const fileInput = document.getElementById("edit-animatedCoverFile");
 
             if (fileInput.files && fileInput.files[0]) {
@@ -1471,11 +2254,14 @@
 
             const updateData = {
                 dolbyAtmos: document.getElementById("edit-dolbyAtmos").value === "true",
+                isInstrumental: document.getElementById("edit-isInstrumental").value === "true",
+                premiereIsActive: document.getElementById("edit-premiereIsActive").value === "true",
                 showOnMmcpCatalog: document.getElementById("edit-showOnMmcpCatalog").value === "true",
                 manualPlatforms: document.getElementById("edit-manualPlatforms").value === "true",
-                selectedPlatforms: selPlat ? selPlat.split(",").map(s => s.trim()) : [],
-                additionalDeliveries: addDel ? addDel.split(",").map(s => s.trim()) : [],
+                selectedPlatforms: selPlat ? selPlat.split(",").map(s => s.trim()).filter(Boolean) : [],
+                additionalDeliveries: addDel ? addDel.split(",").map(s => s.trim()).filter(Boolean) : [],
                 animatedCoverUrl: animatedCoverUrl,
+                feats: featsSortieActuels,
                 tracks: pistesActuelles,
                 schemaJson: rawSchema
             };
@@ -1489,15 +2275,26 @@
                 }
             }
 
-            const simples = ["title", "versionLine", "artistName", "type", "format", "upc", "catalogNumber", "label", "primaryGenre", "secondaryGenre", "language", "licenceType", "copyrightLineC", "copyrightLineP", "releaseDate", "originalReleaseDate", "preorderDate", "exactTime", "timezone", "releaseUrl", "spotifyUrl", "appleUrl", "deezerUrl", "amazonUrl", "youtubeMusicUrl", "tidalUrl", "qobuzUrl", "soundcloudUrl", "bandcampUrl", "napsterUrl", "pandoraUrl", "beatportUrl", "traxsourceUrl", "tiktokUrl", "instagramUrl", "shazamUrl", "tencentUrl", "neteaseUrl", "boomplayUrl", "anghamiUrl", "vkUrl", "yandexUrl", "territories"];
+            const simples = [
+                "title", "versionLine", "artistName", "type", "format", "upc", "catalogNumber", "label",
+                "primaryGenre", "secondaryGenre", "language", "licenceType", "copyrightLineC", "copyrightLineP",
+                "stdCopyright", "releaseDate", "originalReleaseDate", "preorderDate", "exactTime", "timezone",
+                "coverUrl", "pochetteHauteDefinition", "appleMotion11", "appleMotion34",
+                "releaseUrl", "spotifyUrl", "appleUrl", "deezerUrl", "amazonUrl", "youtubeMusicUrl",
+                "tidalUrl", "qobuzUrl", "soundcloudUrl", "bandcampUrl", "napsterUrl", "pandoraUrl",
+                "beatportUrl", "traxsourceUrl", "tiktokUrl", "instagramUrl", "shazamUrl", "tencentUrl",
+                "neteaseUrl", "boomplayUrl", "anghamiUrl", "vkUrl", "yandexUrl",
+                "premiereSlug", "premierePassword", "premiereStartDate", "premiereEndDate", "territories"
+            ];
+
             simples.forEach(f => {
                 const el = document.getElementById("edit-" + f);
-                if (el) {
-                    if (f === "label") {
-                        updateData["label_name"] = el.value;
-                    } else {
-                        updateData[f] = el.value;
-                    }
+                if (!el) return;
+                if (f === "label") {
+                    updateData["labelName"] = el.value;
+                    updateData["label"] = el.value;
+                } else {
+                    updateData[f] = el.value;
                 }
             });
 
@@ -1516,11 +2313,12 @@
                     ancienStatut = nouveauStatut;
                 }
 
+                majApercusVisuels();
                 alert("Base de données D1 synchronisée intégralement avec succès !");
             } catch (err) {
                 alert("Erreur lors de la sauvegarde : " + err.message);
             }
-        }
+        };
     </script>
 </body>
 

@@ -91,6 +91,7 @@
             flex-direction: column;
             align-items: center;
             gap: 10px;
+            max-width: 260px;
         }
 
         .cover-container {
@@ -109,22 +110,45 @@
             object-fit: cover;
         }
 
+        .cover-downloads-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+        }
+
         .btn-download-cover {
             background: var(--primary);
             color: white;
             border: none;
-            padding: 6px 14px;
+            padding: 6px 12px;
             border-radius: 20px;
-            font-size: 12px;
+            font-size: 11px;
             font-weight: bold;
             cursor: pointer;
             text-decoration: none;
             transition: opacity 0.2s, background 0.2s;
             text-align: center;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
         }
 
         .btn-download-cover:hover {
             background: var(--primary-hover);
+        }
+
+        .btn-download-secondary {
+            background: rgba(100, 116, 139, 0.2);
+            color: var(--text-main);
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn-download-secondary:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
         }
 
         .badge-animated-cover {
@@ -156,7 +180,7 @@
         .release-title-row {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 12px;
             flex-wrap: wrap;
         }
 
@@ -167,6 +191,16 @@
             color: var(--text-main);
         }
 
+        .version-pill {
+            font-size: 13px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 16px;
+            background: rgba(252, 143, 176, 0.18);
+            color: var(--primary);
+            border: 1px solid rgba(252, 143, 176, 0.35);
+        }
+
         .badge {
             display: inline-block;
             padding: 5px 12px;
@@ -174,6 +208,11 @@
             font-size: 11px;
             font-weight: bold;
             text-transform: uppercase;
+        }
+
+        .status-brouillon {
+            background: #64748b;
+            color: #ffffff;
         }
 
         .status-verification-mmcp {
@@ -246,7 +285,6 @@
             color: var(--text-main);
         }
 
-        /* Interrupteurs (Toggle Switch) */
         .switch {
             position: relative;
             display: inline-block;
@@ -360,9 +398,18 @@
             margin-bottom: 30px;
         }
 
+        .tracks-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
         .tracks-section h2 {
             color: var(--text-main);
-            margin-top: 0;
+            margin: 0;
         }
 
         .premiere-section {
@@ -390,6 +437,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
             padding: 14px 20px;
             margin-bottom: 8px;
             cursor: pointer;
@@ -409,6 +458,77 @@
         .track-row:hover {
             background: var(--track-hover);
             border-color: var(--primary);
+        }
+
+        .track-row-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-weight: bold;
+        }
+
+        .track-row-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .track-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 12px;
+            background: rgba(16, 185, 129, 0.15);
+            color: #059669;
+        }
+
+        .track-pill-atmos {
+            background: rgba(2, 132, 199, 0.15);
+            color: #0284c7;
+        }
+
+        .track-pill-lyrics {
+            background: rgba(252, 143, 176, 0.18);
+            color: var(--primary);
+        }
+
+        .btn-audio-dl {
+            background: #2563eb;
+            color: #ffffff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .btn-audio-dl:hover {
+            background: #1d4ed8;
+        }
+
+        .audio-card-box {
+            margin-bottom: 12px;
+            padding: 12px 14px;
+            background: var(--track-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .audio-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
         }
 
         .popup-overlay {
@@ -443,7 +563,7 @@
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
             padding: 30px;
             width: 90%;
-            max-width: 600px;
+            max-width: 640px;
             max-height: 85vh;
             overflow-y: auto;
             position: relative;
@@ -470,6 +590,12 @@
             display: flex;
             align-items: center;
             justify-content: center;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
         }
 
         .btmodif {
@@ -518,6 +644,35 @@
         }
 
         .form-group input:focus {
+            border-color: var(--primary);
+        }
+
+        .input-inline-action {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .input-inline-action input {
+            flex: 1;
+        }
+
+        .btn-mini-icon {
+            background: var(--track-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text-main);
+            border-radius: 16px;
+            padding: 9px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .btn-mini-icon:hover {
+            background: var(--primary);
+            color: #fff;
             border-color: var(--primary);
         }
 
@@ -586,17 +741,27 @@
             color: var(--text-main);
         }
 
+        .links-group-title {
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--primary);
+            margin: 18px 0 10px 0;
+        }
+
         .platform-links-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
             gap: 12px;
-            margin: 16px 0;
+            margin: 12px 0;
         }
 
         .lyrics-editor-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
             gap: 16px;
+            margin-top: 18px;
         }
 
         .lyrics-editor-card {
@@ -610,11 +775,16 @@
             margin: 0 0 12px;
             color: var(--text-main);
             font-size: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         .lyrics-editor-card textarea {
             width: 100%;
-            min-height: 220px;
+            min-height: 200px;
             resize: vertical;
             box-sizing: border-box;
             border: 1px solid var(--input-border);
@@ -665,23 +835,19 @@
                     <div class="cover-container" id="cover-container-wrapper">
                         <img id="release-cover" src="" alt="Pochette">
                     </div>
-                    <a id="btn-download-cover" class="btn-download-cover" href="#" download target="_blank">Télécharger
-                        la pochette</a>
+                    <div id="cover-downloads-list" class="cover-downloads-list"></div>
                 </div>
                 <div class="release-main-info">
-                    <!-- Ligne 1 : Titre -->
                     <div class="release-title-row">
                         <h1 id="release-title">-</h1>
+                        <span id="release-version-badge" class="version-pill" style="display:none;"></span>
                     </div>
-                    <!-- Ligne 2 : Artiste, Feat, Statut, Nombre de piste, Si dolby atmos -->
                     <div id="release-line-2"
                         style="font-size: 14px; font-weight: 600; color: var(--text-muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                         -
                     </div>
 
-                    <!-- Grille structurée (Lignes 1, 2, 3 demandées) -->
                     <div class="custom-info-grid">
-                        <!-- Ligne 1 : UPC, Format (type), label, date de sortie -->
                         <div class="grid-row">
                             <div class="meta-item"><span class="meta-label">UPC</span><span class="meta-value"
                                     id="grid-upc">-</span></div>
@@ -692,23 +858,27 @@
                             <div class="meta-item"><span class="meta-label">Date de sortie</span><span
                                     class="meta-value" id="grid-release-date">-</span></div>
                         </div>
-                        <!-- Ligne 2 : Date de sortie originale, genre, code catalogue, langue -->
                         <div class="grid-row">
                             <div class="meta-item"><span class="meta-label">Date de sortie originale</span><span
                                     class="meta-value" id="grid-orig-date">-</span></div>
+                            <div class="meta-item"><span class="meta-label">Pré-commande</span><span class="meta-value"
+                                    id="grid-preorder-date">-</span></div>
                             <div class="meta-item"><span class="meta-label">Genre</span><span class="meta-value"
                                     id="grid-genre">-</span></div>
                             <div class="meta-item"><span class="meta-label">Code catalogue</span><span
                                     class="meta-value" id="grid-catalog">-</span></div>
+                        </div>
+                        <div class="grid-row">
                             <div class="meta-item"><span class="meta-label">Langue</span><span class="meta-value"
                                     id="grid-lang">-</span></div>
-                        </div>
-                        <!-- Ligne 3 : C ligne, P Ligne + Boutons additionnels Territoires / Plateformes / Catalogue MMCP -->
-                        <div class="grid-row" style="align-items: flex-end;">
+                            <div class="meta-item"><span class="meta-label">Licence</span><span class="meta-value"
+                                    id="grid-licence">-</span></div>
                             <div class="meta-item"><span class="meta-label">C Ligne</span><span class="meta-value"
                                     id="grid-c-line">-</span></div>
                             <div class="meta-item"><span class="meta-label">P Ligne</span><span class="meta-value"
                                     id="grid-p-line">-</span></div>
+                        </div>
+                        <div class="grid-row" style="align-items: flex-end;">
                             <div class="meta-item" id="grid-extra-buttons"
                                 style="flex-direction: row; gap: 8px; flex-wrap: wrap;"></div>
                             <div class="meta-item">
@@ -730,7 +900,6 @@
                 Modifier la sortie
             </button>
 
-            <!-- Section de gestion du lien Morgann Music Première (D1) -->
             <div class="premiere-section">
                 <h2>
                     <span
@@ -775,31 +944,154 @@
                 <button type="button" id="btn-save-premiere" class="btmodif"
                     style="display: inline-block; margin-top: 0; background-color: var(--primary); color: white; padding: 12px 24px; font-size: 15px;">Enregistrer
                     dans D1</button>
-                <div id="premiere-result-box" class="premiere-result">
-                </div>
+                <div id="premiere-result-box" class="premiere-result"></div>
             </div>
 
             <div class="tracks-section">
-                <h2>Pistes de la Sortie</h2>
+                <div class="tracks-section-header">
+                    <h2>Pistes de la Sortie</h2>
+                    <button type="button" id="btn-download-all-audios" class="btn-audio-dl"
+                        onclick="telechargerTousLesAudios()" style="display:none; padding: 9px 16px; font-size: 12px;">
+                        📥 Télécharger tous les audios
+                    </button>
+                </div>
                 <div id="tracks-list"></div>
             </div>
 
-            <!-- Nouvelle section pour les paroles et liens -->
             <div class="release-links-section">
                 <h2>Paroles & liens Link</h2>
-                <p style="color:var(--text-muted);font-size:14px;margin-bottom:14px;">Ajoutez les paroles de chaque piste et les liens utilisés par Morgann Music Link.</p>
+                <p style="color:var(--text-muted);font-size:14px;margin-bottom:14px;">Ajoutez les paroles de chaque
+                    piste
+                    et les liens utilisés par Morgann Music Link.</p>
 
+                <div class="links-group-title">Smartlink & Plateformes Principales</div>
                 <div class="platform-links-grid">
-                    <div class="form-group"><label for="link-releaseUrl">Lien Smartlink principal</label><input type="url" id="link-releaseUrl" placeholder="https://..."></div>
-                    <div class="form-group"><label for="link-spotifyUrl">Spotify</label><input type="url" id="link-spotifyUrl" placeholder="https://open.spotify.com/..."></div>
-                    <div class="form-group"><label for="link-appleUrl">Apple Music</label><input type="url" id="link-appleUrl" placeholder="https://music.apple.com/..."></div>
-                    <div class="form-group"><label for="link-deezerUrl">Deezer</label><input type="url" id="link-deezerUrl" placeholder="https://www.deezer.com/..."></div>
-                    <div class="form-group"><label for="link-amazonUrl">Amazon Music</label><input type="url" id="link-amazonUrl" placeholder="https://music.amazon.com/..."></div>
-                    <div class="form-group"><label for="link-youtubeMusicUrl">YouTube Music</label><input type="url" id="link-youtubeMusicUrl" placeholder="https://music.youtube.com/..."></div>
-                    <div class="form-group"><label for="link-tidalUrl">TIDAL</label><input type="url" id="link-tidalUrl" placeholder="https://tidal.com/..."></div>
-                    <div class="form-group"><label for="link-qobuzUrl">Qobuz</label><input type="url" id="link-qobuzUrl" placeholder="https://open.qobuz.com/..."></div>
+                    <div class="form-group"><label for="link-releaseUrl">Lien Smartlink principal</label>
+                        <div class="input-inline-action"><input type="url" id="link-releaseUrl"
+                                placeholder="https://..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-releaseUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-spotifyUrl">Spotify</label>
+                        <div class="input-inline-action"><input type="url" id="link-spotifyUrl"
+                                placeholder="https://open.spotify.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-spotifyUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-appleUrl">Apple Music</label>
+                        <div class="input-inline-action"><input type="url" id="link-appleUrl"
+                                placeholder="https://music.apple.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-appleUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-deezerUrl">Deezer</label>
+                        <div class="input-inline-action"><input type="url" id="link-deezerUrl"
+                                placeholder="https://www.deezer.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-deezerUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-amazonUrl">Amazon Music</label>
+                        <div class="input-inline-action"><input type="url" id="link-amazonUrl"
+                                placeholder="https://music.amazon.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-amazonUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-youtubeMusicUrl">YouTube Music</label>
+                        <div class="input-inline-action"><input type="url" id="link-youtubeMusicUrl"
+                                placeholder="https://music.youtube.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-youtubeMusicUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-tidalUrl">TIDAL</label>
+                        <div class="input-inline-action"><input type="url" id="link-tidalUrl"
+                                placeholder="https://tidal.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-tidalUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-qobuzUrl">Qobuz</label>
+                        <div class="input-inline-action"><input type="url" id="link-qobuzUrl"
+                                placeholder="https://open.qobuz.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-qobuzUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-soundcloudUrl">SoundCloud</label>
+                        <div class="input-inline-action"><input type="url" id="link-soundcloudUrl"
+                                placeholder="https://soundcloud.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-soundcloudUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
                 </div>
 
+                <div class="links-group-title">Réseaux Sociaux & Reconnaissance</div>
+                <div class="platform-links-grid">
+                    <div class="form-group"><label for="link-tiktokUrl">TikTok</label>
+                        <div class="input-inline-action"><input type="url" id="link-tiktokUrl"
+                                placeholder="https://www.tiktok.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-tiktokUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-instagramUrl">Instagram</label>
+                        <div class="input-inline-action"><input type="url" id="link-instagramUrl"
+                                placeholder="https://www.instagram.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-instagramUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-shazamUrl">Shazam</label>
+                        <div class="input-inline-action"><input type="url" id="link-shazamUrl"
+                                placeholder="https://www.shazam.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-shazamUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                </div>
+
+                <div class="links-group-title">Stores Spécialisés & Internationaux</div>
+                <div class="platform-links-grid">
+                    <div class="form-group"><label for="link-bandcampUrl">Bandcamp</label>
+                        <div class="input-inline-action"><input type="url" id="link-bandcampUrl"
+                                placeholder="https://..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-bandcampUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-beatportUrl">Beatport</label>
+                        <div class="input-inline-action"><input type="url" id="link-beatportUrl"
+                                placeholder="https://www.beatport.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-beatportUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-traxsourceUrl">Traxsource</label>
+                        <div class="input-inline-action"><input type="url" id="link-traxsourceUrl"
+                                placeholder="https://www.traxsource.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-traxsourceUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-napsterUrl">Napster</label>
+                        <div class="input-inline-action"><input type="url" id="link-napsterUrl"
+                                placeholder="https://..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-napsterUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-pandoraUrl">Pandora</label>
+                        <div class="input-inline-action"><input type="url" id="link-pandoraUrl"
+                                placeholder="https://www.pandora.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-pandoraUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-tencentUrl">Tencent</label>
+                        <div class="input-inline-action"><input type="url" id="link-tencentUrl"
+                                placeholder="https://..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-tencentUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-neteaseUrl">NetEase</label>
+                        <div class="input-inline-action"><input type="url" id="link-neteaseUrl"
+                                placeholder="https://music.163.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-neteaseUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-boomplayUrl">Boomplay</label>
+                        <div class="input-inline-action"><input type="url" id="link-boomplayUrl"
+                                placeholder="https://www.boomplay.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-boomplayUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-anghamiUrl">Anghami</label>
+                        <div class="input-inline-action"><input type="url" id="link-anghamiUrl"
+                                placeholder="https://play.anghami.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-anghamiUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-vkUrl">VKontakte</label>
+                        <div class="input-inline-action"><input type="url" id="link-vkUrl"
+                                placeholder="https://vk.com/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-vkUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                    <div class="form-group"><label for="link-yandexUrl">Yandex Music</label>
+                        <div class="input-inline-action"><input type="url" id="link-yandexUrl"
+                                placeholder="https://music.yandex.ru/..."><button type="button" class="btn-mini-icon"
+                                onclick="ouvrirLienChamp('link-yandexUrl')" title="Ouvrir">↗️</button></div>
+                    </div>
+                </div>
+
+                <div class="links-group-title">Paroles des Pistes</div>
                 <div id="lyrics-editor-grid" class="lyrics-editor-grid"></div>
 
                 <div class="release-links-actions">
@@ -810,18 +1102,16 @@
         </div>
     </div>
 
-    <!-- Popup Détails Piste -->
     <div id="track-popup" class="popup-overlay">
         <div class="popup-content">
             <button class="popup-close" onclick="fermerPopup()">✕</button>
             <h2 id="pop-title" style="margin:0;">-</h2>
             <div class="metadata-grid" id="popup-metadata" style="border:none; margin-top:20px;"></div>
-            <h3 style="margin-top:20px; font-size:14px; text-transform:uppercase;">Écoute Audio</h3>
+            <h3 style="margin-top:20px; font-size:14px; text-transform:uppercase;">Écoute & Téléchargement Audio</h3>
             <div id="pop-audio-container"></div>
         </div>
     </div>
 
-    <!-- Popup Général (Territoires / Plateformes) -->
     <div id="general-info-popup" class="popup-overlay">
         <div class="popup-content">
             <button class="popup-close" onclick="fermerInfoPopup()">✕</button>
@@ -836,14 +1126,17 @@
         import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
         import { api } from "/assets/js/api.js";
 
+        const WORKER_URL = "https://api.worker.mm-cp.uk";
         const urlParams = new URLSearchParams(window.location.search);
         const releaseId = urlParams.get('id');
         let listePistesGlobal = [];
         let territoiresGlobal = [];
         let plateformesGlobal = [];
+        let livraisonsAddGlobal = [];
         let nomArtisteActuel = "";
 
         const configurationsBadges = {
+            "brouillon": { texte: "Brouillon", classe: "status-brouillon" },
             "verification mmcp": { texte: "Vérification MMCP", classe: "status-verification-mmcp" },
             "verification plate-formes": { texte: "Vérification Plate-formes", classe: "status-verification-plateformes" },
             "livrée": { texte: "Livrée", classe: "status-livree" },
@@ -851,6 +1144,229 @@
             "licence": { texte: "Licence", classe: "status-licence" },
             "retrait": { texte: "Retrait", classe: "status-retrait" },
             "retiré": { texte: "Retiré", classe: "status-retire" }
+        };
+
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function escapeAttr(value) {
+            if (value === null || value === undefined) return "";
+            return String(value)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function extraireUrlMedia(obj, keys) {
+            if (!obj || typeof obj !== "object") return "";
+            for (const k of keys) {
+                const val = obj[k];
+                if (typeof val === "string" && val.trim()) return val.trim();
+                if (val && typeof val === "object") {
+                    const nested = val.url || val.fileUrl || val.file_url || val.key;
+                    if (typeof nested === "string" && nested.trim()) return nested.trim();
+                }
+            }
+            return "";
+        }
+
+        function corrigerUrlFichier(url) {
+            if (!url) return "";
+            if (typeof url === "object") {
+                url = url.url || url.fileUrl || url.file_url || url.key || "";
+            }
+            const value = String(url).trim();
+            if (!value) return "";
+            if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("data:") || value.startsWith("blob:")) {
+                return value;
+            }
+            if (value.startsWith("/")) {
+                return `${WORKER_URL}${value}`;
+            }
+            if (typeof api.fileUrl === "function") {
+                return api.fileUrl(value);
+            }
+            return `${WORKER_URL}/api/files/${encodeURIComponent(value)}`;
+        }
+
+        function normaliserPiste(t) {
+            const track = (t && typeof t === "object") ? { ...t } : {};
+            track.audioUrl = extraireUrlMedia(track, [
+                "fileUrl", "file_url", "audioUrl", "audio_url", "wavUrl", "wav_url", "trackUrl", "track_url", "mp3Url", "mp3_url", "previewUrl", "preview_url", "url", "src", "audio"
+            ]);
+            track.instrumentalAudioUrl = extraireUrlMedia(track, [
+                "instrumentalFileUrl", "instrumental_file_url", "instrumentalAudioUrl", "instrumental_audio_url", "instUrl", "inst_url", "instrumentalUrl", "instrumental_url", "instrumental"
+            ]);
+            track.atmosAudioUrl = extraireUrlMedia(track, [
+                "atmosFileUrl", "atmos_file_url", "atmosAudioUrl", "atmos_audio_url", "atmosUrl", "atmos_url", "dolbyAtmosUrl", "dolby_atmos_url", "atmos"
+            ]);
+            track.atmosInstrumentalAudioUrl = extraireUrlMedia(track, [
+                "atmosInstrumentalFileUrl", "atmos_instrumental_file_url", "atmosInstrumentalAudioUrl", "atmos_instrumental_audio_url", "atmosInstUrl", "atmos_inst_url", "atmosInstrumentalUrl", "atmos_instrumental_url"
+            ]);
+            track.lyricsUrl = extraireUrlMedia(track, [
+                "lyricsUrl", "lyrics_url", "lrcUrl", "lrc_url", "ttmlUrl", "ttml_url"
+            ]);
+            track.lyricsText = track.lyricsText ?? track.lyrics_text ?? track.lyrics ?? "";
+            track.appleCredits = track.appleCredits ?? track.apple_credits ?? "";
+            track.lyricType = track.lyricType ?? track.lyric_type ?? "";
+            track.isAiGenerated = Boolean(track.isAiGenerated ?? track.is_ai_generated);
+            if (!track.tiktokStart || typeof track.tiktokStart !== "object") {
+                track.tiktokStart = {
+                    minute: Number(track.tiktokStartMinute ?? track.tiktok_start_minute ?? 0) || 0,
+                    second: Number(track.tiktokStartSecond ?? track.tiktok_start_second ?? 0) || 0
+                };
+            }
+            return track;
+        }
+
+        function extraireListeChamp(val) {
+            if (!val) return [];
+            if (Array.isArray(val)) return val.map(v => typeof v === "object" ? (v.name || v.label || JSON.stringify(v)) : String(v)).filter(Boolean);
+            if (typeof val === "object") {
+                if (Array.isArray(val.list)) return val.list.map(String);
+                if (Array.isArray(val.countries)) return val.countries.map(String);
+                return Object.entries(val).map(([k, v]) => `${k}: ${v}`);
+            }
+            const str = String(val).trim();
+            if (!str) return [];
+            if (str.startsWith("[") || str.startsWith("{")) {
+                try {
+                    return extraireListeChamp(JSON.parse(str));
+                } catch { }
+            }
+            return str.split(",").map(s => s.trim()).filter(Boolean);
+        }
+
+        function formaterDateTimeLocal(val) {
+            if (!val) return "";
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str)) {
+                return str.slice(0, 16);
+            }
+            if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(str)) {
+                return str.replace(" ", "T").slice(0, 16);
+            }
+            const d = new Date(str);
+            if (isNaN(d.getTime())) return "";
+            const pad = n => String(n).padStart(2, "0");
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        window.ouvrirLienChamp = function (inputId) {
+            const val = document.getElementById(inputId)?.value.trim();
+            if (val) window.open(corrigerUrlFichier(val), "_blank", "noopener");
+            else alert("Aucun lien renseigné dans ce champ.");
+        };
+
+        window.copierTexte = async function (texte) {
+            try {
+                await navigator.clipboard.writeText(texte);
+                alert("Lien copié dans le presse-papiers !");
+            } catch {
+                prompt("Copiez ce lien :", texte);
+            }
+        };
+
+        window.telechargerFichier = async function (url, titre, extensionForcee) {
+            const resolvedUrl = corrigerUrlFichier(url);
+            if (!resolvedUrl) {
+                alert("Aucun fichier à télécharger.");
+                return;
+            }
+
+            let extension = extensionForcee || ".wav";
+            if (!extensionForcee) {
+                const cleanUrlPath = resolvedUrl.split("?")[0].split("#")[0];
+                const decodedPath = decodeURIComponent(cleanUrlPath);
+                const extMatch = decodedPath.match(/\.([a-zA-Z0-9]{2,5})$/);
+                if (extMatch) {
+                    extension = "." + extMatch[1].toLowerCase();
+                }
+            }
+
+            const safeTitle = (titre || "fichier").replace(/[^a-zA-Z0-9_-]/g, "_");
+            const filename = safeTitle.endsWith(extension) ? safeTitle : `${safeTitle}${extension}`;
+
+            try {
+                const headers = {};
+                if (auth.currentUser && resolvedUrl.startsWith(WORKER_URL)) {
+                    const token = await auth.currentUser.getIdToken().catch(() => "");
+                    if (token) headers["Authorization"] = `Bearer ${token}`;
+                }
+
+                const response = await fetch(resolvedUrl, { headers });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const blob = await response.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.style.display = "none";
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    window.URL.revokeObjectURL(blobUrl);
+                    a.remove();
+                }, 1000);
+            } catch {
+                const a = document.createElement("a");
+                a.href = resolvedUrl;
+                a.download = filename;
+                a.target = "_blank";
+                a.rel = "noopener";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+            }
+        };
+
+        window.telechargerParolesTexte = function (index) {
+            const piste = listePistesGlobal[index];
+            const contenu = document.getElementById(`user-lyrics-text-${index}`)?.value ?? piste?.lyricsText ?? "";
+            if (!contenu.trim()) {
+                alert("Aucune parole saisie pour cette piste.");
+                return;
+            }
+            const safeTitle = (piste?.title || `Piste_${index + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+            const blob = new Blob([contenu], { type: "text/plain;charset=utf-8" });
+            const blobUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = blobUrl;
+            a.download = `${safeTitle}_Paroles.txt`;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                window.URL.revokeObjectURL(blobUrl);
+                a.remove();
+            }, 800);
+        };
+
+        window.telechargerTousLesAudios = async function () {
+            const queue = [];
+            listePistesGlobal.forEach((t, i) => {
+                const base = (t.title || `Piste_${i + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+                if (t.audioUrl) queue.push({ url: t.audioUrl, name: `${base}_Main` });
+                if (t.instrumentalAudioUrl) queue.push({ url: t.instrumentalAudioUrl, name: `${base}_Instru` });
+                if (t.atmosAudioUrl) queue.push({ url: t.atmosAudioUrl, name: `${base}_Atmos` });
+                if (t.atmosInstrumentalAudioUrl) queue.push({ url: t.atmosInstrumentalAudioUrl, name: `${base}_Atmos_Instru` });
+            });
+
+            if (!queue.length) {
+                alert("Aucun fichier audio disponible sur cette sortie.");
+                return;
+            }
+
+            for (const item of queue) {
+                await telechargerFichier(item.url, item.name);
+                await new Promise(r => setTimeout(r, 350));
+            }
         };
 
         function majLibelleCatalogue(isShown) {
@@ -886,70 +1402,112 @@
             }
 
             try {
-                const data = await api.get(`/api/users/${user.uid}/releases/${releaseId}`);
+                const res = await api.get(`/api/users/${user.uid}/releases/${releaseId}`);
+                const data = res?.release || res;
                 if (!data || data.error) {
                     console.error("Sortie non trouvée");
                     return;
                 }
 
                 nomArtisteActuel = data.artistName || "artiste";
-                listePistesGlobal = typeof data.tracks === 'string' ? JSON.parse(data.tracks) : (data.tracks || []);
+                const rawTracks = typeof data.tracks === "string"
+                    ? (() => { try { return JSON.parse(data.tracks); } catch { return []; } })()
+                    : (Array.isArray(data.tracks) ? data.tracks : []);
+                listePistesGlobal = rawTracks.map(normaliserPiste);
                 const nombrePistes = listePistesGlobal.length;
 
-                let hasDolbyAtmos = data.hasDolbyAtmos || data.dolbyAtmos || false;
+                let hasDolbyAtmos = Boolean(data.hasDolbyAtmos || data.dolbyAtmos || data.dolby_atmos);
                 if (!hasDolbyAtmos && listePistesGlobal.length > 0) {
-                    hasDolbyAtmos = listePistesGlobal.some(t => t.atmosFileUrl || t.atmos_file_url || t.atmosAudioUrl || t.atmosUrl || t.atmos_url);
+                    hasDolbyAtmos = listePistesGlobal.some(t => t.atmosAudioUrl || t.atmosInstrumentalAudioUrl);
                 }
+                const isInstrumental = Boolean(data.isInstrumental || data.is_instrumental);
 
                 const coverContainer = document.getElementById("cover-container-wrapper");
-                const btnDownloadCover = document.getElementById("btn-download-cover");
-                const animatedCoverUrl = data.animatedCoverUrl || data.animatedCover;
-                const staticCover = data.coverUrl || data.cover || "/assets/img/icons/android-chrome-512x512.png";
-                const coverToUse = animatedCoverUrl || staticCover;
+                const coverDownloadsList = document.getElementById("cover-downloads-list");
+                const animatedCoverUrl = data.animatedCoverUrl || data.animated_cover_url || data.animatedCover || "";
+                const staticCover = data.coverUrl || data.cover_url || data.cover || "/assets/img/icons/android-chrome-512x512.png";
+                const hdCoverUrl = data.pochetteHauteDefinition || data.pochette_haute_definition || "";
+                const motion11Url = data.appleMotion11 || data.apple_motion_11 || "";
+                const motion34Url = data.appleMotion34 || data.apple_motion_34 || "";
+                const safeReleaseFile = (data.title || `sortie_${releaseId}`).replace(/[^a-zA-Z0-9_-]/g, "_");
 
                 if (animatedCoverUrl) {
                     coverContainer.innerHTML = `
-                        <video src="${api.fileUrl(animatedCoverUrl)}" autoplay loop muted playsinline></video>
-                        <div class="badge-animated-cover">Pochette animée traitée</div>
+                        <video src="${escapeAttr(corrigerUrlFichier(animatedCoverUrl))}" autoplay loop muted playsinline></video>
+                        <div class="badge-animated-cover">Pochette animée</div>
                     `;
                 } else {
-                    coverContainer.innerHTML = `<img id="release-cover" src="${api.fileUrl(staticCover)}" alt="Pochette">`;
+                    coverContainer.innerHTML = `<img id="release-cover" src="${escapeAttr(corrigerUrlFichier(staticCover))}" alt="Pochette">`;
                 }
 
-                if (btnDownloadCover) {
-                    btnDownloadCover.href = api.fileUrl(coverToUse);
-                    btnDownloadCover.setAttribute("download", `pochette_${releaseId}`);
+                const coverBtns = [];
+                if (staticCover) {
+                    coverBtns.push(`<button type="button" class="btn-download-cover" onclick="telechargerFichier('${escapeAttr(staticCover)}', '${escapeAttr(safeReleaseFile)}_Cover', '.png')">📥 Pochette</button>`);
                 }
+                if (hdCoverUrl) {
+                    coverBtns.push(`<button type="button" class="btn-download-cover btn-download-secondary" onclick="telechargerFichier('${escapeAttr(hdCoverUrl)}', '${escapeAttr(safeReleaseFile)}_Cover_HD')">📥 Pochette HD</button>`);
+                }
+                if (animatedCoverUrl) {
+                    coverBtns.push(`<button type="button" class="btn-download-cover btn-download-secondary" onclick="telechargerFichier('${escapeAttr(animatedCoverUrl)}', '${escapeAttr(safeReleaseFile)}_Animated', '.mp4')">📥 Animée</button>`);
+                }
+                if (motion11Url) {
+                    coverBtns.push(`<button type="button" class="btn-download-cover btn-download-secondary" onclick="telechargerFichier('${escapeAttr(motion11Url)}', '${escapeAttr(safeReleaseFile)}_Motion_1_1')">📥 Motion 1:1</button>`);
+                }
+                if (motion34Url) {
+                    coverBtns.push(`<button type="button" class="btn-download-cover btn-download-secondary" onclick="telechargerFichier('${escapeAttr(motion34Url)}', '${escapeAttr(safeReleaseFile)}_Motion_3_4')">📥 Motion 3:4</button>`);
+                }
+                coverDownloadsList.innerHTML = coverBtns.join("");
 
                 document.getElementById("release-title").innerText = data.title || "Sans titre";
-                const chaineFeats = formaterLesFeaturings(data.feats);
+                const versionBadge = document.getElementById("release-version-badge");
+                if (data.versionLine) {
+                    versionBadge.innerText = data.versionLine;
+                    versionBadge.style.display = "inline-block";
+                }
+
+                const parsedFeats = typeof data.feats === "string"
+                    ? (() => { try { return JSON.parse(data.feats); } catch { return []; } })()
+                    : data.feats;
+                const chaineFeats = formaterLesFeaturings(parsedFeats);
                 const sb = (data.status || "verification mmcp").toLowerCase();
                 const conf = configurationsBadges[sb] || { texte: sb, classe: "status-verification-mmcp" };
 
                 const line2Html = `
-                    <span>${nomArtisteActuel}${chaineFeats}</span>
+                    <span>${escapeHtml(nomArtisteActuel + chaineFeats)}</span>
                     <span>•</span>
-                    <span class="badge ${conf.classe}">${conf.texte}</span>
+                    <span class="badge ${conf.classe}">${escapeHtml(conf.texte)}</span>
                     <span>•</span>
                     <span>${nombrePistes} piste${nombrePistes > 1 ? 's' : ''}</span>
                     ${hasDolbyAtmos ? '<span>•</span><span style="color: #0284c7; font-weight: bold;">Dolby Atmos 🔊</span>' : ''}
+                    ${isInstrumental ? '<span>•</span><span style="color: #d97706; font-weight: bold;">Instrumentale 🎹</span>' : ''}
                 `;
                 document.getElementById("release-line-2").innerHTML = line2Html;
 
-                territoiresGlobal = Array.isArray(data.territories) ? data.territories : (typeof data.territories === 'string' ? data.territories.split(',').map(s => s.trim()).filter(Boolean) : []);
-                plateformesGlobal = Array.isArray(data.selectedPlatforms) ? data.selectedPlatforms : (typeof data.selectedPlatforms === 'string' ? data.selectedPlatforms.split(',').map(s => s.trim()).filter(Boolean) : []);
+                territoiresGlobal = extraireListeChamp(data.territories);
+                plateformesGlobal = extraireListeChamp(data.selectedPlatforms);
+                livraisonsAddGlobal = extraireListeChamp(data.additionalDeliveries);
+
+                const formatParts = [data.type, data.format].filter(Boolean);
+                const dateParts = [
+                    data.releaseDate || "Non définie",
+                    data.exactTime ? `à ${data.exactTime}` : "",
+                    data.timezone ? `(${data.timezone})` : ""
+                ].filter(Boolean);
 
                 document.getElementById("grid-upc").innerText = data.upc || "Non renseigné";
-                document.getElementById("grid-format").innerText = data.type || data.format || "Single";
+                document.getElementById("grid-format").innerText = formatParts.length ? formatParts.join(" • ") : "Single";
                 document.getElementById("grid-label").innerText = data.label || data.labelName || "Morgann Music CP";
-                document.getElementById("grid-release-date").innerText = data.releaseDate || "Non définie";
+                document.getElementById("grid-release-date").innerText = dateParts.join(" ");
 
                 document.getElementById("grid-orig-date").innerText = data.originalReleaseDate || "Aucune";
+                document.getElementById("grid-preorder-date").innerText = data.preorderDate || "Aucune";
                 document.getElementById("grid-genre").innerText = data.primaryGenre ? (data.secondaryGenre ? `${data.primaryGenre} / ${data.secondaryGenre}` : data.primaryGenre) : "Non défini";
                 document.getElementById("grid-catalog").innerText = data.catalogNumber || data.id || "N/A";
-                document.getElementById("grid-lang").innerText = data.language || "Français";
 
-                document.getElementById("grid-c-line").innerText = data.stdCopyright || data.copyrightLineC || "Non renseigné";
+                document.getElementById("grid-lang").innerText = data.language || "Français";
+                document.getElementById("grid-licence").innerText = data.licenceType || "Standard";
+                const cLineVal = [data.copyrightLineC, data.stdCopyright || data.std_copyright].filter((v, idx, arr) => v && arr.indexOf(v) === idx).join(" • ");
+                document.getElementById("grid-c-line").innerText = cLineVal || "Non renseigné";
                 document.getElementById("grid-p-line").innerText = data.copyrightLineP || "Morgann Music CP";
 
                 const extraBtnsContainer = document.getElementById("grid-extra-buttons");
@@ -960,9 +1518,11 @@
                 if (plateformesGlobal.length > 0) {
                     extraBtnsHtml += `<button class="btn-popup-trigger" onclick="ouvrirInfoPopup('plateformes')">Plateformes (${plateformesGlobal.length})</button>`;
                 }
+                if (livraisonsAddGlobal.length > 0) {
+                    extraBtnsHtml += `<button class="btn-popup-trigger" onclick="ouvrirInfoPopup('livraisons')">Livraisons (${livraisonsAddGlobal.length})</button>`;
+                }
                 extraBtnsContainer.innerHTML = extraBtnsHtml;
 
-                // Interrupteur Catalogue MMCP
                 const isCatalog = data.showOnMmcpCatalog !== false && data.showOnMmcpCatalog !== 0;
                 const toggleCatalog = document.getElementById("toggle-mmcp-catalog");
                 toggleCatalog.checked = isCatalog;
@@ -980,22 +1540,26 @@
                     }
                 });
 
-                // Interrupteur & infos Première
-                const isPremiereActive = data.premiereIsActive === true || data.premiereIsActive === 1;
+                const isPremiereActive = data.premiereIsActive === true || data.premiereIsActive === 1 || data.premiere_is_active === 1;
                 document.getElementById("premiere-is-active").checked = isPremiereActive;
                 majLibellePremiere(isPremiereActive);
 
-                if (data.premiereSlug) {
-                    document.getElementById("premiere-custom-text").value = data.premiereSlug;
-                    document.getElementById("premiere-password").value = data.premierePassword || "";
-                    document.getElementById("premiere-start-date").value = data.premiereStartDate || "";
-                    document.getElementById("premiere-end-date").value = data.premiereEndDate || "";
+                const pSlug = data.premiereSlug || data.premiere_slug || "";
+                const pPass = data.premierePassword || data.premiere_password || "";
+                const pStart = data.premiereStartDate || data.premiere_start_date || "";
+                const pEnd = data.premiereEndDate || data.premiere_end_date || "";
 
+                document.getElementById("premiere-custom-text").value = pSlug;
+                document.getElementById("premiere-password").value = pPass;
+                document.getElementById("premiere-start-date").value = formaterDateTimeLocal(pStart);
+                document.getElementById("premiere-end-date").value = formaterDateTimeLocal(pEnd);
+
+                if (pSlug) {
                     const artisteSlug = nomArtisteActuel.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-                    const fullLink = `${window.location.origin}/premiere/?artiste=${encodeURIComponent(artisteSlug)}&slug=${data.premiereSlug}`;
+                    const fullLink = `${window.location.origin}/premiere/?artiste=${encodeURIComponent(artisteSlug)}&slug=${encodeURIComponent(pSlug)}`;
                     const resultBox = document.getElementById("premiere-result-box");
                     resultBox.style.display = "block";
-                    resultBox.innerHTML = `Lien actuel (D1) : <br><a href="${fullLink}" target="_blank" style="color: var(--primary); font-weight: bold;">${fullLink}</a>`;
+                    resultBox.innerHTML = `Lien actuel (D1) : <br><a href="${escapeAttr(fullLink)}" target="_blank" style="color: var(--primary); font-weight: bold;">${escapeHtml(fullLink)}</a> <button type="button" class="btn-mini-icon" style="margin-left:8px; padding:4px 10px;" onclick="copierTexte('${escapeAttr(fullLink)}')">📋 Copier</button>`;
                 }
 
                 document.getElementById("btn-save-premiere").onclick = async () => {
@@ -1023,22 +1587,46 @@
                     try {
                         await api.patch(`/api/users/${user.uid}/releases/${releaseId}`, payloadD1);
                         const artisteSlug = nomArtisteActuel.toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-                        const fullLink = `${window.location.origin}/premiere/?artiste=${encodeURIComponent(artisteSlug)}&slug=${customSlug}`;
+                        const fullLink = `${window.location.origin}/premiere/?artiste=${encodeURIComponent(artisteSlug)}&slug=${encodeURIComponent(customSlug)}`;
                         resultBox.style.display = "block";
-                        resultBox.innerHTML = `Lien enregistré dans D1 avec succès ! <br><a href="${fullLink}" target="_blank" style="color: var(--primary); font-weight: bold;">${fullLink}</a>`;
+                        resultBox.innerHTML = `Lien enregistré dans D1 avec succès ! <br><a href="${escapeAttr(fullLink)}" target="_blank" style="color: var(--primary); font-weight: bold;">${escapeHtml(fullLink)}</a> <button type="button" class="btn-mini-icon" style="margin-left:8px; padding:4px 10px;" onclick="copierTexte('${escapeAttr(fullLink)}')">📋 Copier</button>`;
                     } catch (err) {
                         console.error("Erreur enregistrement D1 Première :", err);
                         alert("Erreur lors de l'enregistrement dans D1.");
                     }
                 };
 
+                const hasAnyAudio = listePistesGlobal.some(t => t.audioUrl || t.instrumentalAudioUrl || t.atmosAudioUrl || t.atmosInstrumentalAudioUrl);
+                if (hasAnyAudio) {
+                    document.getElementById("btn-download-all-audios").style.display = "inline-flex";
+                }
+
                 const tList = document.getElementById("tracks-list");
                 tList.innerHTML = "";
                 listePistesGlobal.forEach((t, i) => {
+                    const safeTrackName = (t.title || `Piste_${i + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+                    const pills = [];
+                    if (t.audioUrl) pills.push(`<span class="track-pill">🔊 Audio</span>`);
+                    if (t.instrumentalAudioUrl) pills.push(`<span class="track-pill">🎹 Instru</span>`);
+                    if (t.atmosAudioUrl || t.atmosInstrumentalAudioUrl) pills.push(`<span class="track-pill track-pill-atmos">🌌 Atmos</span>`);
+                    if (t.lyricsText || t.lyricsUrl) pills.push(`<span class="track-pill track-pill-lyrics">📝 Paroles</span>`);
+
                     const r = document.createElement("div");
                     r.className = "track-row";
                     r.onclick = () => ouvrirPopup(i);
-                    r.innerHTML = `<div style="font-weight:bold;"><span style="color:var(--text-label); margin-right:15px;">${String(i + 1).padStart(2, '0')}</span>${t.title || 'Sans titre'}</div><button class="badge status-verification-mmcp" style="border:none; cursor:pointer;">Détails</button>`;
+                    r.innerHTML = `
+                        <div class="track-row-left">
+                            <span style="color:var(--text-label);">${String(i + 1).padStart(2, '0')}</span>
+                            <span>${escapeHtml(t.title || 'Sans titre')}</span>
+                            ${t.version ? `<span style="font-size:12px; color:var(--text-muted); font-weight:normal;">(${escapeHtml(t.version)})</span>` : ""}
+                            ${t.duration ? `<span style="font-size:12px; color:var(--text-label); font-weight:normal;">• ${escapeHtml(t.duration)}</span>` : ""}
+                            ${pills.join("")}
+                        </div>
+                        <div class="track-row-actions">
+                            ${t.audioUrl ? `<button type="button" class="btn-audio-dl" onclick="event.stopPropagation(); telechargerFichier('${escapeAttr(t.audioUrl)}', '${escapeAttr(safeTrackName)}_Main')">📥 Audio</button>` : ""}
+                            <button type="button" class="badge status-verification-mmcp" style="border:none; cursor:pointer;">Détails</button>
+                        </div>
+                    `;
                     tList.appendChild(r);
                 });
 
@@ -1050,7 +1638,12 @@
                     };
                 }
 
-                const linkFields = ["releaseUrl","spotifyUrl","appleUrl","deezerUrl","amazonUrl","youtubeMusicUrl","tidalUrl","qobuzUrl"];
+                const linkFields = [
+                    "releaseUrl", "spotifyUrl", "appleUrl", "deezerUrl", "amazonUrl", "youtubeMusicUrl",
+                    "tidalUrl", "qobuzUrl", "soundcloudUrl", "tiktokUrl", "instagramUrl", "shazamUrl",
+                    "bandcampUrl", "beatportUrl", "traxsourceUrl", "napsterUrl", "pandoraUrl",
+                    "tencentUrl", "neteaseUrl", "boomplayUrl", "anghamiUrl", "vkUrl", "yandexUrl"
+                ];
                 linkFields.forEach(field => {
                     const input = document.getElementById(`link-${field}`);
                     if (input) input.value = data[field] || "";
@@ -1060,14 +1653,21 @@
                 lyricsEditorGrid.innerHTML = "";
 
                 listePistesGlobal.forEach((piste, index) => {
+                    const safeTrackName = (piste.title || `Piste_${index + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
                     const card = document.createElement("div");
                     card.className = "lyrics-editor-card";
                     card.innerHTML = `
-                        <h3>Paroles — ${piste.title || `Piste ${index + 1}`}</h3>
-                        <textarea id="user-lyrics-text-${index}" placeholder="Saisissez ou collez les paroles ici...">${String(piste.lyricsText || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</textarea>
+                        <h3>
+                            <span>Paroles — ${escapeHtml(piste.title || `Piste ${index + 1}`)}</span>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button type="button" class="btn-audio-dl" onclick="telechargerParolesTexte(${index})">📥 .TXT</button>
+                                ${piste.lyricsUrl ? `<button type="button" class="btn-audio-dl" style="background:#10b981;" onclick="telechargerFichier('${escapeAttr(piste.lyricsUrl)}', '${escapeAttr(safeTrackName)}_Paroles')">📥 LRC/TTML</button>` : ""}
+                            </div>
+                        </h3>
+                        <textarea id="user-lyrics-text-${index}" placeholder="Saisissez ou collez les paroles ici...">${escapeHtml(piste.lyricsText || "")}</textarea>
                         <div class="lyrics-file-row">
-                            <label for="user-lyrics-file-${index}" style="font-size:12px;font-weight:bold;color:var(--text-muted);">Importer un fichier texte</label>
-                            <input type="file" id="user-lyrics-file-${index}" accept="*/*">
+                            <label for="user-lyrics-file-${index}" style="font-size:12px;font-weight:bold;color:var(--text-muted);">Importer un fichier texte (.txt, .lrc, .ttml)</label>
+                            <input type="file" id="user-lyrics-file-${index}" accept=".txt,.lrc,.ttml,.srt,text/plain,*/*">
                         </div>
                         <span id="user-lyrics-status-${index}" style="font-size:12px;color:var(--text-muted);"></span>`;
                     lyricsEditorGrid.appendChild(card);
@@ -1095,7 +1695,9 @@
                     saveButton.textContent = "Enregistrement...";
 
                     listePistesGlobal.forEach((piste, index) => {
-                        piste.lyricsText = document.getElementById(`user-lyrics-text-${index}`)?.value || "";
+                        const txt = document.getElementById(`user-lyrics-text-${index}`)?.value || "";
+                        piste.lyricsText = txt;
+                        piste.lyrics_text = txt;
                     });
 
                     const payload = { tracks: listePistesGlobal };
@@ -1120,51 +1722,82 @@
             }
         });
 
+        function genererCarteAudioPopup(rawUrl, label, titreTelechargement, isAtmos) {
+            const fullUrl = corrigerUrlFichier(rawUrl);
+            if (!fullUrl) return "";
+            const safeFull = escapeAttr(fullUrl);
+            const safeRaw = escapeAttr(rawUrl);
+            const safeTitle = escapeAttr(titreTelechargement);
+
+            return `
+                <div class="audio-card-box" style="${isAtmos ? 'border-color:#bae6fd;' : ''}">
+                    <div class="audio-card-header">
+                        <span class="meta-label" style="${isAtmos ? 'color:#0284c7;' : ''}">${escapeHtml(label)}</span>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn-audio-dl" onclick="telechargerFichier('${safeRaw}', '${safeTitle}')">📥 Télécharger</button>
+                            <a href="${safeFull}" target="_blank" rel="noopener" class="btn-download-cover btn-download-secondary">↗️ Ouvrir</a>
+                        </div>
+                    </div>
+                    <audio controls preload="metadata" src="${safeFull}" style="width:100%; margin-top:4px;"></audio>
+                </div>
+            `;
+        }
+
         window.ouvrirPopup = function (i) {
             const t = listePistesGlobal[i];
             if (!t) return;
             document.getElementById("pop-title").innerText = t.title || "Piste";
             const pGrid = document.getElementById("popup-metadata");
             const artStr = Array.isArray(t.artists) ? t.artists.map(a => `${a.name} (${a.role})`).join(", ") : '';
+            const safeTrackName = (t.title || `Piste_${i + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
 
             const fields = [
-                { l: "Version", v: t.version }, { l: "Code ISRC", v: t.isrc }, { l: "Code ISWC", v: t.iswc }, { l: "Artistes & Rôles", v: artStr },
-                { l: "Writers", v: t.writers }, { l: "Apple Credits", v: t.appleCredits }, { l: "Langue", v: t.language }, { l: "Type de paroles", v: t.lyricType },
-                { l: "Généré par IA", v: t.isAiGenerated ? "Oui" : "Non" }, { l: "Début TikTok", v: `${t.tiktokStart?.minute || 0}m ${t.tiktokStart?.second || 0}s` },
-                { l: "Paroles", v: t.lyricsText }
+                { l: "Version", v: t.version },
+                { l: "Durée", v: t.duration },
+                { l: "Code ISRC", v: t.isrc },
+                { l: "Code ISWC", v: t.iswc },
+                { l: "Artistes & Rôles", v: artStr },
+                { l: "Writers", v: t.writers },
+                { l: "Apple Credits", v: t.appleCredits },
+                { l: "Langue", v: t.language },
+                { l: "Type de paroles", v: t.lyricType },
+                { l: "Généré par IA", v: t.isAiGenerated ? "Oui" : "Non" },
+                { l: "Début TikTok", v: `${t.tiktokStart?.minute || 0}m ${t.tiktokStart?.second || 0}s` }
             ];
-            pGrid.innerHTML = fields.map(f => f.v ? `<div class="meta-item" style="grid-column:${f.l === 'Paroles' ? '1/-1' : 'auto'}"><span class="meta-label">${f.l}</span><span class="meta-value" style="white-space:pre-wrap;">${f.v}</span></div>` : '').join('');
 
-            let audioHTML = '';
-            const resolveTrackSource = (...candidates) => {
-                for (const candidate of candidates) {
-                    if (typeof candidate === 'string' && candidate.trim()) {
-                        return candidate.trim();
-                    }
-                }
-                return "";
-            };
+            let metaHtml = fields
+                .filter(f => f.v)
+                .map(f => `<div class="meta-item"><span class="meta-label">${escapeHtml(f.l)}</span><span class="meta-value">${escapeHtml(f.v)}</span></div>`)
+                .join('');
 
-            const mainAudio = resolveTrackSource(t.fileUrl, t.file_url, t.audioUrl, t.audio_url, t.mp3Url, t.mp3_url, t.previewUrl, t.preview_url, t.url, t.src);
-            const instAudio = resolveTrackSource(t.instrumentalFileUrl, t.instrumental_file_url, t.instrumentalAudioUrl, t.instrumental_audio_url, t.instUrl, t.inst_url);
-            const atmosMain = resolveTrackSource(t.atmosFileUrl, t.atmos_file_url, t.atmosAudioUrl, t.atmos_audio_url, t.atmosUrl, t.atmos_url);
-            const atmosInst = resolveTrackSource(t.atmosInstrumentalFileUrl, t.atmos_instrumental_file_url, t.atmosInstrumentalAudioUrl, t.atmos_instrumental_audio_url, t.atmosInstUrl, t.atmos_inst_url);
-
-            if (mainAudio) audioHTML += `<div style="margin-bottom:12px;"><span class="meta-label">Fichier Stéréo Principal</span><br><audio controls src="${api.fileUrl(mainAudio)}" style="width:100%; margin-top:4px;"></audio></div>`;
-            if (instAudio) audioHTML += `<div style="margin-bottom:12px;"><span class="meta-label">Fichier Stéréo Instrumental</span><br><audio controls src="${api.fileUrl(instAudio)}" style="width:100%; margin-top:4px;"></audio></div>`;
-
-            if (atmosMain) {
-                audioHTML += `<div style="margin-bottom:12px; padding:10px; background:rgba(224, 242, 254, 0.2); border-radius:6px; border:1px solid #bae6fd;">
-                    <span class="meta-label" style="color:#0369a1;">🔊 Master Dolby Atmos (Principal)</span><br>
-                    <a href="${api.fileUrl(atmosMain)}" target="_blank" style="display:inline-block; margin-top:6px; font-size:13px; color:#0284c7; font-weight:bold; text-decoration:none;">🔗 Ouvrir / Télécharger le Master Atmos</a>
-                  </div>`;
+            if (t.lyricsUrl) {
+                metaHtml += `
+                    <div class="meta-item" style="grid-column:1/-1;">
+                        <span class="meta-label">Fichier Paroles Synchronisées</span>
+                        <div style="margin-top:4px;">
+                            <button type="button" class="btn-audio-dl" onclick="telechargerFichier('${escapeAttr(t.lyricsUrl)}', '${escapeAttr(safeTrackName)}_Paroles')">📥 Télécharger le fichier LRC/TTML</button>
+                        </div>
+                    </div>
+                `;
             }
-            if (atmosInst) {
-                audioHTML += `<div style="margin-bottom:12px; padding:10px; background:rgba(224, 242, 254, 0.2); border-radius:6px; border:1px solid #bae6fd;">
-                    <span class="meta-label" style="color:#0369a1;">🔊 Master Dolby Atmos (Instrumental)</span><br>
-                    <a href="${api.fileUrl(atmosInst)}" target="_blank" style="display:inline-block; margin-top:6px; font-size:13px; color:#0284c7; font-weight:bold; text-decoration:none;">🔗 Ouvrir / Télécharger l'Instrumental Atmos</a>
-                  </div>`;
+
+            if (t.lyricsText) {
+                metaHtml += `
+                    <div class="meta-item" style="grid-column:1/-1;">
+                        <span class="meta-label">Paroles</span>
+                        <span class="meta-value" style="white-space:pre-wrap; margin-top:4px;">${escapeHtml(t.lyricsText)}</span>
+                    </div>
+                `;
             }
+
+            pGrid.innerHTML = metaHtml;
+
+            const audioHTML = [
+                genererCarteAudioPopup(t.audioUrl, "Fichier Stéréo Principal", `${safeTrackName}_Main`, false),
+                genererCarteAudioPopup(t.instrumentalAudioUrl, "Fichier Stéréo Instrumental", `${safeTrackName}_Instru`, false),
+                genererCarteAudioPopup(t.atmosAudioUrl, "🔊 Master Dolby Atmos (Principal)", `${safeTrackName}_Atmos`, true),
+                genererCarteAudioPopup(t.atmosInstrumentalAudioUrl, "🔊 Master Dolby Atmos (Instrumental)", `${safeTrackName}_Atmos_Instru`, true)
+            ].filter(Boolean).join("");
 
             document.getElementById("pop-audio-container").innerHTML = audioHTML || '<p style="font-size:13px; color:var(--text-muted);">Aucun fichier audio disponible</p>';
             document.getElementById("track-popup").classList.add("show");
@@ -1182,11 +1815,15 @@
             if (type === 'territoires') {
                 titleEl.innerText = "Territoires de diffusion";
                 countEl.innerText = `${territoiresGlobal.length} pays / territoires inclus`;
-                gridEl.innerHTML = territoiresGlobal.map(item => `<div class="modal-item-pill">${item}</div>`).join('');
+                gridEl.innerHTML = territoiresGlobal.map(item => `<div class="modal-item-pill">${escapeHtml(item)}</div>`).join('');
             } else if (type === 'plateformes') {
                 titleEl.innerText = "Plateformes de distribution";
                 countEl.innerText = `${plateformesGlobal.length} plateformes sélectionnées`;
-                gridEl.innerHTML = plateformesGlobal.map(item => `<div class="modal-item-pill">${item}</div>`).join('');
+                gridEl.innerHTML = plateformesGlobal.map(item => `<div class="modal-item-pill">${escapeHtml(item)}</div>`).join('');
+            } else if (type === 'livraisons') {
+                titleEl.innerText = "Livraisons additionnelles";
+                countEl.innerText = `${livraisonsAddGlobal.length} livraison(s) additionnelle(s)`;
+                gridEl.innerHTML = livraisonsAddGlobal.map(item => `<div class="modal-item-pill">${escapeHtml(item)}</div>`).join('');
             }
 
             document.getElementById("general-info-popup").classList.add("show");
@@ -1198,7 +1835,8 @@
 
         function formaterLesFeaturings(listeFeats) {
             if (!listeFeats || !Array.isArray(listeFeats) || listeFeats.length === 0) return "";
-            const noms = listeFeats.map(f => typeof f === 'object' ? f.name : f);
+            const noms = listeFeats.map(f => typeof f === 'object' ? (f.name || f.artistName || "") : String(f)).filter(Boolean);
+            if (noms.length === 0) return "";
             if (noms.length === 1) return ` & ${noms[0]}`;
             const dernierArtiste = noms.pop();
             return `, ${noms.join(", ")} & ${dernierArtiste}`;
