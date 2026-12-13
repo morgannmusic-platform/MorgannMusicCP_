@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Articles Support | Portail Admin MMCP</title>
+    <link rel="apple-touch-icon" href="/assets/img/icons/icon-portailadmin.png">
+    <link rel="stylesheet" href="admin.css">
+    <!-- Icônes FontAwesome pour la barre d'outils de l'éditeur -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        /* ==========================================================================
+           EN-TÊTE DE PAGE & BOUTON +
+           ========================================================================== */
+        .page-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 40px;
+            margin-bottom: 24px;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .page-header-bar .page-title {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: #000000;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-add-article {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            background: #FC8FB0;
+            color: #ffffff;
+            font-size: 24px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(252, 143, 176, 0.45);
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-add-article:hover {
+            transform: scale(1.07);
+            background: #f6739b;
+            box-shadow: 0 8px 22px rgba(252, 143, 176, 0.6);
+        }
+
+        .btn-back-cats {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            border: 1px solid rgba(189, 189, 189, 0.6);
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            color: #0f172a;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-back-cats:hover {
+            background: #ffffff;
+            transform: translateX(-2px);
+        }
+
+        /* ==========================================================================
+           GRILLE DES CATÉGORIES & ARTICLES
+           ========================================================================== */
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 20px;
+            width: 100%;
+        }
+
+        .category-card {
+            background-color: rgba(232, 232, 232, 0.45);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 30px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 155px;
+        }
+
+        .category-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(252, 143, 176, 0.22);
+            border-color: #FC8FB0;
+        }
+
+        .category-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .category-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 16px;
+            background: rgba(252, 143, 176, 0.18);
+            color: #e11d48;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .category-count-badge {
+            background: #FC8FB0;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .category-name {
+            margin-top: 18px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+            word-break: break-word;
+        }
+
+        .category-sub {
+            margin-top: 4px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* Liste des articles d'une catégorie */
+        .articles-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .article-row-card {
+            background-color: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 24px;
+            padding: 18px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+            transition: transform 0.18s ease, border-color 0.18s ease;
+        }
+
+        .article-row-card:hover {
+            transform: translateY(-2px);
+            border-color: #FC8FB0;
+        }
+
+        .article-row-info {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .article-row-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .article-link-preview {
+            font-size: 12px;
+            color: #e11d48;
+            text-decoration: none;
+            font-weight: 600;
+            word-break: break-all;
+        }
+
+        .article-link-preview:hover {
+            text-decoration: underline;
+        }
+
+        .article-row-meta {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .article-row-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .btn-pill {
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-edit {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .btn-edit:hover {
+            background: #1e293b;
+        }
+
+        .btn-delete {
+            background: rgba(239, 68, 68, 0.12);
+            color: #dc2626;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        .empty-state-box {
+            background-color: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(40px);
+            border: 1px dashed rgba(148, 163, 184, 0.7);
+            border-radius: 28px;
+            padding: 48px 24px;
+            text-align: center;
+            color: #475569;
+        }
+
+        .empty-state-box h3 {
+            color: #0f172a;
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        /* ==========================================================================
+           POPUP 1 : ÉDITEUR PLEIN ÉCRAN (BARRE D'OUTILS + PAGE BLANCHE)
+           ========================================================================== */
+        .editor-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+            padding: 16px;
+        }
+
+        .editor-modal-overlay.active {
+            display: flex;
+        }
+
+        .editor-window {
+            background: #f1f5f9;
+            border-radius: 26px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        /* Barre d'état supérieure avec tous les outils */
+        .editor-status-bar {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .editor-tools-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tool-divider {
+            width: 1px;
+            height: 24px;
+            background: #e2e8f0;
+            margin: 0 4px;
+        }
+
+        .tool-btn {
+            height: 34px;
+            min-width: 34px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: #f8fafc;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .tool-btn:hover {
+            background: #FFEFF4;
+            color: #e11d48;
+            border-color: rgba(252, 143, 176, 0.5);
+        }
+
+        .tool-btn.tool-wiki {
+            background: rgba(252, 143, 176, 0.18);
+            color: #be123c;
+            border-color: rgba(252, 143, 176, 0.45);
+        }
+
+        .tool-btn.tool-wiki:hover {
+            background: #FC8FB0;
+            color: #ffffff;
+        }
+
+        .tool-select {
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #1e293b;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 0 10px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .editor-right-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+        }
+
+        .btn-close-editor {
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-close-editor:hover {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        .btn-finish-editor {
+            padding: 9px 22px;
+            border-radius: 999px;
+            border: none;
+            background: #FC8FB0;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(252, 143, 176, 0.45);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-finish-editor:hover {
+            background: #f6739b;
+        }
+
+        /* Zone de travail : Page blanche centrée style document / Wikipédia */
+        .editor-workspace {
+            flex: 1;
+            overflow-y: auto;
+            padding: 28px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .white-sheet {
+            width: 100%;
+            max-width: 860px;
+            min-height: calc(100vh - 150px);
+            background: #ffffff;
+            border-radius: 18px;
+            box-shadow: 0 10px 35px rgba(15, 23, 42, 0.08);
+            border: 1px solid #e2e8f0;
+            padding: 42px 48px;
+            color: #0f172a;
+            font-size: 16px;
+            line-height: 1.75;
+            outline: none;
+        }
+
+        .white-sheet:empty::before {
+            content: attr(data-placeholder);
+            color: #94a3b8;
+            pointer-events: none;
+            display: block;
+        }
+
+        .white-sheet h1 {
+            font-size: 28px;
+            margin: 18px 0 10px;
+            color: #0f172a;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 6px;
+        }
+
+        .white-sheet h2 {
+            font-size: 22px;
+            margin: 16px 0 8px;
+            color: #0f172a;
+        }
+
+        .white-sheet h3 {
+            font-size: 18px;
+            margin: 14px 0 6px;
+            color: #1e293b;
+        }
+
+        .white-sheet p {
+            margin-bottom: 12px;
+        }
+
+        .white-sheet ul,
+        .white-sheet ol {
+            padding-left: 26px;
+            margin-bottom: 14px;
+        }
+
+        .white-sheet blockquote {
+            border-left: 4px solid #FC8FB0;
+            background: #fff5f8;
+            padding: 12px 16px;
+            border-radius: 0 12px 12px 0;
+            margin: 14px 0;
+            color: #334155;
+        }
+
+        /* Liens internes style Wikipédia vers support.mm-cp.uk */
+        .white-sheet a.wiki-support-link,
+        .white-sheet a {
+            color: #db2777;
+            background: rgba(252, 143, 176, 0.14);
+            padding: 1px 6px;
+            border-radius: 6px;
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        /* ==========================================================================
+           POPUP SECONDAIRE : RATTACHER UN ARTICLE (WIKIPÉDIA -> support.mm-cp.uk)
+           ========================================================================== */
+        .sub-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(6px);
+            z-index: 2500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .sub-modal-overlay.active {
+            display: flex;
+        }
+
+        .sub-modal-card {
+            background: #ffffff;
+            color: #0f172a;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+            border: 1px solid #f1f5f9;
+        }
+
+        .sub-modal-card h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #0f172a;
+        }
+
+        .sub-modal-card p.sub-desc {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .form-input,
+        .form-select {
+            width: 100%;
+            padding: 11px 14px;
+            border-radius: 14px;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+            color: #0f172a;
+            background: #f8fafc;
+            outline: none;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .form-input:focus,
+        .form-select:focus {
+            border-color: #FC8FB0;
+            background: #ffffff;
+        }
+
+        .slug-preview-box {
+            margin-top: 6px;
+            font-size: 12px;
+            color: #64748b;
+            background: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            word-break: break-all;
+        }
+
+        .slug-preview-box strong {
+            color: #db2777;
+        }
+
+        .wiki-results-list {
+            max-height: 220px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            margin-top: 8px;
+        }
+
+        .wiki-result-item {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            transition: background 0.15s ease;
+        }
+
+        .wiki-result-item:last-child {
+            border-bottom: none;
+        }
+
+        .wiki-result-item:hover {
+            background: #FFEFF4;
+        }
+
+        .wiki-result-item-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .wiki-result-item-url {
+            font-size: 11px;
+            color: #db2777;
+        }
+
+        .modal-footer-btns {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        /* Toast de notification interne */
+        .toast-banner {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+            z-index: 3000;
+            opacity: 0;
+            transform: translateY(15px);
+            pointer-events: none;
+            transition: all 0.25s ease;
+        }
+
+        .toast-banner.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 768px) {
+            .white-sheet {
+                padding: 24px 20px;
+            }
+
+            .article-row-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="admin-wrapper">
+        <!-- Sidebar fixe à gauche -->
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+
+        <!-- Contenu principal à droite -->
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+
+            <!-- Barre d'en-tête dynamique (Catégories ou Articles d'une catégorie) -->
+            <div class="page-header-bar">
+                <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                    <button id="btn-back-categories" class="btn-back-cats" style="display: none;">
+                        <i class="fa-solid fa-arrow-left"></i> Toutes les catégories
+                    </button>
+                    <h2 id="main-view-title" class="page-title">Base de connaissances & Support</h2>
+                </div>
+
+                <div class="header-actions">
+                    <button id="btn-open-new-editor" class="btn-add-article" title="Créer un nouvel article">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conteneur principal : affiche soit les catégories, soit les articles de la catégorie cliquée -->
+            <div id="content-area">
+                <div class="empty-state-box">
+                    <p>Chargement des catégories et articles...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==========================================================================
+         POPUP 1 : ÉDITEUR D'ARTICLE (BARRE D'OUTILS + PAGE BLANCHE)
+         ========================================================================== -->
+    <div id="editor-modal" class="editor-modal-overlay">
+        <div class="editor-window">
+            <!-- Barre d'état en haut avec tous les outils -->
+            <div class="editor-status-bar">
+                <div class="editor-tools-group">
+                    <select id="tool-block-format" class="tool-select" title="Style de texte">
+                        <option value="P">Paragraphe</option>
+                        <option value="H1">Titre 1</option>
+                        <option value="H2">Titre 2</option>
+                        <option value="H3">Titre 3</option>
+                        <option value="BLOCKQUOTE">Citation</option>
+                    </select>
+
+                    <div class="tool-divider"></div>
+
+                    <button type="button" class="tool-btn" data-cmd="bold" title="Gras"><i
+                            class="fa-solid fa-bold"></i></button>
+                    <button type="button" class="tool-btn" data-cmd="italic" title="Italique"><i
+                            class="fa-solid fa-italic"></i></button>
+                    <button type="button" class="tool-btn" data-cmd="underline" title="Souligné"><i
+                            class="fa-solid fa-underline"></i></button>
+                    <button type="button" class="tool-btn" data-cmd="strikeThrough" title="Barré"><i
+                            class="fa-solid fa-strikethrough"></i></button>
+
+                    <div class="tool-divider"></div>
+
+                    <button type="button" class="tool-btn" data-cmd="justifyLeft" title="Aligner à gauche"><i
+                            class="fa-solid fa-align-left"></i></button>
+                    <button type="button" class="tool-btn" data-cmd="justifyCenter" title="Centrer"><i
+                            class="fa-solid fa-align-center"></i></button>
+                    <button type="button" class="tool-btn" data-cmd="justifyRight" title="Aligner à droite"><i
+                            class="fa-solid fa-align-right"></i></button>
+
+                    <div class="tool-divider"></div>
+
+                    <button type="button" class="tool-btn" data-cmd="insertUnorderedList" title="Liste à puces"><i
+                            class="fa-solid fa-list-ul"></i></button>
+                    <button type="button" class="tool-btn" data-cmd="insertOrderedList" title="Liste numérotée"><i
+                            class="fa-solid fa-list-ol"></i></button>
+
+                    <div class="tool-divider"></div>
+
+                    <button type="button" id="btn-insert-external-link" class="tool-btn" title="Insérer un lien web">
+                        <i class="fa-solid fa-link"></i> Lien
+                    </button>
+
+                    <button type="button" id="btn-open-wiki-modal" class="tool-btn tool-wiki"
+                        title="Rattacher un article support.mm-cp.uk">
+                        <i class="fa-brands fa-wikipedia-w"></i> Rattacher un article
+                    </button>
+
+                    <div class="tool-divider"></div>
+
+                    <button type="button" class="tool-btn" data-cmd="removeFormat" title="Effacer la mise en forme"><i
+                            class="fa-solid fa-eraser"></i></button>
+                    <button type="button" class="tool-btn" data-cmd="undo" title="Annuler"><i
+                            class="fa-solid fa-rotate-left"></i></button>
+                    <button type="button" class="tool-btn" data-cmd="redo" title="Rétablir"><i
+                            class="fa-solid fa-rotate-right"></i></button>
+                </div>
+
+                <!-- Bouton Terminer en haut à droite -->
+                <div class="editor-right-actions">
+                    <button type="button" id="btn-cancel-editor" class="btn-close-editor">Annuler</button>
+                    <button type="button" id="btn-finish-editor" class="btn-finish-editor">
+                        <i class="fa-solid fa-check"></i> Terminer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Page blanche d'écriture -->
+            <div class="editor-workspace">
+                <div id="article-white-sheet" class="white-sheet" contenteditable="true"
+                    data-placeholder="Commencez à rédiger votre article d'aide ici... Utilisez le bouton « Rattacher un article » pour créer des liens internes vers support.mm-cp.uk comme sur Wikipédia.">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         POPUP 2 : FINALISATION (TITRE + CATÉGORIE EXISTANTE OU NOUVELLE)
+         ========================================================================== -->
+    <div id="finish-modal" class="sub-modal-overlay">
+        <div class="sub-modal-card">
+            <h3>Finaliser l'article</h3>
+            <p class="sub-desc">Définissez le titre et choisissez une catégorie existante ou créez-en une nouvelle.</p>
+
+            <div class="form-group">
+                <label for="input-article-title">Titre de l'article *</label>
+                <input type="text" id="input-article-title" class="form-input"
+                    placeholder="Ex: Comment distribuer mon premier single ?">
+                <div class="slug-preview-box">
+                    Lien final : <strong id="preview-final-url">https://support.mm-cp.uk/general/nouvel-article</strong>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="select-article-category">Catégorie *</label>
+                <select id="select-article-category" class="form-select">
+                    <!-- Rempli dynamiquement avec les catégories déjà utilisées -->
+                </select>
+            </div>
+
+            <div class="form-group" id="new-category-group" style="display: none;">
+                <label for="input-new-category">Nom de la nouvelle catégorie *</label>
+                <input type="text" id="input-new-category" class="form-input"
+                    placeholder="Ex: Distribution, Paiements, Droits d'auteur...">
+            </div>
+
+            <div class="modal-footer-btns">
+                <button type="button" id="btn-cancel-finish" class="btn-close-editor">Retour à l'éditeur</button>
+                <button type="button" id="btn-save-article" class="btn-finish-editor">
+                    <i class="fa-solid fa-floppy-disk"></i> Enregistrer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================================
+         POPUP 3 : RATTACHER UN ARTICLE WIKIPÉDIA (support.mm-cp.uk)
+         ========================================================================== -->
+    <div id="wiki-link-modal" class="sub-modal-overlay">
+        <div class="sub-modal-card">
+            <h3>Rattacher un article (support.mm-cp.uk)</h3>
+            <p class="sub-desc">Sélectionnez un article existant pour insérer un lien interne dans votre texte.</p>
+
+            <div class="form-group">
+                <label for="wiki-link-text">Texte affiché dans l'article</label>
+                <input type="text" id="wiki-link-text" class="form-input"
+                    placeholder="Texte du lien (ex: consulter notre guide ISRC)">
+            </div>
+
+            <div class="form-group">
+                <label for="wiki-search-input">Rechercher un article cible</label>
+                <input type="text" id="wiki-search-input" class="form-input"
+                    placeholder="Tapez le titre d'un article...">
+                <div id="wiki-articles-list" class="wiki-results-list"></div>
+            </div>
+
+            <div class="modal-footer-btns">
+                <button type="button" id="btn-close-wiki-modal" class="btn-close-editor">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast-banner" class="toast-banner"></div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        // ======================================================================
+        // ÉTAT GLOBAL DE LA PAGE
+        // ======================================================================
+        let allArticles = [];
+        let selectedCategory = null; // null = vue liste des catégories, string = vue articles de la catégorie
+        let editingArticleId = null; // null = création, number = modification
+        let savedEditorSelection = null;
+
+        const SUPPORT_BASE_URL = "https://support.mm-cp.uk";
+
+        // ======================================================================
+        // UTILITAIRES
+        // ======================================================================
+        function showToast(message) {
+            const toast = document.getElementById("toast-banner");
+            toast.textContent = message;
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 3200);
+        }
+
+        function slugifyTitle(text) {
+            return String(text || "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "") || "nouvel-article";
+        }
+
+        function slugifyCategory(text) {
+            return String(text || "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "") || "general";
+        }
+
+        function buildArticlePublicUrl(articleOrSlug, categoryOverride = null) {
+            if (typeof articleOrSlug === "string") {
+                const catSlug = slugifyCategory(categoryOverride || "general");
+                return `${SUPPORT_BASE_URL}/${encodeURIComponent(catSlug)}/${encodeURIComponent(articleOrSlug)}`;
+            }
+            const catSlug = slugifyCategory(categoryOverride || articleOrSlug?.category || "general");
+            const artSlug = articleOrSlug?.slug || slugifyTitle(articleOrSlug?.title);
+            return `${SUPPORT_BASE_URL}/${encodeURIComponent(catSlug)}/${encodeURIComponent(artSlug)}`;
+        }
+
+        function getUsedCategories() {
+            const set = new Set();
+            allArticles.forEach(art => {
+                const cat = String(art.category || "").trim();
+                if (cat) set.add(cat);
+            });
+            return Array.from(set).sort((a, b) => a.localeCompare(b, "fr"));
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        // ======================================================================
+        // INJECTION SIDEBAR & NAVBAR
+        // ======================================================================
+        async function injecterComposants() {
+            try {
+                const resSidebar = await fetch("sidebar.html");
+                if (resSidebar.ok) {
+                    document.getElementById("sidebar-injector").innerHTML = await resSidebar.text();
+                    initSidebar(auth);
+                }
+
+                const resNavbar = await fetch("navbar.html");
+                if (resNavbar.ok) {
+                    document.getElementById("navbar-injector").innerHTML = await resNavbar.text();
+                    if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
+                }
+            } catch (e) {
+                console.error("Erreur injection composants :", e);
+            }
+        }
+
+        // ======================================================================
+        // CHARGEMENT DES ARTICLES DEPUIS D1
+        // ======================================================================
+        async function loadSupportArticles() {
+            try {
+                const res = await api.get("/api/admin/support/articles");
+                allArticles = Array.isArray(res) ? res : (res?.articles || []);
+                renderCurrentView();
+            } catch (err) {
+                console.error("Erreur chargement articles support:", err);
+                document.getElementById("content-area").innerHTML = `
+                    <div class="empty-state-box">
+                        <h3>Impossible de charger les articles</h3>
+                        <p>${escapeHtml(err.message || "Vérifiez votre connexion administrateur.")}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // ======================================================================
+        // AFFICHAGE : VUE CATÉGORIES OU VUE ARTICLES D'UNE CATÉGORIE
+        // ======================================================================
+        function renderCurrentView() {
+            const contentArea = document.getElementById("content-area");
+            const backBtn = document.getElementById("btn-back-categories");
+            const pageTitle = document.getElementById("main-view-title");
+
+            // Si une catégorie est sélectionnée mais n'a plus d'articles, on revient aux catégories
+            if (selectedCategory !== null) {
+                const catArticles = allArticles.filter(
+                    a => (a.category || "Général").toLowerCase() === selectedCategory.toLowerCase()
+                );
+                if (catArticles.length === 0) {
+                    selectedCategory = null;
+                }
+            }
+
+            // VUE 2 : ARTICLES D'UNE CATÉGORIE SPÉCIFIQUE
+            if (selectedCategory !== null) {
+                backBtn.style.display = "inline-flex";
+                pageTitle.textContent = `Catégorie : ${selectedCategory}`;
+
+                const filtered = allArticles.filter(
+                    a => (a.category || "Général").toLowerCase() === selectedCategory.toLowerCase()
+                );
+
+                contentArea.innerHTML = `
+                    <div class="articles-list">
+                        ${filtered.map(article => {
+                    const finalUrl = buildArticlePublicUrl(article);
+                    return `
+                                <div class="article-row-card">
+                                    <div class="article-row-info">
+                                        <div class="article-row-title">
+                                            <span>${escapeHtml(article.title)}</span>
+                                        </div>
+                                        <a href="${escapeHtml(finalUrl)}" target="_blank" rel="noopener" class="article-link-preview">
+                                            <i class="fa-solid fa-arrow-up-right-from-square"></i> ${escapeHtml(finalUrl)}
+                                        </a>
+                                        <span class="article-row-meta">
+                                            Dernière modification : ${new Date(article.updatedAt || article.createdAt || Date.now()).toLocaleDateString("fr-FR")}
+                                        </span>
+                                    </div>
+                                    <div class="article-row-actions">
+                                        <button type="button" class="btn-pill btn-edit" data-edit-id="${article.id}">
+                                            <i class="fa-solid fa-pen"></i> Modifier
+                                        </button>
+                                        <button type="button" class="btn-pill btn-delete" data-delete-id="${article.id}">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                }).join("")}
+                    </div>
+                `;
+
+                // Événements Modifier & Supprimer
+                contentArea.querySelectorAll("[data-edit-id]").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const id = Number(btn.getAttribute("data-edit-id"));
+                        const found = allArticles.find(a => Number(a.id) === id);
+                        if (found) openEditorModal(found);
+                    });
+                });
+
+                contentArea.querySelectorAll("[data-delete-id]").forEach(btn => {
+                    btn.addEventListener("click", async () => {
+                        const id = Number(btn.getAttribute("data-delete-id"));
+                        await deleteArticleById(id);
+                    });
+                });
+
+                return;
+            }
+
+            // VUE 1 : LISTE DES CATÉGORIES UTILISÉES
+            backBtn.style.display = "none";
+            pageTitle.textContent = "Catégories du Support";
+
+            const categoriesMap = new Map();
+            allArticles.forEach(art => {
+                const catName = String(art.category || "Général").trim() || "Général";
+                if (!categoriesMap.has(catName)) {
+                    categoriesMap.set(catName, []);
+                }
+                categoriesMap.get(catName).push(art);
+            });
+
+            if (categoriesMap.size === 0) {
+                contentArea.innerHTML = `
+                    <div class="empty-state-box">
+                        <h3>Aucune catégorie ni aucun article pour le moment</h3>
+                        <p>Cliquez sur le bouton <strong>+</strong> en haut à droite pour rédiger votre premier article.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedCategories = Array.from(categoriesMap.entries()).sort((a, b) =>
+                a[0].localeCompare(b[0], "fr")
+            );
+
+            contentArea.innerHTML = `
+                <div class="categories-grid">
+                    ${sortedCategories.map(([catName, articles]) => `
+                        <div class="category-card" data-category="${escapeHtml(catName)}">
+                            <div class="category-card-top">
+                                <div class="category-icon">
+                                    <i class="fa-solid fa-folder-open"></i>
+                                </div>
+                                <span class="category-count-badge">
+                                    ${articles.length} article${articles.length > 1 ? "s" : ""}
+                                </span>
+                            </div>
+                            <div>
+                                <div class="category-name">${escapeHtml(catName)}</div>
+                                <div class="category-sub">Cliquez pour voir et modifier les articles</div>
+                            </div>
+                        </div>
+                    `).join("")}
+                </div>
+            `;
+
+            contentArea.querySelectorAll(".category-card").forEach(card => {
+                card.addEventListener("click", () => {
+                    selectedCategory = card.getAttribute("data-category");
+                    renderCurrentView();
+                });
+            });
+        }
+
+        async function deleteArticleById(id) {
+            try {
+                await api.delete(`/api/admin/support/articles/${id}`);
+                showToast("Article supprimé.");
+                await loadSupportArticles();
+            } catch (err) {
+                showToast("Erreur lors de la suppression : " + err.message);
+            }
+        }
+
+        // ======================================================================
+        // GESTION DE L'ÉDITEUR (POPUP 1)
+        // ======================================================================
+        const editorModal = document.getElementById("editor-modal");
+        const whiteSheet = document.getElementById("article-white-sheet");
+        const finishModal = document.getElementById("finish-modal");
+        const wikiModal = document.getElementById("wiki-link-modal");
+
+        function openEditorModal(article = null) {
+            editingArticleId = article ? article.id : null;
+            whiteSheet.innerHTML = article ? (article.content || "") : "";
+
+            // Pré-remplir les champs du popup final
+            document.getElementById("input-article-title").value = article ? (article.title || "") : "";
+            updateFinalUrlPreview();
+            populateCategorySelect(article ? article.category : (selectedCategory || ""));
+
+            editorModal.classList.add("active");
+            setTimeout(() => whiteSheet.focus(), 50);
+        }
+
+        function closeAllModals() {
+            editorModal.classList.remove("active");
+            finishModal.classList.remove("active");
+            wikiModal.classList.remove("active");
+            editingArticleId = null;
+        }
+
+        // Sauvegarde et restauration de la sélection dans la page blanche
+        function saveSelection() {
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0) {
+                const range = sel.getRangeAt(0);
+                if (whiteSheet.contains(range.commonAncestorContainer)) {
+                    savedEditorSelection = range.cloneRange();
+                }
+            }
+        }
+
+        function restoreSelection() {
+            whiteSheet.focus();
+            if (savedEditorSelection) {
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(savedEditorSelection);
+            }
+        }
+
+        whiteSheet.addEventListener("keyup", saveSelection);
+        whiteSheet.addEventListener("mouseup", saveSelection);
+
+        // Commandes de la barre d'outils
+        document.querySelectorAll(".tool-btn[data-cmd]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const cmd = btn.getAttribute("data-cmd");
+                whiteSheet.focus();
+                document.execCommand(cmd, false, null);
+                saveSelection();
+            });
+        });
+
+        document.getElementById("tool-block-format").addEventListener("change", (e) => {
+            const tag = e.target.value;
+            whiteSheet.focus();
+            document.execCommand("formatBlock", false, `<${tag}>`);
+            saveSelection();
+        });
+
+        // Lien externe classique
+        document.getElementById("btn-insert-external-link").addEventListener("click", () => {
+            saveSelection();
+            const url = window.prompt("Entrez l'URL du lien externe :", "https://");
+            if (url && url.trim() && url !== "https://") {
+                restoreSelection();
+                document.execCommand("createLink", false, url.trim());
+            }
+        });
+
+        // ======================================================================
+        // RATTACHER UN ARTICLE WIKIPÉDIA (POPUP 3 -> support.mm-cp.uk)
+        // ======================================================================
+        function renderWikiArticlesList(filter = "") {
+            const listEl = document.getElementById("wiki-articles-list");
+            const q = filter.trim().toLowerCase();
+
+            const matches = allArticles.filter(art => {
+                if (editingArticleId && Number(art.id) === Number(editingArticleId)) return false;
+                if (!q) return true;
+                return (art.title || "").toLowerCase().includes(q) || (art.category || "").toLowerCase().includes(q);
+            });
+
+            if (matches.length === 0) {
+                listEl.innerHTML = `<div style="padding: 14px; font-size: 13px; color: #64748b; text-align: center;">Aucun autre article trouvé.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = matches.map(art => {
+                const url = buildArticlePublicUrl(art);
+                return `
+                    <div class="wiki-result-item" data-wiki-url="${escapeHtml(url)}" data-wiki-title="${escapeHtml(art.title)}">
+                        <span class="wiki-result-item-title">${escapeHtml(art.title)}</span>
+                        <span class="wiki-result-item-url">${escapeHtml(url)}</span>
+                    </div>
+                `;
+            }).join("");
+
+            listEl.querySelectorAll(".wiki-result-item").forEach(item => {
+                item.addEventListener("click", () => {
+                    const targetUrl = item.getAttribute("data-wiki-url");
+                    const targetTitle = item.getAttribute("data-wiki-title");
+                    const customLabel = document.getElementById("wiki-link-text").value.trim();
+
+                    wikiModal.classList.remove("active");
+                    restoreSelection();
+
+                    const sel = window.getSelection();
+                    const selectedText = sel ? sel.toString().trim() : "";
+                    const labelToInsert = customLabel || selectedText || targetTitle;
+
+                    const linkHtml = `<a href="${escapeHtml(targetUrl)}" class="wiki-support-link" target="_blank" rel="noopener">${escapeHtml(labelToInsert)}</a>&nbsp;`;
+                    document.execCommand("insertHTML", false, linkHtml);
+                    saveSelection();
+                });
+            });
+        }
+
+        document.getElementById("btn-open-wiki-modal").addEventListener("click", () => {
+            saveSelection();
+            const sel = window.getSelection();
+            document.getElementById("wiki-link-text").value = sel ? sel.toString().trim() : "";
+            document.getElementById("wiki-search-input").value = "";
+            renderWikiArticlesList("");
+            wikiModal.classList.add("active");
+        });
+
+        document.getElementById("wiki-search-input").addEventListener("input", (e) => {
+            renderWikiArticlesList(e.target.value);
+        });
+
+        document.getElementById("btn-close-wiki-modal").addEventListener("click", () => {
+            wikiModal.classList.remove("active");
+        });
+
+        // ======================================================================
+        // POPUP 2 : TERMINER (TITRE + CATÉGORIE EXISTANTE OU NOUVELLE)
+        // ======================================================================
+        const NEW_CAT_VALUE = "__NEW_CATEGORY__";
+
+        function populateCategorySelect(preselectedCategory = "") {
+            const select = document.getElementById("select-article-category");
+            const newCatGroup = document.getElementById("new-category-group");
+            const newCatInput = document.getElementById("input-new-category");
+            const usedCategories = getUsedCategories();
+
+            let optionsHtml = usedCategories.map(cat =>
+                `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`
+            ).join("");
+
+            optionsHtml += `<option value="${NEW_CAT_VALUE}">+ Créer une nouvelle catégorie...</option>`;
+            select.innerHTML = optionsHtml;
+
+            if (usedCategories.length === 0) {
+                select.value = NEW_CAT_VALUE;
+                newCatGroup.style.display = "block";
+                newCatInput.value = preselectedCategory || "";
+            } else if (preselectedCategory && usedCategories.includes(preselectedCategory)) {
+                select.value = preselectedCategory;
+                newCatGroup.style.display = "none";
+                newCatInput.value = "";
+            } else if (preselectedCategory) {
+                select.value = NEW_CAT_VALUE;
+                newCatGroup.style.display = "block";
+                newCatInput.value = preselectedCategory;
+            } else {
+                select.value = usedCategories[0];
+                newCatGroup.style.display = "none";
+                newCatInput.value = "";
+            }
+        }
+
+        document.getElementById("select-article-category").addEventListener("change", (e) => {
+            const newCatGroup = document.getElementById("new-category-group");
+            if (e.target.value === NEW_CAT_VALUE) {
+                newCatGroup.style.display = "block";
+                document.getElementById("input-new-category").focus();
+            } else {
+                newCatGroup.style.display = "none";
+            }
+            updateFinalUrlPreview();
+        });
+
+        document.getElementById("input-new-category").addEventListener("input", updateFinalUrlPreview);
+
+        function getSelectedCategoryValue() {
+            const selectVal = document.getElementById("select-article-category").value;
+            if (selectVal === NEW_CAT_VALUE) {
+                return document.getElementById("input-new-category").value.trim() || "general";
+            }
+            return selectVal || "general";
+        }
+
+        function updateFinalUrlPreview() {
+            const titleVal = document.getElementById("input-article-title").value.trim();
+            const catVal = getSelectedCategoryValue();
+            const slug = slugifyTitle(titleVal);
+            const catSlug = slugifyCategory(catVal);
+            document.getElementById("preview-final-url").textContent = `${SUPPORT_BASE_URL}/${catSlug}/${slug}`;
+        }
+
+        document.getElementById("input-article-title").addEventListener("input", updateFinalUrlPreview);
+
+        // Ouvrir le popup Terminer
+        document.getElementById("btn-finish-editor").addEventListener("click", () => {
+            const htmlContent = whiteSheet.innerHTML.trim();
+            const plainText = whiteSheet.textContent.trim();
+            if (!plainText && !htmlContent) {
+                showToast("Écrivez du contenu sur la page blanche avant de terminer.");
+                whiteSheet.focus();
+                return;
+            }
+            updateFinalUrlPreview();
+            finishModal.classList.add("active");
+            document.getElementById("input-article-title").focus();
+        });
+
+        document.getElementById("btn-cancel-finish").addEventListener("click", () => {
+            finishModal.classList.remove("active");
+        });
+
+        // Enregistrement final dans D1 -> ferme les deux popups
+        document.getElementById("btn-save-article").addEventListener("click", async () => {
+            const saveBtn = document.getElementById("btn-save-article");
+            const title = document.getElementById("input-article-title").value.trim();
+            const selectVal = document.getElementById("select-article-category").value;
+            const category = selectVal === NEW_CAT_VALUE
+                ? document.getElementById("input-new-category").value.trim()
+                : selectVal;
+
+            const contentHtml = whiteSheet.innerHTML.trim();
+            const summaryText = whiteSheet.textContent.trim().slice(0, 180);
+
+            if (!title) {
+                showToast("Veuillez saisir le titre de l'article.");
+                document.getElementById("input-article-title").focus();
+                return;
+            }
+
+            if (!category) {
+                showToast("Veuillez choisir ou créer une catégorie.");
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Enregistrement...`;
+
+            try {
+                const payload = {
+                    title,
+                    slug: slugifyTitle(title),
+                    category,
+                    summary: summaryText,
+                    content: contentHtml,
+                    isPublished: 1
+                };
+
+                if (editingArticleId) {
+                    await api.patch(`/api/admin/support/articles/${editingArticleId}`, payload);
+                    showToast("Article mis à jour !");
+                } else {
+                    await api.post("/api/admin/support/articles", payload);
+                    showToast("Article enregistré et publié sur support.mm-cp.uk !");
+                }
+
+                // Ferme les deux popups et actualise la liste des catégories
+                closeAllModals();
+                await loadSupportArticles();
+            } catch (err) {
+                console.error("Erreur sauvegarde article:", err);
+                showToast("Erreur : " + (err.message || "Impossible d'enregistrer l'article."));
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Enregistrer`;
+            }
+        });
+
+        // ======================================================================
+        // ÉVÉNEMENTS DE NAVIGATION
+        // ======================================================================
+        document.getElementById("btn-open-new-editor").addEventListener("click", () => {
+            openEditorModal(null);
+        });
+
+        document.getElementById("btn-cancel-editor").addEventListener("click", () => {
+            closeAllModals();
+        });
+
+        document.getElementById("btn-back-categories").addEventListener("click", () => {
+            selectedCategory = null;
+            renderCurrentView();
+        });
+
+        // ======================================================================
+        // INITIALISATION AUTH & DONNÉES
+        // ======================================================================
+        injecterComposants();
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                chargerProfilNavbar(null, user);
+                loadSupportArticles();
+            } else {
+                window.location.href = "/login.html";
+            }
+        });
+    </script>
+</body>
+
+</html>

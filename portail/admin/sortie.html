@@ -1259,27 +1259,57 @@
             majCarteApercuSortie();
         };
 
+        /* ===== Helpers d'import (compatibles Mac / Safari / Chrome / Windows) ===== */
+        const ACCEPT_AUDIO = "audio/*,.wav,.wave,.aif,.aiff,.mp3,.flac,.m4a,.aac,.ogg";
+        const ACCEPT_ATMOS = "audio/*,.wav,.caf,.m4a,.aif,.aiff";
+
+        // Ouvre le sélecteur de fichiers. L'input est rattaché au DOM le temps du choix :
+        // sur Safari/Mac un input jamais ajouté à la page peut être détruit avant "change".
+        function ouvrirSelecteurFichier(acceptAttr, onFile) {
+            const input = document.createElement("input");
+            input.type = "file";
+            if (acceptAttr) input.accept = acceptAttr;
+            input.style.cssText = "position:fixed; left:-9999px; top:0; opacity:0; width:1px; height:1px;";
+            const nettoyer = () => setTimeout(() => input.remove(), 60000);
+            input.addEventListener("change", () => {
+                const file = input.files && input.files[0];
+                if (file) onFile(file);
+                nettoyer();
+            });
+            input.addEventListener("cancel", nettoyer);
+            document.body.appendChild(input);
+            input.click();
+        }
+
+        // Envoi d'un fichier vers le Worker, avec lecture d'erreur robuste (réponse non-JSON, 413, etc.)
+        async function televerserFichier(uploadType, file) {
+            const formData = new FormData();
+            formData.append("file", file, file.name);
+            const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
+
+            const resp = await fetch(`${WORKER_URL}/api/upload/${uploadType}`, {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${idToken}` },
+                body: formData
+            });
+
+            let resJson = {};
+            const brut = await resp.text();
+            try { resJson = brut ? JSON.parse(brut) : {}; } catch (e) { resJson = {}; }
+
+            if (!resp.ok) {
+                const detail = resJson.error || (resp.status === 413 ? "Fichier trop volumineux" : `Erreur HTTP ${resp.status}`);
+                throw new Error(detail);
+            }
+            const finalUrl = resJson.url || resJson.fileUrl || (resJson.key ? `/api/files/${resJson.key}` : "");
+            if (!finalUrl) throw new Error("Réponse du serveur sans lien de fichier");
+            return finalUrl;
+        }
+
         window.importerMediaSortie = function (uploadType, targetInputId, acceptAttr) {
-            const fileInput = document.createElement("input");
-            fileInput.type = "file";
-            fileInput.accept = acceptAttr || "*/*";
-            fileInput.onchange = async (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
+            ouvrirSelecteurFichier(acceptAttr || "", async (file) => {
                 try {
-                    const formData = new FormData();
-                    formData.append("file", file);
-                    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
-
-                    const resp = await fetch(`${WORKER_URL}/api/upload/${uploadType}`, {
-                        method: "POST",
-                        headers: { "Authorization": `Bearer ${idToken}` },
-                        body: formData
-                    });
-                    const resJson = await resp.json();
-                    if (!resp.ok) throw new Error(resJson.error || "Erreur de téléversement");
-
-                    const finalUrl = resJson.url || resJson.fileUrl || `/api/files/${resJson.key}`;
+                    const finalUrl = await televerserFichier(uploadType, file);
                     const targetEl = document.getElementById(targetInputId);
                     if (targetEl) targetEl.value = finalUrl;
                     majApercusVisuels();
@@ -1287,8 +1317,7 @@
                 } catch (err) {
                     alert("Erreur lors de l'import : " + err.message);
                 }
-            };
-            fileInput.click();
+            });
         };
 
         function majCarteApercuSortie() {
@@ -1484,9 +1513,23 @@
         };
 
         async function convertAudioToWavNative(fileOrBlob) {
-            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const arrayBuffer = await fileOrBlob.arrayBuffer();
-            const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) throw new Error("Ton navigateur ne gère pas la conversion audio.");
+            const audioContext = new AudioCtx();
+            let audioBuffer;
+            try {
+                const arrayBuffer = await fileOrBlob.arrayBuffer();
+                // Forme à callbacks : compatible avec Safari (Mac) qui n'a pas toujours la version Promise
+                audioBuffer = await new Promise((resolve, reject) => {
+                    const p = audioContext.decodeAudioData(arrayBuffer, resolve, reject);
+                    if (p && typeof p.then === "function") p.then(resolve, reject);
+                });
+            } catch (err) {
+                throw new Error("Impossible de lire ce fichier audio (format non reconnu par le navigateur).");
+            } finally {
+                // Safari limite le nombre d'AudioContext ouverts : on le ferme toujours
+                try { await audioContext.close(); } catch (e) { }
+            }
 
             const numOfChan = audioBuffer.numberOfChannels;
             const sampleRate = audioBuffer.sampleRate;
@@ -1512,7 +1555,7 @@
             setUint16(numOfChan * 2);
             setUint16(16);
             setUint32(0x61746164);
-            setUint32(length - pos - 4);
+            setUint32(length - 44);
 
             for (let i = 0; i < audioBuffer.numberOfChannels; i++) {
                 channels.push(audioBuffer.getChannelData(i));
@@ -1678,72 +1721,49 @@
         };
 
         window.importerFichierPisteBrut = function (index, targetInputId, uploadType, acceptAttr) {
-            const fileInput = document.createElement("input");
-            fileInput.type = "file";
-            fileInput.accept = acceptAttr || "audio/*";
-            fileInput.onchange = async (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
+            let accept = acceptAttr;
+            if (!accept) {
+                accept = (uploadType === "atmos") ? ACCEPT_ATMOS : ACCEPT_AUDIO;
+            }
+            ouvrirSelecteurFichier(accept, async (file) => {
                 try {
-                    const formData = new FormData();
-                    formData.append("file", file);
-                    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
-
-                    const resp = await fetch(`${WORKER_URL}/api/upload/${uploadType}`, {
-                        method: "POST",
-                        headers: { "Authorization": `Bearer ${idToken}` },
-                        body: formData
-                    });
-                    const resJson = await resp.json();
-                    if (!resp.ok) throw new Error(resJson.error || "Erreur de téléversement");
-
-                    const finalUrl = resJson.url || resJson.fileUrl || `/api/files/${resJson.key}`;
-                    document.getElementById(targetInputId).value = finalUrl;
+                    const finalUrl = await televerserFichier(uploadType, file);
+                    const targetEl = document.getElementById(targetInputId);
+                    if (!targetEl) throw new Error("Champ de destination introuvable");
+                    targetEl.value = finalUrl;
                     capturerSaisiesPistes();
                     afficherPistesHTML();
                     alert("Fichier importé avec succès !");
                 } catch (err) {
                     alert("Erreur lors de l'import : " + err.message);
                 }
-            };
-            fileInput.click();
+            });
         };
 
-        window.importerAudioLocal = function (index) {
-            const fileInput = document.createElement("input");
-            fileInput.type = "file";
-            fileInput.accept = "audio/*, .mp3, .wav, .flac, .m4a, .aac";
-            fileInput.onchange = async (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
+        // Import avec conversion en WAV (utile sur Mac : AIFF, M4A, MP3, FLAC... -> WAV stéréo)
+        window.importerAudioConverti = function (index, targetInputId, uploadType) {
+            ouvrirSelecteurFichier(ACCEPT_AUDIO, async (file) => {
                 try {
                     alert("Conversion et encodage du fichier en WAV en cours...");
                     const wavBlob = await convertAudioToWavNative(file);
                     const safeName = file.name.replace(/\.[^/.]+$/, "") + ".wav";
                     const convertedFile = new File([wavBlob], safeName, { type: "audio/wav" });
 
-                    const formData = new FormData();
-                    formData.append("file", convertedFile);
-                    const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : "";
-
-                    const resp = await fetch(`${WORKER_URL}/api/upload/track`, {
-                        method: "POST",
-                        headers: { "Authorization": `Bearer ${idToken}` },
-                        body: formData
-                    });
-                    const resJson = await resp.json();
-                    if (!resp.ok) throw new Error(resJson.error || "Erreur de téléversement");
-
-                    const finalUrl = resJson.url || `/api/files/${resJson.key}`;
-                    document.getElementById(`t-audio-${index}`).value = finalUrl;
+                    const finalUrl = await televerserFichier(uploadType, convertedFile);
+                    const targetEl = document.getElementById(targetInputId);
+                    if (!targetEl) throw new Error("Champ de destination introuvable");
+                    targetEl.value = finalUrl;
                     capturerSaisiesPistes();
                     afficherPistesHTML();
                     alert("Fichier converti en WAV et importé avec succès !");
                 } catch (err) {
                     alert("Erreur lors de l'import : " + err.message);
                 }
-            };
-            fileInput.click();
+            });
+        };
+
+        window.importerAudioLocal = function (index) {
+            window.importerAudioConverti(index, `t-audio-${index}`, "track");
         };
 
         window.importerAudioLien = async function (index) {
@@ -1959,7 +1979,7 @@
                                 <label>Fichier Audio Principal (Stéréo WAV)</label>
                                 <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
                                     <button type="button" class="btn-action-audio" onclick="importerAudioLocal(${i})">+ Importer et convertir en WAV</button>
-                                    <button type="button" class="btn-action-audio" style="background:#10b981;" onclick="importerFichierPisteBrut(${i}, 't-audio-${i}', 'track', 'audio/*,.wav,.mp3,.flac,.m4a')">+ Importer fichier brut</button>
+                                    <button type="button" class="btn-action-audio" style="background:#10b981;" onclick="importerFichierPisteBrut(${i}, 't-audio-${i}', 'track')">+ Importer fichier brut</button>
                                     <button type="button" class="btn-action-audio" style="background:#555;" onclick="importerAudioLien(${i})">+ Importer via lien</button>
                                 </div>
                                 <input type="text" id="t-audio-${i}" class="form-control" value="${escapeAttr(t.audioUrl || '')}" placeholder="URL ou clé R2 du fichier audio" oninput="majApercuAudio(${i}, 'main')">
@@ -1971,7 +1991,8 @@
                             <div class="form-group full-width" style="background: rgba(0,0,0,0.02); padding: 14px; border-radius: 16px;">
                                 <label>Instrumental Audio URL (Stéréo)</label>
                                 <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                                    <button type="button" class="btn-action-audio" style="background:#6366f1;" onclick="importerFichierPisteBrut(${i}, 't-inst-${i}', 'inst', 'audio/*,.wav,.mp3,.flac,.m4a')">+ Importer Instrumental</button>
+                                    <button type="button" class="btn-action-audio" style="background:#6366f1;" onclick="importerAudioConverti(${i}, 't-inst-${i}', 'inst')">+ Importer et convertir en WAV</button>
+                                    <button type="button" class="btn-action-audio" style="background:#4f46e5;" onclick="importerFichierPisteBrut(${i}, 't-inst-${i}', 'inst')">+ Importer fichier brut</button>
                                 </div>
                                 <input type="text" id="t-inst-${i}" class="form-control" value="${escapeAttr(t.instrumentalAudioUrl || '')}" placeholder="URL du fichier instrumental" oninput="majApercuAudio(${i}, 'inst')">
                                 <div id="preview-audio-inst-${i}" class="audio-preview">
@@ -1982,7 +2003,8 @@
                             <div class="form-group full-width" style="background: rgba(0,0,0,0.02); padding: 14px; border-radius: 16px;">
                                 <label>A cappella Audio URL (Stéréo)</label>
                                 <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                                    <button type="button" class="btn-action-audio" style="background:#db2777;" onclick="importerFichierPisteBrut(${i}, 't-acap-${i}', 'acap', 'audio/*,.wav,.mp3,.flac,.m4a')">+ Importer A cappella</button>
+                                    <button type="button" class="btn-action-audio" style="background:#db2777;" onclick="importerAudioConverti(${i}, 't-acap-${i}', 'acap')">+ Importer et convertir en WAV</button>
+                                    <button type="button" class="btn-action-audio" style="background:#be185d;" onclick="importerFichierPisteBrut(${i}, 't-acap-${i}', 'acap')">+ Importer fichier brut</button>
                                 </div>
                                 <input type="text" id="t-acap-${i}" class="form-control" value="${escapeAttr(t.acappellaAudioUrl || '')}" placeholder="URL du fichier a cappella" oninput="majApercuAudio(${i}, 'acap')">
                                 <div id="preview-audio-acap-${i}" class="audio-preview">
@@ -1993,7 +2015,7 @@
                             <div class="form-group" style="background: rgba(37, 99, 235, 0.04); padding: 14px; border-radius: 16px;">
                                 <label style="color:#2563eb;">Dolby Atmos URL (Principal)</label>
                                 <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                                    <button type="button" class="btn-action-audio" style="background:#2563eb;" onclick="importerFichierPisteBrut(${i}, 't-atmos-${i}', 'atmos', 'audio/*,.wav,.caf,.m4a')">+ Importer Atmos</button>
+                                    <button type="button" class="btn-action-audio" style="background:#2563eb;" onclick="importerFichierPisteBrut(${i}, 't-atmos-${i}', 'atmos')">+ Importer Atmos</button>
                                 </div>
                                 <input type="text" id="t-atmos-${i}" class="form-control" value="${escapeAttr(t.atmosAudioUrl || '')}" placeholder="Lien .wav / .caf Atmos" oninput="majApercuAudio(${i}, 'atmos')">
                                 <div id="preview-audio-atmos-${i}" class="audio-preview">
@@ -2004,7 +2026,7 @@
                             <div class="form-group" style="background: rgba(37, 99, 235, 0.04); padding: 14px; border-radius: 16px;">
                                 <label style="color:#2563eb;">Dolby Atmos URL (Instrumental)</label>
                                 <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
-                                    <button type="button" class="btn-action-audio" style="background:#2563eb;" onclick="importerFichierPisteBrut(${i}, 't-atmos-inst-${i}', 'atmos', 'audio/*,.wav,.caf,.m4a')">+ Importer Atmos Instru</button>
+                                    <button type="button" class="btn-action-audio" style="background:#2563eb;" onclick="importerFichierPisteBrut(${i}, 't-atmos-inst-${i}', 'atmos')">+ Importer Atmos Instru</button>
                                 </div>
                                 <input type="text" id="t-atmos-inst-${i}" class="form-control" value="${escapeAttr(t.atmosInstrumentalAudioUrl || '')}" placeholder="Lien instru Atmos" oninput="majApercuAudio(${i}, 'atmosInst')">
                                 <div id="preview-audio-atmos-inst-${i}" class="audio-preview">
@@ -2220,7 +2242,7 @@
 
             if (fileInput.files && fileInput.files[0]) {
                 const file = fileInput.files[0];
-                if (file.type !== "video/mp4") {
+                if (file.type !== "video/mp4" && !/\.mp4$/i.test(file.name)) {
                     alert("Le fichier de la pochette animée doit être au format MP4.");
                     return;
                 }

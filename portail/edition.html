@@ -1016,10 +1016,119 @@
             font-size: 12px;
             font-weight: bold;
         }
+    
+
+        /* ===== Écran trop petit : l'éditeur demande un écran plus grand ===== */
+        #ecran-trop-petit {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2147483000;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            box-sizing: border-box;
+            text-align: center;
+            background: #FFEFF4;
+            color: #222222;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        html.ecran-trop-petit-actif #ecran-trop-petit {
+            display: flex;
+        }
+
+        html.ecran-trop-petit-actif,
+        html.ecran-trop-petit-actif body {
+            overflow: hidden !important;
+        }
+
+        #ecran-trop-petit .etp-carte {
+            max-width: 420px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 34px 26px 30px;
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(252, 143, 176, 0.35);
+            box-shadow: 0 18px 48px rgba(252, 143, 176, 0.25);
+        }
+
+        #ecran-trop-petit svg {
+            color: #FC8FB0;
+            margin-bottom: 14px;
+        }
+
+        #ecran-trop-petit h2 {
+            margin: 0 0 12px;
+            font-size: 22px;
+        }
+
+        #ecran-trop-petit p {
+            margin: 0 0 12px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        #ecran-trop-petit .etp-btn {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 12px 26px;
+            border-radius: 999px;
+            background: #FC8FB0;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            #ecran-trop-petit {
+                background: #2c000d;
+                color: #ffffff;
+            }
+
+            #ecran-trop-petit .etp-carte {
+                background: rgba(0, 0, 0, 0.35);
+                border-color: rgba(252, 143, 176, 0.3);
+                box-shadow: none;
+            }
+        }
     </style>
 </head>
 
 <body>
+    <!-- ÉCRAN TROP PETIT -->
+    <div id="ecran-trop-petit" role="alertdialog" aria-modal="true" aria-labelledby="etp-titre">
+        <div class="etp-carte">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="13" rx="2" stroke="currentColor" stroke-width="1.8"></rect>
+                <path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            </svg>
+            <h2 id="etp-titre">Écran trop petit</h2>
+            <p>L'éditeur de sortie n'est pas disponible sur téléphone ni sur un écran trop étroit.</p>
+            <p>Veuillez ouvrir cette page sur un ordinateur ou une tablette en mode paysage (ou agrandir la fenêtre)
+                pour continuer.</p>
+            <a class="etp-btn" href="sorties.html">Retour aux sorties</a>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var LARGEUR_MIN = 900;
+            function ecranTropPetit() {
+                var largeur = window.innerWidth || document.documentElement.clientWidth || 0;
+                var petitCote = Math.min(screen.width || largeur, screen.height || largeur);
+                var tactile = (navigator.maxTouchPoints || 0) > 0 || ("ontouchstart" in window);
+                return largeur < LARGEUR_MIN || (tactile && petitCote < 600);
+            }
+            function maj() {
+                document.documentElement.classList.toggle("ecran-trop-petit-actif", ecranTropPetit());
+            }
+            maj();
+            window.addEventListener("resize", maj);
+            window.addEventListener("orientationchange", function () { setTimeout(maj, 200); });
+        })();
+    </script>
 
     <div class="navbar">
         <img src="/assets/img/logo/logo-rose.svg" alt="MM-CP">
@@ -1426,7 +1535,7 @@
                         pistes (Bibliothèque)</button>
                 </div>
 
-                <input type="file" id="file-audio-main" accept="audio/*, .wav, .mp3, .flac, .aac, .m4a, .alac"
+                <input type="file" id="file-audio-main" 
                     style="display:none;" multiple onchange="traiterUploadFichierAudio()">
                 <div class="progress-bar" id="progress-main-container">
                     <div class="progress-fill" id="progress-main-fill"></div>
@@ -1731,9 +1840,9 @@
                         <div style="display:flex; gap:10px; margin-top:4px; align-items:center;">
                             <button type="button" class="btn-side btn-save"
                                 onclick="document.getElementById('file-audio-atmos').click()">Importer Dolby Atmos
-                                (.wav)</button>
+                                (tout format audio)</button>
                         </div>
-                        <input type="file" id="file-audio-atmos" accept=".wav, audio/wav" style="display:none;"
+                        <input type="file" id="file-audio-atmos" style="display:none;"
                             onchange="traiterUploadAtmos()">
                         <div class="progress-bar" id="progress-atmos-container">
                             <div class="progress-fill" id="progress-atmos-fill"></div>
@@ -1745,9 +1854,9 @@
                         <div style="display:flex; gap:10px; margin-top:4px; align-items:center;">
                             <button type="button" class="btn-side btn-save"
                                 onclick="document.getElementById('file-audio-inst').click()">Importer Instrumental
-                                (.wav)</button>
+                                (tout format audio)</button>
                         </div>
-                        <input type="file" id="file-audio-inst" accept=".wav, audio/wav" style="display:none;"
+                        <input type="file" id="file-audio-inst" style="display:none;"
                             onchange="traiterUploadInstrumental()">
                         <div class="progress-bar" id="progress-inst-container">
                             <div class="progress-fill" id="progress-inst-fill"></div>
@@ -1759,9 +1868,9 @@
                         <div style="display:flex; gap:10px; margin-top:4px; align-items:center;">
                             <button type="button" class="btn-side btn-save"
                                 onclick="document.getElementById('file-audio-acap').click()">Importer A cappella
-                                (.wav)</button>
+                                (tout format audio)</button>
                         </div>
-                        <input type="file" id="file-audio-acap" accept=".wav, audio/wav" style="display:none;"
+                        <input type="file" id="file-audio-acap" style="display:none;"
                             onchange="traiterUploadAcappella()">
                         <div class="progress-bar" id="progress-acap-container">
                             <div class="progress-fill" id="progress-acap-fill"></div>
@@ -1933,52 +2042,814 @@
             return `${clean} ${construireSuffixeCopyright()}`;
         }
 
-        async function convertAudioToWavNative(fileOrBlob) {
-            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const arrayBuffer = await fileOrBlob.arrayBuffer();
-            const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+        /* =====================================================================
+           MMAC : conversion audio vers WAV, sans aucune perte.
 
-            const numOfChan = audioBuffer.numberOfChannels;
-            const sampleRate = audioBuffer.sampleRate;
-            const length = audioBuffer.length * numOfChan * 2 + 44;
-            const buffer = new ArrayBuffer(length);
-            const view = new DataView(buffer);
-            const channels = [];
-            let offset = 0;
-            let pos = 0;
+           Principe :
+           - WAV PCM / flottant : envoyé tel quel (octets identiques, métadonnées
+             BWF / ADM Dolby Atmos conservées). Rien n'est ré-encodé.
+           - AIFF / AIFF-C / CAF (PCM) / FLAC : lus et réécrits par notre propre
+             code, avec la MÊME fréquence, la MÊME profondeur de bits et le MÊME
+             nombre de canaux. On ne passe jamais par WebAudio (qui rééchantillonne
+             à la fréquence de la carte son).
+           - MP3 / AAC / M4A / Ogg / Opus / ALAC... : décodés par le navigateur dans
+             un OfflineAudioContext réglé sur la fréquence native du fichier (lue
+             dans l'en-tête), puis écrits en PCM 24 bits (16 bits pour de l'ALAC
+             16 bits). Si le navigateur ne sait pas décoder le format (ex. WMA,
+             Ogg sous Safari), ffmpeg.wasm est chargé à la demande.
+           - Les WAV produits portent la marque MMAC (chunk LIST/INFO : ISFT=MMAC).
+           ===================================================================== */
+        const MMAC = (() => {
+            "use strict";
 
-            function setUint16(data) { view.setUint16(offset, data, true); offset += 2; }
-            function setUint32(data) { view.setUint32(offset, data, true); offset += 4; }
+            const BLOC = 4 * 1024 * 1024;
+            const LIMITE_WAV = 4 * 1024 * 1024 * 1024 - 2 * 1024 * 1024;
 
-            setUint32(0x46464952);
-            setUint32(length - 8);
-            setUint32(0x45564157);
-            setUint32(0x20746d66);
-            setUint32(16);
-            setUint16(1);
-            setUint16(numOfChan);
-            setUint32(sampleRate);
-            setUint32(sampleRate * 2 * numOfChan);
-            setUint16(numOfChan * 2);
-            setUint16(16);
-            setUint32(0x61746164);
-            setUint32(length - pos - 4);
+            class ErreurMMAC extends Error { }
 
-            for (let i = 0; i < audioBuffer.numberOfChannels; i++) {
-                channels.push(audioBuffer.getChannelData(i));
+            const G = typeof globalThis !== "undefined" ? globalThis : window;
+
+            /* ---------- utilitaires binaires ---------- */
+            const txt = (u, o, n) => { let s = ""; for (let i = 0; i < n && o + i < u.length; i++) s += String.fromCharCode(u[o + i]); return s; };
+            const u16be = (u, o) => (u[o] << 8) | u[o + 1];
+            const u16le = (u, o) => u[o] | (u[o + 1] << 8);
+            const u32be = (u, o) => u[o] * 16777216 + ((u[o + 1] << 16) | (u[o + 2] << 8) | u[o + 3]);
+            const u32le = (u, o) => u[o] + (u[o + 1] << 8) + (u[o + 2] << 16) + u[o + 3] * 16777216;
+            const u64be = (u, o) => u32be(u, o) * 4294967296 + u32be(u, o + 4);
+            const lireOctets = async (blob, debut, longueur) =>
+                new Uint8Array(await blob.slice(debut, debut + longueur).arrayBuffer());
+
+            const conteneurBits = (b) => (b <= 8 ? 8 : b <= 16 ? 16 : b <= 24 ? 24 : 32);
+
+            /* ---------- fabrication de l'en-tête WAV ---------- */
+            function masqueCanaux(n) {
+                return ({ 3: 0x7, 4: 0x33, 5: 0x37, 6: 0x3F, 7: 0x13F, 8: 0x63F })[n] || 0;
             }
 
-            while (pos < audioBuffer.length) {
-                for (let i = 0; i < numOfChan; i++) {
-                    let sample = Math.max(-1, Math.min(1, channels[i][pos]));
-                    sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767) | 0;
-                    view.setInt16(offset, sample, true);
-                    offset += 2;
+            function chunkInfo(id, texte) {
+                const octets = [];
+                for (let i = 0; i < texte.length; i++) octets.push(texte.charCodeAt(i) & 0x7F);
+                octets.push(0);
+                if (octets.length & 1) octets.push(0);
+                const u = new Uint8Array(8 + octets.length);
+                for (let i = 0; i < 4; i++) u[i] = id.charCodeAt(i);
+                new DataView(u.buffer).setUint32(4, octets.length, true);
+                u.set(octets, 8);
+                return u;
+            }
+
+            function construireWav({ canaux, frequence, bits, flottant, tailleData, source }) {
+                const etendu = canaux > 2;
+                const tailleFmt = etendu ? 40 : 16;
+                const alignement = canaux * (bits / 8);
+                const info = [
+                    chunkInfo("ISFT", "MMAC"),
+                    chunkInfo("ICMT", "MMAC | conversion sans perte | source : " + source)
+                ];
+                const tailleInfo = 4 + info.reduce((s, c) => s + c.length, 0);
+                const tailleFact = flottant ? 12 : 0;
+                const pad = tailleData & 1;
+                const tailleRiff = 4 + (8 + tailleFmt) + tailleFact + 8 + tailleData + pad + 8 + tailleInfo;
+                if (tailleRiff > 0xFFFFFFFF) throw new ErreurMMAC("Le fichier converti dépasserait 4 Go (limite du format WAV).");
+
+                const tete = new Uint8Array(12 + 8 + tailleFmt + tailleFact + 8);
+                const v = new DataView(tete.buffer);
+                let o = 0;
+                const ecrireId = (s) => { for (let i = 0; i < 4; i++) tete[o++] = s.charCodeAt(i); };
+                const u32 = (x) => { v.setUint32(o, x, true); o += 4; };
+                const u16 = (x) => { v.setUint16(o, x, true); o += 2; };
+
+                ecrireId("RIFF"); u32(tailleRiff); ecrireId("WAVE");
+                ecrireId("fmt "); u32(tailleFmt);
+                u16(etendu ? 0xFFFE : (flottant ? 3 : 1));
+                u16(canaux); u32(frequence); u32(frequence * alignement); u16(alignement); u16(bits);
+                if (etendu) {
+                    u16(22); u16(bits); u32(masqueCanaux(canaux));
+                    // GUID KSDATAFORMAT_SUBTYPE_PCM / IEEE_FLOAT
+                    u16(flottant ? 3 : 1); u16(0); u16(0); u16(0x0010);
+                    tete.set([0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71], o); o += 8;
                 }
-                pos++;
+                if (flottant) {
+                    ecrireId("fact"); u32(4);
+                    u32(Math.floor(tailleData / alignement));
+                }
+                ecrireId("data"); u32(tailleData);
+
+                const fin = new Uint8Array((pad ? 1 : 0) + 8 + tailleInfo);
+                const vf = new DataView(fin.buffer);
+                let f = 0;
+                if (pad) fin[f++] = 0;
+                fin.set([0x4C, 0x49, 0x53, 0x54], f); f += 4; // "LIST"
+                vf.setUint32(f, tailleInfo, true); f += 4;
+                fin.set([0x49, 0x4E, 0x46, 0x4F], f); f += 4; // "INFO"
+                for (const c of info) { fin.set(c, f); f += c.length; }
+                return { tete, fin };
             }
-            return new Blob([buffer], { type: "audio/wav" });
+
+            function assemblerWav(parties, params) {
+                const taille = parties.reduce((s, p) => s + (p.size !== undefined ? p.size : p.byteLength), 0);
+                if (taille > LIMITE_WAV) throw new ErreurMMAC("Le fichier converti dépasserait 4 Go (limite du format WAV).");
+                const { tete, fin } = construireWav({ ...params, tailleData: taille });
+                return new Blob([tete, ...parties, fin], { type: "audio/wav" });
+            }
+
+            /* ---------- lecture WAV ---------- */
+            async function analyserWav(fichier) {
+                if (fichier.size < 12) return null;
+                const t = await lireOctets(fichier, 0, 12);
+                const id = txt(t, 0, 4);
+                if (!(id === "RIFF" || id === "RF64" || id === "BW64") || txt(t, 8, 4) !== "WAVE") return null;
+                let pos = 12, fmt = null, data = null;
+                while (pos + 8 <= fichier.size) {
+                    const h = await lireOctets(fichier, pos, 8);
+                    const cid = txt(h, 0, 4), taille = u32le(h, 4);
+                    if (cid === "fmt ") {
+                        const f = await lireOctets(fichier, pos + 8, Math.min(taille, 40));
+                        let tag = u16le(f, 0);
+                        if (tag === 0xFFFE && f.length >= 26) tag = u16le(f, 24);
+                        fmt = { tag, canaux: u16le(f, 2), frequence: u32le(f, 4), bits: u16le(f, 14) };
+                    } else if (cid === "data") {
+                        data = { debut: pos + 8, taille };
+                        break;
+                    }
+                    if (taille === 0xFFFFFFFF) break;
+                    pos += 8 + taille + (taille & 1);
+                }
+                if (!fmt || !data) return null;
+                return { ...fmt, data };
+            }
+
+            /* ---------- PCM brut (AIFF, CAF) -> WAV ---------- */
+            async function convertirPcmBrut(p, progression) {
+                const { fichier, debut, taille, canaux, frequence, bitsConteneur, flottant, grosBoutiste, signe8, etiquette } = p;
+                const octets = bitsConteneur / 8;
+                const alignement = canaux * octets;
+                const totalOctets = Math.floor(Math.min(taille, fichier.size - debut) / alignement) * alignement;
+                if (totalOctets <= 0) throw new ErreurMMAC("Aucune donnée audio dans le fichier.");
+                const tailleBloc = Math.max(1, Math.floor(BLOC / alignement)) * alignement;
+                const parties = [];
+                for (let off = 0; off < totalOctets; off += tailleBloc) {
+                    const n = Math.min(tailleBloc, totalOctets - off);
+                    const src = await lireOctets(fichier, debut + off, n);
+                    let sortie;
+                    if (octets === 1) {
+                        sortie = src;
+                        if (signe8) for (let i = 0; i < n; i++) sortie[i] ^= 0x80;
+                    } else if (grosBoutiste) {
+                        sortie = new Uint8Array(n);
+                        if (octets === 2) for (let i = 0; i < n; i += 2) { sortie[i] = src[i + 1]; sortie[i + 1] = src[i]; }
+                        else if (octets === 3) for (let i = 0; i < n; i += 3) { sortie[i] = src[i + 2]; sortie[i + 1] = src[i + 1]; sortie[i + 2] = src[i]; }
+                        else if (octets === 4) for (let i = 0; i < n; i += 4) { sortie[i] = src[i + 3]; sortie[i + 1] = src[i + 2]; sortie[i + 2] = src[i + 1]; sortie[i + 3] = src[i]; }
+                        else for (let i = 0; i < n; i += 8) for (let k = 0; k < 8; k++) sortie[i + k] = src[i + 7 - k];
+                    } else {
+                        sortie = src;
+                    }
+                    parties.push(new Blob([sortie]));
+                    progression((off + n) / totalOctets);
+                }
+                const source = `${etiquette} ${frequence} Hz ${p.bitsOrigine || bitsConteneur} bit${flottant ? " float" : ""} ${canaux} ch`;
+                const blob = assemblerWav(parties, { canaux, frequence, bits: bitsConteneur, flottant, source });
+                return {
+                    blob, conserve: false,
+                    info: { format: etiquette, frequence, bits: bitsConteneur, flottant, canaux, sansPerte: true }
+                };
+            }
+
+            /* ---------- AIFF / AIFF-C ---------- */
+            function ext80(u, o) {
+                const exposant = ((u[o] & 0x7F) << 8) | u[o + 1];
+                const mantisse = u32be(u, o + 2) * 4294967296 + u32be(u, o + 6);
+                if (exposant === 0 && mantisse === 0) return 0;
+                return Math.round(mantisse * Math.pow(2, exposant - 16383 - 63));
+            }
+
+            async function convertirAiff(fichier, progression) {
+                const tete = await lireOctets(fichier, 0, 12);
+                let pos = 12, comm = null, ssnd = null;
+                while (pos + 8 <= fichier.size && !(comm && ssnd)) {
+                    const h = await lireOctets(fichier, pos, 8);
+                    const id = txt(h, 0, 4), taille = u32be(h, 4);
+                    if (id === "COMM") {
+                        const c = await lireOctets(fichier, pos + 8, Math.min(taille, 64));
+                        comm = {
+                            canaux: u16be(c, 0), trames: u32be(c, 2), bits: u16be(c, 6), frequence: ext80(c, 8),
+                            compression: txt(tete, 8, 4) === "AIFC" && c.length >= 22 ? txt(c, 18, 4) : "NONE"
+                        };
+                    } else if (id === "SSND") {
+                        const s = await lireOctets(fichier, pos + 8, 8);
+                        const decalage = u32be(s, 0);
+                        ssnd = { debut: pos + 16 + decalage, taille: Math.max(0, taille - 8 - decalage) };
+                    }
+                    pos += 8 + taille + (taille & 1);
+                }
+                if (!comm || !ssnd) throw new ErreurMMAC("Fichier AIFF incomplet.");
+                const comp = comm.compression;
+                const info = { fichier, debut: ssnd.debut, canaux: comm.canaux, frequence: comm.frequence, etiquette: "AIFF" };
+                if (comm.trames > 0) ssnd.taille = Math.min(ssnd.taille, comm.trames * comm.canaux * Math.ceil(comm.bits / 8));
+                if (comp === "NONE" || comp === "twos" || comp === "sowt" || comp === "in24" || comp === "in32") {
+                    return convertirPcmBrut({
+                        ...info, taille: ssnd.taille, bitsConteneur: conteneurBits(comm.bits), bitsOrigine: comm.bits,
+                        flottant: false, grosBoutiste: comp !== "sowt", signe8: true
+                    }, progression);
+                }
+                if (comp === "fl32" || comp === "FL32" || comp === "fl64" || comp === "FL64") {
+                    const b = comp.toLowerCase() === "fl32" ? 32 : 64;
+                    return convertirPcmBrut({
+                        ...info, taille: ssnd.taille, bitsConteneur: b, bitsOrigine: b,
+                        flottant: true, grosBoutiste: true, signe8: false
+                    }, progression);
+                }
+                return { decodage: { frequence: comm.frequence, canaux: comm.canaux, format: "AIFF-C " + comp } };
+            }
+
+            /* ---------- CAF ---------- */
+            async function convertirCaf(fichier, progression) {
+                let pos = 8, desc = null, data = null;
+                while (pos + 12 <= fichier.size && !(desc && data)) {
+                    const h = await lireOctets(fichier, pos, 12);
+                    const id = txt(h, 0, 4);
+                    let taille = u64be(h, 4);
+                    if (h[4] === 0xFF && h[5] === 0xFF) taille = fichier.size - (pos + 12);
+                    if (id === "desc") {
+                        const d = await lireOctets(fichier, pos + 12, 32);
+                        desc = {
+                            frequence: new DataView(d.buffer).getFloat64(0, false), format: txt(d, 8, 4),
+                            flags: u32be(d, 12), canaux: u32be(d, 24), bits: u32be(d, 28)
+                        };
+                    } else if (id === "data") {
+                        data = { debut: pos + 12 + 4, taille: Math.max(0, taille - 4) };
+                    }
+                    pos += 12 + taille;
+                }
+                if (!desc || !data) throw new ErreurMMAC("Fichier CAF incomplet.");
+                if (desc.format !== "lpcm") {
+                    return { decodage: { frequence: Math.round(desc.frequence), canaux: desc.canaux, format: "CAF " + desc.format } };
+                }
+                const flottant = !!(desc.flags & 1), petitBoutiste = !!(desc.flags & 2);
+                return convertirPcmBrut({
+                    fichier, debut: data.debut, taille: data.taille, canaux: desc.canaux, frequence: Math.round(desc.frequence),
+                    bitsConteneur: conteneurBits(desc.bits), bitsOrigine: desc.bits, flottant,
+                    grosBoutiste: !petitBoutiste, signe8: true, etiquette: "CAF"
+                }, progression);
+            }
+
+            /* ---------- FLAC (décodeur intégré, sans perte, tout débit / toute fréquence) ---------- */
+            class LecteurBits {
+                constructor(buf, pos) { this.buf = buf; this.pos = pos; }
+                lire(n) {
+                    let r = 0;
+                    while (n > 0) {
+                        const o = this.pos >> 3;
+                        if (o >= this.buf.length) throw new ErreurMMAC("FLAC tronqué.");
+                        const dispo = 8 - (this.pos & 7), prend = n < dispo ? n : dispo;
+                        r = r * (1 << prend) + ((this.buf[o] >> (dispo - prend)) & ((1 << prend) - 1));
+                        this.pos += prend; n -= prend;
+                    }
+                    return r;
+                }
+                signe(n) {
+                    if (n === 0) return 0;
+                    const v = this.lire(n);
+                    return v >= Math.pow(2, n - 1) ? v - Math.pow(2, n) : v;
+                }
+                unaire() {
+                    let c = 0;
+                    for (; ;) {
+                        const o = this.pos >> 3;
+                        if (o >= this.buf.length) throw new ErreurMMAC("FLAC tronqué.");
+                        const decal = this.pos & 7;
+                        const masque = this.buf[o] & (0xFF >> decal);
+                        if (masque === 0) { c += 8 - decal; this.pos += 8 - decal; continue; }
+                        const lead = Math.clz32(masque) - 24;
+                        c += lead - decal; this.pos += lead - decal + 1;
+                        return c;
+                    }
+                }
+            }
+
+            function lireStreamInfo(u, b) {
+                return {
+                    frequence: (u[b + 10] << 12) | (u[b + 11] << 4) | (u[b + 12] >> 4),
+                    canaux: ((u[b + 12] >> 1) & 7) + 1,
+                    bits: (((u[b + 12] & 1) << 4) | (u[b + 13] >> 4)) + 1,
+                    total: (u[b + 13] & 15) * 4294967296 + u32be(u, b + 14)
+                };
+            }
+
+            function decoderResidu(br, n, ordre, dest) {
+                const methode = br.lire(2);
+                if (methode > 1) throw new ErreurMMAC("FLAC : méthode de résidu invalide.");
+                const ordreP = br.lire(4), nbP = 1 << ordreP;
+                const bitsParam = methode === 0 ? 4 : 5, echap = methode === 0 ? 15 : 31;
+                const tailleP = n >> ordreP;
+                let i = ordre;
+                for (let p = 0; p < nbP; p++) {
+                    const param = br.lire(bitsParam);
+                    const nEch = p === 0 ? tailleP - ordre : tailleP;
+                    if (nEch < 0) throw new ErreurMMAC("FLAC : partition invalide.");
+                    if (param === echap) {
+                        const nb = br.lire(5);
+                        for (let k = 0; k < nEch; k++) dest[i++] = nb ? br.signe(nb) : 0;
+                    } else {
+                        const mul = Math.pow(2, param);
+                        for (let k = 0; k < nEch; k++) {
+                            const q = br.unaire();
+                            const u = q * mul + (param ? br.lire(param) : 0);
+                            dest[i++] = (u & 1) ? -((u + 1) / 2) : u / 2;
+                        }
+                    }
+                }
+            }
+
+            function decoderSousTrame(br, n, bps, dest) {
+                br.pos += 1;
+                const type = br.lire(6);
+                let gaspille = 0;
+                if (br.lire(1)) gaspille = br.unaire() + 1;
+                const b = bps - gaspille;
+                if (type === 0) {
+                    const v = br.signe(b);
+                    for (let i = 0; i < n; i++) dest[i] = v;
+                } else if (type === 1) {
+                    for (let i = 0; i < n; i++) dest[i] = br.signe(b);
+                } else if (type >= 8 && type <= 12) {
+                    const ordre = type - 8;
+                    for (let i = 0; i < ordre; i++) dest[i] = br.signe(b);
+                    decoderResidu(br, n, ordre, dest);
+                    switch (ordre) {
+                        case 1: for (let i = 1; i < n; i++) dest[i] += dest[i - 1]; break;
+                        case 2: for (let i = 2; i < n; i++) dest[i] += 2 * dest[i - 1] - dest[i - 2]; break;
+                        case 3: for (let i = 3; i < n; i++) dest[i] += 3 * dest[i - 1] - 3 * dest[i - 2] + dest[i - 3]; break;
+                        case 4: for (let i = 4; i < n; i++) dest[i] += 4 * dest[i - 1] - 6 * dest[i - 2] + 4 * dest[i - 3] - dest[i - 4]; break;
+                    }
+                } else if (type >= 32) {
+                    const ordre = type - 31;
+                    for (let i = 0; i < ordre; i++) dest[i] = br.signe(b);
+                    const precision = br.lire(4) + 1;
+                    if (precision === 16) throw new ErreurMMAC("FLAC : précision LPC invalide.");
+                    const decalage = br.signe(5);
+                    const coefs = new Array(ordre);
+                    for (let j = 0; j < ordre; j++) coefs[j] = br.signe(precision);
+                    decoderResidu(br, n, ordre, dest);
+                    const div = Math.pow(2, decalage);
+                    for (let i = ordre; i < n; i++) {
+                        let somme = 0;
+                        for (let j = 0; j < ordre; j++) somme += coefs[j] * dest[i - 1 - j];
+                        dest[i] += Math.floor(somme / div);
+                    }
+                } else {
+                    throw new ErreurMMAC("FLAC : type de sous-trame inconnu.");
+                }
+                if (gaspille) { const m = Math.pow(2, gaspille); for (let i = 0; i < n; i++) dest[i] *= m; }
+            }
+
+            async function convertirFlac(fichier, debutFlac, progression) {
+                const buf = new Uint8Array(await fichier.arrayBuffer());
+                let p = debutFlac;
+                if (txt(buf, p, 4) !== "fLaC") throw new ErreurMMAC("Fichier FLAC invalide.");
+                p += 4;
+                let si = null, dernier = false;
+                while (!dernier && p + 4 <= buf.length) {
+                    const h = buf[p]; dernier = !!(h & 0x80);
+                    const type = h & 0x7F, len = (buf[p + 1] << 16) | (buf[p + 2] << 8) | buf[p + 3];
+                    if (type === 0 && len >= 34) si = lireStreamInfo(buf, p + 4);
+                    p += 4 + len;
+                }
+                if (!si) throw new ErreurMMAC("FLAC : STREAMINFO introuvable.");
+                const { frequence, canaux, bits } = si;
+                const cb = conteneurBits(bits), octets = cb / 8;
+                const Tab = bits >= 32 ? Float64Array : Int32Array;
+                const br = new LecteurBits(buf, p * 8);
+                const parties = [];
+                let sortie = new Uint8Array(BLOC), os = 0, vs = new DataView(sortie.buffer);
+                const decalBits = Math.pow(2, cb - bits);
+                let echantillons = 0, dest = [];
+                const TAILLES_BITS = [0, 8, 12, 0, 16, 20, 24, 32];
+
+                for (; ;) {
+                    const o = br.pos >> 3;
+                    if (o + 5 >= buf.length) break;
+                    if (buf[o] !== 0xFF || (buf[o + 1] & 0xFC) !== 0xF8) break;
+                    br.pos += 16;
+                    const codeBloc = br.lire(4), codeFreq = br.lire(4);
+                    const codeCan = br.lire(4), codeBits = br.lire(3); br.lire(1);
+                    const b0 = br.lire(8);
+                    const extra = b0 < 0xC0 ? 0 : b0 < 0xE0 ? 1 : b0 < 0xF0 ? 2 : b0 < 0xF8 ? 3 : b0 < 0xFC ? 4 : b0 < 0xFE ? 5 : 6;
+                    br.pos += extra * 8;
+                    let n;
+                    if (codeBloc === 1) n = 192;
+                    else if (codeBloc >= 2 && codeBloc <= 5) n = 576 << (codeBloc - 2);
+                    else if (codeBloc === 6) n = br.lire(8) + 1;
+                    else if (codeBloc === 7) n = br.lire(16) + 1;
+                    else if (codeBloc >= 8) n = 256 << (codeBloc - 8);
+                    else throw new ErreurMMAC("FLAC : taille de bloc invalide.");
+                    // fréquence optionnelle dans l'en-tête de trame (on utilise celle du STREAMINFO)
+                    if (codeFreq === 12) br.pos += 8; else if (codeFreq === 13 || codeFreq === 14) br.pos += 16;
+                    br.pos += 8; // CRC-8
+
+                    const bpsTrame = codeBits === 0 ? bits : TAILLES_BITS[codeBits];
+                    if (!bpsTrame) throw new ErreurMMAC("FLAC : profondeur invalide.");
+                    const nCan = codeCan <= 7 ? codeCan + 1 : 2;
+                    if (nCan !== canaux) throw new ErreurMMAC("FLAC : nombre de canaux incohérent.");
+                    while (dest.length < nCan) dest.push(new Tab(65536));
+                    for (let c = 0; c < nCan; c++) {
+                        const plus = (codeCan === 8 && c === 1) || (codeCan === 9 && c === 0) || (codeCan === 10 && c === 1) ? 1 : 0;
+                        decoderSousTrame(br, n, bpsTrame + plus, dest[c]);
+                    }
+                    br.pos = (br.pos + 7) & ~7;
+                    br.pos += 16; // CRC-16
+
+                    if (codeCan === 8) {
+                        for (let i = 0; i < n; i++) dest[1][i] = dest[0][i] - dest[1][i];
+                    } else if (codeCan === 9) {
+                        for (let i = 0; i < n; i++) dest[0][i] = dest[0][i] + dest[1][i];
+                    } else if (codeCan === 10) {
+                        const flottant = Tab === Float64Array;
+                        for (let i = 0; i < n; i++) {
+                            const cote = dest[1][i];
+                            const milieu = dest[0][i] * 2 + (cote & 1);
+                            if (flottant) { dest[0][i] = Math.floor((milieu + cote) / 2); dest[1][i] = Math.floor((milieu - cote) / 2); }
+                            else { dest[0][i] = (milieu + cote) >> 1; dest[1][i] = (milieu - cote) >> 1; }
+                        }
+                    }
+
+                    const besoin = n * nCan * octets;
+                    if (sortie.length - os < besoin) {
+                        parties.push(new Blob([sortie.subarray(0, os)]));
+                        sortie = new Uint8Array(Math.max(BLOC, besoin)); os = 0; vs = new DataView(sortie.buffer);
+                    }
+                    for (let i = 0; i < n; i++) {
+                        for (let c = 0; c < nCan; c++) {
+                            const v = dest[c][i] * decalBits;
+                            if (cb === 16) { vs.setInt16(os, v, true); os += 2; }
+                            else if (cb === 24) { const x = v | 0; sortie[os++] = x & 255; sortie[os++] = (x >> 8) & 255; sortie[os++] = (x >> 16) & 255; }
+                            else if (cb === 32) { vs.setInt32(os, v, true); os += 4; }
+                            else { sortie[os++] = (v + 128) & 255; }
+                        }
+                    }
+                    echantillons += n;
+                    progression(br.pos / 8 / buf.length);
+                    if (si.total > 0 && echantillons >= si.total) break;
+                }
+                if (os > 0) parties.push(new Blob([sortie.subarray(0, os)]));
+                if (echantillons === 0) throw new ErreurMMAC("FLAC : aucune trame audio décodée.");
+                const source = `FLAC ${frequence} Hz ${bits} bit ${canaux} ch`;
+                const blob = assemblerWav(parties, { canaux, frequence, bits: cb, flottant: false, source });
+                return { blob, conserve: false, info: { format: "FLAC", frequence, bits: cb, bitsOrigine: bits, flottant: false, canaux, sansPerte: true } };
+            }
+
+            /* ---------- détection du format (par le contenu, pas par l'extension) ---------- */
+            const TAUX_MPEG = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+            const TAUX_ADTS = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+
+            function analyserMpeg(t) {
+                const lim = Math.min(t.length - 4, 8192);
+                for (let i = 0; i < lim; i++) {
+                    if (t[i] !== 0xFF || (t[i + 1] & 0xE0) !== 0xE0) continue;
+                    const b1 = t[i + 1], b2 = t[i + 2], b3 = t[i + 3];
+                    if ((b1 & 0xF6) === 0xF0) { // ADTS (AAC brut)
+                        const idx = (b2 >> 2) & 15;
+                        if (idx <= 12) return { type: "aac", format: "AAC", frequence: TAUX_ADTS[idx], canaux: ((b2 & 1) << 2) | (b3 >> 6) || 2 };
+                        continue;
+                    }
+                    const version = (b1 >> 3) & 3, couche = (b1 >> 1) & 3;
+                    const br = (b2 >> 4) & 15, sr = (b2 >> 2) & 3;
+                    if (version === 1 || couche === 0 || br === 15 || sr === 3) continue;
+                    return { type: "mp3", format: "MP3", frequence: TAUX_MPEG[version][sr], canaux: ((b3 >> 6) & 3) === 3 ? 1 : 2 };
+                }
+                return null;
+            }
+
+            function enfantsBoites(u, debut, fin) {
+                const liste = [];
+                let p = debut;
+                while (p + 8 <= fin) {
+                    let taille = u32be(u, p), entete = 8;
+                    const type = txt(u, p + 4, 4);
+                    if (taille === 1) { taille = u64be(u, p + 8); entete = 16; }
+                    else if (taille === 0) taille = fin - p;
+                    if (taille < entete) break;
+                    liste.push({ type, debut: p + entete, fin: Math.min(p + taille, fin) });
+                    p += taille;
+                }
+                return liste;
+            }
+
+            function analyserMoov(u) {
+                for (const trak of enfantsBoites(u, 0, u.length).filter(b => b.type === "trak")) {
+                    const mdia = enfantsBoites(u, trak.debut, trak.fin).find(b => b.type === "mdia");
+                    if (!mdia) continue;
+                    const parts = enfantsBoites(u, mdia.debut, mdia.fin);
+                    const hdlr = parts.find(b => b.type === "hdlr");
+                    if (!hdlr || txt(u, hdlr.debut + 8, 4) !== "soun") continue;
+                    const mdhd = parts.find(b => b.type === "mdhd");
+                    const minf = parts.find(b => b.type === "minf");
+                    if (!mdhd || !minf) continue;
+                    const echelle = u[mdhd.debut] === 1 ? u32be(u, mdhd.debut + 20) : u32be(u, mdhd.debut + 12);
+                    const stbl = enfantsBoites(u, minf.debut, minf.fin).find(b => b.type === "stbl");
+                    const stsd = stbl && enfantsBoites(u, stbl.debut, stbl.fin).find(b => b.type === "stsd");
+                    if (!stsd) continue;
+                    const e = stsd.debut + 8;
+                    const codec = txt(u, e + 4, 4), version = u16be(u, e + 16);
+                    let canaux, bits, frequence;
+                    if (version === 2) {
+                        frequence = Math.round(new DataView(u.buffer, u.byteOffset + e + 40, 8).getFloat64(0, false));
+                        canaux = u32be(u, e + 48); bits = 0;
+                    } else {
+                        canaux = u16be(u, e + 24); bits = u16be(u, e + 26); frequence = u16be(u, e + 32);
+                    }
+                    if (!frequence) frequence = echelle;
+                    return { codec, canaux: canaux || 2, bits, frequence };
+                }
+                return null;
+            }
+
+            async function analyserMp4(fichier) {
+                let pos = 0;
+                while (pos + 8 <= fichier.size) {
+                    const h = await lireOctets(fichier, pos, 16);
+                    let taille = u32be(h, 0), entete = 8;
+                    const type = txt(h, 4, 4);
+                    if (taille === 1) { taille = u64be(h, 8); entete = 16; }
+                    else if (taille === 0) taille = fichier.size - pos;
+                    if (taille < entete) break;
+                    if (type === "moov") {
+                        if (taille > 256 * 1024 * 1024) return null;
+                        const moov = await lireOctets(fichier, pos + entete, taille - entete);
+                        return analyserMoov(moov);
+                    }
+                    pos += taille;
+                }
+                return null;
+            }
+
+            async function detecter(fichier) {
+                let base = 0;
+                let t = await lireOctets(fichier, 0, 65536);
+                if (txt(t, 0, 3) === "ID3" && t.length >= 10) {
+                    const tid3 = ((t[6] & 0x7F) << 21) | ((t[7] & 0x7F) << 14) | ((t[8] & 0x7F) << 7) | (t[9] & 0x7F);
+                    base = 10 + tid3 + ((t[5] & 0x10) ? 10 : 0);
+                    t = await lireOctets(fichier, base, 65536);
+                }
+                const s4 = txt(t, 0, 4);
+                if (base === 0) {
+                    const wav = await analyserWav(fichier);
+                    if (wav) return { type: "wav", wav, frequence: wav.frequence, canaux: wav.canaux };
+                    if (s4 === "FORM" && (txt(t, 8, 4) === "AIFF" || txt(t, 8, 4) === "AIFC")) return { type: "aiff" };
+                    if (s4 === "caff") return { type: "caf" };
+                    if (txt(t, 4, 4) === "ftyp" || ["moov", "mdat", "wide", "free", "skip"].includes(txt(t, 4, 4))) {
+                        const m = await analyserMp4(fichier);
+                        if (m) {
+                            const alac = m.codec === "alac";
+                            return {
+                                type: "mp4", format: alac ? "ALAC" : (m.codec === "mp4a" ? "AAC" : m.codec.trim().toUpperCase()),
+                                frequence: m.frequence, canaux: m.canaux, bits: alac ? m.bits : 0, sansPerte: alac
+                            };
+                        }
+                        return { type: "mp4" };
+                    }
+                    if (s4 === "OggS") {
+                        const nseg = t[26], p = 27 + nseg;
+                        if (txt(t, p, 8) === "OpusHead") return { type: "ogg", format: "Opus", frequence: 48000, canaux: t[p + 9] };
+                        if (t[p] === 1 && txt(t, p + 1, 6) === "vorbis") return { type: "ogg", format: "Ogg Vorbis", frequence: u32le(t, p + 12), canaux: t[p + 11] };
+                        if (t[p] === 0x7F && txt(t, p + 1, 4) === "FLAC") {
+                            const si = lireStreamInfo(t, p + 17);
+                            return { type: "ogg", format: "Ogg FLAC", frequence: si.frequence, canaux: si.canaux, bits: si.bits, sansPerte: true };
+                        }
+                        return { type: "ogg" };
+                    }
+                    if (t[0] === 0x30 && t[1] === 0x26 && t[2] === 0xB2 && t[3] === 0x75) return { type: "asf", format: "WMA" };
+                }
+                if (s4 === "fLaC") {
+                    const r = { type: "flac", debut: base, format: "FLAC", sansPerte: true };
+                    if ((t[4] & 0x7F) === 0 && t.length >= 42) {
+                        const si = lireStreamInfo(t, 8);
+                        r.frequence = si.frequence; r.canaux = si.canaux; r.bits = si.bits;
+                    }
+                    return r;
+                }
+                const mpeg = analyserMpeg(t);
+                if (mpeg) return mpeg;
+                return { type: "inconnu" };
+            }
+
+            /* ---------- décodage par le navigateur à la fréquence NATIVE ---------- */
+            function ecrireEchantillons(audio, bitsSortie, flottant, progression, debutProg, finProg) {
+                const canaux = audio.numberOfChannels, n = audio.length;
+                const donnees = [];
+                for (let c = 0; c < canaux; c++) donnees.push(audio.getChannelData(c));
+                const octets = flottant ? 4 : bitsSortie / 8;
+                const trames = Math.max(1, Math.floor(BLOC / (canaux * octets)));
+                const parties = [];
+                const max = Math.pow(2, bitsSortie - 1);
+                for (let d = 0; d < n; d += trames) {
+                    const m = Math.min(trames, n - d);
+                    const out = new Uint8Array(m * canaux * octets);
+                    const v = new DataView(out.buffer);
+                    let o = 0;
+                    for (let i = 0; i < m; i++) {
+                        for (let c = 0; c < canaux; c++) {
+                            const x = donnees[c][d + i];
+                            if (flottant) { v.setFloat32(o, x, true); o += 4; }
+                            else if (bitsSortie === 16) { v.setInt16(o, Math.max(-max, Math.min(max - 1, Math.round(x * max))), true); o += 2; }
+                            else {
+                                const y = Math.max(-max, Math.min(max - 1, Math.round(x * max)));
+                                out[o++] = y & 255; out[o++] = (y >> 8) & 255; out[o++] = (y >> 16) & 255;
+                            }
+                        }
+                    }
+                    parties.push(new Blob([out]));
+                    progression(debutProg + (finProg - debutProg) * ((d + m) / n));
+                }
+                return parties;
+            }
+
+            async function decoderNavigateur(fichier, fmt, progression) {
+                if (!fmt.frequence) throw new ErreurMMAC("Fréquence d'échantillonnage non détectée.");
+                const Off = G.OfflineAudioContext || G.webkitOfflineAudioContext;
+                if (!Off) throw new ErreurMMAC("Décodage audio indisponible dans ce navigateur.");
+                progression(0.05);
+                const ab = await fichier.arrayBuffer();
+                // OfflineAudioContext : pas de limite de contextes sous Safari, et décodage à la fréquence demandée.
+                const ctx = new Off(Math.min(Math.max(fmt.canaux || 2, 1), 32), 1, fmt.frequence);
+                const audio = await new Promise((ok, ko) => {
+                    const p = ctx.decodeAudioData(ab, ok, ko);
+                    if (p && typeof p.then === "function") p.then(ok, ko);
+                }).catch((e) => { throw new ErreurMMAC("Décodage impossible : " + ((e && e.message) || "format non pris en charge")); });
+                progression(0.5);
+                const sansPerte = !!fmt.sansPerte;
+                const bitsSrc = sansPerte && fmt.bits ? fmt.bits : 0;
+                const flottant = bitsSrc > 24;
+                const bitsSortie = flottant ? 32 : (bitsSrc && bitsSrc <= 16 ? 16 : 24);
+                const parties = ecrireEchantillons(audio, bitsSortie, flottant, progression, 0.5, 1);
+                const fr = audio.sampleRate;
+                const source = `${fmt.format || "audio"} ${fmt.frequence} Hz ${audio.numberOfChannels} ch`;
+                const blob = assemblerWav(parties, { canaux: audio.numberOfChannels, frequence: fr, bits: bitsSortie, flottant, source });
+                return {
+                    blob, conserve: false,
+                    info: {
+                        format: fmt.format || "Audio", frequence: fr, bits: bitsSortie, flottant, canaux: audio.numberOfChannels,
+                        sansPerte, avertissement: fr !== fmt.frequence ? `fréquence d'origine ${fmt.frequence} Hz non conservée par le navigateur` : ""
+                    }
+                };
+            }
+
+            /* ---------- dernier recours : ffmpeg.wasm (chargé à la demande) ---------- */
+            let promesseFfmpeg = null;
+            function charger(url) {
+                return new Promise((ok, ko) => {
+                    const s = document.createElement("script");
+                    s.src = url; s.onload = ok; s.onerror = () => ko(new Error("Chargement impossible : " + url));
+                    document.head.appendChild(s);
+                });
+            }
+            async function blobUrl(url, type) {
+                const r = await fetch(url);
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type }));
+            }
+            async function chargerFfmpeg() {
+                if (!promesseFfmpeg) {
+                    promesseFfmpeg = (async () => {
+                        const jsd = "https://cdn.jsdelivr.net/npm/";
+                        await charger(jsd + "@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js");
+                        const ff = new G.FFmpegWASM.FFmpeg();
+                        await ff.load({
+                            classWorkerURL: await blobUrl(jsd + "@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js", "text/javascript"),
+                            coreURL: await blobUrl(jsd + "@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js", "text/javascript"),
+                            wasmURL: await blobUrl(jsd + "@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm", "application/wasm")
+                        });
+                        return ff;
+                    })().catch((e) => { promesseFfmpeg = null; throw e; });
+                }
+                return promesseFfmpeg;
+            }
+
+            async function decoderFfmpeg(fichier, progression) {
+                progression(0.02);
+                const ff = await chargerFfmpeg();
+                progression(0.2);
+                let journal = "";
+                const ecoute = ({ message }) => { journal += message + "\n"; };
+                ff.on("log", ecoute);
+                try {
+                    await ff.writeFile("entree", new Uint8Array(await fichier.arrayBuffer()));
+                    await ff.exec(["-hide_banner", "-i", "entree"]);
+                    const m = journal.match(/Audio: ([\w\-]+).*?, (\d+) Hz, [^,]+, (\w+)(?: \((\d+) bit\))?/);
+                    const fmtEch = m ? m[3] : "";
+                    const bitsFlux = m && m[4] ? parseInt(m[4], 10) : (/^u8/.test(fmtEch) ? 8 : /^s16/.test(fmtEch) ? 16 : /^s32/.test(fmtEch) ? 32 : 24);
+                    const codec = bitsFlux === 8 ? "pcm_u8" : bitsFlux === 16 ? "pcm_s16le" : bitsFlux === 32 ? "pcm_s32le" : "pcm_s24le";
+                    progression(0.3);
+                    const code = await ff.exec(["-i", "entree", "-vn", "-map", "0:a:0", "-c:a", codec, "-fflags", "+bitexact", "-f", "wav", "sortie.wav"]);
+                    if (code !== 0) throw new ErreurMMAC("ffmpeg n'a pas pu lire ce fichier.");
+                    const wav = new Blob([await ff.readFile("sortie.wav")], { type: "audio/wav" });
+                    await ff.deleteFile("entree"); await ff.deleteFile("sortie.wav");
+                    const a = await analyserWav(wav);
+                    if (!a) throw new ErreurMMAC("Conversion ffmpeg invalide.");
+                    const parties = [wav.slice(a.data.debut, a.data.debut + (a.data.taille === 0xFFFFFFFF ? wav.size - a.data.debut : a.data.taille))];
+                    const source = `${m ? m[1].toUpperCase() : "audio"} ${a.frequence} Hz ${a.canaux} ch`;
+                    const blob = assemblerWav(parties, { canaux: a.canaux, frequence: a.frequence, bits: a.bits, flottant: false, source });
+                    progression(1);
+                    return { blob, conserve: false, info: { format: m ? m[1].toUpperCase() : "Audio", frequence: a.frequence, bits: a.bits, flottant: false, canaux: a.canaux, sansPerte: false } };
+                } finally {
+                    ff.off("log", ecoute);
+                }
+            }
+
+            const EXT_AUDIO = new Set(["wav", "wave", "bwf", "rf64", "aif", "aiff", "aifc", "flac", "mp3", "mp2", "m4a", "m4b", "m4r", "mp4", "mov", "aac", "alac",
+                "ogg", "oga", "opus", "wma", "caf", "ac3", "ec3", "eac3", "wv", "ape", "amr", "3gp", "webm", "mka", "tta", "dsf", "dff", "au", "snd", "mpc"]);
+
+            /* ---------- point d'entrée ---------- */
+            async function convertir(fichier, progression = () => { }) {
+                if (!fichier || !fichier.size) throw new ErreurMMAC("Le fichier est vide.");
+                const fmt = await detecter(fichier);
+                if (fmt.type === "inconnu") {
+                    const ext = String(fichier.name || "").split(".").pop().toLowerCase();
+                    if (!EXT_AUDIO.has(ext) && !/^(audio|video)\//.test(fichier.type || "")) {
+                        throw new ErreurMMAC("Ce fichier n'est pas reconnu comme un fichier audio.");
+                    }
+                }
+                let res = null;
+                try {
+                    if (fmt.type === "wav") {
+                        const w = fmt.wav;
+                        if ((w.tag === 1 || w.tag === 3) && w.canaux > 0 && w.bits > 0) {
+                            progression(1);
+                            return {
+                                blob: fichier, conserve: true,
+                                info: { format: "WAV", frequence: w.frequence, bits: w.bits, flottant: w.tag === 3, canaux: w.canaux, sansPerte: true }
+                            };
+                        }
+                        fmt.format = "WAV compressé";
+                    } else if (fmt.type === "aiff") res = await convertirAiff(fichier, progression);
+                    else if (fmt.type === "caf") res = await convertirCaf(fichier, progression);
+                    else if (fmt.type === "flac") res = await convertirFlac(fichier, fmt.debut, progression);
+                } catch (e) {
+                    console.warn("[MMAC] lecture native impossible, bascule sur le navigateur :", e);
+                    res = null;
+                }
+                if (res && res.blob) return res;
+                const dec = res && res.decodage ? { ...fmt, ...res.decodage } : fmt;
+                let erreurNavigateur = null;
+                if (dec.frequence) {
+                    try { return await decoderNavigateur(fichier, dec, progression); }
+                    catch (e) { erreurNavigateur = e; console.warn("[MMAC] décodage navigateur impossible :", e); }
+                }
+                try { return await decoderFfmpeg(fichier, progression); }
+                catch (e) {
+                    console.warn("[MMAC] ffmpeg indisponible :", e);
+                    throw new ErreurMMAC(
+                        "Format audio non pris en charge par ce navigateur" +
+                        (erreurNavigateur && erreurNavigateur.message ? " (" + erreurNavigateur.message + ")" : "") +
+                        ". Exportez le fichier en WAV, AIFF ou FLAC, puis réimportez-le."
+                    );
+                }
+            }
+
+            function decrire(info) {
+                const khz = String(info.frequence / 1000).replace(".", ",");
+                const bits = info.flottant ? `${info.bits} bits flottant` : `${info.bits} bits`;
+                const c = info.canaux === 1 ? "mono" : info.canaux === 2 ? "stéréo" : `${info.canaux} canaux`;
+                return `${khz} kHz · ${bits} · ${c}`;
+            }
+
+            return { convertir, decrire, ErreurMMAC, _test: { detecter, analyserWav } };
+        })();
+
+        /* ===== Import audio : préparation commune (pistes + suppléments) ===== */
+        async function preparerAudioMMAC(fichier, nomOriginal, progression) {
+            const res = await MMAC.convertir(fichier, progression);
+            const nomFinal = String(nomOriginal || "piste").replace(/\.[^/.]+$/, "") + ".wav";
+            return { file: new File([res.blob], nomFinal, { type: "audio/wav" }), info: res.info, conserve: res.conserve };
         }
+
+        function resumeMMAC(prep) {
+            const origine = prep.conserve ? "WAV conservé tel quel" : `${prep.info.format} → WAV`;
+            const mention = prep.conserve ? "fichier d'origine intact" : (prep.info.sansPerte ? "sans perte" : "aucune perte ajoutée");
+            return `MMAC ✓ ${origine} · ${MMAC.decrire(prep.info)} (${mention})`;
+        }
+
+        const ACCEPT_AUDIO = "audio/*,.wav,.wave,.bwf,.aif,.aiff,.aifc,.flac,.mp3,.m4a,.m4b,.mp4,.aac,.alac,.ogg,.oga,.opus,.wma,.caf,.ac3,.ec3,.wv,.ape,.amr,.3gp,.webm,.mka";
+
+        function navigateurEstSafari() {
+            const ua = navigator.userAgent || "";
+            const moteurSafari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|OPR|Android/.test(ua);
+            const iPadOuiPhone = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            return moteurSafari || iPadOuiPhone;
+        }
+
+        /* Safari grise les fichiers dont il ne connaît pas le type : on retire donc le filtre
+           (le contenu est de toute façon vérifié par MMAC). Ailleurs, on garde un filtre large. */
+        (function initialiserSelecteursAudio() {
+            const safari = navigateurEstSafari();
+            ["file-audio-main", "file-audio-atmos", "file-audio-inst", "file-audio-acap"].forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (safari) el.removeAttribute("accept");
+                else el.setAttribute("accept", ACCEPT_AUDIO);
+            });
+        })();
+
 
         window.analyserConsole = function () {
             const listElem = document.getElementById("console-items");
@@ -2841,15 +3712,17 @@
         };
 
         async function processAndUploadAudio(fileOrBlob, originalName, currentIndex = 1, totalFiles = 1) {
+            const suffixe = totalFiles > 1 ? ` (${currentIndex}/${totalFiles})` : "";
             try {
-                afficherProgressUpload(true, `Encodage haute qualité (.mmac) en cours... (${currentIndex}/${totalFiles})`, 0);
-                const wavBlob = await convertAudioToWavNative(fileOrBlob);
-                const sanitizedName = originalName.replace(/\.[^/.]+$/, "") + ".wav";
-                const finalFile = new File([wavBlob], sanitizedName, { type: 'audio/wav' });
+                const texteConversion = `Conversion MMAC sans perte...${suffixe}`;
+                afficherProgressUpload(true, texteConversion, 0);
+                const prep = await preparerAudioMMAC(fileOrBlob, originalName, (p) => {
+                    afficherProgressUpload(true, texteConversion, Math.round(p * 100));
+                });
 
-                afficherProgressUpload(true, `Téléversement de la piste... (${currentIndex}/${totalFiles})`, 0);
-                const res = await api.uploadFile("track", finalFile, (percent) => {
-                    afficherProgressUpload(true, `Téléversement... (${currentIndex}/${totalFiles})`, percent);
+                afficherProgressUpload(true, `Téléversement de la piste...${suffixe}`, 0);
+                const res = await api.uploadFile("track", prep.file, (percent) => {
+                    afficherProgressUpload(true, `Téléversement...${suffixe}`, percent);
                 });
 
                 const newTrack = {
@@ -2869,8 +3742,10 @@
                 objetSortie.tracks.push(newTrack);
                 renouvelerAffichageListePistes();
                 window.analyserConsole();
+                console.info(`[MMAC] ${originalName} : ${resumeMMAC(prep)}`);
+                if (prep.info.avertissement) alert(`Attention pour ${originalName} : ${prep.info.avertissement}.`);
             } catch (err) {
-                alert(`Erreur d'upload pour ${originalName} : ` + err.message);
+                alert(`Erreur d'import pour ${originalName} : ` + err.message);
             }
         }
 
@@ -3272,65 +4147,58 @@
             window.analyserConsole();
         };
 
-        window.traiterUploadAtmos = async function () {
-            const file = document.getElementById("file-audio-atmos").files[0];
+        /* Import d'un supplément de piste : tout format audio -> WAV sans perte (MMAC).
+           Un WAV déjà PCM (dont les WAV Dolby Atmos ADM) est envoyé tel quel, sans être ré-encodé. */
+        async function importerSupplementPiste(cfg) {
+            const input = document.getElementById(cfg.inputId);
+            const file = input && input.files ? input.files[0] : null;
             if (!file) return;
-            const container = document.getElementById("progress-atmos-container");
-            const fill = document.getElementById("progress-atmos-fill");
+            const piste = objetSortie.tracks[indexPisteEnCoursEdition];
+            if (!piste) { input.value = ""; return; }
+            const actif = () => objetSortie.tracks[indexPisteEnCoursEdition] === piste;
+            const container = document.getElementById(cfg.containerId);
+            const fill = document.getElementById(cfg.fillId);
+            const statut = document.getElementById(cfg.statusId);
+            const dire = (t) => { if (actif()) statut.innerText = t; };
             container.style.display = "block";
             fill.style.width = "0%";
 
             try {
-                const res = await api.uploadFile("atmos", file, (percent) => { fill.style.width = `${percent}%`; });
-                objetSortie.tracks[indexPisteEnCoursEdition].atmosUrl = res.key || res.url;
-                document.getElementById("status-atmos").innerText = "Dolby Atmos téléversé ✓";
+                dire("Conversion MMAC sans perte...");
+                const prep = await preparerAudioMMAC(file, file.name, (p) => {
+                    const pct = Math.round(p * 100);
+                    fill.style.width = `${pct}%`;
+                    dire(`Conversion MMAC sans perte... ${pct}%`);
+                });
+                fill.style.width = "0%";
+                dire("Téléversement...");
+                const res = await api.uploadFile(cfg.type, prep.file, (percent) => { fill.style.width = `${percent}%`; });
+                piste[cfg.champ] = res.key || res.url;
                 fill.style.width = "100%";
+                dire(`${cfg.libelle} téléversé ✓ — ${resumeMMAC(prep)}` + (prep.info.avertissement ? ` ⚠ ${prep.info.avertissement}` : ""));
             } catch (err) {
-                alert("Erreur upload Atmos: " + err.message);
+                dire("");
+                alert(`Erreur import ${cfg.libelle} : ` + err.message);
             } finally {
                 setTimeout(() => container.style.display = "none", 1000);
+                input.value = "";
             }
-        };
+        }
 
-        window.traiterUploadInstrumental = async function () {
-            const file = document.getElementById("file-audio-inst").files[0];
-            if (!file) return;
-            const container = document.getElementById("progress-inst-container");
-            const fill = document.getElementById("progress-inst-fill");
-            container.style.display = "block";
-            fill.style.width = "0%";
+        window.traiterUploadAtmos = () => importerSupplementPiste({
+            inputId: "file-audio-atmos", containerId: "progress-atmos-container", fillId: "progress-atmos-fill",
+            statusId: "status-atmos", type: "atmos", champ: "atmosUrl", libelle: "Dolby Atmos"
+        });
 
-            try {
-                const res = await api.uploadFile("inst", file, (percent) => { fill.style.width = `${percent}%`; });
-                objetSortie.tracks[indexPisteEnCoursEdition].instUrl = res.key || res.url;
-                document.getElementById("status-inst").innerText = "Instrumental téléversé ✓";
-                fill.style.width = "100%";
-            } catch (err) {
-                alert("Erreur upload Instrumental: " + err.message);
-            } finally {
-                setTimeout(() => container.style.display = "none", 1000);
-            }
-        };
+        window.traiterUploadInstrumental = () => importerSupplementPiste({
+            inputId: "file-audio-inst", containerId: "progress-inst-container", fillId: "progress-inst-fill",
+            statusId: "status-inst", type: "inst", champ: "instUrl", libelle: "Instrumental"
+        });
 
-        window.traiterUploadAcappella = async function () {
-            const file = document.getElementById("file-audio-acap").files[0];
-            if (!file) return;
-            const container = document.getElementById("progress-acap-container");
-            const fill = document.getElementById("progress-acap-fill");
-            container.style.display = "block";
-            fill.style.width = "0%";
-
-            try {
-                const res = await api.uploadFile("acap", file, (percent) => { fill.style.width = `${percent}%`; });
-                objetSortie.tracks[indexPisteEnCoursEdition].acapUrl = res.key || res.url;
-                document.getElementById("status-acap").innerText = "A cappella téléversé ✓";
-                fill.style.width = "100%";
-            } catch (err) {
-                alert("Erreur upload A cappella: " + err.message);
-            } finally {
-                setTimeout(() => container.style.display = "none", 1000);
-            }
-        };
+        window.traiterUploadAcappella = () => importerSupplementPiste({
+            inputId: "file-audio-acap", containerId: "progress-acap-container", fillId: "progress-acap-fill",
+            statusId: "status-acap", type: "acap", champ: "acapUrl", libelle: "A cappella"
+        });
 
         function afficherProgressUpload(show, text = "", percent = 0) {
             const modal = document.getElementById("modal-upload-progress");

@@ -449,6 +449,8 @@ async function getUserLitualFullContext(env, uid) {
     }
   };
 
+  await ensureSupportArticlesTable(env.DB);
+
   // Récupération de la liste de toutes les tables D1 et de leur structure
   const schemaRows = await safeAll(
     "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name ASC"
@@ -505,10 +507,12 @@ async function getUserLitualFullContext(env, uid) {
   // Tables D1 globales / système (sans fuite de données d'autres utilisateurs)
   const [
     appVersionsRows,
-    publicReviewsRows
+    publicReviewsRows,
+    supportArticlesRows
   ] = await Promise.all([
     safeAll("SELECT * FROM app_versions ORDER BY id DESC LIMIT 20"),
-    safeAll("SELECT id, author_name, rating, comment, category, created_at FROM reviews WHERE is_approved = 1 ORDER BY created_at DESC LIMIT 20")
+    safeAll("SELECT id, author_name, rating, comment, category, created_at FROM reviews WHERE is_approved = 1 ORDER BY created_at DESC LIMIT 20"),
+    safeAll("SELECT id, slug, title, category, summary, content, tags, is_published, updated_at FROM support_articles WHERE is_published = 1 ORDER BY sort_order ASC, id DESC LIMIT 50")
   ]);
 
   // Découverte dynamique de toute autre table D1 non liée à un autre utilisateur
@@ -516,7 +520,7 @@ async function getUserLitualFullContext(env, uid) {
     "users", "artists", "editeur", "releases", "user_tracks", "user_plays",
     "finances", "withdrawals", "argent", "user_documents", "user_drive_folders",
     "user_drive_files", "greenlist", "blacklist", "notifications", "user_tools_data",
-    "support_tickets", "reviews", "app_versions", "litual_conversations",
+    "support_tickets", "support_articles", "reviews", "app_versions", "litual_conversations",
     "litual_conversation_messages", "messages", "newsletter", "storage_folders",
     "storage_files", "analytics_sessions", "analytics_events"
   ]);
@@ -587,6 +591,7 @@ async function getUserLitualFullContext(env, uid) {
     systemTables: {
       app_versions: appVersionsRows,
       approved_reviews: publicReviewsRows,
+      support_articles: supportArticlesRows.map(formatSupportArticleRow),
       platforms_count: LISTE_PLATFORMES.length,
       countries_count: LISTE_PAYS.length,
       ...extraTables
@@ -1553,6 +1558,13 @@ export default {
         if (path === "/api/versions") {
           return await getAllVersions(env);
         }
+        if (path === "/api/support/articles") {
+          return await getPublicSupportArticles(env, url);
+        }
+        if (path.match(/^\/api\/support\/articles\/([^/]+)$/)) {
+          const slugOrId = decodeURIComponent(path.split("/").pop());
+          return await getPublicSupportArticleDetail(env, slugOrId);
+        }
         if (path.startsWith("/api/files/")) {
           const rawKey = path.replace("/api/files/", "");
           return await serveFile(env, rawKey, request);
@@ -1657,6 +1669,18 @@ export default {
         }
         if ((method === "PATCH" || method === "PUT") && path.match(/^\/api\/admin\/releases\/\d+$/)) {
           return await adminPatchRelease(env, userId, request, path, ctx);
+        }
+
+        // ROUTES ADMIN ARTICLES DE SUPPORT
+        if (path === "/api/admin/support/articles") {
+          if (method === "GET") return await getAdminSupportArticles(env);
+          if (method === "POST") return await createSupportArticle(env, request);
+        }
+        const adminSupportArticleMatch = path.match(/^\/api\/admin\/support\/articles\/(\d+)$/);
+        if (adminSupportArticleMatch) {
+          const articleId = adminSupportArticleMatch[1];
+          if (method === "PATCH" || method === "PUT") return await patchSupportArticle(env, articleId, request);
+          if (method === "DELETE") return await deleteSupportArticle(env, articleId);
         }
 
         // ROUTES ADMIN ARGENT
@@ -4664,6 +4688,290 @@ async function updateTicketStatus(env, ticketId, request, ctx, userId, isAdminUs
   }
 }
 
+// ============================================================================
+// ARTICLES DE SUPPORT (BASE DE CONNAISSANCES MMCP)
+// ============================================================================
+
+let supportArticlesTableChecked = false;
+async function ensureSupportArticlesTable(db) {
+  if (supportArticlesTableChecked || !db) return;
+  try {
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS support_articles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        slug TEXT UNIQUE NOT NULL,
+        title TEXT NOT NULL,
+        category TEXT DEFAULT 'Général',
+        summary TEXT,
+        content TEXT NOT NULL,
+        tags TEXT,
+        sort_order INTEGER DEFAULT 0,
+        is_published INTEGER DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    `).run();
+    await db.prepare(`CREATE INDEX IF NOT EXISTS idx_support_articles_published ON support_articles(is_published, sort_order)`).run();
+    supportArticlesTableChecked = true;
+  } catch (err) {
+    console.error("Erreur initialisation table support_articles:", err);
+  }
+}
+
+function makeSupportArticleSlug(input) {
+  const base = String(input || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+  return base || `article-${Date.now()}`;
+}
+
+function formatSupportArticleRow(row) {
+  if (!row) return null;
+  let tags = [];
+  if (Array.isArray(row.tags)) {
+    tags = row.tags;
+  } else if (typeof row.tags === "string" && row.tags.trim()) {
+    try {
+      const parsed = JSON.parse(row.tags);
+      tags = Array.isArray(parsed) ? parsed : String(row.tags).split(",").map(t => t.trim()).filter(Boolean);
+    } catch {
+      tags = String(row.tags).split(",").map(t => t.trim()).filter(Boolean);
+    }
+  }
+
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    category: row.category || "Général",
+    summary: row.summary || "",
+    content: row.content || "",
+    tags,
+    sortOrder: Number(row.sort_order || 0),
+    sort_order: Number(row.sort_order || 0),
+    isPublished: Boolean(row.is_published),
+    is_published: row.is_published ? 1 : 0,
+    createdAt: row.created_at,
+    created_at: row.created_at,
+    updatedAt: row.updated_at,
+    updated_at: row.updated_at
+  };
+}
+
+async function getPublicSupportArticles(env, url) {
+  try {
+    await ensureSupportArticlesTable(env.DB);
+    const category = String(url?.searchParams?.get("category") || "").trim();
+    const query = String(url?.searchParams?.get("q") || "").trim().toLowerCase();
+
+    let sql = "SELECT * FROM support_articles WHERE is_published = 1";
+    const binds = [];
+
+    if (category && category.toLowerCase() !== "all" && category.toLowerCase() !== "tous") {
+      sql += " AND LOWER(category) = LOWER(?)";
+      binds.push(category);
+    }
+
+    sql += " ORDER BY sort_order ASC, id DESC";
+
+    const stmt = env.DB.prepare(sql);
+    const { results } = binds.length ? await stmt.bind(...binds).all() : await stmt.all();
+
+    let articles = (results || []).map(formatSupportArticleRow);
+
+    if (query) {
+      articles = articles.filter((art) => {
+        const haystack = [
+          art.title,
+          art.category,
+          art.summary,
+          art.content,
+          ...(art.tags || [])
+        ].join(" ").toLowerCase();
+        return haystack.includes(query);
+      });
+    }
+
+    return corsJson(articles);
+  } catch (err) {
+    console.error("Erreur getPublicSupportArticles:", err);
+    return corsJson([], 200);
+  }
+}
+
+async function getPublicSupportArticleDetail(env, slugOrId) {
+  try {
+    await ensureSupportArticlesTable(env.DB);
+    const isNumeric = /^\d+$/.test(String(slugOrId));
+    const row = isNumeric
+      ? await env.DB.prepare("SELECT * FROM support_articles WHERE (id = ? OR slug = ?) AND is_published = 1").bind(Number(slugOrId), String(slugOrId)).first()
+      : await env.DB.prepare("SELECT * FROM support_articles WHERE slug = ? AND is_published = 1").bind(String(slugOrId)).first();
+
+    if (!row) {
+      return corsJson({ error: "Article de support introuvable" }, 404);
+    }
+
+    return corsJson(formatSupportArticleRow(row));
+  } catch (err) {
+    console.error("Erreur getPublicSupportArticleDetail:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function getAdminSupportArticles(env) {
+  try {
+    await ensureSupportArticlesTable(env.DB);
+    const { results } = await env.DB.prepare(
+      "SELECT * FROM support_articles ORDER BY sort_order ASC, id DESC"
+    ).all();
+    return corsJson((results || []).map(formatSupportArticleRow));
+  } catch (err) {
+    console.error("Erreur getAdminSupportArticles:", err);
+    return corsJson([], 200);
+  }
+}
+
+async function createSupportArticle(env, request) {
+  try {
+    await ensureSupportArticlesTable(env.DB);
+    const data = await request.json();
+    const title = String(data.title || "").trim();
+    const content = String(data.content || "").trim();
+    const category = String(data.category || "Général").trim() || "Général";
+    const summary = String(data.summary || "").trim();
+    const sortOrder = Number.isFinite(Number(data.sortOrder ?? data.sort_order))
+      ? Math.round(Number(data.sortOrder ?? data.sort_order))
+      : 0;
+    const isPublished = (data.isPublished !== undefined ? data.isPublished : (data.is_published !== undefined ? data.is_published : 1)) ? 1 : 0;
+
+    if (!title || !content) {
+      return corsJson({ error: "Le titre et le contenu de l'article sont obligatoires" }, 400);
+    }
+
+    let slug = makeSupportArticleSlug(data.slug || title);
+    const existingSlug = await env.DB.prepare("SELECT id FROM support_articles WHERE slug = ?").bind(slug).first();
+    if (existingSlug) {
+      slug = `${slug}-${Date.now().toString(36)}`;
+    }
+
+    let tagsJson = "[]";
+    if (Array.isArray(data.tags)) {
+      tagsJson = JSON.stringify(data.tags.map(t => String(t).trim()).filter(Boolean));
+    } else if (typeof data.tags === "string" && data.tags.trim()) {
+      tagsJson = JSON.stringify(data.tags.split(",").map(t => t.trim()).filter(Boolean));
+    }
+
+    const now = new Date().toISOString();
+    const res = await env.DB.prepare(`
+      INSERT INTO support_articles (
+        slug, title, category, summary, content, tags,
+        sort_order, is_published, created_at, updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      slug,
+      title,
+      category,
+      summary,
+      content,
+      tagsJson,
+      sortOrder,
+      isPublished,
+      now,
+      now
+    ).run();
+
+    const created = await env.DB.prepare("SELECT * FROM support_articles WHERE id = ?").bind(res.meta.last_row_id).first();
+    return corsJson({ success: true, article: formatSupportArticleRow(created), id: res.meta.last_row_id }, 201);
+  } catch (err) {
+    console.error("Erreur createSupportArticle:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function patchSupportArticle(env, articleId, request) {
+  try {
+    await ensureSupportArticlesTable(env.DB);
+    const existing = await env.DB.prepare("SELECT * FROM support_articles WHERE id = ?").bind(articleId).first();
+    if (!existing) {
+      return corsJson({ error: "Article introuvable" }, 404);
+    }
+
+    const data = await request.json();
+    const now = new Date().toISOString();
+
+    let nextSlug = null;
+    if (data.slug !== undefined) {
+      const candidate = makeSupportArticleSlug(data.slug);
+      const conflict = await env.DB.prepare("SELECT id FROM support_articles WHERE slug = ? AND id != ?").bind(candidate, articleId).first();
+      nextSlug = conflict ? `${candidate}-${Date.now().toString(36)}` : candidate;
+    }
+
+    let nextTags = null;
+    if (data.tags !== undefined) {
+      if (Array.isArray(data.tags)) {
+        nextTags = JSON.stringify(data.tags.map(t => String(t).trim()).filter(Boolean));
+      } else if (typeof data.tags === "string") {
+        nextTags = JSON.stringify(data.tags.split(",").map(t => t.trim()).filter(Boolean));
+      } else {
+        nextTags = "[]";
+      }
+    }
+
+    const rawSort = data.sortOrder !== undefined ? data.sortOrder : data.sort_order;
+    const nextSort = rawSort !== undefined && Number.isFinite(Number(rawSort)) ? Math.round(Number(rawSort)) : null;
+
+    const rawPub = data.isPublished !== undefined ? data.isPublished : data.is_published;
+    const nextPub = rawPub !== undefined ? (rawPub ? 1 : 0) : null;
+
+    await env.DB.prepare(`
+      UPDATE support_articles
+      SET slug = COALESCE(?, slug),
+          title = COALESCE(?, title),
+          category = COALESCE(?, category),
+          summary = COALESCE(?, summary),
+          content = COALESCE(?, content),
+          tags = COALESCE(?, tags),
+          sort_order = COALESCE(?, sort_order),
+          is_published = COALESCE(?, is_published),
+          updated_at = ?
+      WHERE id = ?
+    `).bind(
+      nextSlug,
+      data.title !== undefined ? String(data.title).trim() : null,
+      data.category !== undefined ? String(data.category).trim() : null,
+      data.summary !== undefined ? String(data.summary).trim() : null,
+      data.content !== undefined ? String(data.content).trim() : null,
+      nextTags,
+      nextSort,
+      nextPub,
+      now,
+      articleId
+    ).run();
+
+    const updated = await env.DB.prepare("SELECT * FROM support_articles WHERE id = ?").bind(articleId).first();
+    return corsJson({ success: true, article: formatSupportArticleRow(updated) });
+  } catch (err) {
+    console.error("Erreur patchSupportArticle:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function deleteSupportArticle(env, articleId) {
+  try {
+    await ensureSupportArticlesTable(env.DB);
+    await env.DB.prepare("DELETE FROM support_articles WHERE id = ?").bind(articleId).run();
+    return corsJson({ success: true });
+  } catch (err) {
+    console.error("Erreur deleteSupportArticle:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
 async function getUserPayoutsSafe(env, uid) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM withdrawals WHERE user_uid = ? ORDER BY created_at DESC").bind(uid).all();
@@ -5354,254 +5662,235 @@ async function createArtist(env, uid, request) {
   const data = await request.json();
   const now = new Date().toISOString();
 
-  const schemaJson = typeof data.schemaJson === "object" ? JSON.stringify(data.schemaJson) : (data.schemaJson || data.schema_json || null);
+  const schemaJson = typeof data.schemaJson === "string"
+    ? data.schemaJson
+    : (data.schemaJson ? JSON.stringify(data.schemaJson) : (data.schema_json || null));
 
-  const row = await env.DB.prepare(`
-    INSERT INTO artists (
-      user_uid, name, primary_genre, genre, feat, toolost_artist_id, spotify_id, 
-      apple_music_id, audiomack_id, even_artist_id, facebook_url, instagram_url, 
-      youtube_url, tiktok_url, threads_url, photo, logo_url, banner_url, birthdate, birthplace, contact_email, 
-      schema_json, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    RETURNING id
-  `).bind(
+  const res = await env.DB.prepare(`INSERT INTO artists (user_uid, name, genre, photo, banner_url, logo_url, bio, spotify_url, apple_music_url, deezer_url, amazon_music_url, tidal_url, qobuz_url, youtube_url, youtube_music_url, soundcloud_url, bandcamp_url, instagram_url, tiktok_url, x_url, website_url, apple_music_id, spotify_id, link_amazon, schema_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
     uid,
-    data.name || "",
-    data.primaryGenre || data.genre || null,
-    data.genre || data.primaryGenre || null,
-    data.feat || null,
-    data.toolostArtistId || null,
-    data.spotifyId || null,
-    data.appleMusicId || null,
-    data.audiomackId || null,
-    data.evenArtistId || null,
-    data.facebookUrl || null,
-    data.instagramUrl || null,
-    data.youtubeUrl || null,
-    data.tiktokUrl || data.tiktok_url || data.linkTiktok || null,
-    data.threadsUrl || data.threads_url || data.linkThreads || null,
+    data.name || "Nouvel Artiste",
+    data.genre || null,
     data.photo || null,
-    data.logoUrl || data.logo || data.logo_url || null,
     data.bannerUrl || null,
-    data.birthdate || null,
-    data.birthplace || null,
-    data.contactEmail || null,
+    data.logoUrl || null,
+    data.bio || null,
+    data.spotifyUrl || null,
+    data.appleMusicUrl || null,
+    data.deezerUrl || null,
+    data.amazonMusicUrl || null,
+    data.tidalUrl || null,
+    data.qobuzUrl || null,
+    data.youtubeUrl || null,
+    data.youtubeMusicUrl || null,
+    data.soundcloudUrl || null,
+    data.bandcampUrl || null,
+    data.instagramUrl || null,
+    data.tiktokUrl || null,
+    data.xUrl || null,
+    data.websiteUrl || null,
+    data.appleMusicId || null,
+    data.spotifyId || null,
+    data.linkAmazon || null,
     schemaJson,
     now
-  ).first();
+  ).run();
 
-  return corsJson({ id: row.id, success: true }, 201);
+  return corsJson({ id: res.meta.last_row_id, success: true }, 201);
 }
 
 async function createFeat(env, uid, request) {
-  const data = await request.json().catch(() => ({}));
-  const name = typeof data.name === "string" ? data.name.trim() : "";
-  if (!name) return corsJson({ error: "Le nom du feat est obligatoire" }, 400);
-
-  await ensureFeatsTable(env.DB);
-
-  const genre = typeof data.genre === "string" && data.genre.trim() ? data.genre.trim() : null;
-
-  // Un feat du même nom existe déjà : on le réutilise (et on complète son genre si besoin)
-  const existing = await env.DB.prepare(
-    "SELECT * FROM feats WHERE LOWER(TRIM(name)) = LOWER(?) LIMIT 1"
-  ).bind(name).first();
-  if (existing) {
-    if (genre && !existing.genre) {
-      await env.DB.prepare("UPDATE feats SET genre = ? WHERE id = ?").bind(genre, existing.id).run();
-      existing.genre = genre;
-    }
-    return corsJson({ ...formatFeatRow(existing), success: true, existing: true });
+  const data = await request.json();
+  const name = String(data.name || "").trim();
+  if (!name) {
+    return corsJson({ error: "Le nom du feat est requis." }, 400);
   }
 
+  await ensureFeatsTable(env.DB);
   const now = new Date().toISOString();
-  const links = data.links || {};
+
+  // Éviter les doublons sur le même nom (insensible à la casse)
+  const existing = await env.DB.prepare("SELECT * FROM feats WHERE LOWER(name) = LOWER(?)").bind(name).first();
+  if (existing) {
+    return corsJson({ id: `feat_${existing.id}`, feat: formatFeatRow(existing), success: true, existing: true }, 200);
+  }
+
   const res = await env.DB.prepare(
     `INSERT INTO feats (user_uid, name, genre, apple_music_id, spotify_id, link_amazon, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     uid,
     name,
-    genre,
-    links.apple || data.appleMusicId || null,
-    links.spotify || data.spotifyId || null,
-    links.amazon || data.linkAmazon || null,
+    data.genre || null,
+    data.appleMusicId || null,
+    data.spotifyId || null,
+    data.linkAmazon || null,
     now
   ).run();
 
-  const newId = res.meta.last_row_id;
-  return corsJson({
-    id: `feat_${newId}`,
-    dbId: newId,
-    name,
-    genre,
-    kind: "feat",
-    success: true
-  }, 201);
+  const created = await env.DB.prepare("SELECT * FROM feats WHERE id = ?").bind(res.meta.last_row_id).first();
+  return corsJson({ id: `feat_${res.meta.last_row_id}`, feat: formatFeatRow(created), success: true }, 201);
 }
 
 async function patchArtist(env, uid, artistId, request, isAdminUser = false) {
   const data = await request.json();
 
-  let schemaJson = null;
-  if (data.schemaJson !== undefined || data.schema_json !== undefined) {
-    const val = data.schemaJson !== undefined ? data.schemaJson : data.schema_json;
-    schemaJson = val !== null && typeof val === "object" ? JSON.stringify(val) : (val ?? null);
+  const fieldMap = {
+    name: "name",
+    genre: "genre",
+    photo: "photo",
+    bannerUrl: "banner_url",
+    logoUrl: "logo_url",
+    bio: "bio",
+    spotifyUrl: "spotify_url",
+    appleMusicUrl: "apple_music_url",
+    deezerUrl: "deezer_url",
+    amazonMusicUrl: "amazon_music_url",
+    tidalUrl: "tidal_url",
+    qobuzUrl: "qobuz_url",
+    youtubeUrl: "youtube_url",
+    youtubeMusicUrl: "youtube_music_url",
+    soundcloudUrl: "soundcloud_url",
+    bandcampUrl: "bandcamp_url",
+    instagramUrl: "instagram_url",
+    tiktokUrl: "tiktok_url",
+    xUrl: "x_url",
+    websiteUrl: "website_url",
+    appleMusicId: "apple_music_id",
+    spotifyId: "spotify_id",
+    linkAmazon: "link_amazon",
+    schemaJson: "schema_json",
+    schema_json: "schema_json",
+    feat: "feat"
+  };
+
+  const sets = [];
+  const values = [];
+
+  for (const [key, column] of Object.entries(fieldMap)) {
+    if (data[key] !== undefined) {
+      sets.push(`${column} = ?`);
+      const val = (key === "schemaJson" || key === "schema_json") && typeof data[key] === "object" && data[key] !== null
+        ? JSON.stringify(data[key])
+        : data[key];
+      values.push(val);
+    }
   }
 
-  await env.DB.prepare(`
-    UPDATE artists 
-    SET name = COALESCE(?, name), 
-        primary_genre = COALESCE(?, primary_genre), 
-        genre = COALESCE(?, genre), 
-        spotify_id = COALESCE(?, spotify_id), 
-        apple_music_id = COALESCE(?, apple_music_id), 
-        facebook_url = COALESCE(?, facebook_url),
-        instagram_url = COALESCE(?, instagram_url),
-        youtube_url = COALESCE(?, youtube_url),
-        tiktok_url = COALESCE(?, tiktok_url),
-        threads_url = COALESCE(?, threads_url),
-        photo = COALESCE(?, photo), 
-        logo_url = COALESCE(?, logo_url), 
-        banner_url = COALESCE(?, banner_url), 
-        birthdate = COALESCE(?, birthdate), 
-        birthplace = COALESCE(?, birthplace),
-        biographie = COALESCE(?, biographie),
-        link_apple = COALESCE(?, link_apple),
-        link_spotify = COALESCE(?, link_spotify),
-        link_amazon = COALESCE(?, link_amazon),
-        link_soundcloud = COALESCE(?, link_soundcloud),
-        link_website = COALESCE(?, link_website),
-        link_fb = COALESCE(?, link_fb),
-        link_insta = COALESCE(?, link_insta),
-        link_x = COALESCE(?, link_x),
-        link_wiki = COALESCE(?, link_wiki),
-        id_ddex = COALESCE(?, id_ddex),
-        id_musicbrainz = COALESCE(?, id_musicbrainz),
-        id_allmusic = COALESCE(?, id_allmusic),
-        id_isni = COALESCE(?, id_isni),
-        schema_json = COALESCE(?, schema_json)
-    WHERE id = ? AND (user_uid = ? OR ? = 1)
-  `).bind(
-    data.name !== undefined ? data.name : null,
-    data.primaryGenre !== undefined ? (data.primaryGenre || data.genre || null) : null,
-    data.genre !== undefined ? (data.genre || data.primaryGenre || null) : null,
-    data.spotifyId !== undefined ? data.spotifyId : null,
-    data.appleMusicId !== undefined ? data.appleMusicId : null,
-    data.facebookUrl !== undefined ? data.facebookUrl : null,
-    data.instagramUrl !== undefined ? data.instagramUrl : null,
-    data.youtubeUrl !== undefined ? data.youtubeUrl : null,
-    data.tiktokUrl !== undefined ? data.tiktokUrl : null,
-    data.threadsUrl !== undefined ? data.threadsUrl : null,
-    data.photo !== undefined ? data.photo : null,
-    data.logoUrl !== undefined ? data.logoUrl : null,
-    data.bannerUrl !== undefined ? data.bannerUrl : null,
-    data.birthdate !== undefined ? data.birthdate : null,
-    data.birthplace !== undefined ? data.birthplace : null,
-    data.biographie !== undefined ? data.biographie : null,
-    data.linkApple !== undefined ? data.linkApple : null,
-    data.linkSpotify !== undefined ? data.linkSpotify : null,
-    data.linkAmazon !== undefined ? data.linkAmazon : null,
-    data.linkSoundcloud !== undefined ? data.linkSoundcloud : null,
-    data.linkWebsite !== undefined ? data.linkWebsite : null,
-    data.linkFb !== undefined ? data.linkFb : null,
-    data.linkInsta !== undefined ? data.linkInsta : null,
-    data.linkX !== undefined ? data.linkX : null,
-    data.linkWiki !== undefined ? data.linkWiki : null,
-    data.idDdex !== undefined ? data.idDdex : null,
-    data.idMusicbrainz !== undefined ? data.idMusicbrainz : null,
-    data.idAllmusic !== undefined ? data.idAllmusic : null,
-    data.idIsni !== undefined ? data.idIsni : null,
-    schemaJson,
-    artistId,
-    uid,
-    isAdminUser ? 1 : 0
-  ).run();
+  if (sets.length === 0) return corsJson({ error: "Aucun champ à mettre à jour" }, 400);
+
+  if (isAdminUser) {
+    values.push(artistId);
+    await env.DB.prepare(`UPDATE artists SET ${sets.join(", ")} WHERE id = ?`).bind(...values).run();
+  } else {
+    values.push(artistId, uid);
+    await env.DB.prepare(`UPDATE artists SET ${sets.join(", ")} WHERE id = ? AND user_uid = ?`).bind(...values).run();
+  }
 
   return corsJson({ success: true });
 }
 
-
 async function deleteArtist(env, uid, artistId, isAdminUser = false) {
-  await env.DB.prepare("DELETE FROM artists WHERE id = ? AND (user_uid = ? OR ? = 1)").bind(artistId, uid, isAdminUser ? 1 : 0).run();
+  const existing = isAdminUser
+    ? await env.DB.prepare("SELECT id FROM artists WHERE id = ?").bind(artistId).first()
+    : await env.DB.prepare("SELECT id FROM artists WHERE id = ? AND user_uid = ?").bind(artistId, uid).first();
+  if (!existing) return corsJson({ error: "Artiste non trouvé" }, 404);
+
+  if (isAdminUser) {
+    await env.DB.prepare("DELETE FROM artists WHERE id = ?").bind(artistId).run();
+  } else {
+    await env.DB.prepare("DELETE FROM artists WHERE id = ? AND user_uid = ?").bind(artistId, uid).run();
+  }
   return corsJson({ success: true });
 }
 
 function formatArtistRow(row) {
   if (!row) return null;
-
-  let schemaJson = row.schema_json || null;
-  try {
-    if (typeof schemaJson === "string" && (schemaJson.startsWith("{") || schemaJson.startsWith("["))) {
-      schemaJson = JSON.parse(schemaJson);
-    }
-  } catch (e) { }
-
   return {
     id: row.id,
     userUid: row.user_uid,
     name: row.name,
-    primaryGenre: row.primary_genre || row.genre,
-    genre: row.genre || row.primary_genre,
-    feat: row.feat,
-    toolostArtistId: row.toolost_artist_id,
-    spotifyId: row.spotify_id,
-    appleMusicId: row.apple_music_id,
-    audiomackId: row.audiomack_id,
-    evenArtistId: row.even_artist_id,
-    facebookUrl: row.facebook_url,
-    instagramUrl: row.instagram_url,
+    genre: row.genre,
+    photo: row.photo,
+    bannerUrl: row.banner_url,
+    logoUrl: row.logo_url,
+    bio: row.bio,
+    spotifyUrl: row.spotify_url,
+    appleMusicUrl: row.apple_music_url,
+    deezerUrl: row.deezer_url,
+    amazonMusicUrl: row.amazon_music_url,
+    tidalUrl: row.tidal_url,
+    qobuzUrl: row.qobuz_url,
     youtubeUrl: row.youtube_url,
+    youtubeMusicUrl: row.youtube_music_url,
+    soundcloudUrl: row.soundcloud_url,
+    bandcampUrl: row.bandcamp_url,
+    instagramUrl: row.instagram_url,
+    tiktokUrl: row.tiktok_url,
+    xUrl: row.x_url,
+    websiteUrl: row.website_url,
+    appleMusicId: row.apple_music_id || null,
+    spotifyId: row.spotify_id || null,
+    linkAmazon: row.link_amazon || null,
+    schemaJson: row.schema_json || null,
+    youtubeConnected: Boolean(row.youtube_channel_id || row.youtube_refresh_token),
     youtubeChannelId: row.youtube_channel_id || null,
     youtubeChannelName: row.youtube_channel_name || null,
     youtubeConnectedAt: row.youtube_connected_at || null,
-    tiktokUrl: row.tiktok_url,
-    threadsUrl: row.threads_url,
-    photo: row.photo,
-    logoUrl: row.logo_url,
-    bannerUrl: row.banner_url,
-    birthdate: row.birthdate,
-    birthplace: row.birthplace,
-    contactEmail: row.contact_email,
-    biographie: row.biographie,
-    linkApple: row.link_apple || "",
-    linkSpotify: row.link_spotify || "",
-    linkAmazon: row.link_amazon || "",
-    linkSoundcloud: row.link_soundcloud || "",
-    linkWebsite: row.link_website || "",
-    linkFb: row.link_fb || "",
-    linkInsta: row.link_insta || "",
-    linkX: row.link_x || "",
-    linkWiki: row.link_wiki || "",
-    idDdex: row.id_ddex || "",
-    idMusicbrainz: row.id_musicbrainz || "",
-    idAllmusic: row.id_allmusic || "",
-    idIsni: row.id_isni || "",
-    schemaJson,
-    createdAt: row.created_at,
+    feat: row.feat || null,
+    createdAt: row.created_at
   };
 }
 
-async function getAllReleases(env, url) {
-  const status = url.searchParams.get("status");
-  let query = "SELECT * FROM releases";
-  const params = [];
+let releasesColumnsChecked = false;
+async function ensureReleasesColumns(db) {
+  if (releasesColumnsChecked || !db) return;
+  const alters = [
+    "ALTER TABLE releases ADD COLUMN selected_artists TEXT",
+    "ALTER TABLE releases ADD COLUMN feat_artists TEXT",
+    "ALTER TABLE releases ADD COLUMN artist_ids TEXT",
+    "ALTER TABLE releases ADD COLUMN feat_artist_ids TEXT",
+    "ALTER TABLE releases ADD COLUMN composer_role_enabled INTEGER DEFAULT 0",
+    "ALTER TABLE releases ADD COLUMN producer_role_enabled INTEGER DEFAULT 0",
+    "ALTER TABLE releases ADD COLUMN schema_json TEXT"
+  ];
+  for (const sql of alters) {
+    try { await db.prepare(sql).run(); } catch (e) { }
+  }
+  releasesColumnsChecked = true;
+}
 
-  if (status) {
+async function getAllReleases(env, url) {
+  await ensureReleasesColumns(env.DB);
+  const statusFilter = url.searchParams.get("status");
+  let query = "SELECT * FROM releases";
+  const binds = [];
+
+  if (statusFilter) {
     query += " WHERE status = ?";
-    params.push(status);
+    binds.push(statusFilter);
   }
   query += " ORDER BY created_at DESC";
 
-  const { results } = await env.DB.prepare(query).bind(...params).all();
-  return corsJson({ releases: (results || []).map(r => formatReleaseRow(r, { includePremierePassword: false })) });
+  const stmt = env.DB.prepare(query);
+  const { results } = binds.length ? await stmt.bind(...binds).all() : await stmt.all();
+
+  return corsJson((results || []).map(r => formatReleaseRow(r, { includePremierePassword: false })));
 }
 
 async function getUserReleases(env, uid) {
+  await ensureReleasesColumns(env.DB);
   const { results } = await env.DB.prepare("SELECT * FROM releases WHERE user_uid = ? ORDER BY created_at DESC").bind(uid).all();
   return corsJson((results || []).map(r => formatReleaseRow(r, { includePremierePassword: true })));
 }
 
+async function getPublicRelease(env, releaseId) {
+  await ensureReleasesColumns(env.DB);
+  const row = await env.DB.prepare("SELECT * FROM releases WHERE id = ?").bind(releaseId).first();
+  if (!row) return corsJson({ error: "Sortie non trouvée" }, 404);
+  return corsJson(formatReleaseRow(row, { includePremierePassword: false }));
+}
+
 async function getRelease(env, uid, releaseId, isAdminUser = false) {
+  await ensureReleasesColumns(env.DB);
   const row = isAdminUser
     ? await env.DB.prepare("SELECT * FROM releases WHERE id = ?").bind(releaseId).first()
     : await env.DB.prepare("SELECT * FROM releases WHERE id = ? AND user_uid = ?").bind(releaseId, uid).first();
@@ -5609,627 +5898,369 @@ async function getRelease(env, uid, releaseId, isAdminUser = false) {
   return corsJson(formatReleaseRow(row, { includePremierePassword: true }));
 }
 
-async function getPublicRelease(env, releaseId) {
-  const row = await env.DB.prepare("SELECT * FROM releases WHERE id = ?").bind(releaseId).first();
-  if (!row) return corsJson({ error: "Sortie non trouvée" }, 404);
-  return corsJson(formatReleaseRow(row, { includePremierePassword: false }));
-}
-
 async function getAdminRelease(env, path, isAdminUser) {
-  if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
+  if (!isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+  await ensureReleasesColumns(env.DB);
   const releaseId = path.split("/").pop();
   const row = await env.DB.prepare("SELECT * FROM releases WHERE id = ?").bind(releaseId).first();
   if (!row) return corsJson({ error: "Sortie non trouvée" }, 404);
   return corsJson(formatReleaseRow(row, { includePremierePassword: true }));
 }
 
+function parseJsonArrayField(rawVal) {
+  if (Array.isArray(rawVal)) return rawVal;
+  if (typeof rawVal === "string" && rawVal.trim()) {
+    try {
+      const parsed = JSON.parse(rawVal);
+      if (Array.isArray(parsed)) return parsed;
+    } catch { }
+    return rawVal.split(",").map(s => s.trim()).filter(Boolean);
+  }
+  return [];
+}
+
+function serializeJsonArrayField(val) {
+  if (val === undefined) return undefined;
+  if (val === null) return null;
+  const arr = Array.isArray(val) ? val : parseJsonArrayField(val);
+  return JSON.stringify(arr);
+}
+
 async function createRelease(env, uid, request, ctx) {
+  await ensureReleasesColumns(env.DB);
   const data = await request.json();
   const now = new Date().toISOString();
 
-  const formattedTerritories = typeof data.territories === "object"
-    ? JSON.stringify(data.territories)
-    : (data.territories || "Tous les pays (Monde entier)");
+  const status = data.status || "en_creation";
+  const title = data.title || "Nouveau projet";
+  const schemaJson = typeof data.schemaJson === "string"
+    ? data.schemaJson
+    : (data.schemaJson ? JSON.stringify(data.schemaJson) : (data.schema_json || null));
 
-  const artistName = data.artistName || "";
-  const labelName = (data.labelName || data.label || "Morgann Music CP").trim();
+  const selectedArtistsJson = serializeJsonArrayField(data.selectedArtists ?? data.selected_artists ?? []) ?? "[]";
+  const featArtistsJson = serializeJsonArrayField(data.featArtists ?? data.feat_artists ?? []) ?? "[]";
+  const artistIdsJson = serializeJsonArrayField(data.artistIds ?? data.artist_ids ?? []) ?? "[]";
+  const featArtistIdsJson = serializeJsonArrayField(data.featArtistIds ?? data.feat_artist_ids ?? []) ?? "[]";
 
-  const customC = data.copyrightLineC?.trim() || artistName;
-  const copyrightLineC = `${customC} | Distribué par Morgann Music CP. Tous les droits sont réservés à ${artistName}.`;
+  const composerRoleEnabled = (data.composerRoleEnabled ?? data.composer_role_enabled) ? 1 : 0;
+  const producerRoleEnabled = (data.producerRoleEnabled ?? data.producer_role_enabled) ? 1 : 0;
 
-  const customP = data.copyrightLineP?.trim() || "Morgann Music CP";
-  const copyrightLineP = `${customP} | Distribué par Morgann Music CP. Tous les droits sont réservés à ${artistName}.`;
-
-  const coverUrl = data.coverUrl || "";
-  const pochetteHd = data.pochetteHauteDefinition || data.pochette_haute_definition || "";
-  const schemaJson = typeof data.schemaJson === "object" ? JSON.stringify(data.schemaJson) : (data.schemaJson || data.schema_json || null);
-
-  const res = await env.DB.prepare(`
-    INSERT INTO releases (
-      user_uid, title, type, artist_name, cover_url, pochette_haute_definition, status, release_date,
-      original_release_date, preorder_date, timezone, exact_time, primary_genre, secondary_genre,
-      language, is_instrumental, label_name, copyright_line_c, copyright_line_p, std_copyright,
-      manual_platforms, selected_platforms, additional_deliveries, version_line, licence_type,
-      upc, catalog_number, territories, tracks, feats, apple_motion_11, apple_motion_34,
-      animated_cover_url, release_url, spotify_url, apple_url, deezer_url, amazon_url,
-      youtube_music_url, tidal_url, qobuz_url, soundcloud_url, bandcamp_url, napster_url,
-      pandora_url, beatport_url, traxsource_url, tiktok_url, instagram_url, shazam_url,
-      tencent_url, netease_url, boomplay_url, anghami_url, vk_url, yandex_url,
-      show_on_mmcp_catalog, premiere_slug, premiere_password, premiere_start_date,
-      premiere_end_date, premiere_is_active, dolby_atmos, schema_json, created_at, updated_at
-    ) VALUES (
-      ?, ?, ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?,
-      ?, ?, ?, ?,
-      ?, ?, ?, ?, ?, ?
-    )
-  `).bind(
+  const res = await env.DB.prepare(`INSERT INTO releases ( user_uid, title, type, status, artist_name, release_date, genre, secondary_genre, language, label_name, upc, copyright_line, phonogram_line, explicit_content, prev_release, prev_release_date, cover_url, animated_cover_url, promo_banner_url, promo_desc, tracks, territories, platforms, links, distribution_mode, release_time, timezone, delivery_option, refusal_reason, schema_json, selected_artists, feat_artists, artist_ids, feat_artist_ids, composer_role_enabled, producer_role_enabled, created_at, updated_at ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
     uid,
-    data.title || "",
-    data.type || "Single",
-    artistName,
-    coverUrl,
-    pochetteHd,
-    data.status || "brouillon",
-    data.releaseDate || "",
-    data.originalReleaseDate || "",
-    data.preorderDate || "",
-    data.timezone || "",
-    data.exactTime || "",
-    data.primaryGenre || "",
-    data.secondaryGenre || "",
-    data.language || "",
-    data.isInstrumental ? 1 : 0,
-    labelName,
-    copyrightLineC,
-    copyrightLineP,
-    data.stdCopyright || "",
-    data.manualPlatforms ? 1 : 0,
-    JSON.stringify(data.selectedPlatforms || []),
-    JSON.stringify(data.additionalDeliveries || []),
-    data.versionLine || "",
-    data.licenceType || "Copyright",
-    data.upc || "",
-    data.catalogNumber || "",
-    formattedTerritories,
-    JSON.stringify(data.tracks || []),
-    JSON.stringify(data.feats || []),
-    data.appleMotion11 || null,
-    data.appleMotion34 || null,
+    title,
+    data.type || "single",
+    status,
+    data.artistName || "",
+    data.releaseDate || null,
+    data.genre || null,
+    data.secondaryGenre || null,
+    data.language || "Français",
+    data.labelName || "Morgann Music CP",
+    data.upc || null,
+    data.copyrightLine || null,
+    data.phonogramLine || null,
+    data.explicitContent ? 1 : 0,
+    data.prevRelease ? 1 : 0,
+    data.prevReleaseDate || null,
+    data.coverUrl || null,
     data.animatedCoverUrl || null,
-    data.releaseUrl || null,
-    data.spotifyUrl || null,
-    data.appleUrl || null,
-    data.deezerUrl || null,
-    data.amazonUrl || null,
-    data.youtubeMusicUrl || null,
-    data.tidalUrl || null,
-    data.qobuzUrl || null,
-    data.soundcloudUrl || null,
-    data.bandcampUrl || null,
-    data.napsterUrl || null,
-    data.pandoraUrl || null,
-    data.beatportUrl || null,
-    data.traxsourceUrl || null,
-    data.tiktokUrl || null,
-    data.instagramUrl || null,
-    data.shazamUrl || null,
-    data.tencentUrl || null,
-    data.neteaseUrl || null,
-    data.boomplayUrl || null,
-    data.anghamiUrl || null,
-    data.vkUrl || null,
-    data.yandexUrl || null,
-    data.showOnMmcpCatalog !== false ? 1 : 0,
-    data.premiereSlug || null,
-    data.premierePassword || null,
-    data.premiereStartDate || null,
-    data.premiereEndDate || null,
-    data.premiereIsActive ? 1 : 0,
-    data.dolbyAtmos ? 1 : 0,
+    data.promoBannerUrl || null,
+    data.promoDesc || null,
+    JSON.stringify(data.tracks || []),
+    JSON.stringify(data.territories || []),
+    JSON.stringify(data.platforms || []),
+    JSON.stringify(data.links || {}),
+    data.distributionMode || "auto",
+    data.releaseTime || "00:00",
+    data.timezone || "Europe/Paris",
+    data.deliveryOption || "standard",
+    data.refusalReason || null,
     schemaJson,
-    now,
+    selectedArtistsJson,
+    featArtistsJson,
+    artistIdsJson,
+    featArtistIdsJson,
+    composerRoleEnabled,
+    producerRoleEnabled,
+    data.createdAt || now,
     now
   ).run();
+
+  const newReleaseId = res.meta.last_row_id;
 
   await sendNotification(
     env,
     ctx,
     uid,
     "Nouvelle sortie créée",
-    `Votre sortie "${data.title || "Sans titre"}" a été créée avec succès.`,
+    `Votre sortie "${title}" a été créée avec le statut : ${status}.`,
     "release",
-    `/sortie.html?id=${res.meta.last_row_id}`
+    `/portail/sortie.html?id=${newReleaseId}`
   );
 
-  if (isMmcpVerificationStatus(data.status || "brouillon")) {
+  if (isMmcpVerificationStatus(status)) {
     await notifyAdmins(env, ctx, {
       title: `Nouvelle sortie en vérification MMCP`,
-      message: `La sortie "${data.title || "Sans titre"}" a été soumise au statut "${data.status || "verification mmcp"}" et doit être vérifiée par MMCP.`,
+      message: `La sortie "${title}" (${data.artistName || "Artiste"}) a été soumise en statut "${status}".`,
       type: "release",
-      link: `/portail/admin/sorties.html?release=${res.meta.last_row_id}`
+      link: `/portail/admin/sorties.html?release=${newReleaseId}`
     });
   }
 
-  return corsJson({ id: res.meta.last_row_id, success: true }, 201);
+  return corsJson({ id: newReleaseId, success: true }, 201);
 }
 
 async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = false) {
-  try {
-    const data = await request.json();
-    const now = new Date().toISOString();
+  await ensureReleasesColumns(env.DB);
+  const existing = isAdminUser
+    ? await env.DB.prepare("SELECT id, title, status, user_uid FROM releases WHERE id = ?").bind(releaseId).first()
+    : await env.DB.prepare("SELECT id, title, status, user_uid FROM releases WHERE id = ? AND user_uid = ?").bind(releaseId, uid).first();
+  if (!existing) return corsJson({ error: "Sortie non trouvée" }, 404);
 
-    const rel = await env.DB.prepare("SELECT user_uid, title, status, cover_url, pochette_haute_definition FROM releases WHERE id = ?").bind(releaseId).first();
-    if (!rel) {
-      return corsJson({ error: "Sortie non trouvée" }, 404);
-    }
-    if (!isAdminUser && rel.user_uid !== uid) {
-      return corsJson({ error: "Accès non autorisé" }, 403);
-    }
+  const data = await request.json();
+  const now = new Date().toISOString();
 
-    // Règle métier : si un utilisateur non-admin modifie une sortie en statut "livrée" ou "direct",
-    // le statut repasse automatiquement à "verification mmcp".
-    let effectiveStatus = data.status !== undefined ? data.status : null;
-    if (!isAdminUser) {
-      const normalizedCurrentStatus = String(rel.status || "")
-        .trim()
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-      if (normalizedCurrentStatus.includes("livree") || normalizedCurrentStatus.includes("direct")) {
-        effectiveStatus = "verification mmcp";
+  const fieldMap = {
+    title: "title",
+    type: "type",
+    status: "status",
+    artistName: "artist_name",
+    releaseDate: "release_date",
+    genre: "genre",
+    secondaryGenre: "secondary_genre",
+    language: "language",
+    labelName: "label_name",
+    upc: "upc",
+    copyrightLine: "copyright_line",
+    phonogramLine: "phonogram_line",
+    explicitContent: "explicit_content",
+    prevRelease: "prev_release",
+    prevReleaseDate: "prev_release_date",
+    coverUrl: "cover_url",
+    animatedCoverUrl: "animated_cover_url",
+    promoBannerUrl: "promo_banner_url",
+    promoDesc: "promo_desc",
+    tracks: "tracks",
+    territories: "territories",
+    platforms: "platforms",
+    links: "links",
+    distributionMode: "distribution_mode",
+    releaseTime: "release_time",
+    timezone: "timezone",
+    deliveryOption: "delivery_option",
+    refusalReason: "refusal_reason",
+    premiereSlug: "premiere_slug",
+    premierePassword: "premiere_password",
+    premiereIsActive: "premiere_is_active",
+    premiereShowCover: "premiere_show_cover",
+    premiereShowTitle: "premiere_show_title",
+    premiereShowDate: "premiere_show_date",
+    premiereShowTime: "premiere_show_time",
+    premiereAllowListen: "premiere_allow_listen",
+    premiereListenMode: "premiere_listen_mode",
+    premiereMaxListens: "premiere_max_listens",
+    premiereAllowedTracks: "premiere_allowed_tracks",
+    schemaJson: "schema_json",
+    schema_json: "schema_json",
+    selectedArtists: "selected_artists",
+    selected_artists: "selected_artists",
+    featArtists: "feat_artists",
+    feat_artists: "feat_artists",
+    artistIds: "artist_ids",
+    artist_ids: "artist_ids",
+    featArtistIds: "feat_artist_ids",
+    feat_artist_ids: "feat_artist_ids",
+    composerRoleEnabled: "composer_role_enabled",
+    composer_role_enabled: "composer_role_enabled",
+    producerRoleEnabled: "producer_role_enabled",
+    producer_role_enabled: "producer_role_enabled"
+  };
+
+  const jsonFields = new Set(["tracks", "territories", "platforms", "links", "premiereAllowedTracks"]);
+  const arrayJsonFields = new Set([
+    "selectedArtists", "selected_artists",
+    "featArtists", "feat_artists",
+    "artistIds", "artist_ids",
+    "featArtistIds", "feat_artist_ids"
+  ]);
+  const booleanFields = new Set([
+    "explicitContent",
+    "prevRelease",
+    "premiereIsActive",
+    "premiereShowCover",
+    "premiereShowTitle",
+    "premiereShowDate",
+    "premiereShowTime",
+    "premiereAllowListen",
+    "composerRoleEnabled",
+    "composer_role_enabled",
+    "producerRoleEnabled",
+    "producer_role_enabled"
+  ]);
+
+  const sets = [];
+  const values = [];
+
+  for (const [key, column] of Object.entries(fieldMap)) {
+    if (data[key] !== undefined) {
+      sets.push(`${column} = ?`);
+      let val = data[key];
+      if (jsonFields.has(key)) {
+        val = typeof val === "string" ? val : JSON.stringify(val);
+      } else if (arrayJsonFields.has(key)) {
+        val = serializeJsonArrayField(val);
+      } else if (key === "schemaJson" || key === "schema_json") {
+        val = typeof val === "object" && val !== null ? JSON.stringify(val) : val;
+      } else if (booleanFields.has(key)) {
+        val = val ? 1 : 0;
       }
+      values.push(val);
     }
-
-    let targetUserUid = null;
-    if (data.userUid !== undefined || data.user_uid !== undefined) {
-      const requestedUid = String(data.userUid !== undefined ? data.userUid : data.user_uid || "").trim();
-      if (requestedUid) {
-        const targetUser = await env.DB.prepare("SELECT uid FROM users WHERE uid = ?").bind(requestedUid).first();
-        if (!targetUser) {
-          return corsJson({ error: "Compte cible introuvable" }, 404);
-        }
-        targetUserUid = targetUser.uid;
-      }
-    } else if (data.targetEmail !== undefined) {
-      const requestedEmail = String(data.targetEmail || "").trim().toLowerCase();
-      if (requestedEmail) {
-        const targetUser = await env.DB.prepare("SELECT uid FROM users WHERE LOWER(email) = LOWER(?)").bind(requestedEmail).first();
-        if (!targetUser) {
-          return corsJson({ error: "Aucun compte trouvé avec cette adresse e-mail" }, 404);
-        }
-        targetUserUid = targetUser.uid;
-      }
-    }
-
-    let formattedTerritories = null;
-    if (data.territories !== undefined) {
-      formattedTerritories = typeof data.territories === "object"
-        ? JSON.stringify(data.territories)
-        : data.territories;
-    }
-
-    let schemaJson = null;
-    if (data.schemaJson !== undefined || data.schema_json !== undefined) {
-      const val = data.schemaJson !== undefined ? data.schemaJson : data.schema_json;
-      schemaJson = typeof val === "object" ? JSON.stringify(val) : val;
-    }
-
-    const resolvedLabelName = data.labelName !== undefined ? data.labelName : (data.label !== undefined ? data.label : null);
-    const pochetteHd = data.pochetteHauteDefinition !== undefined ? data.pochetteHauteDefinition : (data.pochette_haute_definition !== undefined ? data.pochette_haute_definition : null);
-
-    await env.DB.prepare(`
-      UPDATE releases SET 
-        user_uid = COALESCE(?, user_uid),
-        title = COALESCE(?, title),
-        type = COALESCE(?, type),
-        artist_name = COALESCE(?, artist_name),
-        cover_url = COALESCE(?, cover_url),
-        pochette_haute_definition = COALESCE(?, pochette_haute_definition),
-        status = COALESCE(?, status),
-        release_date = COALESCE(?, release_date),
-        original_release_date = COALESCE(?, original_release_date),
-        preorder_date = COALESCE(?, preorder_date),
-        timezone = COALESCE(?, timezone),
-        exact_time = COALESCE(?, exact_time),
-        primary_genre = COALESCE(?, primary_genre),
-        secondary_genre = COALESCE(?, secondary_genre),
-        language = COALESCE(?, language),
-        is_instrumental = COALESCE(?, is_instrumental),
-        label_name = COALESCE(?, label_name),
-        copyright_line_c = COALESCE(?, copyright_line_c),
-        copyright_line_p = COALESCE(?, copyright_line_p),
-        std_copyright = COALESCE(?, std_copyright),
-        manual_platforms = COALESCE(?, manual_platforms),
-        selected_platforms = COALESCE(?, selected_platforms),
-        additional_deliveries = COALESCE(?, additional_deliveries),
-        version_line = COALESCE(?, version_line),
-        licence_type = COALESCE(?, licence_type),
-        upc = COALESCE(?, upc),
-        catalog_number = COALESCE(?, catalog_number),
-        territories = COALESCE(?, territories),
-        tracks = COALESCE(?, tracks),
-        feats = COALESCE(?, feats),
-        apple_motion_11 = COALESCE(?, apple_motion_11),
-        apple_motion_34 = COALESCE(?, apple_motion_34),
-        animated_cover_url = COALESCE(?, animated_cover_url),
-        release_url = COALESCE(?, release_url),
-        spotify_url = COALESCE(?, spotify_url),
-        apple_url = COALESCE(?, apple_url),
-        deezer_url = COALESCE(?, deezer_url),
-        amazon_url = COALESCE(?, amazon_url),
-        youtube_music_url = COALESCE(?, youtube_music_url),
-        tidal_url = COALESCE(?, tidal_url),
-        qobuz_url = COALESCE(?, qobuz_url),
-        soundcloud_url = COALESCE(?, soundcloud_url),
-        bandcamp_url = COALESCE(?, bandcamp_url),
-        napster_url = COALESCE(?, napster_url),
-        pandora_url = COALESCE(?, pandora_url),
-        beatport_url = COALESCE(?, beatport_url),
-        traxsource_url = COALESCE(?, traxsource_url),
-        tiktok_url = COALESCE(?, tiktok_url),
-        instagram_url = COALESCE(?, instagram_url),
-        shazam_url = COALESCE(?, shazam_url),
-        tencent_url = COALESCE(?, tencent_url),
-        netease_url = COALESCE(?, netease_url),
-        boomplay_url = COALESCE(?, boomplay_url),
-        anghami_url = COALESCE(?, anghami_url),
-        vk_url = COALESCE(?, vk_url),
-        yandex_url = COALESCE(?, yandex_url),
-        show_on_mmcp_catalog = COALESCE(?, show_on_mmcp_catalog),
-        premiere_slug = COALESCE(?, premiere_slug),
-        premiere_password = COALESCE(?, premiere_password),
-        premiere_start_date = COALESCE(?, premiere_start_date),
-        premiere_end_date = COALESCE(?, premiere_end_date),
-        premiere_is_active = COALESCE(?, premiere_is_active),
-        dolby_atmos = COALESCE(?, dolby_atmos),
-        schema_json = COALESCE(?, schema_json),
-        updated_at = ?
-      WHERE id = ?
-    `).bind(
-      targetUserUid,
-      data.title !== undefined ? data.title : null,
-      data.type !== undefined ? data.type : null,
-      data.artistName !== undefined ? data.artistName : null,
-      data.coverUrl !== undefined ? data.coverUrl : null,
-      pochetteHd,
-      effectiveStatus,
-      data.releaseDate !== undefined ? data.releaseDate : null,
-      data.originalReleaseDate !== undefined ? data.originalReleaseDate : null,
-      data.preorderDate !== undefined ? data.preorderDate : null,
-      data.timezone !== undefined ? data.timezone : null,
-      data.exactTime !== undefined ? data.exactTime : null,
-      data.primaryGenre !== undefined ? data.primaryGenre : null,
-      data.secondaryGenre !== undefined ? data.secondaryGenre : null,
-      data.language !== undefined ? data.language : null,
-      data.isInstrumental !== undefined ? (data.isInstrumental ? 1 : 0) : null,
-      resolvedLabelName,
-      data.copyrightLineC !== undefined ? data.copyrightLineC : null,
-      data.copyrightLineP !== undefined ? data.copyrightLineP : null,
-      data.stdCopyright !== undefined ? data.stdCopyright : null,
-      data.manualPlatforms !== undefined ? (data.manualPlatforms ? 1 : 0) : null,
-      data.selectedPlatforms !== undefined ? JSON.stringify(data.selectedPlatforms) : null,
-      data.additionalDeliveries !== undefined ? JSON.stringify(data.additionalDeliveries) : null,
-      data.versionLine !== undefined ? data.versionLine : null,
-      data.licenceType !== undefined ? data.licenceType : null,
-      data.upc !== undefined ? data.upc : null,
-      data.catalogNumber !== undefined ? data.catalogNumber : null,
-      formattedTerritories,
-      data.tracks !== undefined ? JSON.stringify(data.tracks) : null,
-      data.feats !== undefined ? JSON.stringify(data.feats) : null,
-      data.appleMotion11 !== undefined ? data.appleMotion11 : null,
-      data.appleMotion34 !== undefined ? data.appleMotion34 : null,
-      data.animatedCoverUrl !== undefined ? data.animatedCoverUrl : null,
-      data.releaseUrl !== undefined ? data.releaseUrl : null,
-      data.spotifyUrl !== undefined ? data.spotifyUrl : null,
-      data.appleUrl !== undefined ? data.appleUrl : null,
-      data.deezerUrl !== undefined ? data.deezerUrl : null,
-      data.amazonUrl !== undefined ? data.amazonUrl : null,
-      data.youtubeMusicUrl !== undefined ? data.youtubeMusicUrl : null,
-      data.tidalUrl !== undefined ? data.tidalUrl : null,
-      data.qobuzUrl !== undefined ? data.qobuzUrl : null,
-      data.soundcloudUrl !== undefined ? data.soundcloudUrl : null,
-      data.bandcampUrl !== undefined ? data.bandcampUrl : null,
-      data.napsterUrl !== undefined ? data.napsterUrl : null,
-      data.pandoraUrl !== undefined ? data.pandoraUrl : null,
-      data.beatportUrl !== undefined ? data.beatportUrl : null,
-      data.traxsourceUrl !== undefined ? data.traxsourceUrl : null,
-      data.tiktokUrl !== undefined ? data.tiktokUrl : null,
-      data.instagramUrl !== undefined ? data.instagramUrl : null,
-      data.shazamUrl !== undefined ? data.shazamUrl : null,
-      data.tencentUrl !== undefined ? data.tencentUrl : null,
-      data.neteaseUrl !== undefined ? data.neteaseUrl : null,
-      data.boomplayUrl !== undefined ? data.boomplayUrl : null,
-      data.anghamiUrl !== undefined ? data.anghamiUrl : null,
-      data.vkUrl !== undefined ? data.vkUrl : null,
-      data.yandexUrl !== undefined ? data.yandexUrl : null,
-      data.showOnMmcpCatalog !== undefined ? (data.showOnMmcpCatalog ? 1 : 0) : null,
-      data.premiereSlug !== undefined ? data.premiereSlug : null,
-      data.premierePassword !== undefined ? data.premierePassword : null,
-      data.premiereStartDate !== undefined ? data.premiereStartDate : null,
-      data.premiereEndDate !== undefined ? data.premiereEndDate : null,
-      data.premiereIsActive !== undefined ? (data.premiereIsActive ? 1 : 0) : null,
-      data.dolbyAtmos !== undefined ? (data.dolbyAtmos ? 1 : 0) : null,
-      schemaJson,
-      now,
-      releaseId
-    ).run();
-
-    const finalOwnerUid = targetUserUid || rel.user_uid;
-    if (effectiveStatus && rel.status !== effectiveStatus) {
-      await triggerReleaseStatusNotification(env, ctx, finalOwnerUid, rel.title, releaseId, rel.status, effectiveStatus);
-    } else if (!isAdminUser && effectiveStatus === "verification mmcp" && rel.status !== "verification mmcp") {
-      await notifyAdmins(env, ctx, {
-        title: `Sortie mise à jour en vérification MMCP`,
-        message: `La sortie "${rel.title}" a été modifiée et passée en vérification MMCP.`,
-        type: "release",
-        link: `/portail/admin/sorties.html?release=${releaseId}`
-      });
-    }
-
-    return corsJson({ success: true, status: effectiveStatus || rel.status });
-  } catch (err) {
-    console.error("Erreur patchRelease:", err);
-    return corsJson({ error: `Erreur mise à jour sortie: ${err.message}` }, 500);
   }
+
+  if (sets.length === 0) return corsJson({ error: "Aucun champ à mettre à jour" }, 400);
+
+  sets.push("updated_at = ?");
+  values.push(now, releaseId);
+
+  await env.DB.prepare(`UPDATE releases SET ${sets.join(", ")} WHERE id = ?`).bind(...values).run();
+
+  if (data.status !== undefined && data.status !== existing.status) {
+    const newTitle = data.title || existing.title || "Sortie musicale";
+    await triggerReleaseStatusNotification(env, ctx, existing.user_uid, newTitle, releaseId, existing.status, data.status);
+  }
+
+  return corsJson({ success: true });
 }
 
-async function adminPatchRelease(env, uid, request, path, ctx) {
+async function adminPatchRelease(env, userId, request, path, ctx) {
+  await ensureReleasesColumns(env.DB);
   const releaseId = path.split("/").pop();
-  return await patchRelease(env, uid, releaseId, request, ctx, true);
+  const data = await request.json();
+  const now = new Date().toISOString();
+
+  const existing = await env.DB.prepare("SELECT title, status, user_uid FROM releases WHERE id = ?").bind(releaseId).first();
+  if (!existing) return corsJson({ error: "Sortie non trouvée" }, 404);
+
+  const schemaJsonVal = data.schemaJson !== undefined
+    ? (typeof data.schemaJson === "object" && data.schemaJson !== null ? JSON.stringify(data.schemaJson) : data.schemaJson)
+    : (data.schema_json !== undefined
+      ? (typeof data.schema_json === "object" && data.schema_json !== null ? JSON.stringify(data.schema_json) : data.schema_json)
+      : null);
+
+  await env.DB.prepare(`UPDATE releases SET status = COALESCE(?, status), upc = COALESCE(?, upc), links = COALESCE(?, links), cover_url = COALESCE(?, cover_url), refusal_reason = COALESCE(?, refusal_reason), schema_json = COALESCE(?, schema_json), updated_at = ? WHERE id = ?`).bind(
+    data.status || null,
+    data.upc || null,
+    data.links ? JSON.stringify(data.links) : null,
+    data.coverUrl || null,
+    data.refusalReason !== undefined ? data.refusalReason : null,
+    schemaJsonVal,
+    now,
+    releaseId
+  ).run();
+
+  if (data.status && data.status !== existing.status) {
+    await triggerReleaseStatusNotification(env, ctx, existing.user_uid, existing.title || "Sortie musicale", releaseId, existing.status, data.status);
+  }
+
+  return corsJson({ success: true });
 }
 
 async function deleteRelease(env, uid, releaseId, isAdminUser = false) {
-  await env.DB.prepare("DELETE FROM releases WHERE id = ? AND (user_uid = ? OR ? = 1)").bind(releaseId, uid, isAdminUser ? 1 : 0).run();
+  const existing = isAdminUser
+    ? await env.DB.prepare("SELECT id FROM releases WHERE id = ?").bind(releaseId).first()
+    : await env.DB.prepare("SELECT id FROM releases WHERE id = ? AND user_uid = ?").bind(releaseId, uid).first();
+  if (!existing) return corsJson({ error: "Sortie non trouvée" }, 404);
+
+  if (isAdminUser) {
+    await env.DB.prepare("DELETE FROM releases WHERE id = ?").bind(releaseId).run();
+  } else {
+    await env.DB.prepare("DELETE FROM releases WHERE id = ? AND user_uid = ?").bind(releaseId, uid).run();
+  }
   return corsJson({ success: true });
 }
 
 function formatReleaseRow(row, options = {}) {
   if (!row) return null;
-
-  let tracks = [];
-  let feats = [];
-  let selectedPlatforms = [];
-  let additionalDeliveries = [];
-  let territories = row.territories || "Tous les pays (Monde entier)";
-
-  try { if (row.tracks) tracks = JSON.parse(row.tracks); } catch (e) { }
-  try { if (row.feats) feats = JSON.parse(row.feats); } catch (e) { }
-  try { if (row.selected_platforms) selectedPlatforms = JSON.parse(row.selected_platforms); } catch (e) { }
-  try { if (row.additional_deliveries) additionalDeliveries = JSON.parse(row.additional_deliveries); } catch (e) { }
-  try {
-    if (row.territories && (row.territories.startsWith("{") || row.territories.startsWith("["))) {
-      territories = JSON.parse(row.territories);
-    }
-  } catch (e) { }
-
-  let schemaJson = row.schema_json || null;
-  try {
-    if (typeof schemaJson === "string" && (schemaJson.startsWith("{") || schemaJson.startsWith("["))) {
-      schemaJson = JSON.parse(schemaJson);
-    }
-  } catch (e) { }
-
-  const pochetteHd = row.pochette_haute_definition || "";
-
   const formatted = {
     id: row.id,
     userUid: row.user_uid,
     title: row.title,
     type: row.type,
-    artistName: row.artist_name,
-    coverUrl: row.cover_url,
-    pochetteHauteDefinition: pochetteHd,
-    pochette_haute_definition: pochetteHd,
     status: row.status,
+    artistName: row.artist_name,
     releaseDate: row.release_date,
-    originalReleaseDate: row.original_release_date,
-    preorderDate: row.preorder_date,
-    timezone: row.timezone,
-    exactTime: row.exact_time,
-    primaryGenre: row.primary_genre,
+    genre: row.genre,
     secondaryGenre: row.secondary_genre,
     language: row.language,
-    isInstrumental: !!row.is_instrumental,
-    labelName: row.label_name || "Morgann Music CP",
-    label: row.label_name || "Morgann Music CP",
-    copyrightLineC: row.copyright_line_c,
-    copyrightLineP: row.copyright_line_p,
-    stdCopyright: row.std_copyright,
-    manualPlatforms: !!row.manual_platforms,
-    selectedPlatforms,
-    additionalDeliveries,
-    versionLine: row.version_line,
-    licenceType: row.licence_type,
+    labelName: row.label_name,
     upc: row.upc,
-    catalogNumber: row.catalog_number,
-    territories,
-    tracks,
-    feats,
-    appleMotion11: row.apple_motion_11,
-    appleMotion34: row.apple_motion_34,
+    copyrightLine: row.copyright_line,
+    phonogramLine: row.phonogram_line,
+    explicitContent: !!row.explicit_content,
+    prevRelease: !!row.prev_release,
+    prevReleaseDate: row.prev_release_date,
+    coverUrl: row.cover_url,
     animatedCoverUrl: row.animated_cover_url,
-    releaseUrl: row.release_url,
-    spotifyUrl: row.spotify_url,
-    appleUrl: row.apple_url,
-    deezerUrl: row.deezer_url,
-    amazonUrl: row.amazon_url,
-    youtubeMusicUrl: row.youtube_music_url,
-    tidalUrl: row.tidal_url,
-    qobuzUrl: row.qobuz_url,
-    soundcloudUrl: row.soundcloud_url,
-    bandcampUrl: row.bandcamp_url,
-    napsterUrl: row.napster_url,
-    pandoraUrl: row.pandora_url,
-    beatportUrl: row.beatport_url,
-    traxsourceUrl: row.traxsource_url,
-    tiktokUrl: row.tiktok_url,
-    instagramUrl: row.instagram_url,
-    shazamUrl: row.shazam_url,
-    tencentUrl: row.tencent_url,
-    neteaseUrl: row.netease_url,
-    boomplayUrl: row.boomplay_url,
-    anghamiUrl: row.anghami_url,
-    vkUrl: row.vk_url,
-    yandexUrl: row.yandex_url,
-    showOnMmcpCatalog: row.show_on_mmcp_catalog !== 0,
-    premiereSlug: row.premiere_slug,
-    premiereStartDate: row.premiere_start_date,
-    premiereEndDate: row.premiere_end_date,
-    premiereIsActive: !!row.premiere_is_active,
-    dolbyAtmos: !!row.dolby_atmos,
-    schemaJson,
+    promoBannerUrl: row.promo_banner_url,
+    promoDesc: row.promo_desc,
+    tracks: JSON.parse(row.tracks || "[]"),
+    territories: JSON.parse(row.territories || "[]"),
+    platforms: JSON.parse(row.platforms || "[]"),
+    links: JSON.parse(row.links || "{}"),
+    distributionMode: row.distribution_mode,
+    releaseTime: row.release_time,
+    timezone: row.timezone,
+    deliveryOption: row.delivery_option,
+    refusalReason: row.refusal_reason || null,
+    schemaJson: row.schema_json || null,
+    selectedArtists: parseJsonArrayField(row.selected_artists),
+    featArtists: parseJsonArrayField(row.feat_artists),
+    artistIds: parseJsonArrayField(row.artist_ids),
+    featArtistIds: parseJsonArrayField(row.feat_artist_ids),
+    composerRoleEnabled: !!row.composer_role_enabled,
+    producerRoleEnabled: !!row.producer_role_enabled,
+    premiereSlug: row.premiere_slug || null,
+    premiereIsActive: row.premiere_is_active === 0 ? false : true,
+    premiereShowCover: row.premiere_show_cover === 0 ? false : true,
+    premiereShowTitle: row.premiere_show_title === 0 ? false : true,
+    premiereShowDate: row.premiere_show_date === 0 ? false : true,
+    premiereShowTime: row.premiere_show_time === 0 ? false : true,
+    premiereAllowListen: row.premiere_allow_listen === 1 ? true : false,
+    premiereListenMode: row.premiere_listen_mode || "unlimited",
+    premiereMaxListens: row.premiere_max_listens || 1,
+    premiereAllowedTracks: JSON.parse(row.premiere_allowed_tracks || "[]"),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
-
   if (options.includePremierePassword) {
-    formatted.premierePassword = row.premiere_password;
+    formatted.premierePassword = row.premiere_password || null;
   }
-
   return formatted;
 }
 
-async function getAllReviews(env) {
-  try {
-    const { results } = await env.DB.prepare("SELECT * FROM reviews ORDER BY created_at DESC").all();
-    return corsJson((results || []).map(formatReviewRow));
-  } catch (err) {
-    return corsJson([], 200);
-  }
-}
-
-async function upsertReview(env, request, uid) {
-  try {
-    const data = await request.json();
-    const now = new Date().toISOString();
-    const rating = Number(data.rating || 5);
-    const comment = String(data.comment || data.review || "").trim();
-    const authorName = String(data.authorName || data.author_name || data.name || "Artiste").trim();
-    const category = String(data.category || "global").trim();
-    const isApproved = data.isApproved !== undefined ? (data.isApproved ? 1 : 0) : 1;
-
-    if (!comment) {
-      return corsJson({ error: "Le commentaire est requis" }, 400);
-    }
-
-    const existing = await env.DB.prepare("SELECT id FROM reviews WHERE user_uid = ? LIMIT 1").bind(uid).first();
-
-    if (existing) {
-      await env.DB.prepare(`
-        UPDATE reviews 
-        SET rating = ?, comment = ?, author_name = ?, category = ?, is_approved = ?, updated_at = ?
-        WHERE id = ?
-      `).bind(rating, comment, authorName, category, isApproved, now, existing.id).run();
-      return corsJson({ id: existing.id, success: true }, 200);
-    } else {
-      const res = await env.DB.prepare(`
-        INSERT INTO reviews (user_uid, author_name, rating, comment, category, is_approved, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(uid, authorName, rating, comment, category, isApproved, now, now).run();
-      return corsJson({ id: res.meta.last_row_id, success: true }, 201);
-    }
-  } catch (err) {
-    return corsJson({ error: err.message }, 500);
-  }
-}
-
-async function updateReview(env, reviewId, request, uid, isAdminUser) {
-  try {
-    const data = await request.json();
-    const now = new Date().toISOString();
-
-    const review = await env.DB.prepare("SELECT user_uid FROM reviews WHERE id = ?").bind(reviewId).first();
-    if (!review) return corsJson({ error: "Avis non trouvé" }, 404);
-    if (!isAdminUser && review.user_uid !== uid) {
-      return corsJson({ error: "Accès non autorisé" }, 403);
-    }
-
-    const sets = ["updated_at = ?"];
-    const values = [now];
-
-    if (data.rating !== undefined) {
-      sets.push("rating = ?");
-      values.push(Number(data.rating));
-    }
-    if (data.comment !== undefined || data.review !== undefined) {
-      sets.push("comment = ?");
-      values.push(String(data.comment !== undefined ? data.comment : data.review).trim());
-    }
-    if (data.authorName !== undefined || data.author_name !== undefined) {
-      sets.push("author_name = ?");
-      values.push(String(data.authorName !== undefined ? data.authorName : data.author_name).trim());
-    }
-    if (data.category !== undefined) {
-      sets.push("category = ?");
-      values.push(String(data.category).trim());
-    }
-    if (isAdminUser && (data.isApproved !== undefined || data.is_approved !== undefined)) {
-      const approvedVal = data.isApproved !== undefined ? data.isApproved : data.is_approved;
-      sets.push("is_approved = ?");
-      values.push(approvedVal ? 1 : 0);
-    }
-
-    values.push(reviewId);
-    await env.DB.prepare(`UPDATE reviews SET ${sets.join(", ")} WHERE id = ?`).bind(...values).run();
-
-    return corsJson({ success: true });
-  } catch (err) {
-    return corsJson({ error: err.message }, 500);
-  }
-}
-
-function formatReviewRow(row) {
-  if (!row) return null;
-  return {
-    id: row.id,
-    userUid: row.user_uid,
-    authorName: row.author_name,
-    rating: Number(row.rating || 5),
-    comment: row.comment,
-    category: row.category || "global",
-    isApproved: Boolean(row.is_approved),
-    createdAt: row.created_at,
-    updatedAt: row.updated_at
-  };
-}
-
 async function getAllWithdrawals(env, userId, isAdminUser) {
-  if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
-  try {
-    const { results } = await env.DB.prepare("SELECT * FROM withdrawals ORDER BY created_at DESC").all();
-    return corsJson((results || []).map(formatWithdrawalRow));
-  } catch (err) {
-    return corsJson([], 200);
-  }
+  if (!isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+  const { results } = await env.DB.prepare("SELECT * FROM withdrawals ORDER BY created_at DESC").all();
+  return corsJson(results || []);
 }
 
 async function patchWithdrawal(env, userId, path, request, isAdminUser, ctx) {
-  if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
-  const withdrawalId = path.split("/").pop();
+  if (!isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+  const id = path.split("/").pop();
   const data = await request.json();
-  const status = data.status;
 
-  const wRow = await env.DB.prepare("SELECT user_uid, amount, status FROM withdrawals WHERE id = ?").bind(withdrawalId).first();
-  if (!wRow) return corsJson({ error: "Demande de retrait non trouvée" }, 404);
+  const existing = await env.DB.prepare("SELECT user_uid, amount FROM withdrawals WHERE id = ?").bind(id).first();
 
-  await env.DB.prepare("UPDATE withdrawals SET status = ? WHERE id = ?").bind(status, withdrawalId).run();
+  await env.DB.prepare("UPDATE withdrawals SET status = ? WHERE id = ?").bind(data.status, id).run();
 
-  if (wRow.user_uid && status) {
-    const formattedAmount = Number(wRow.amount || 0).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+  if (existing && existing.user_uid && data.status) {
     await sendNotification(
       env,
       ctx,
-      wRow.user_uid,
-      `Retrait (${formattedAmount}) : ${status}`,
-      `Votre demande de versement de ${formattedAmount} est désormais passée au statut : ${status}.`,
+      existing.user_uid,
+      "Mise à jour de votre demande de virement",
+      `Votre demande de retrait de ${Number(existing.amount || 0).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })} est désormais au statut : ${data.status}.`,
       "withdrawal",
       "/mes-revenus.html"
     );
@@ -6238,96 +6269,29 @@ async function patchWithdrawal(env, userId, path, request, isAdminUser, ctx) {
   return corsJson({ success: true });
 }
 
-function formatWithdrawalRow(row) {
-  if (!row) return null;
-  return {
-    id: row.id,
-    userUid: row.user_uid,
-    userEmail: row.user_email,
-    amount: Number(row.amount || 0),
-    iban: row.iban,
-    status: row.status,
-    createdAt: row.created_at,
-  };
-}
-
-let messagesTableChecked = false;
-async function ensureMessagesTable(db) {
-  if (messagesTableChecked || !db) return;
-  try {
-    await db.prepare(`
-      CREATE TABLE IF NOT EXISTS messages (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT,
-        email TEXT,
-        subject TEXT,
-        message TEXT,
-        status TEXT DEFAULT 'nouveau',
-        created_at TEXT
-      )
-    `).run();
-
-    const { results } = await db.prepare("PRAGMA table_info(messages)").all();
-    const cols = new Set((results || []).map((c) => String(c.name || "").toLowerCase()));
-    const missing = [
-      ["name", "TEXT"],
-      ["email", "TEXT"],
-      ["subject", "TEXT"],
-      ["message", "TEXT"],
-      ["status", "TEXT DEFAULT 'nouveau'"],
-      ["created_at", "TEXT"]
-    ].filter(([col]) => !cols.has(col));
-
-    for (const [col, type] of missing) {
-      try {
-        await db.prepare(`ALTER TABLE messages ADD COLUMN ${col} ${type}`).run();
-      } catch (alterErr) {
-        console.error(`Erreur ajout colonne messages.${col}:`, alterErr);
-      }
-    }
-    messagesTableChecked = true;
-  } catch (err) {
-    console.error("Erreur initialisation table messages:", err);
-  }
-}
-
 async function createMessage(env, request, ctx) {
   try {
     const data = await request.json();
     const now = new Date().toISOString();
-    const senderName = String(data.name || data.senderName || "Visiteur").trim();
-    const senderEmail = String(data.email || data.senderEmail || "").trim();
-    const subject = String(data.subject || "Nouveau message de contact").trim();
+
+    const name = String(data.name || "").trim();
+    const email = String(data.email || "").trim();
+    const subject = String(data.subject || "").trim();
     const message = String(data.message || "").trim();
 
-    if (!message) {
-      return corsJson({ error: "Le message est requis" }, 400);
+    if (!subject || !message) {
+      return corsJson({ error: "Objet et message requis" }, 400);
     }
 
-    await ensureMessagesTable(env.DB);
-
-    const res = await env.DB.prepare(`
-      INSERT INTO messages (name, email, subject, message, status, created_at)
-      VALUES (?, ?, ?, ?, 'nouveau', ?)
-    `).bind(senderName, senderEmail, subject, message, now).run();
+    const res = await env.DB.prepare(
+      "INSERT INTO messages (name, email, subject, message, created_at) VALUES (?, ?, ?, ?, ?)"
+    ).bind(name, email, subject, message, now).run();
 
     const messageId = res.meta.last_row_id;
 
-    // E-mail de confirmation à l'utilisateur + alerte e-mail à tous les admins.
-    // Envoi en tâche de fond : un échec d'e-mail ne doit jamais faire échouer l'envoi du message.
-    const emailsPromise = sendContactEmails(env, {
-      id: messageId,
-      name: senderName,
-      email: senderEmail,
-      subject,
-      message
-    }).catch(err => {
-      console.error("Erreur envoi e-mails de contact:", err);
-      return 0;
-    });
-
-    if (!scheduleBackgroundTask(ctx, emailsPromise)) {
-      await emailsPromise;
+    const emailPromise = sendContactEmails(env, { id: messageId, name, email, subject, message });
+    if (!scheduleBackgroundTask(ctx, emailPromise)) {
+      await emailPromise;
     }
 
     return corsJson({ id: messageId, success: true }, 201);
@@ -6337,441 +6301,237 @@ async function createMessage(env, request, ctx) {
 }
 
 async function getAllMessages(env, userId, isAdminUser) {
-  if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
-  try {
-    const { results } = await env.DB.prepare("SELECT * FROM messages ORDER BY created_at DESC").all();
-    return corsJson(results || []);
-  } catch (err) {
-    return corsJson([], 200);
-  }
-}
-
-let appVersionsTableChecked = false;
-async function ensureAppVersionsTable(db) {
-  if (appVersionsTableChecked || !db) return;
-  try {
-    await db.prepare(`
-      CREATE TABLE IF NOT EXISTS app_versions (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        version_name TEXT,
-        version_code TEXT,
-        release_notes TEXT,
-        version TEXT,
-        description TEXT,
-        release_date TEXT,
-        changes TEXT,
-        is_latest INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL
-      )
-    `).run();
-    appVersionsTableChecked = true;
-  } catch (err) {
-    console.error("Erreur initialisation table app_versions:", err);
-  }
-}
-
-async function getAppVersionsColumns(db) {
-  try {
-    const { results } = await db.prepare("PRAGMA table_info(app_versions)").all();
-    return new Set((results || []).map((col) => String(col.name || "").toLowerCase()));
-  } catch (err) {
-    return new Set(["id", "version_name", "version_code", "release_notes", "created_at", "version", "description"]);
-  }
-}
-
-function formatAppVersionRow(row) {
-  if (!row) return null;
-
-  const versionStr = String(row.version || row.version_name || "").trim();
-  const rawNotes =
-    row.release_notes ??
-    row.description ??
-    row.changes ??
-    "";
-
-  let notes = rawNotes;
-  try {
-    if (typeof notes === "string" && (notes.startsWith("[") || notes.startsWith("{"))) {
-      const parsed = JSON.parse(notes);
-      notes = Array.isArray(parsed)
-        ? parsed.join("\n")
-        : (typeof parsed === "object" ? JSON.stringify(parsed, null, 2) : String(parsed));
-    }
-  } catch (e) { }
-
-  const finalNotes = String(notes ?? "");
-  const dateVal = row.release_date || row.created_at || "";
-  const isLatestVal = row.is_latest !== undefined && row.is_latest !== null
-    ? Boolean(row.is_latest)
-    : false;
-
-  return {
-    id: row.id,
-    version: versionStr,
-    version_name: row.version_name || versionStr,
-    version_code: row.version_code ?? null,
-    release_notes: finalNotes,
-    releaseNotes: finalNotes,
-    description: finalNotes,
-    changes: finalNotes,
-    releaseDate: dateVal,
-    release_date: dateVal,
-    date: dateVal,
-    isLatest: isLatestVal,
-    is_latest: isLatestVal ? 1 : 0,
-    createdAt: row.created_at,
-    created_at: row.created_at
-  };
+  if (!isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+  const { results } = await env.DB.prepare("SELECT * FROM messages ORDER BY created_at DESC").all();
+  return corsJson(results || []);
 }
 
 async function getLatestAppVersion(env) {
   try {
-    await ensureAppVersionsTable(env.DB);
-    const cols = await getAppVersionsColumns(env.DB);
-    const orderSql = cols.has("is_latest")
-      ? "ORDER BY is_latest DESC, id DESC LIMIT 1"
-      : "ORDER BY id DESC LIMIT 1";
-    const row = await env.DB.prepare(`SELECT * FROM app_versions ${orderSql}`).first();
-    if (!row) return corsJson(null);
-    return corsJson(formatAppVersionRow(row));
+    const row = await env.DB.prepare("SELECT * FROM app_versions ORDER BY id DESC LIMIT 1").first();
+    if (!row) {
+      return corsJson({ version: "2.3.1", release_date: new Date().toISOString(), notes: [] });
+    }
+    return corsJson({
+      ...row,
+      notes: (() => { try { return JSON.parse(row.notes); } catch (e) { return row.notes ? [row.notes] : []; } })()
+    });
   } catch (err) {
-    console.error("Erreur getLatestAppVersion:", err);
-    return corsJson(null);
+    return corsJson({ version: "2.3.1", release_date: new Date().toISOString(), notes: [] });
   }
 }
 
 async function getAllVersions(env) {
   try {
-    await ensureAppVersionsTable(env.DB);
     const { results } = await env.DB.prepare("SELECT * FROM app_versions ORDER BY id DESC").all();
-    return corsJson((results || []).map(formatAppVersionRow));
+    return corsJson((results || []).map(row => ({
+      ...row,
+      notes: (() => { try { return JSON.parse(row.notes); } catch (e) { return row.notes ? [row.notes] : []; } })()
+    })));
   } catch (err) {
-    console.error("Erreur getAllVersions:", err);
     return corsJson([], 200);
   }
 }
 
 async function createVersionSafe(env, request, ctx) {
   try {
-    await ensureAppVersionsTable(env.DB);
-    const cols = await getAppVersionsColumns(env.DB);
     const data = await request.json();
-    const now = new Date().toISOString();
+    const version = data.version || "";
+    const notesStr = Array.isArray(data.notes) ? JSON.stringify(data.notes) : (typeof data.notes === "string" ? data.notes : "[]");
+    const releaseDate = data.releaseDate || data.release_date || new Date().toISOString();
 
-    const versionRaw = String(data.version || data.version_name || "").trim();
-    if (!versionRaw) {
-      return corsJson({ error: "Le numéro de version est requis" }, 400);
-    }
+    if (!version) return corsJson({ error: "Numéro de version requis" }, 400);
 
-    const versionName = String(data.version_name || (versionRaw.startsWith("v") ? versionRaw : `v${versionRaw}`)).trim();
-    const versionCode = data.version_code !== undefined && data.version_code !== null && String(data.version_code).trim() !== ""
-      ? String(data.version_code).trim()
-      : null;
+    const res = await env.DB.prepare(`
+      INSERT INTO app_versions (version, release_date, notes)
+      VALUES (?, ?, ?)
+    `).bind(version, releaseDate, notesStr).run();
 
-    const releaseDate = String(data.releaseDate || data.release_date || data.date || now.split("T")[0]).trim();
-    const rawNotesInput =
-      data.release_notes !== undefined
-        ? data.release_notes
-        : (data.description !== undefined ? data.description : (data.changes !== undefined ? data.changes : ""));
+    const { results: users } = await env.DB.prepare(
+      "SELECT uid, email, first_name, full_name FROM users WHERE role != 'admin' AND uid IS NOT NULL AND uid != ''"
+    ).all();
 
-    const notesText = typeof rawNotesInput === "object" && rawNotesInput !== null
-      ? (Array.isArray(rawNotesInput) ? rawNotesInput.join("\n") : JSON.stringify(rawNotesInput))
-      : String(rawNotesInput || "").trim();
+    const usersList = users || [];
+    if (usersList.length > 0) {
+      const now = new Date().toISOString();
+      const title = `Nouvelle mise à jour : v${version}`;
+      const message = `La version v${version} du portail Morgann Music CP est désormais disponible avec de nouvelles améliorations !`;
+      const actionUrl = "https://mm-cp.uk/portail/notifications.html";
+      const emailPayloads = [];
 
-    const isLatest = (data.isLatest !== undefined ? data.isLatest : (data.is_latest !== undefined ? data.is_latest : 1)) ? 1 : 0;
+      for (const u of usersList) {
+        await env.DB.prepare(`
+          INSERT INTO notifications (user_uid, title, message, type, is_read, link, created_at)
+          VALUES (?, ?, ?, 'update', 0, '/portail/', ?)
+        `).bind(u.uid, title, message, now).run();
 
-    if (isLatest && cols.has("is_latest")) {
-      await env.DB.prepare("UPDATE app_versions SET is_latest = 0").run();
-    }
+        if (u.email) {
+          const firstName = u.first_name || u.full_name || "Artiste";
+          emailPayloads.push({
+            toEmail: u.email,
+            toName: firstName,
+            subject: title,
+            htmlContent: buildHtmlEmail({ firstName, title, message, actionUrl })
+          });
+        }
+      }
 
-    const insertCols = [];
-    const insertVals = [];
-
-    if (cols.has("version_name")) { insertCols.push("version_name"); insertVals.push(versionName); }
-    if (cols.has("version_code")) { insertCols.push("version_code"); insertVals.push(versionCode); }
-    if (cols.has("release_notes")) { insertCols.push("release_notes"); insertVals.push(notesText); }
-    if (cols.has("version")) { insertCols.push("version"); insertVals.push(versionName); }
-    if (cols.has("description")) { insertCols.push("description"); insertVals.push(notesText); }
-    if (cols.has("release_date")) { insertCols.push("release_date"); insertVals.push(releaseDate); }
-    if (cols.has("changes")) { insertCols.push("changes"); insertVals.push(notesText); }
-    if (cols.has("is_latest")) { insertCols.push("is_latest"); insertVals.push(isLatest); }
-    if (cols.has("created_at")) { insertCols.push("created_at"); insertVals.push(now); }
-
-    const placeholders = insertCols.map(() => "?").join(", ");
-    const res = await env.DB.prepare(
-      `INSERT INTO app_versions (${insertCols.join(", ")}) VALUES (${placeholders})`
-    ).bind(...insertVals).run();
-
-    const createdId = res.meta.last_row_id;
-
-    if (isLatest) {
-      const { results } = await env.DB.prepare(
-        "SELECT uid FROM users WHERE role != 'admin' AND uid IS NOT NULL AND uid != ''"
-      ).all();
-      for (const u of (results || [])) {
-        await sendNotification(
-          env,
-          ctx,
-          u.uid,
-          `Nouvelle version disponible : ${versionName}`,
-          `La version ${versionName} de Morgann Music CP est maintenant disponible !`,
-          "version",
-          "/portail/"
-        );
+      if (emailPayloads.length > 0) {
+        const versionBroadcastPromise = sendEmailsInBatches(env, emailPayloads, 8);
+        if (!scheduleBackgroundTask(ctx, versionBroadcastPromise)) {
+          await versionBroadcastPromise;
+        }
       }
     }
 
-    const createdRow = await env.DB.prepare("SELECT * FROM app_versions WHERE id = ?").bind(createdId).first();
-    return corsJson({
-      ...(createdRow ? formatAppVersionRow(createdRow) : {
-        id: createdId,
-        version: versionName,
-        version_name: versionName,
-        release_notes: notesText,
-        description: notesText,
-        changes: notesText,
-        releaseDate,
-        release_date: releaseDate,
-        isLatest: Boolean(isLatest),
-        is_latest: isLatest,
-        createdAt: now
-      }),
-      success: true
-    }, 201);
+    await notifyAdmins(env, ctx, {
+      title: `Nouvelle mise à jour déployée : v${version}`,
+      message: `La version v${version} du portail a été publiée et les utilisateurs ont été notifiés.`,
+      type: "update",
+      link: "/portail/"
+    });
+
+    return corsJson({ id: res.meta.last_row_id, success: true }, 201);
   } catch (err) {
-    console.error("Erreur createVersionSafe:", err);
     return corsJson({ error: err.message }, 500);
   }
 }
 
 async function patchVersionSafe(env, versionId, request, ctx) {
   try {
-    await ensureAppVersionsTable(env.DB);
-    const cols = await getAppVersionsColumns(env.DB);
+    const data = await request.json();
     const existing = await env.DB.prepare("SELECT * FROM app_versions WHERE id = ?").bind(versionId).first();
+    if (!existing) return corsJson({ error: "Version introuvable" }, 404);
+
+    const version = data.version !== undefined ? data.version : existing.version;
+    const notesStr = data.notes !== undefined
+      ? (Array.isArray(data.notes) ? JSON.stringify(data.notes) : (typeof data.notes === "string" ? data.notes : "[]"))
+      : existing.notes;
+    const releaseDate = data.releaseDate !== undefined ? data.releaseDate : (data.release_date !== undefined ? data.release_date : existing.release_date);
+
+    await env.DB.prepare(`
+      UPDATE app_versions 
+      SET version = ?, notes = ?, release_date = ?
+      WHERE id = ?
+    `).bind(version, notesStr, releaseDate, versionId).run();
+
+    const { results: users } = await env.DB.prepare(
+      "SELECT uid, email, first_name, full_name FROM users WHERE role != 'admin' AND uid IS NOT NULL AND uid != ''"
+    ).all();
+
+    const usersList = users || [];
+    if (usersList.length > 0) {
+      const now = new Date().toISOString();
+      const title = `Mise à jour modifiée : v${version}`;
+      const message = `Les notes de la version v${version} du portail Morgann Music CP ont été mises à jour.`;
+      const actionUrl = "https://mm-cp.uk/portail/notifications.html";
+      const emailPayloads = [];
+
+      for (const u of usersList) {
+        await env.DB.prepare(`
+          INSERT INTO notifications (user_uid, title, message, type, is_read, link, created_at)
+          VALUES (?, ?, ?, 'update', 0, '/portail/', ?)
+        `).bind(u.uid, title, message, now).run();
+
+        if (u.email) {
+          const firstName = u.first_name || u.full_name || "Artiste";
+          emailPayloads.push({
+            toEmail: u.email,
+            toName: firstName,
+            subject: title,
+            htmlContent: buildHtmlEmail({ firstName, title, message, actionUrl })
+          });
+        }
+      }
+
+      if (emailPayloads.length > 0) {
+        const versionUpdatePromise = sendEmailsInBatches(env, emailPayloads, 8);
+        if (!scheduleBackgroundTask(ctx, versionUpdatePromise)) {
+          await versionUpdatePromise;
+        }
+      }
+    }
+
+    await notifyAdmins(env, ctx, {
+      title: `Notes de version modifiées : v${version}`,
+      message: `Les informations de la version v${version} ont été mises à jour.`,
+      type: "update",
+      link: "/portail/"
+    });
+
+    return corsJson({ success: true });
+  } catch (err) {
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function getAllReviews(env) {
+  try {
+    const { results } = await env.DB.prepare("SELECT * FROM reviews ORDER BY created_at DESC").all();
+    return corsJson(results || []);
+  } catch (err) {
+    return corsJson([], 200);
+  }
+}
+
+async function upsertReview(env, request, authenticatedUid) {
+  try {
+    const data = await request.json();
+    const now = new Date().toISOString();
+    const userUid = authenticatedUid;
+    const authorName = String(data.authorName || data.author_name || "Artiste").trim();
+    const rating = Math.max(1, Math.min(5, Number(data.rating || 5)));
+    const comment = String(data.comment || "").trim();
+    const category = String(data.category || "Général").trim();
+
+    if (!comment) {
+      return corsJson({ error: "Commentaire manquant" }, 400);
+    }
+
+    const existing = await env.DB.prepare("SELECT id FROM reviews WHERE user_uid = ?").bind(userUid).first();
+    if (existing) {
+      await env.DB.prepare(`
+        UPDATE reviews SET rating = ?, comment = ?, category = ?, author_name = ?, updated_at = ?
+        WHERE id = ?
+      `).bind(rating, comment, category, authorName, now, existing.id).run();
+      return corsJson({ id: existing.id, success: true, updated: true });
+    }
+
+    const res = await env.DB.prepare(`
+      INSERT INTO reviews (user_uid, author_name, rating, comment, category, is_approved, created_at)
+      VALUES (?, ?, ?, ?, ?, 1, ?)
+    `).bind(userUid, authorName, rating, comment, category, now).run();
+
+    return corsJson({ id: res.meta.last_row_id, success: true }, 201);
+  } catch (err) {
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function updateReview(env, reviewId, request, authenticatedUid, isAdminUser) {
+  try {
+    const existing = await env.DB.prepare("SELECT id, user_uid FROM reviews WHERE id = ?").bind(reviewId).first();
     if (!existing) {
-      return corsJson({ error: "Version introuvable" }, 404);
+      return corsJson({ error: "Avis non trouvé" }, 404);
+    }
+
+    if (!isAdminUser && existing.user_uid !== authenticatedUid) {
+      return corsJson({ error: "Accès non autorisé" }, 403);
     }
 
     const data = await request.json();
-    const sets = [];
-    const vals = [];
+    const now = new Date().toISOString();
+    const rating = Math.max(1, Math.min(5, Number(data.rating || 5)));
+    const comment = String(data.comment || "").trim();
+    const category = String(data.category || "Général").trim();
 
-    if (data.version !== undefined || data.version_name !== undefined) {
-      const verVal = String(data.version_name ?? data.version ?? "").trim();
-      if (!verVal) {
-        return corsJson({ error: "Le numéro de version ne peut pas être vide" }, 400);
-      }
-      if (cols.has("version")) { sets.push("version = ?"); vals.push(verVal); }
-      if (cols.has("version_name")) { sets.push("version_name = ?"); vals.push(verVal); }
-    }
+    await env.DB.prepare(`
+      UPDATE reviews SET rating = ?, comment = ?, category = ?, updated_at = ?
+      WHERE id = ?
+    `).bind(rating, comment, category, now, reviewId).run();
 
-    if (data.version_code !== undefined) {
-      const codeVal = data.version_code !== null && String(data.version_code).trim() !== ""
-        ? String(data.version_code).trim()
-        : null;
-      if (cols.has("version_code")) { sets.push("version_code = ?"); vals.push(codeVal); }
-    }
-
-    const rawNotesInput =
-      data.release_notes !== undefined
-        ? data.release_notes
-        : (data.description !== undefined ? data.description : data.changes);
-
-    if (rawNotesInput !== undefined) {
-      const notesText = typeof rawNotesInput === "object" && rawNotesInput !== null
-        ? (Array.isArray(rawNotesInput) ? rawNotesInput.join("\n") : JSON.stringify(rawNotesInput))
-        : String(rawNotesInput || "").trim();
-
-      if (cols.has("release_notes")) { sets.push("release_notes = ?"); vals.push(notesText); }
-      if (cols.has("description")) { sets.push("description = ?"); vals.push(notesText); }
-      if (cols.has("changes")) { sets.push("changes = ?"); vals.push(notesText); }
-    }
-
-    const releaseDateInput = data.releaseDate !== undefined ? data.releaseDate : (data.release_date !== undefined ? data.release_date : data.date);
-    if (releaseDateInput !== undefined && cols.has("release_date")) {
-      sets.push("release_date = ?");
-      vals.push(String(releaseDateInput || "").trim());
-    }
-
-    const rawLatest = data.isLatest !== undefined ? data.isLatest : data.is_latest;
-    if (rawLatest !== undefined && cols.has("is_latest")) {
-      const latestInt = rawLatest ? 1 : 0;
-      if (latestInt === 1) {
-        await env.DB.prepare("UPDATE app_versions SET is_latest = 0").run();
-      }
-      sets.push("is_latest = ?");
-      vals.push(latestInt);
-    }
-
-    if (sets.length > 0) {
-      vals.push(versionId);
-      await env.DB.prepare(`UPDATE app_versions SET ${sets.join(", ")} WHERE id = ?`).bind(...vals).run();
-    }
-
-    const updated = await env.DB.prepare("SELECT * FROM app_versions WHERE id = ?").bind(versionId).first();
-    return corsJson({ success: true, version: formatAppVersionRow(updated) });
+    return corsJson({ success: true });
   } catch (err) {
-    console.error("Erreur patchVersionSafe:", err);
-    return corsJson({ error: err.message }, 500);
-  }
-}
-
-// Lit les paramètres d'une requête de chunk, quel que soit le format envoyé
-// par le client : multipart/form-data, JSON, ou corps brut + query string / en-têtes.
-async function readUploadParams(request) {
-  const url = new URL(request.url);
-  const ct = (request.headers.get("content-type") || "").toLowerCase();
-  const params = {};
-  let blob = null;
-
-  for (const [k, v] of url.searchParams.entries()) params[k] = v;
-  for (const h of ["x-upload-id", "x-chunk-index", "x-total-chunks", "x-filename", "x-upload-type"]) {
-    const v = request.headers.get(h);
-    if (v !== null) params[h.replace(/^x-/, "").replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v;
-  }
-
-  if (ct.includes("multipart/form-data") || ct.includes("application/x-www-form-urlencoded")) {
-    const fd = await request.formData();
-    for (const [k, v] of fd.entries()) {
-      if (typeof v === "string") params[k] = v;
-      else if (!blob) blob = v;
-      if (typeof v !== "string") params["__file_" + k] = true;
-    }
-    const named = fd.get("chunk") || fd.get("file") || fd.get("blob") || fd.get("data");
-    if (named && typeof named !== "string") blob = named;
-  } else if (ct.includes("application/json")) {
-    const json = await request.json();
-    Object.assign(params, json);
-  } else {
-    blob = await request.arrayBuffer();
-  }
-
-  return { params, blob };
-}
-
-async function uploadChunk(env, uid, request) {
-  let parsed;
-  try {
-    parsed = await readUploadParams(request);
-  } catch (err) {
-    return corsJson({ error: "Requête de chunk illisible : " + err.message }, 400);
-  }
-  const { params, blob } = parsed;
-
-  const uploadId = params.uploadId || params.upload_id || params.id;
-  const index = params.index ?? params.chunkIndex ?? params.partIndex ?? params.part;
-
-  if (!blob || !uploadId || index === undefined || index === null || index === "") {
-    return corsJson({
-      error: "Paramètres de chunk manquants",
-      receivedParams: Object.keys(params),
-      contentType: request.headers.get("content-type"),
-      hasChunk: !!blob,
-      hasUploadId: !!uploadId,
-      hasIndex: !(index === undefined || index === null || index === ""),
-    }, 400);
-  }
-
-  const key = `chunks/${uid}/${uploadId}/part_${String(index).padStart(5, "0")}`;
-  const bucket = getBucket(env, "file");
-  if (!bucket) {
-    return corsJson({ error: "Stockage non configuré" }, 500);
-  }
-
-  try {
-    const body = blob instanceof ArrayBuffer ? blob : await blob.arrayBuffer();
-    await bucket.put(key, body);
-  } catch (err) {
-    console.error("Erreur uploadChunk:", err);
-    return corsJson({ error: err.message }, 500);
-  }
-
-  return corsJson({ success: true, index: Number(index) });
-}
-
-async function completeChunkUpload(env, uid, request) {
-  try {
-    let parsed;
-    try {
-      parsed = await readUploadParams(request);
-    } catch (err) {
-      return corsJson({ error: "Requête de fin d'upload illisible : " + err.message }, 400);
-    }
-    const p = parsed.params;
-
-    const uploadId = p.uploadId || p.upload_id || p.id;
-    let totalChunks = parseInt(p.totalChunks ?? p.total ?? p.chunks ?? p.count, 10);
-    const filename = p.filename || p.fileName || p.originalFileName || p.name;
-    const type = p.type || p.uploadType;
-
-    if (!uploadId) {
-      return corsJson({
-        error: "uploadId manquant",
-        receivedParams: Object.keys(p),
-        contentType: request.headers.get("content-type"),
-      }, 400);
-    }
-
-    // Même bucket que celui utilisé dans uploadChunk
-    const chunkBucket = getBucket(env, "file");
-    // Bucket de destination du fichier final
-    const finalBucket = getBucket(env, type || "file");
-    if (!chunkBucket || !finalBucket) return corsJson({ error: "Stockage non configuré" }, 500);
-
-    // Si le client n'envoie pas totalChunks, on le déduit des morceaux stockés
-    if (!totalChunks) {
-      const listPrefix = `chunks/${uid}/${uploadId}/`;
-      let count = 0;
-      let cursor;
-      do {
-        const listed = await chunkBucket.list({ prefix: listPrefix, cursor });
-        count += listed.objects.length;
-        cursor = listed.truncated ? listed.cursor : undefined;
-      } while (cursor);
-      totalChunks = count;
-    }
-
-    if (!totalChunks) {
-      return corsJson({ error: "Aucun morceau trouvé pour cet upload", uploadId }, 400);
-    }
-
-    const ext = (filename || "file").split(".").pop().toLowerCase();
-    const prefix = type && type !== "file" ? `${type}/` : "";
-    const finalKey = `${prefix}${uid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
-
-    const chunks = [];
-    for (let i = 0; i < totalChunks; i++) {
-      const partKey = `chunks/${uid}/${uploadId}/part_${String(i).padStart(5, "0")}`;
-      const obj = await chunkBucket.get(partKey);
-      if (!obj) {
-        return corsJson({ error: `Chunk ${i} introuvable` }, 400);
-      }
-      const buffer = await obj.arrayBuffer();
-      chunks.push(new Uint8Array(buffer));
-    }
-
-    const totalSize = chunks.reduce((acc, c) => acc + c.length, 0);
-    const merged = new Uint8Array(totalSize);
-    let offset = 0;
-    for (const c of chunks) {
-      merged.set(c, offset);
-      offset += c.length;
-    }
-
-    await finalBucket.put(finalKey, merged, {
-      httpMetadata: { contentType: getContentType(ext) },
-    });
-
-    for (let i = 0; i < totalChunks; i++) {
-      const partKey = `chunks/${uid}/${uploadId}/part_${String(i).padStart(5, "0")}`;
-      await chunkBucket.delete(partKey).catch(() => { });
-    }
-
-    const fileUrl = `/api/files/${encodeURIComponent(finalKey)}`;
-    return corsJson({ fileUrl, url: fileUrl, key: finalKey, filename }, 201);
-  } catch (err) {
-    console.error("Erreur completeChunkUpload:", err);
     return corsJson({ error: err.message }, 500);
   }
 }
@@ -6780,14 +6540,11 @@ async function uploadFile(env, uid, type, request) {
   const formData = await request.formData();
   const file = formData.get("file");
 
-  if (!file) {
-    return corsJson({ error: "Aucun fichier fourni" }, 400);
-  }
+  if (!file) return corsJson({ error: "Aucun fichier fourni" }, 400);
 
-  const filename = file.name || "fichier";
-  const ext = filename.split(".").pop().toLowerCase();
-  const prefix = type && type !== "file" ? `${type}/` : "";
-  const key = `${prefix}${uid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+  const filename = file.name || "file";
+  const ext = filename.split(".").pop();
+  const key = `${type}/${uid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
 
   const bucket = getBucket(env, type);
   if (bucket) {
@@ -6795,80 +6552,110 @@ async function uploadFile(env, uid, type, request) {
       httpMetadata: { contentType: file.type || getContentType(ext) },
     });
   } else {
-    return corsJson({ error: "Stockage non configuré" }, 500);
+    console.warn("Stockage R2 non configuré pour le type :", type);
   }
 
   const fileUrl = `/api/files/${encodeURIComponent(key)}`;
-  return corsJson({ fileUrl, url: fileUrl, key, filename }, 201);
+  return corsJson({ url: fileUrl, key, filename, size: file.size || 0 });
+}
+
+async function uploadChunk(env, uid, request) {
+  const formData = await request.formData();
+  const chunk = formData.get("chunk");
+  const uploadId = formData.get("uploadId");
+  const chunkIndex = formData.get("chunkIndex");
+  const type = formData.get("type") || "track";
+
+  if (!chunk || !uploadId || chunkIndex === null) {
+    return corsJson({ error: "Paramètres de chunk manquants" }, 400);
+  }
+
+  const bucket = getBucket(env, type);
+  if (!bucket) return corsJson({ error: "Stockage R2 non configuré" }, 500);
+
+  const tempKey = `chunks/${uid}/${uploadId}/part_${String(chunkIndex).padStart(5, "0")}`;
+  await bucket.put(tempKey, chunk.stream());
+
+  return corsJson({ success: true, chunkIndex: Number(chunkIndex) });
+}
+
+async function completeChunkUpload(env, uid, request) {
+  const { uploadId, totalChunks, filename, type = "track", contentType } = await request.json();
+
+  const bucket = getBucket(env, type);
+  if (!bucket) return corsJson({ error: "Stockage R2 non configuré" }, 500);
+
+  const ext = (filename || "file").split(".").pop();
+  const finalKey = `${type}/${uid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+
+  const parts = [];
+  for (let i = 0; i < totalChunks; i++) {
+    const partKey = `chunks/${uid}/${uploadId}/part_${String(i).padStart(5, "0")}`;
+    const obj = await bucket.get(partKey);
+    if (!obj) {
+      return corsJson({ error: `Fragment ${i} manquant` }, 400);
+    }
+    parts.push(await obj.arrayBuffer());
+  }
+
+  const totalSize = parts.reduce((acc, buf) => acc + buf.byteLength, 0);
+  const combined = new Uint8Array(totalSize);
+  let offset = 0;
+  for (const buf of parts) {
+    combined.set(new Uint8Array(buf), offset);
+    offset += buf.byteLength;
+  }
+
+  await bucket.put(finalKey, combined, {
+    httpMetadata: { contentType: contentType || getContentType(ext) },
+  });
+
+  for (let i = 0; i < totalChunks; i++) {
+    const partKey = `chunks/${uid}/${uploadId}/part_${String(i).padStart(5, "0")}`;
+    await bucket.delete(partKey).catch(() => { });
+  }
+
+  const fileUrl = `/api/files/${encodeURIComponent(finalKey)}`;
+  return corsJson({ url: fileUrl, key: finalKey, filename, size: totalSize });
 }
 
 async function serveFile(env, rawKey, request) {
-  let key = decodeURIComponent(rawKey);
-  while (key.includes("%")) {
-    const decoded = decodeURIComponent(key);
-    if (decoded === key) break;
-    key = decoded;
+  const key = decodeURIComponent(rawKey);
+  if (!key) return corsJson({ error: "Chemin de fichier manquant" }, 400);
+
+  const type = key.split("/")[0] || "file";
+  const primaryBucket = getBucket(env, type);
+  const secondaryBucket = (primaryBucket === env.STORAGE)
+    ? (env.BUCKET || env.MEDIA_BUCKET || env.R2)
+    : (env.STORAGE || env.BUCKET || env.MEDIA_BUCKET || env.R2);
+
+  let obj = null;
+
+  if (primaryBucket) {
+    obj = await primaryBucket.get(key);
+  }
+  if (!obj && secondaryBucket && secondaryBucket !== primaryBucket) {
+    obj = await secondaryBucket.get(key);
   }
 
-  const folderPrefix = key.split("/")[0];
-  const bucket = getBucket(env, folderPrefix);
-
-  if (!bucket) return corsResponse("Stockage non configuré", 500);
-
-  /* Support des requêtes Range : indispensable pour que le navigateur puisse se
-     positionner au milieu d'un fichier audio (mode Sing, clic sur la barre, etc.) */
-  const rangeHeader = request && request.headers ? request.headers.get("Range") : null;
-
-  const getObject = async (b) => {
-    if (!b) return null;
-    if (rangeHeader) {
-      try {
-        const partial = await b.get(key, { range: request.headers });
-        if (partial) return partial;
-      } catch (e) { }
-    }
-    return await b.get(key);
-  };
-
-  let obj = await getObject(bucket);
-  if (!obj) {
-    const fallbackBucket = bucket === env.STORAGE ? env.BUCKET : env.STORAGE;
-    if (fallbackBucket) {
-      obj = await getObject(fallbackBucket);
-    }
-  }
-
-  if (!obj) return corsResponse("Fichier non trouvé", 404);
-
-  const headers = new Headers();
-  obj.writeHttpMetadata(headers);
-  headers.set("etag", obj.httpEtag);
-  headers.set("Access-Control-Allow-Origin", "*");
-  headers.set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
-  headers.set("Accept-Ranges", "bytes");
+  if (!obj) return corsJson({ error: "Fichier introuvable" }, 404);
 
   const ext = key.split(".").pop().toLowerCase();
-  if (!headers.get("content-type")) {
-    headers.set("content-type", getContentType(ext));
+  const isImage = ["png", "jpg", "jpeg", "webp", "svg", "gif"].includes(ext);
+
+  const headers = new Headers(corsHeaders());
+  obj.writeHttpMetadata(headers);
+  headers.set("etag", obj.httpEtag);
+
+  if (!headers.get("Content-Type") || headers.get("Content-Type") === "application/octet-stream") {
+    headers.set("Content-Type", getContentType(ext));
   }
 
-  let status = 200;
-  const total = obj.size;
-  if (rangeHeader && obj.range && typeof total === "number") {
-    let start, end;
-    if (obj.range.suffix !== undefined) {
-      start = Math.max(0, total - obj.range.suffix);
-      end = total - 1;
-    } else {
-      start = obj.range.offset || 0;
-      end = obj.range.length !== undefined ? start + obj.range.length - 1 : total - 1;
-    }
-    headers.set("Content-Range", `bytes ${start}-${end}/${total}`);
-    headers.set("Content-Length", String(end - start + 1));
-    status = 206;
-  } else if (typeof total === "number") {
-    headers.set("Content-Length", String(total));
+  if (isImage) {
+    headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  } else {
+    headers.set("Cache-Control", "public, max-age=86400");
   }
 
-  return new Response(obj.body, { status, headers });
+  return new Response(obj.body, { headers });
 }
