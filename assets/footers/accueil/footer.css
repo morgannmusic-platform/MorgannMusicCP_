@@ -1,3 +1,13 @@
+/* ==========================================================================
+   Footer Morgann Music CP
+   Couleurs inchangées (variables ci-dessous).
+   Pensé pour accueillir beaucoup de liens :
+   - grille de colonnes automatique (ajoutez une colonne, elle se place seule)
+   - colonnes longues (> 7 liens) : elles s'étalent sur 2 colonnes
+   - mobile : colonnes repliables (accordéon)
+   - barre de recherche pour retrouver un lien rapidement
+   ========================================================================== */
+
 :root {
     --footer-bg: #FC8FB0;
     --footer-border: #ffbace;
@@ -12,42 +22,68 @@
     }
 }
 
+/* ---------- Base ---------- */
 
 .main-footer {
-    padding: 5rem 1rem 2rem;
+    padding: 4.5rem 1.5rem 2rem;
     background: var(--footer-bg);
     -webkit-backdrop-filter: blur(5px);
-    font-family: 'Poppins', sans-serif;
-
-    border-radius: 30px 30px 0 0;
     backdrop-filter: blur(5px);
+    font-family: 'Poppins', sans-serif;
+    color: var(--footer-text);
+    border-radius: 30px 30px 0 0;
     border-top: 1px solid var(--footer-border);
+}
+
+.main-footer.is-pending {
+    opacity: 0;
+    transform: translateY(24px);
+}
+
+.main-footer.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.7s ease, transform 0.7s ease;
+}
+
+.main-footer *,
+.main-footer *::before,
+.main-footer *::after {
+    box-sizing: border-box;
+}
+
+.main-footer ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
 .footer-container {
     max-width: 1250px;
     margin: 0 auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 3rem;
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) 3fr;
+    gap: 3.5rem;
+    align-items: start;
 }
 
+/* ---------- Marque ---------- */
+
 .footer-brand {
-    flex: 1;
-    min-width: 220px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
 }
 
 .footer-logo {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 10px;
+    width: fit-content;
     font-size: 1.4rem;
     font-weight: 700;
     text-decoration: none;
     color: var(--footer-text);
-    margin-bottom: 1rem;
 }
 
 .footer-logo img {
@@ -59,104 +95,354 @@
     content: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
 }
 
-.footer-brand p {
+.footer-tagline {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.footer-parent-org {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    opacity: 0.85;
+}
+
+.footer-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: fit-content;
+    margin-top: 0.4rem;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--footer-border);
+    border-radius: 999px;
     color: var(--footer-text);
-    font-size: 0.95rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.footer-github svg {
+    width: 1.1em;
+    height: 1.1em;
+    fill: currentColor;
+}
+
+.footer-github:hover {
+    background: color-mix(in srgb, var(--footer-text) 15%, transparent);
+    transform: translateY(-2px);
+}
+
+/* ---------- Zone de navigation ---------- */
+
+.footer-nav-wrap {
+    min-width: 0;
+}
+
+.footer-search {
+    position: relative;
+    max-width: 360px;
+    margin-bottom: 2rem;
+}
+
+.footer-search svg {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    width: 1em;
+    height: 1em;
+    transform: translateY(-50%);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.footer-search input {
+    width: 100%;
+    padding: 0.7rem 1rem 0.7rem 2.6rem;
+    border: 1px solid var(--footer-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--footer-text) 10%, transparent);
+    color: var(--footer-text);
+    font: inherit;
+    font-size: 0.9rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.footer-search input::placeholder {
+    color: var(--footer-text);
+    opacity: 0.65;
+}
+
+.footer-search input:focus {
+    outline: none;
+    background: color-mix(in srgb, var(--footer-text) 18%, transparent);
+    border-color: var(--footer-text);
 }
 
 .footer-nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3rem;
-    flex: 3;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 2.5rem 2rem;
 }
 
 .footer-nav-col {
+    min-width: 0;
+}
+
+.footer-nav-col[hidden] {
+    display: none;
+}
+
+.footer-nav-col summary {
+    list-style: none;
+    cursor: default;
     display: flex;
-    flex-direction: column;
-    gap: 0.8rem;
-    min-width: 160px;
-}
-
-.footer-nav-col h4 {
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 0.7rem;
+    margin-bottom: 0.9rem;
+    border-bottom: 1px solid var(--footer-border);
     font-size: 0.85rem;
-    color: var(--footer-text);
-    text-transform: uppercase;
+    font-weight: 600;
     letter-spacing: 0.05em;
-    margin-bottom: 1.5rem;
-    opacity: 0.5;
+    text-transform: uppercase;
 }
 
-.footer-nav-col a {
-    text-decoration: none;
-    color: var(--footer-text);
-    font-size: 0.95rem;
-    transition: opacity 0.2s;
-    position: relative;
-    width: fit-content;
+.footer-nav-col summary::-webkit-details-marker {
+    display: none;
 }
 
-.footer-nav-col a:hover {
+.footer-nav-col summary:focus-visible,
+.footer-links a:focus-visible,
+.footer-github:focus-visible,
+.footer-top:focus-visible,
+.footer-bottom a:focus-visible,
+.footer-logo:focus-visible {
+    outline: 2px solid var(--footer-text);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+.footer-col-count {
+    font-weight: 500;
+    font-size: 0.75rem;
     opacity: 0.6;
 }
 
-.footer-nav-col a::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -3px;
-    width: 0;
-    height: 1px;
-    background: currentColor;
-    transition: width 0.25s ease;
+/* ---------- Liens ---------- */
+
+.footer-links li {
+    break-inside: avoid;
 }
 
-.footer-nav-col a:hover::after {
-    width: 100%;
+.footer-links a {
+    display: inline-block;
+    padding: 0.32rem 0;
+    color: var(--footer-text);
+    font-size: 0.92rem;
+    line-height: 1.35;
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    transition: background-size 0.25s ease, transform 0.2s ease;
 }
+
+.footer-links a:hover {
+    background-size: 100% 1px;
+    transform: translateX(3px);
+}
+
+.footer-links a[target="_blank"]::after {
+    content: "\2197";
+    margin-left: 0.3em;
+    font-size: 0.75em;
+    opacity: 0.6;
+}
+
+.footer-links li[hidden] {
+    display: none;
+}
+
+/* Colonne longue : 2 colonnes de liens */
+@media (min-width: 769px) {
+    .footer-nav-col.is-long {
+        grid-column: span 2;
+    }
+
+    .footer-nav-col.is-long .footer-links {
+        column-count: 2;
+        column-gap: 2rem;
+    }
+}
+
+.footer-empty {
+    margin: 1rem 0 0;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+.footer-empty[hidden] {
+    display: none;
+}
+
+/* ---------- Barre du bas ---------- */
 
 .footer-bottom {
     max-width: 1250px;
-    margin: 4rem auto 0;
-    padding-top: 2rem;
+    margin: 3.5rem auto 0;
+    padding-top: 1.75rem;
     border-top: 1px solid var(--footer-border);
-    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
     font-size: 0.85rem;
-    color: var(--footer-text);
-    opacity: 0.6;
 }
+
+.footer-bottom p {
+    margin: 0;
+}
+
+.footer-bottom-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    opacity: 0.8;
+}
+
+.footer-bottom a {
+    color: inherit;
+    font-weight: 600;
+}
+
+.footer-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--footer-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--footer-text);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.footer-top svg {
+    width: 1em;
+    height: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.footer-top:hover {
+    background: color-mix(in srgb, var(--footer-text) 15%, transparent);
+    transform: translateY(-2px);
+}
+
+/* ---------- Tablette ---------- */
 
 @media (max-width: 1024px) {
     .footer-container {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .footer-brand {
-        text-align: center;
-        margin-bottom: 1rem;
-    }
-
-    .footer-logo {
-        justify-content: center;
-    }
-
-    .footer-nav {
-        justify-content: space-around;
-        gap: 2rem;
-    }
-}
-
-@media (max-width: 768px) {
-    .footer-nav {
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
+        grid-template-columns: 1fr;
         gap: 2.5rem;
     }
 
-    .footer-nav-col {
+    .footer-brand {
         align-items: center;
+        text-align: center;
+    }
+
+    .footer-search {
+        margin-left: auto;
+        margin-right: auto;
+        max-width: 420px;
+    }
+}
+
+/* ---------- Mobile : accordéon ---------- */
+
+@media (max-width: 768px) {
+    .main-footer {
+        padding: 3.5rem 1.25rem 1.75rem;
+    }
+
+    .footer-nav {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .footer-search {
+        max-width: none;
+    }
+
+    .footer-nav-col summary {
+        cursor: pointer;
+        margin-bottom: 0;
+        padding: 1rem 0;
+    }
+
+    .footer-nav-col summary::after {
+        content: "+";
+        margin-left: 1rem;
+        font-size: 1.3rem;
+        font-weight: 400;
+        line-height: 1;
+    }
+
+    .footer-nav-col[open] summary::after {
+        content: "\2212";
+    }
+
+    .footer-col-count {
+        margin-left: auto;
+    }
+
+    .footer-nav-col[open] .footer-links {
+        padding: 0.6rem 0 1rem;
+    }
+
+    .footer-bottom {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .footer-bottom-text {
+        align-items: center;
+    }
+}
+
+/* ---------- Accessibilité ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .main-footer.is-pending,
+    .main-footer.is-visible {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .footer-links a,
+    .footer-github,
+    .footer-top {
+        transition: none;
+    }
+
+    .footer-links a:hover,
+    .footer-github:hover,
+    .footer-top:hover {
+        transform: none;
     }
 }

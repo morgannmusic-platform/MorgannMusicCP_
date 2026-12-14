@@ -1,3 +1,7 @@
+* {
+    box-sizing: border-box;
+}
+
 body {
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     color: #000000;
@@ -24,7 +28,6 @@ body {
     backdrop-filter: blur(62px);
     -webkit-backdrop-filter: blur(62px);
     border: 1px solid rgba(189, 189, 189, 0.438);
-    border-radius: 34px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
     padding: 30px;
 }
@@ -32,13 +35,19 @@ body {
 .container {
     max-width: 1000px;
     margin: 0 auto;
+    width: 100%;
 }
 
 .header-actions {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
     margin-bottom: 30px;
+}
+
+.header-actions h2 {
+    margin: 0;
 }
 
 .btn {
@@ -103,6 +112,7 @@ body {
     margin-bottom: 12px;
     display: flex;
     flex-direction: column;
+    min-width: 0;
 }
 
 .form-group label {
@@ -114,8 +124,12 @@ body {
 
 .form-group input,
 .form-group select,
-.form-group textarea {
-    padding: 8px;
+.form-group textarea,
+.dynamic-row input,
+.dynamic-row select {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px 12px;
     border: 1px solid #FC8FB0;
     border-radius: 19px;
     font-size: 14px;
@@ -125,7 +139,9 @@ body {
 
     .form-group input,
     .form-group select,
-    .form-group textarea {
+    .form-group textarea,
+    .dynamic-row input,
+    .dynamic-row select {
         background-color: rgba(255, 255, 255, 0.1);
         color: white;
         border: 1px solid rgba(255, 255, 255, 0.3);
@@ -161,8 +177,9 @@ body {
     margin-bottom: 15px;
     font-size: 13px;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
+    line-height: 1.4;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -198,6 +215,7 @@ body {
     cursor: pointer;
     margin: 0;
     text-transform: none;
+    word-break: break-word;
 }
 
 .switch {
@@ -250,6 +268,7 @@ body {
 
 .warning-icon {
     font-size: 18px;
+    flex-shrink: 0;
 }
 
 .form-subheading {
@@ -331,8 +350,8 @@ body {
 }
 
 .add-row-button {
-    padding: 5px 10px;
-    font-size: 12px;
+    padding: 8px 14px;
+    font-size: 13px;
     margin-bottom: 15px;
 }
 
@@ -388,17 +407,20 @@ body {
     display: flex;
     flex-direction: column;
     gap: 3px;
+    min-width: 0;
 }
 
 .youtube-channel-name {
     font-size: 14px;
     color: #1f2937;
+    word-break: break-word;
 }
 
 .youtube-channel-id {
     font-size: 12px;
     color: #475569;
     font-family: monospace;
+    word-break: break-all;
 }
 
 .youtube-actions {
@@ -441,5 +463,120 @@ body {
         background-color: rgba(255, 255, 255, 0.1);
         color: white;
         border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .form-subheading,
+    .form-subheading-social,
+    .form-subheading-meta,
+    .form-subheading-secondary,
+    .form-subheading-delivery {
+        color: rgba(255, 255, 255, 0.75);
+    }
+}
+
+/* =========================================
+   RESPONSIVE MOBILE & TABLETTE
+   ========================================= */
+
+@media (max-width: 768px) {
+    body {
+        margin-top: 3.5rem;
+        padding: 12px;
+    }
+
+    .modal-content {
+        border-radius: 28px !important;
+        padding: 18px 16px;
+    }
+
+    .header-actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .header-actions h2 {
+        font-size: 22px;
+    }
+
+    .header-actions .btn {
+        width: 100%;
+    }
+
+    .form-section h3 {
+        font-size: 18px;
+    }
+
+    /* Évite le zoom automatique sur Safari iOS au focus des champs */
+    .form-group input,
+    .form-group select,
+    .form-group textarea,
+    .dynamic-row input,
+    .dynamic-row select {
+        font-size: 16px;
+        padding: 11px 14px;
+    }
+
+    /* Passage en 1 colonne sur mobile */
+    .form-grid-two,
+    .checkbox-group {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    /* Empilement propre des lignes dynamiques (écrivains / crédits) */
+    .dynamic-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.35);
+        border: 1px solid rgba(252, 143, 176, 0.35);
+    }
+
+    .dynamic-row .btn-danger {
+        width: 100%;
+        min-height: 36px;
+        border-radius: 14px;
+    }
+
+    .add-row-button {
+        width: 100%;
+    }
+
+    #youtube-connect-status {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    #youtube-connect-btn,
+    .youtube-actions,
+    .youtube-actions .btn {
+        width: 100%;
+    }
+
+    .delivery-toggle-row {
+        padding: 12px 14px;
+        gap: 12px;
+    }
+
+    .form-actions {
+        flex-direction: column-reverse;
+        gap: 10px;
+    }
+
+    .form-actions .btn {
+        width: 100%;
+        min-height: 46px;
+    }
+}
+
+@media (max-width: 768px) and (prefers-color-scheme: dark) {
+    .dynamic-row {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.15);
     }
 }

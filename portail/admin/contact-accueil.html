@@ -235,6 +235,84 @@
         .modal-action-btn:hover {
             opacity: 0.85;
         }
+
+        .modal-action-btn.danger {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        .modal-action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .row-delete-btn {
+            background: none;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 16px;
+            cursor: pointer;
+            line-height: 1;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .row-delete-btn:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: #ef4444;
+        }
+
+        .select-col {
+            width: 32px;
+        }
+
+        .bulk-bar {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            padding: 10px 16px;
+            border-radius: 16px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            font-size: 14px;
+            color: #000000;
+        }
+
+        .bulk-bar.active {
+            display: flex;
+        }
+
+        .confirm-text {
+            font-size: 15px;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #0f172a;
+            color: #ffffff;
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-size: 14px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            z-index: 2000;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        #toast.error {
+            background: #ef4444;
+        }
     </style>
 </head>
 
@@ -262,19 +340,27 @@
                 </div>
             </div>
 
+            <div class="bulk-bar" id="bulk-bar">
+                <span id="bulk-count">0 message sélectionné</span>
+                <button class="modal-action-btn danger" id="bulk-delete-btn">Supprimer la sélection</button>
+                <button class="modal-action-btn secondary" id="bulk-cancel-btn">Annuler</button>
+            </div>
+
             <div class="table-card">
                 <table class="messages-table">
                     <thead>
                         <tr>
+                            <th class="select-col"><input type="checkbox" id="select-all" title="Tout sélectionner"></th>
                             <th>Nom / Expéditeur</th>
                             <th>E-mail</th>
                             <th>Message</th>
                             <th>Date de réception</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody id="messages-table-body">
                         <tr>
-                            <td colspan="4" class="table-loading">
+                            <td colspan="6" class="table-loading">
                                 <span>Chargement des messages...</span>
                             </td>
                         </tr>
@@ -311,11 +397,29 @@
                 </div>
             </div>
             <div class="modal-footer">
+                <button class="modal-action-btn danger" id="modal-delete-btn">Supprimer</button>
                 <a id="modal-mailto" href="#" class="modal-action-btn primary">Répondre par e-mail</a>
                 <button class="modal-action-btn secondary" id="modal-close-action">Fermer</button>
             </div>
         </div>
     </div>
+
+    <!-- Modale de confirmation de suppression -->
+    <div id="confirm-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3>Confirmer la suppression</h3>
+                <button class="modal-close-btn" id="confirm-close">&times;</button>
+            </div>
+            <p class="confirm-text" id="confirm-text">Supprimer ce message ?</p>
+            <div class="modal-footer">
+                <button class="modal-action-btn secondary" id="confirm-cancel">Annuler</button>
+                <button class="modal-action-btn danger" id="confirm-ok">Supprimer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
 
     <script type="module">
         import { auth } from "/assets/js/firebase.js";
@@ -325,6 +429,25 @@
         import { chargerProfilNavbar } from "./navbar.js";
 
         let listMessagesCache = [];
+        let currentModalMessageId = null;
+        const selectedIds = new Set();
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function showToast(text, isError = false) {
+            const toast = document.getElementById("toast");
+            toast.textContent = text;
+            toast.classList.toggle("error", isError);
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 3000);
+        }
 
         async function injecterComposants() {
             try {
@@ -364,14 +487,15 @@
                 afficherTableauMessages(listMessagesCache);
             } catch (err) {
                 console.error("Erreur chargement messages:", err);
-                tbody.innerHTML = `<tr><td colspan="4" class="table-loading" style="color:#ef4444;">Erreur lors du chargement des messages.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="table-loading" style="color:#ef4444;">Erreur lors du chargement des messages.</td></tr>`;
             }
         }
 
         function afficherTableauMessages(liste) {
             const tbody = document.getElementById("messages-table-body");
             if (liste.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="table-loading">Aucun message trouvé.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="table-loading">Aucun message trouvé.</td></tr>`;
+                majBarreSelection();
                 return;
             }
 
@@ -387,13 +511,34 @@
 
                 return `
             <tr class="message-row" data-id="${msg.id}">
-                <td style="font-weight: 600; color: #0f172a;">${name}</td>
-                <td><span class="email-badge">${email}</span></td>
-                <td><div class="message-preview">${messageText}</div></td>
+                <td class="select-col"><input type="checkbox" class="row-select" data-id="${msg.id}" ${selectedIds.has(String(msg.id)) ? "checked" : ""}></td>
+                <td style="font-weight: 600; color: #0f172a;">${escapeHtml(name)}</td>
+                <td><span class="email-badge">${escapeHtml(email)}</span></td>
+                <td><div class="message-preview">${escapeHtml(messageText)}</div></td>
                 <td style="color: #94a3b8;">${dateStr}</td>
+                <td><button class="row-delete-btn" data-id="${msg.id}" title="Supprimer ce message">🗑️</button></td>
             </tr>
         `;
             }).join("");
+
+            // Cases à cocher et boutons de suppression (ne doivent pas ouvrir la modale)
+            document.querySelectorAll('.row-select').forEach(cb => {
+                cb.addEventListener('click', (e) => e.stopPropagation());
+                cb.addEventListener('change', () => {
+                    const id = String(cb.dataset.id);
+                    if (cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+                    majBarreSelection();
+                });
+            });
+
+            document.querySelectorAll('.row-delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    demanderSuppression([String(btn.dataset.id)]);
+                });
+            });
+
+            majBarreSelection();
 
             // Gestion du clic pour ouvrir la modale
             document.querySelectorAll('.message-row').forEach(row => {
@@ -413,6 +558,7 @@
         const closeModalActionBtn = document.getElementById("modal-close-action");
 
         function ouvrirModaleMessage(msg) {
+            currentModalMessageId = String(msg.id);
             document.getElementById("modal-name").textContent = msg.name || "Anonyme";
             document.getElementById("modal-email").textContent = msg.email || "Inconnu";
 
@@ -436,6 +582,108 @@
         closeModalActionBtn.addEventListener("click", fermerModaleMessage);
         modalOverlay.addEventListener("click", (e) => {
             if (e.target === modalOverlay) fermerModaleMessage();
+        });
+
+        // ----- Suppression -----
+        const confirmModal = document.getElementById("confirm-modal");
+        const confirmOkBtn = document.getElementById("confirm-ok");
+        let idsAConfirmer = [];
+
+        function majBarreSelection() {
+            // Ne garder que les ids qui existent encore
+            const existants = new Set(listMessagesCache.map(m => String(m.id)));
+            [...selectedIds].forEach(id => { if (!existants.has(id)) selectedIds.delete(id); });
+
+            const bar = document.getElementById("bulk-bar");
+            const count = selectedIds.size;
+            bar.classList.toggle("active", count > 0);
+            document.getElementById("bulk-count").textContent =
+                `${count} message${count > 1 ? "s" : ""} sélectionné${count > 1 ? "s" : ""}`;
+
+            const selectAll = document.getElementById("select-all");
+            const visibles = [...document.querySelectorAll(".row-select")];
+            selectAll.checked = visibles.length > 0 && visibles.every(cb => cb.checked);
+        }
+
+        function demanderSuppression(ids) {
+            if (!ids.length) return;
+            idsAConfirmer = ids;
+            document.getElementById("confirm-text").textContent = ids.length === 1
+                ? "Supprimer définitivement ce message ? Cette action est irréversible."
+                : `Supprimer définitivement ces ${ids.length} messages ? Cette action est irréversible.`;
+            confirmOkBtn.disabled = false;
+            confirmModal.classList.add("active");
+        }
+
+        function fermerConfirmation() {
+            confirmModal.classList.remove("active");
+            idsAConfirmer = [];
+        }
+
+        async function executerSuppression() {
+            const ids = [...idsAConfirmer];
+            if (!ids.length) return;
+            confirmOkBtn.disabled = true;
+
+            const resultats = await Promise.allSettled(
+                ids.map(id => api.delete(`/api/admin/messages/${encodeURIComponent(id)}`))
+            );
+
+            const supprimes = ids.filter((_, i) => resultats[i].status === "fulfilled");
+            const echecs = ids.length - supprimes.length;
+
+            if (supprimes.length) {
+                const setSupprimes = new Set(supprimes);
+                listMessagesCache = listMessagesCache.filter(m => !setSupprimes.has(String(m.id)));
+                supprimes.forEach(id => selectedIds.delete(id));
+                filtrerEtAfficher();
+            }
+
+            fermerConfirmation();
+            fermerModaleMessage();
+
+            if (echecs === 0) {
+                showToast(supprimes.length > 1 ? `${supprimes.length} messages supprimés` : "Message supprimé");
+            } else {
+                console.error("Échec suppression :", resultats.filter(r => r.status === "rejected"));
+                showToast(`${echecs} message(s) n'ont pas pu être supprimés`, true);
+            }
+        }
+
+        function filtrerEtAfficher() {
+            const searchVal = document.getElementById("message-search-input").value.toLowerCase().trim();
+            const filtered = listMessagesCache.filter(m => {
+                const name = (m.name || "").toLowerCase();
+                const email = (m.email || "").toLowerCase();
+                const message = (m.message || "").toLowerCase();
+                return name.includes(searchVal) || email.includes(searchVal) || message.includes(searchVal);
+            });
+            afficherTableauMessages(filtered);
+        }
+
+        document.getElementById("modal-delete-btn").addEventListener("click", () => {
+            if (currentModalMessageId) demanderSuppression([currentModalMessageId]);
+        });
+        document.getElementById("bulk-delete-btn").addEventListener("click", () => {
+            demanderSuppression([...selectedIds]);
+        });
+        document.getElementById("bulk-cancel-btn").addEventListener("click", () => {
+            selectedIds.clear();
+            filtrerEtAfficher();
+        });
+        document.getElementById("select-all").addEventListener("change", (e) => {
+            document.querySelectorAll(".row-select").forEach(cb => {
+                cb.checked = e.target.checked;
+                const id = String(cb.dataset.id);
+                if (e.target.checked) selectedIds.add(id); else selectedIds.delete(id);
+            });
+            majBarreSelection();
+        });
+        confirmOkBtn.addEventListener("click", executerSuppression);
+        document.getElementById("confirm-cancel").addEventListener("click", fermerConfirmation);
+        document.getElementById("confirm-close").addEventListener("click", fermerConfirmation);
+        confirmModal.addEventListener("click", (e) => {
+            if (e.target === confirmModal) fermerConfirmation();
         });
 
         document.getElementById("message-search-input").addEventListener("input", (e) => {

@@ -1,65 +1,117 @@
 <link rel="stylesheet" href="/assets/footers/accueil/footer.css">
-<footer class="main-footer">
+<footer class="main-footer" aria-label="Pied de page">
     <div class="footer-container">
+
+        <!-- Marque -->
         <div class="footer-brand">
             <a href="/" class="footer-logo">Morgann Music <img src="/assets/img/logo/logo-rose.svg" alt="CP"></a>
-            <p>Imaginez. Concevez. Distribuez.</p>
-            <p class="footer-parent-org" style="font-size: 0.8rem; margin-top: 0.8rem; opacity: 0.8;">
-                Morgann Music CP est la branche de distribution musicale et le label de <strong>Morgann Music
-                    Platforms</strong>.
+            <p class="footer-tagline">Imaginez. Concevez. Distribuez.</p>
+            <p class="footer-parent-org">
+                Morgann Music CP est la branche de distribution musicale et le label de
+                <strong>Morgann Music Platforms</strong>.
             </p>
-            <p class="footer-opensource" style="font-size: 0.8rem; margin-top: 0.8rem; opacity: 0.8;">
-                Le site et tout l'écosystème Morgann Music CP sont <strong>open source</strong> et disponibles sur
-                <a href="https://github.com/morgannmusic-platform/MorgannMusicCP_" target="_blank"
-                    rel="noopener">GitHub</a>.
-            </p>
+            <a class="footer-github" href="https://github.com/morgannmusic-platform/MorgannMusicCP_" target="_blank"
+                rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" />
+                </svg>
+                Open source sur GitHub
+            </a>
         </div>
-        <nav class="footer-nav">
-            <div class="footer-nav-col">
-                <h4>Navigation</h4>
-                <a href="/index.html">Accueil</a>
-                <a href="/tarifs.html">Tarifs</a>
-                <a href="/contact.html">Contact</a>
-                <a href="/catalogue/index.html">Catalogue</a>
-                <a href="/account.html">Espace Compte</a>
-                <a href="/checklist.html">Checklist</a>
+
+        <!-- Navigation -->
+        <div class="footer-nav-wrap">
+
+            <div class="footer-search" role="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input type="search" id="footer-search-input" placeholder="Rechercher une page…"
+                    aria-label="Rechercher une page dans le pied de page" autocomplete="off">
             </div>
-            <div class="footer-nav-col">
-                <h4>Services & IA</h4>
-                <a href="/distribution.html">Distribution</a>
-                <a href="/mmcp-futurelegende.html">Plan Future Légende (-18 ans)</a>
-                <a href="https://litual.ai.mm-cp.uk/" target="_blank" rel="noopener">Litual AI (Morgann AI CP)</a>
-                <a href="/premiere.html">Première</a>
-                <a href="/newsletter.html">Newsletter</a>
-                <a href="/new.html">Réouverture</a>
-            </div>
-            <div class="footer-nav-col">
-                <h4>Écosystème & Dev</h4>
-                <a href="https://dev.mm-cp.uk/" target="_blank" rel="noopener">Morgann Dev CP</a>
-                <a href="https://morgannmusic.uk/" target="_blank" rel="noopener">Morgann Music (Artiste)</a>
-                <a href="/support/index.html">Centre d'aide</a>
-                <a href="/sitemap.html">Plan du site</a>
-                <a href="/plateformes.html">Liste des plateformes</a>
-                <a href="/pays.html">Liste des pays</a>
-                <a href="/logo.html">Logos & Media Kit</a>
-                <a href="/version.html">Historique des versions</a>
-                <a href="https://github.com/morgannmusic-platform/MorgannMusicCP_" target="_blank" rel="noopener">GitHub
-                    (Open Source)</a>
-            </div>
-            <div class="footer-nav-col">
-                <h4>Légal</h4>
-                <a href="/cgv.html">Conditions Générales de Vente</a>
-                <a href="/cgu.html">Conditions Générales d'Utilisation</a>
-                <a href="/politique-confidentialite.html">Politique de Confidentialité</a>
-                <a href="/mentions-legales.html">Mentions Légales</a>
-                <a href="/cookies.html">Gestion des cookies</a>
-            </div>
-        </nav>
+
+            <nav class="footer-nav" aria-label="Plan du site">
+
+                <!--
+                    Pour ajouter un lien : ajoutez simplement un <li><a href="...">Titre</a></li>
+                    dans la bonne colonne. Pour ajouter une colonne : copiez un bloc <details class="footer-nav-col">.
+                    Une colonne de plus de 7 liens passe automatiquement sur 2 colonnes.
+                -->
+
+                <details class="footer-nav-col" open>
+                    <summary>Navigation</summary>
+                    <ul class="footer-links">
+                        <li><a href="/index.html">Accueil</a></li>
+                        <li><a href="/tarifs.html">Tarifs</a></li>
+                        <li><a href="/contact.html">Contact</a></li>
+                        <li><a href="/catalogue/index.html">Catalogue</a></li>
+                        <li><a href="/account.html">Espace Compte</a></li>
+                        <li><a href="/checklist.html">Checklist</a></li>
+                    </ul>
+                </details>
+
+                <details class="footer-nav-col" open>
+                    <summary>Services &amp; IA</summary>
+                    <ul class="footer-links">
+                        <li><a href="/distribution.html">Distribution</a></li>
+                        <li><a href="/mmcp-futurelegende.html">Plan Future Légende (-18 ans)</a></li>
+                        <li><a href="https://litual.ai.mm-cp.uk/" target="_blank" rel="noopener">Litual AI (Morgann AI
+                                CP)</a></li>
+                        <li><a href="/premiere.html">Première</a></li>
+                        <li><a href="/newsletter.html">Newsletter</a></li>
+                        <li><a href="/new.html">Réouverture</a></li>
+                    </ul>
+                </details>
+
+                <details class="footer-nav-col" open>
+                    <summary>Écosystème &amp; Dev</summary>
+                    <ul class="footer-links">
+                        <li><a href="https://dev.mm-cp.uk/" target="_blank" rel="noopener">Morgann Dev CP</a></li>
+                        <li><a href="https://morgannmusic.uk/" target="_blank" rel="noopener">Morgann Music
+                                (Artiste)</a></li>
+                        <li><a href="/support/index.html">Centre d'aide</a></li>
+                        <li><a href="/sitemap.html">Plan du site</a></li>
+                        <li><a href="/plateformes.html">Liste des plateformes</a></li>
+                        <li><a href="/pays.html">Liste des pays</a></li>
+                        <li><a href="/presse.html">Media Kit</a></li>
+                        <li><a href="/version.html">Historique des versions</a></li>
+                        <li><a href="https://github.com/morgannmusic-platform/MorgannMusicCP_" target="_blank"
+                                rel="noopener">GitHub (Open Source)</a></li>
+                    </ul>
+                </details>
+
+                <details class="footer-nav-col" open>
+                    <summary>Légal</summary>
+                    <ul class="footer-links">
+                        <li><a href="/cgv.html">Conditions Générales de Vente</a></li>
+                        <li><a href="/cgu.html">Conditions Générales d'Utilisation</a></li>
+                        <li><a href="/politique-confidentialite.html">Politique de Confidentialité</a></li>
+                        <li><a href="/mentions-legales.html">Mentions Légales</a></li>
+                        <li><a href="/cookies.html">Gestion des cookies</a></li>
+                    </ul>
+                </details>
+
+            </nav>
+
+            <p class="footer-empty" id="footer-empty" hidden>Aucune page ne correspond à votre recherche.</p>
+        </div>
     </div>
+
+    <!-- Barre du bas -->
     <div class="footer-bottom">
-        <p>&copy; 2026 Morgann Music CP — Une entité de Morgann Music Platforms. Tous droits réservés.</p>
-        <p style="font-size: 0.8rem; opacity: 0.8;">Projet open source sur <a
-                href="https://github.com/morgannmusic-platform/MorgannMusicCP_" target="_blank"
-                rel="noopener">GitHub</a>.</p>
+        <div class="footer-bottom-text">
+            <p>&copy; <span data-footer-year>2026</span> Morgann Music CP — Une entité de Morgann Music Platforms.
+                Tous droits réservés.</p>
+            <p>Projet open source sur <a href="https://github.com/morgannmusic-platform/MorgannMusicCP_"
+                    target="_blank" rel="noopener">GitHub</a>.</p>
+        </div>
+        <button type="button" class="footer-top" id="footer-top">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 14 6-6 6 6" />
+            </svg>
+            Haut de page
+        </button>
     </div>
 </footer>

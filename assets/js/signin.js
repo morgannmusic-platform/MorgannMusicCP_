@@ -18,10 +18,6 @@ const cityInput = document.getElementById("city");
 const postalCodeInput = document.getElementById("postal-code");
 const addressSuggestions = document.getElementById("address-suggestions");
 
-const authMethodSelect = document.getElementById("auth-method");
-const passwordAuthFields = document.getElementById("password-auth-fields");
-const totpAuthFields = document.getElementById("totp-auth-fields");
-
 let currentStep = 0;
 let addressFeatures = [];
 let addressSearchTimer = null;
@@ -52,21 +48,6 @@ const updateStepUI = () => {
         gsap.fromTo(steps[currentStep], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" });
     }
 };
-
-authMethodSelect?.addEventListener("change", (e) => {
-    const val = e.target.value;
-    passwordAuthFields?.classList.toggle("is-hidden", val !== "password");
-    totpAuthFields?.classList.toggle("is-hidden", val !== "totp");
-
-    const passwordInputs = passwordAuthFields?.querySelectorAll("input");
-    passwordInputs?.forEach(input => {
-        if (val === "password") {
-            input.setAttribute("required", "required");
-        } else {
-            input.removeAttribute("required");
-        }
-    });
-});
 
 const validateCurrentStep = () => {
     const activeStep = steps[currentStep];
@@ -215,11 +196,10 @@ form?.addEventListener("submit", async (event) => {
 
     if (!validateCurrentStep()) return;
 
-    const authMethod = authMethodSelect?.value || "password";
+    const authMethod = "password";
     const email = document.getElementById("email").value.trim();
     const firstName = document.getElementById("first-name").value.trim();
     const lastName = document.getElementById("last-name").value.trim();
-    const artistName = document.getElementById("artist-name").value.trim();
     const address = document.getElementById("address").value.trim();
     const city = document.getElementById("city").value.trim();
     const postalCode = document.getElementById("postal-code").value.trim();
@@ -235,20 +215,18 @@ form?.addEventListener("submit", async (event) => {
 
     try {
         if (!user) {
-            if (authMethod === "password" || authMethod === "totp") {
-                const password = document.getElementById("password").value;
-                const passwordConfirm = document.getElementById("password-confirm").value;
+            const password = document.getElementById("password").value;
+            const passwordConfirm = document.getElementById("password-confirm").value;
 
-                if (password !== passwordConfirm) {
-                    throw new Error("Les mots de passe ne correspondent pas.");
-                }
-                if (password.length < 6) {
-                    throw new Error("Le mot de passe doit faire au moins 6 caractères.");
-                }
-
-                const credential = await createUserWithEmailAndPassword(auth, email, password);
-                user = credential.user;
+            if (password !== passwordConfirm) {
+                throw new Error("Les mots de passe ne correspondent pas.");
             }
+            if (password.length < 6) {
+                throw new Error("Le mot de passe doit faire au moins 6 caractères.");
+            }
+
+            const credential = await createUserWithEmailAndPassword(auth, email, password);
+            user = credential.user;
         }
 
         submitButton.textContent = "Enregistrement du profil...";
@@ -257,7 +235,6 @@ form?.addEventListener("submit", async (event) => {
             firstName,
             lastName,
             fullName: `${firstName} ${lastName}`.trim(),
-            artistName,
             email,
             address,
             city,

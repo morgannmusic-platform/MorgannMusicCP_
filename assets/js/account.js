@@ -6,8 +6,7 @@ import {
     updatePassword,
     verifyBeforeUpdateEmail,
     EmailAuthProvider,
-    reauthenticateWithCredential,
-    sendEmailVerification
+    reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { auth } from "/assets/js/firebase.js";
 import { api } from "/assets/js/api.js";
@@ -39,7 +38,6 @@ const userDocumentsList = document.getElementById("user-documents-list");
 
 const roleBadge = document.getElementById("role-badge");
 const userUid = document.getElementById("user-uid");
-const userArtist = document.getElementById("user-artist");
 const userPlanEl = document.getElementById("user-plan");
 const subscriptionStatusEl = document.getElementById("subscription-status");
 
@@ -878,7 +876,6 @@ onAuthStateChanged(auth, async (user) => {
             if (cityInput) cityInput.value = data.city || "";
             if (postalInput) postalInput.value = data.postalCode || "";
             if (ibanInput) ibanInput.value = data.iban || "";
-            if (userArtist) userArtist.textContent = data.artistName || "Non renseigné";
 
             if (userPlanEl) {
                 const rawPlan = data.plan_name || data.planName || "Gratuit";

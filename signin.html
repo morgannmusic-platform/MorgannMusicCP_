@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/assets/css/login-signin.css">
     <link rel="stylesheet" href="/assets/navbars/accueil/navbar-login.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="icon" type="image/png" href="/assets/img/icons/clair.png">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script type="module" src="/assets/js/navbar.js"></script>
@@ -54,10 +55,6 @@
                     </section>
 
                     <section class="form-step is-hidden" data-step="2">
-                        <div>
-                            <label for="artist-name">Nom d'artiste</label>
-                            <input id="artist-name" name="artist_name" type="text" autocomplete="nickname" required>
-                        </div>
                         <div class="address-group">
                             <label for="address">Adresse</label>
                             <input id="address" name="address" type="text" autocomplete="street-address" required>
@@ -75,15 +72,6 @@
                     </section>
 
                     <section class="form-step is-hidden" data-step="3">
-                        <div class="auth-method-selection">
-                            <label>Méthode de connexion / Sécurité</label>
-                            <select id="auth-method" name="auth_method">
-                                <option value="password">Mot de passe classique</option>
-                                <option value="totp">Application d'authentification (2FA / Google Auth / Authy)</option>
-                            </select>
-                        </div>
-
-                        <!-- Zone Mot de Passe classique / requis pour TOTP -->
                         <div id="password-auth-fields">
                             <div>
                                 <label for="password">Mot de passe (min 6 caractères)</label>
@@ -95,13 +83,6 @@
                                 <input id="password-confirm" name="password_confirm" type="password"
                                     autocomplete="new-password" minlength="6" required>
                             </div>
-                        </div>
-
-                        <!-- Zone Configuration App d'authentification (TOTP) -->
-                        <div id="totp-auth-fields" class="is-hidden">
-                            <p class="info-text">Un QR Code à scanner avec ton application d'authentification te sera
-                                présenté
-                                juste après la validation.</p>
                         </div>
 
                         <div>

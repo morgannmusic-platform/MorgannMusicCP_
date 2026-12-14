@@ -5,74 +5,330 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portail Administrateur | MMCP</title>
-        <link rel="apple-touch-icon" href="/assets/img/icons/icon-portailadmin.png">
-        
+    <link rel="apple-touch-icon" href="/assets/img/icons/icon-portailadmin.png">
 
     <link rel="stylesheet" href="admin.css">
     <style>
         .page-title {
             margin-top: 40px;
-            margin-bottom: 24px;
+            margin-bottom: 6px;
             font-size: 24px;
             font-weight: 700;
             color: #000000;
         }
 
-        .ai-grid-table {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
+        .page-subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 24px;
         }
 
-        .ai-card-cell {
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #000000;
+            margin: 32px 0 14px;
+        }
+
+        .glass {
             background-color: rgba(232, 232, 232, 0.349);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
             border: 1px solid rgba(189, 189, 189, 0.438);
             border-radius: 34px;
             box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
-            padding: 24px;
+        }
+
+        /* ---------- Barre d'actions ---------- */
+        .top-actions {
             display: flex;
-            flex-direction: column;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 20px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-primary {
+            background: #FC8FB0;
+            color: #ffffff;
+        }
+
+        .btn-dark {
+            background: #1e293b;
+            color: #ffffff;
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.7);
+            color: #000000;
+            border: 1px solid rgba(189, 189, 189, 0.6);
+        }
+
+        /* ---------- Rappel Stripe ---------- */
+        .stripe-reminder {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 22px;
+            margin-bottom: 24px;
+            border-radius: 24px;
+            background: rgba(99, 91, 255, 0.10);
+            border: 1px solid rgba(99, 91, 255, 0.35);
+            color: #000000;
+        }
+
+        .stripe-reminder .icon {
+            font-size: 24px;
+        }
+
+        .stripe-reminder .text {
+            flex: 1;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .stripe-reminder .text strong {
+            display: block;
+            font-size: 15px;
+        }
+
+        .stripe-reminder .text span {
+            color: #475569;
+            font-size: 12px;
+        }
+
+        .stripe-reminder label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .stripe-reminder.done {
+            opacity: 0.55;
+        }
+
+        /* ---------- Statistiques ---------- */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
             gap: 16px;
         }
 
-        .ai-card-title {
+        .stat-card {
+            padding: 20px 22px;
+            border-radius: 28px;
+        }
+
+        .stat-card .label {
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+        }
+
+        .stat-card .value {
+            font-size: 30px;
+            font-weight: 800;
+            color: #000000;
+            margin-top: 4px;
+        }
+
+        .stat-card .sub {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        /* ---------- Checklist ---------- */
+        .checklist-card {
+            padding: 24px;
+        }
+
+        .checklist-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-weight: 700;
+            gap: 16px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .checklist-head h3 {
             font-size: 16px;
             color: #000000;
         }
 
-        .badge {
-            background: #FC8FB0;
-            color: #ffffff;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 11px;
-            text-transform: uppercase;
+        .progress-wrap {
+            flex: 1;
+            min-width: 180px;
+            max-width: 320px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
             font-weight: 700;
-        }
-
-        .ai-summary-box {
-            font-size: 14px;
-            color: #334155;
-            line-height: 1.6;
-        }
-
-        .stat-highlight {
-            font-size: 18px;
-            font-weight: 700;
-            margin: 0 0 8px 0;
             color: #000000;
         }
 
-        .stat-subtext {
-            margin: 0;
+        .progress-bar {
+            flex: 1;
+            height: 8px;
+            border-radius: 99px;
+            background: rgba(0, 0, 0, 0.10);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #FC8FB0;
+            border-radius: 99px;
+            transition: width .4s ease;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(189, 189, 189, 0.4);
+            color: #000000;
+            text-decoration: none;
+            transition: background .15s ease, transform .15s ease;
+        }
+
+        a.check-item:hover {
+            background: rgba(252, 143, 176, 0.22);
+            transform: translateX(2px);
+        }
+
+        .check-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 800;
+            flex-shrink: 0;
+            background: #FC8FB0;
+            color: #ffffff;
+        }
+
+        .check-item.done .check-icon {
+            background: #22c55e;
+        }
+
+        .check-item.unknown .check-icon {
+            background: #94a3b8;
+        }
+
+        .check-item.done {
+            opacity: 0.6;
+        }
+
+        .check-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .check-title {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .check-desc {
+            font-size: 12px;
             color: #64748b;
+            margin-top: 2px;
+        }
+
+        .check-count {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: #FC8FB0;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .check-item.done .check-count {
+            background: #22c55e;
+        }
+
+        .check-item.unknown .check-count {
+            background: #94a3b8;
+        }
+
+        .loader {
+            color: #64748b;
+            font-style: italic;
             font-size: 13px;
+        }
+
+        /* ---------- Raccourcis pages ---------- */
+        .pages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 14px;
+        }
+
+        .page-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px 18px;
+            border-radius: 24px;
+            text-decoration: none;
+            color: #000000;
+            font-weight: 700;
+            font-size: 14px;
+            transition: background .15s ease, transform .15s ease;
+        }
+
+        .page-link:hover {
+            background: rgba(252, 143, 176, 0.35);
+            transform: translateY(-2px);
+        }
+
+        .page-link .emoji {
+            font-size: 22px;
+        }
+
+        .page-link small {
+            display: block;
+            font-weight: 500;
+            font-size: 11px;
+            color: #64748b;
         }
 
         .text-danger {
@@ -80,9 +336,10 @@
             font-weight: bold;
         }
 
-        .loader {
-            color: #64748b;
-            font-style: italic;
+        @media (max-width: 768px) {
+            .stripe-reminder {
+                flex-wrap: wrap;
+            }
         }
     </style>
 </head>
@@ -98,44 +355,73 @@
 
             <header id="navbar-injector" class="navbar-container"></header>
 
-            <h2 class="page-title">Tableau de bord Administrateur & Actions Requises</h2>
+            <h2 class="page-title">Tableau de bord Administrateur</h2>
+            <p class="page-subtitle">Ce qu'il reste à faire, calculé en direct à partir de la base de données.</p>
 
-            <div class="ai-grid-table">
-
-                <!-- Carte 1 : Comptes utilisateurs -->
-                <div class="ai-card-cell">
-                    <div class="ai-card-title">
-                        <span>Vérification Comptes</span>
-                        <span class="badge">Sécurité</span>
-                    </div>
-                    <div id="comptes-box" class="ai-summary-box">
-                        <span class="loader">Chargement des comptes...</span>
-                    </div>
-                </div>
-
-                <!-- Carte 2 : Sorties globales de la plateforme -->
-                <div class="ai-card-cell">
-                    <div class="ai-card-title">
-                        <span>Sorties à Vérifier</span>
-                        <span class="badge">Distribution</span>
-                    </div>
-                    <div id="sorties-box" class="ai-summary-box">
-                        <span class="loader">Comptage des sorties MMCP...</span>
-                    </div>
-                </div>
-
-                <!-- Carte 3 : Support & Tickets -->
-                <div class="ai-card-cell">
-                    <div class="ai-card-title">
-                        <span>Urgences Support</span>
-                        <span class="badge">Tickets</span>
-                    </div>
-                    <div id="support-box" class="ai-summary-box">
-                        <span class="loader">Lecture des tickets...</span>
-                    </div>
-                </div>
-
+            <!-- Actions rapides -->
+            <div class="top-actions">
+                <a class="btn btn-dark" href="https://api.worker.mm-cp.uk/run-migration" target="_blank"
+                    rel="noopener noreferrer">🛠️ Lancer la migration</a>
+                <button class="btn btn-ghost" id="refresh-btn" type="button">🔄 Actualiser</button>
             </div>
+
+            <!-- Rappel Stripe -->
+            <div class="stripe-reminder" id="stripe-reminder">
+                <span class="icon">💳</span>
+                <div class="text">
+                    <strong>Pense à aller voir les abonnements Stripe</strong>
+                    <span>Rappel du jour : vérifier les nouveaux abonnements, paiements échoués et résiliations.</span>
+                </div>
+                <a class="btn btn-primary" href="https://dashboard.stripe.com/subscriptions" target="_blank"
+                    rel="noopener noreferrer">Ouvrir Stripe</a>
+                <label><input type="checkbox" id="stripe-check"> C'est fait</label>
+            </div>
+
+            <!-- Statistiques -->
+            <div class="stats-grid">
+                <div class="stat-card glass">
+                    <div class="label">Comptes</div>
+                    <div class="value" id="stat-users">…</div>
+                    <div class="sub" id="stat-users-sub">&nbsp;</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="label">Sorties</div>
+                    <div class="value" id="stat-releases">…</div>
+                    <div class="sub" id="stat-releases-sub">&nbsp;</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="label">Artistes</div>
+                    <div class="value" id="stat-artists">…</div>
+                    <div class="sub" id="stat-artists-sub">&nbsp;</div>
+                </div>
+                <div class="stat-card glass">
+                    <div class="label">Messages support</div>
+                    <div class="value" id="stat-messages">…</div>
+                    <div class="sub" id="stat-messages-sub">&nbsp;</div>
+                </div>
+            </div>
+
+            <!-- Checklist -->
+            <h3 class="section-title">✅ Checklist des choses à faire</h3>
+            <div class="checklist-card glass">
+                <div class="checklist-head">
+                    <h3 id="checklist-summary">Analyse en cours…</h3>
+                    <div class="progress-wrap">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                        <span id="progress-text">0/0</span>
+                    </div>
+                </div>
+                <div id="checklist-box">
+                    <span class="loader">Lecture de la base de données...</span>
+                </div>
+            </div>
+
+            <!-- Accès rapides aux pages -->
+            <h3 class="section-title">📂 Toutes les pages</h3>
+            <div class="pages-grid" id="pages-grid"></div>
+
         </main>
     </div>
 
@@ -146,6 +432,70 @@
         import { initSidebar } from "./sidebar.js";
         import { chargerProfilNavbar } from "./navbar.js";
 
+        /* ------------------------------------------------------------------
+           PAGES DU PORTAIL ADMIN (raccourcis)
+        ------------------------------------------------------------------ */
+        const PAGES = [
+            { href: "analytics.html", emoji: "📊", label: "Analytics", desc: "Statistiques" },
+            { href: "argent.html", emoji: "💰", label: "Argent", desc: "Revenus & paiements" },
+            { href: "articles.html", emoji: "📰", label: "Articles", desc: "Blog & actualités" },
+            { href: "artistes.html", emoji: "🎤", label: "Artistes", desc: "Liste des artistes" },
+            { href: "comptes.html", emoji: "👤", label: "Comptes", desc: "Utilisateurs & plans" },
+            { href: "contact-accueil.html", emoji: "📨", label: "Contact accueil", desc: "Messages reçus" },
+            { href: "envoie.html", emoji: "🚀", label: "Envoi", desc: "Envois & livraisons" },
+            { href: "liste.html", emoji: "💿", label: "Liste des sorties", desc: "Catalogue" },
+            { href: "lyrics.html", emoji: "📝", label: "Paroles", desc: "Édition des paroles" },
+            { href: "mails.html", emoji: "✉️", label: "Mails", desc: "Boîte @mm-cp.uk" },
+            { href: "version.html", emoji: "🏷️", label: "Versions", desc: "Versions du site" }
+        ];
+
+        function afficherPages() {
+            document.getElementById("pages-grid").innerHTML = PAGES.map(p => `
+                <a class="page-link glass" href="${p.href}">
+                    <span class="emoji">${p.emoji}</span>
+                    <span>${p.label}<small>${p.desc}</small></span>
+                </a>`).join("");
+        }
+
+        /* ------------------------------------------------------------------
+           OUTILS
+        ------------------------------------------------------------------ */
+        function norm(v) {
+            return String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+        }
+
+        function isTrue(v) {
+            return v === true || v === 1 || norm(v) === "true" || norm(v) === "1";
+        }
+
+        // Essaie plusieurs routes l'une après l'autre ; renvoie null si aucune ne marche
+        async function chargerListe(routes, cles) {
+            for (const route of routes) {
+                try {
+                    const res = await api.get(route);
+                    if (Array.isArray(res)) return res;
+                    for (const k of cles) {
+                        if (Array.isArray(res?.[k])) return res[k];
+                    }
+                    return [];
+                } catch (e) {
+                    // on tente la route suivante
+                }
+            }
+            return null;
+        }
+
+        function parseTracks(release) {
+            let t = release.tracks;
+            if (typeof t === "string") {
+                try { t = JSON.parse(t || "[]"); } catch (e) { return null; }
+            }
+            return Array.isArray(t) ? t : null;
+        }
+
+        /* ------------------------------------------------------------------
+           INJECTION SIDEBAR / NAVBAR
+        ------------------------------------------------------------------ */
         async function injecterComposants() {
             try {
                 const resSidebar = await fetch('sidebar.html');
@@ -164,86 +514,254 @@
             }
         }
 
-        // CHARGEMENT DES MÉTRIQUES ADMIN DEPUIS D1 / D3
-        async function chargerMetriquesAdmin() {
-            const sortiesBox = document.getElementById("sorties-box");
-            const comptesBox = document.getElementById("comptes-box");
-            const supportBox = document.getElementById("support-box");
+        /* ------------------------------------------------------------------
+           RAPPEL STRIPE (coché = masqué pour la journée)
+        ------------------------------------------------------------------ */
+        function initStripeReminder() {
+            const key = "mmcp-admin-stripe-" + new Date().toISOString().slice(0, 10);
+            const box = document.getElementById("stripe-reminder");
+            const check = document.getElementById("stripe-check");
 
-            // 1. Métriques des Sorties (Releases)
-            try {
-                let releasesList;
-                try {
-                    releasesList = await api.get("/api/admin/releases");
-                } catch (e) {
-                    releasesList = await api.get("/api/releases");
-                }
+            let saved = false;
+            try { saved = localStorage.getItem(key) === "1"; } catch (e) { }
 
-                const rawReleases = Array.isArray(releasesList) ? releasesList : (releasesList.releases || releasesList.data || []);
-                let countMmcp = 0, countPlat = 0, totalReleases = rawReleases.length;
+            check.checked = saved;
+            box.classList.toggle("done", saved);
 
-                rawReleases.forEach(rel => {
-                    const status = String(rel.status || "").toLowerCase().trim();
-                    if (status.includes("verification") || status.includes("mmcp") || status === "brouillon") countMmcp++;
-                    else if (status.includes("plateforme") || status.includes("livr")) countPlat++;
-                });
-
-                sortiesBox.innerHTML = `
-                    <p class="stat-highlight">⚠️ <strong class="${countMmcp > 0 ? 'text-danger' : ''}">${countMmcp}</strong> sortie(s) à vérifier</p>
-                    <p class="stat-subtext">• ${countPlat} en cours/livrée(s)<br>• ${totalReleases} sortie(s) au total</p>
-                `;
-            } catch (err) {
-                console.error("Erreur métriques sorties:", err);
-                sortiesBox.innerHTML = `<span class="text-danger">Erreur de lecture des sorties D1</span>`;
-            }
-
-            // 2. Métriques des Comptes Utilisateurs (Users D1/D3)
-            try {
-                let usersRes;
-                try {
-                    usersRes = await api.get("/api/admin/users");
-                } catch (e) {
-                    usersRes = await api.get("/api/users");
-                }
-
-                const rawUsers = Array.isArray(usersRes) ? usersRes : (usersRes.users || usersRes.data || []);
-                let totalUsers = rawUsers.length, countLabelPlan = 0;
-
-                rawUsers.forEach(usr => {
-                    const plan = String(usr.planName || usr.plan || "").toLowerCase();
-                    if (plan.includes("label") || plan.includes("pro")) countLabelPlan++;
-                });
-
-                comptesBox.innerHTML = `
-                    <p class="stat-highlight">👤 <strong>${totalUsers}</strong> compte(s) enregistrés</p>
-                    <p class="stat-subtext">• ${countLabelPlan} abonnement(s) Plan Label / Pro</p>
-                `;
-            } catch (err) {
-                console.error("Erreur métriques comptes:", err);
-                comptesBox.innerHTML = `<span class="text-danger">Erreur de lecture des comptes</span>`;
-            }
-
-            // 3. Messages Support & Administration
-            try {
-                const messagesRes = await api.get("/api/admin/messages");
-                const rawMessages = Array.isArray(messagesRes) ? messagesRes : (messagesRes.messages || messagesRes.data || []);
-                const totalMessages = rawMessages.length;
-
-                supportBox.innerHTML = `
-                    <p class="stat-highlight">🎟️ <strong>${totalMessages}</strong> message(s) support</p>
-                    <p class="stat-subtext">Demandes récentes reçues</p>
-                `;
-            } catch (err) {
-                supportBox.innerHTML = `<p class="stat-highlight">🎟️ <strong>0</strong> ticket urgent</p><p class="stat-subtext">Aucun problème signalé</p>`;
-            }
+            check.addEventListener("change", () => {
+                box.classList.toggle("done", check.checked);
+                try { localStorage.setItem(key, check.checked ? "1" : "0"); } catch (e) { }
+            });
         }
 
-        // INITIALISATION
+        /* ------------------------------------------------------------------
+           CALCUL DE LA CHECKLIST À PARTIR DE LA BASE
+        ------------------------------------------------------------------ */
+        async function chargerTableauDeBord() {
+            const box = document.getElementById("checklist-box");
+            box.innerHTML = '<span class="loader">Lecture de la base de données...</span>';
+
+            const [releases, users, artists, messages] = await Promise.all([
+                chargerListe(["/api/admin/releases", "/api/releases"], ["releases", "data", "results"]),
+                chargerListe(["/api/admin/users", "/api/users"], ["users", "data", "results"]),
+                chargerListe(["/api/artists"], ["artists", "data", "results"]),
+                chargerListe(["/api/admin/messages"], ["messages", "data", "results"])
+            ]);
+
+            const items = [];
+
+            /* ---------- Sorties ---------- */
+            if (releases) {
+                const actives = releases.filter(r => {
+                    const s = norm(r.status);
+                    return s !== "brouillon" && s !== "retrait" && s !== "retire";
+                });
+
+                // 1. Sorties à vérifier
+                const aVerifier = releases.filter(r => {
+                    const s = norm(r.status);
+                    return s.includes("verification") || s.includes("mmcp");
+                });
+                items.push({
+                    title: "Vérifier les sorties en attente",
+                    desc: "Sorties au statut « Vérification MMCP » à valider ou refuser.",
+                    count: aVerifier.length, href: "liste.html", icon: "💿"
+                });
+
+                // 2. Sorties sans UPC
+                const sansUpc = actives.filter(r => !String(r.upc || "").trim());
+                items.push({
+                    title: "Attribuer un code UPC",
+                    desc: "Sorties (hors brouillon et retrait) qui n'ont pas encore d'UPC.",
+                    count: sansUpc.length, href: "liste.html", icon: "🔢"
+                });
+
+                // 3. Sorties sans pochette
+                const sansCover = actives.filter(r => !(r.coverUrl || r.cover_url || r.pochetteUrl || r.cover));
+                items.push({
+                    title: "Pochettes manquantes",
+                    desc: "Sorties actives sans image de pochette.",
+                    count: sansCover.length, href: "liste.html", icon: "🖼️"
+                });
+
+                // 4. Paroles manquantes (uniquement si les pistes sont présentes dans la liste)
+                const vocales = releases.filter(r => {
+                    const instru = r.isInstrumental ?? r.is_instrumental ?? r.instrumental ?? false;
+                    return !isTrue(instru) && norm(r.status) !== "brouillon";
+                });
+                const avecPistes = vocales.filter(r => parseTracks(r) !== null);
+
+                if (vocales.length && avecPistes.length === 0) {
+                    items.push({
+                        title: "Paroles à saisir",
+                        desc: "Impossible de compter ici : les pistes ne sont pas renvoyées par la liste des sorties.",
+                        count: null, href: "lyrics.html", icon: "📝"
+                    });
+                } else {
+                    const sansParoles = avecPistes.filter(r => {
+                        const tracks = parseTracks(r);
+                        return tracks.length > 0 && tracks.some(t => !String(t.lyricsText || t.lyrics_text || "").trim());
+                    });
+                    items.push({
+                        title: "Paroles à saisir",
+                        desc: "Sorties vocales dont au moins une piste n'a pas de paroles.",
+                        count: sansParoles.length, href: "lyrics.html", icon: "📝"
+                    });
+                }
+
+                // Stats sorties
+                const livrees = releases.filter(r => {
+                    const s = norm(r.status);
+                    return s.includes("plateforme") || s.includes("livr") || s === "direct";
+                }).length;
+                const brouillons = releases.filter(r => norm(r.status) === "brouillon").length;
+                document.getElementById("stat-releases").textContent = releases.length;
+                document.getElementById("stat-releases-sub").textContent = `${livrees} livrée(s) • ${brouillons} brouillon(s)`;
+            } else {
+                document.getElementById("stat-releases").textContent = "—";
+                document.getElementById("stat-releases-sub").innerHTML = '<span class="text-danger">Lecture impossible</span>';
+                items.push({
+                    title: "Sorties", desc: "Impossible de lire les sorties depuis la base.",
+                    count: null, href: "liste.html", icon: "💿"
+                });
+            }
+
+            /* ---------- Artistes ---------- */
+            if (artists) {
+                const sansMail = artists.filter(a => !String(a.contactEmail || a.email || "").trim());
+                const sansPhoto = artists.filter(a => !(a.photo || a.photoUrl || a.logoUrl));
+
+                items.push({
+                    title: "Artistes sans e-mail de contact",
+                    desc: "Impossible de les joindre tant que l'e-mail n'est pas renseigné.",
+                    count: sansMail.length, href: "artistes.html", icon: "🎤"
+                });
+                items.push({
+                    title: "Artistes sans photo",
+                    desc: "Profils sans photo ni logo.",
+                    count: sansPhoto.length, href: "artistes.html", icon: "📷"
+                });
+
+                const feats = artists.filter(a => Boolean(a.feat)).length;
+                document.getElementById("stat-artists").textContent = artists.length;
+                document.getElementById("stat-artists-sub").textContent = `${feats} featuring`;
+            } else {
+                document.getElementById("stat-artists").textContent = "—";
+                document.getElementById("stat-artists-sub").innerHTML = '<span class="text-danger">Lecture impossible</span>';
+            }
+
+            /* ---------- Comptes ---------- */
+            if (users) {
+                const sansNom = users.filter(u => {
+                    const n = `${u.firstName || u.prenom || ""} ${u.lastName || u.nom || ""}`.trim();
+                    return !n && !(u.displayName || u.name);
+                });
+                const payants = users.filter(u => {
+                    const plan = norm(u.planName || u.plan);
+                    return plan.includes("pro") || plan.includes("label");
+                });
+
+                items.push({
+                    title: "Comptes avec un plan Pro / Label",
+                    desc: "À recouper avec les abonnements Stripe (voir le rappel en haut).",
+                    count: payants.length, href: "comptes.html", icon: "💳",
+                    info: true // simple information : ne compte pas comme une tâche
+                });
+                items.push({
+                    title: "Comptes sans nom renseigné",
+                    desc: "Utilisateurs dont le profil est incomplet.",
+                    count: sansNom.length, href: "comptes.html", icon: "👤"
+                });
+
+                document.getElementById("stat-users").textContent = users.length;
+                document.getElementById("stat-users-sub").textContent = `${payants.length} plan Pro / Label`;
+            } else {
+                document.getElementById("stat-users").textContent = "—";
+                document.getElementById("stat-users-sub").innerHTML = '<span class="text-danger">Lecture impossible</span>';
+            }
+
+            /* ---------- Messages support ---------- */
+            if (messages) {
+                const nonTraites = messages.filter(m => {
+                    if (isTrue(m.read) || isTrue(m.isRead) || isTrue(m.is_read) || isTrue(m.resolved) || isTrue(m.archived)) return false;
+                    const s = norm(m.status);
+                    return !(s === "lu" || s === "read" || s === "resolu" || s === "resolved" || s === "ferme" || s === "closed" || s === "traite" || s === "archive");
+                });
+
+                items.push({
+                    title: "Répondre aux messages support",
+                    desc: "Messages non lus ou non résolus.",
+                    count: nonTraites.length, href: "contact-accueil.html", icon: "📨"
+                });
+
+                document.getElementById("stat-messages").textContent = messages.length;
+                document.getElementById("stat-messages-sub").textContent = `${nonTraites.length} à traiter`;
+            } else {
+                document.getElementById("stat-messages").textContent = "0";
+                document.getElementById("stat-messages-sub").textContent = "Aucun problème signalé";
+            }
+
+            afficherChecklist(items);
+        }
+
+        /* ------------------------------------------------------------------
+           RENDU DE LA CHECKLIST
+        ------------------------------------------------------------------ */
+        function afficherChecklist(items) {
+            const box = document.getElementById("checklist-box");
+
+            // Les tâches réelles (hors lignes purement informatives)
+            const taches = items.filter(i => !i.info);
+            const ok = taches.filter(i => i.count === 0).length;
+            const aFaire = taches.filter(i => i.count > 0).length;
+
+            const ordre = i => (i.count > 0 && !i.info) ? 0 : (i.count === null ? 1 : (i.info ? 2 : 3));
+            const tries = [...items].sort((a, b) => ordre(a) - ordre(b));
+
+            box.innerHTML = tries.map(i => {
+                let cls = "", icon = i.icon, badge = "";
+
+                if (i.count === null) {
+                    cls = "unknown"; icon = "?"; badge = "Indisponible";
+                } else if (i.info) {
+                    badge = `${i.count}`;
+                } else if (i.count === 0) {
+                    cls = "done"; icon = "✓"; badge = "OK";
+                } else {
+                    badge = `${i.count} à faire`;
+                }
+
+                return `
+                <a class="check-item ${cls}" href="${i.href}">
+                    <span class="check-icon">${icon}</span>
+                    <span class="check-body">
+                        <div class="check-title">${i.title}</div>
+                        <div class="check-desc">${i.desc}</div>
+                    </span>
+                    <span class="check-count">${badge}</span>
+                </a>`;
+            }).join("");
+
+            const pct = taches.length ? Math.round((ok / taches.length) * 100) : 100;
+            document.getElementById("progress-fill").style.width = pct + "%";
+            document.getElementById("progress-text").textContent = `${ok}/${taches.length}`;
+            document.getElementById("checklist-summary").innerHTML = aFaire > 0
+                ? `<span class="text-danger">${aFaire}</span> point(s) à traiter`
+                : "🎉 Tout est à jour";
+        }
+
+        /* ------------------------------------------------------------------
+           INITIALISATION
+        ------------------------------------------------------------------ */
+        afficherPages();
+        initStripeReminder();
         injecterComposants();
+
+        document.getElementById("refresh-btn").addEventListener("click", chargerTableauDeBord);
 
         onAuthStateChanged(auth, (user) => {
             if (user) {
-                chargerMetriquesAdmin();
+                chargerTableauDeBord();
                 chargerProfilNavbar(null, user);
             } else {
                 window.location.href = "/login.html";
