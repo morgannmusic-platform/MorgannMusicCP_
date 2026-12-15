@@ -7,51 +7,121 @@
     <title>Gestion des Sorties | MMCP Admin</title>
     <link rel="stylesheet" href="admin.css">
     <style>
-        .page-header-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
+        :root {
+            --card: rgba(0, 0, 0, 0.281);
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                --card: rgba(255, 255, 255, 0.281);
+                --border: white;
+            }
+        }
+
+        .page-title {
+            margin-top: 40px;
+            margin-bottom: 6px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #000000;
+        }
+
+        .page-subtitle {
+            color: #64748b;
+            font-size: 14px;
             margin-bottom: 24px;
+        }
+
+        .glass,
+        .table-card,
+        .admin-card,
+        .track-lyrics-card,
+        .lyrics-header {
+            background-color: var(--card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgb(255, 255, 255);
+            border-radius: 34px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .top-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 20px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #FC8FB0;
+            color: #ffffff;
         }
 
         .search-bar-container {
             position: relative;
-            min-width: 280px;
+            width: 100%;
+            max-width: 360px;
         }
 
         .search-input {
             width: 100%;
-            padding: 10px 16px;
-            border-radius: 34px;
-            background-color: rgba(232, 232, 232, 0.349);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
+            padding: 11px 20px;
+            border-radius: 999px;
+            background-color: var(--card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgb(255, 255, 255);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             font-size: 14px;
+            color: #000000;
             outline: none;
             box-sizing: border-box;
-            transition: border-color 0.2s;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .search-input::placeholder {
+            color: #64748b;
         }
 
         .search-input:focus {
             border-color: #FC8FB0;
+            box-shadow: 0 0 0 4px rgba(252, 143, 176, 0.18);
         }
 
         .table-card {
-            padding: 20px;
-            background-color: rgba(232, 232, 232, 0.349);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
+            padding: 14px 22px;
             overflow-x: auto;
         }
 
-        .releases-table {
+        .artists-table,
+        .users-table,
+        .releases-table,
+        .withdrawals-table {
             width: 100%;
             border-collapse: collapse;
             text-align: left;
@@ -59,28 +129,84 @@
             font-size: 14px;
         }
 
-        .releases-table th {
+        .artists-table th,
+        .users-table th,
+        .releases-table th,
+        .withdrawals-table th {
             padding: 14px 16px;
-            border-bottom: 1px solid #000000;
-            color: #444444;
+            border-bottom: 1px solid rgba(189, 189, 189, 0.6);
+            color: #64748b;
             font-size: 12px;
+            font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: .04em;
+            background: transparent;
         }
 
-        .releases-table td {
+        .artists-table td,
+        .users-table td,
+        .releases-table td,
+        .withdrawals-table td {
             padding: 14px 16px;
-            border-bottom: 1px solid rgba(30, 41, 59, 0.15);
+            border-bottom: 1px solid rgba(189, 189, 189, 0.4);
             vertical-align: middle;
+            color: #000000;
         }
 
-        .releases-table tbody tr {
+        .artists-table tbody tr:last-child td,
+        .users-table tbody tr:last-child td,
+        .releases-table tbody tr:last-child td,
+        .withdrawals-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .artists-table tbody tr,
+        .users-table tbody tr,
+        .releases-table tbody tr,
+        .withdrawals-table tbody tr {
+            transition: background-color .15s ease;
+        }
+
+        .artists-table tbody tr:hover,
+        .users-table tbody tr:hover,
+        .releases-table tbody tr:hover,
+        .withdrawals-table tbody tr:hover {
+            background: rgba(252, 143, 176, 0.22);
+        }
+
+        .artist-row,
+        .user-row,
+        .release-row {
             cursor: pointer;
-            transition: background-color 0.2s ease;
         }
 
-        .releases-table tbody tr:hover {
-            background: #fc8fb051 !important;
+        .table-loading {
+            text-align: center;
+            padding: 40px !important;
+            color: #64748b;
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        .mono-pill,
+        .upc-code {
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(189, 189, 189, 0.4);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #1e293b;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            color: #ffffff;
+            white-space: nowrap;
         }
 
         .release-cell-title {
@@ -92,66 +218,33 @@
         .release-cover-thumb {
             width: 44px;
             height: 44px;
-            border-radius: 8px;
+            border-radius: 12px;
             object-fit: cover;
             background-color: #e2e8f0;
-            border: 1px solid rgba(189, 189, 189, 0.438);
+            border: 1px solid rgba(255, 255, 255, 0.9);
             flex-shrink: 0;
         }
 
         .badge-status {
-            padding: 4px 10px;
+            padding: 4px 12px;
             border-radius: 20px;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 800;
             display: inline-block;
             text-transform: uppercase;
+            color: #ffffff;
+            white-space: nowrap;
         }
 
-        .status-direct {
-            background: rgba(16, 185, 129, 0.15);
-            color: #059669;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
+        .status-direct { background: #22c55e; }
+        .status-verification { background: #f59e0b; }
+        .status-livree { background: #6366f1; }
+        .status-retrait { background: #ef4444; }
+        .status-brouillon { background: #94a3b8; }
 
-        .status-verification {
-            background: rgba(245, 158, 11, 0.15);
-            color: #d97706;
-            border: 1px solid rgba(245, 158, 11, 0.3);
-        }
-
-        .status-livree {
-            background: rgba(59, 130, 246, 0.15);
-            color: #2563eb;
-            border: 1px solid rgba(59, 130, 246, 0.3);
-        }
-
-        .status-retrait {
-            background: rgba(239, 68, 68, 0.15);
-            color: #dc2626;
-            border: 1px solid rgba(239, 68, 68, 0.3);
-        }
-
-        .status-brouillon {
-            background: rgba(100, 116, 139, 0.15);
-            color: #475569;
-            border: 1px solid rgba(100, 116, 139, 0.3);
-        }
-
-        .table-loading {
-            text-align: center;
-            padding: 40px !important;
-            color: #64748b;
-        }
-
-        .upc-code {
-            background: #0f172a;
-            padding: 4px 8px;
-            border-radius: 6px;
-            border: 1px solid #334155;
-            font-family: monospace;
-            font-size: 12px;
-            color: #cbd5e1;
+        @media (max-width: 760px) {
+            .releases-table { min-width: 760px; }
+            .search-bar-container { max-width: none; }
         }
     </style>
 </head>
@@ -167,17 +260,12 @@
 
             <header id="navbar-injector" class="navbar-container"></header>
 
-            <div class="page-header-actions">
-                <div>
-                    <h2 class="page-title" style="margin: 0;">Gestion des Sorties</h2>
-                    <p style="color: #64748b; font-size: 14px; margin-top: 4px;">
-                        Liste intégrale des sorties du catalogue MMCP.
-                    </p>
-                </div>
+            <h2 class="page-title">Gestion des Sorties</h2>
+            <p class="page-subtitle">Liste intégrale des sorties du catalogue MMCP.</p>
 
+            <div class="top-actions">
                 <div class="search-bar-container">
-                    <input type="text" id="release-search-input" class="search-input"
-                        placeholder="Rechercher titre, artiste, UPC..." />
+                    <input type="text" id="release-search-input" class="search-input" placeholder="Rechercher titre, artiste, UPC..." />
                 </div>
             </div>
 

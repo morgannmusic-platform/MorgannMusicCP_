@@ -7,52 +7,121 @@
     <title>Gestion des Utilisateurs | MMCP Admin</title>
     <link rel="stylesheet" href="admin.css">
     <style>
-        .page-header-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
+        :root {
+            --card: rgba(0, 0, 0, 0.281);
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                --card: rgba(255, 255, 255, 0.281);
+                --border: white;
+            }
+        }
+
+        .page-title {
+            margin-top: 40px;
+            margin-bottom: 6px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #000000;
+        }
+
+        .page-subtitle {
+            color: #64748b;
+            font-size: 14px;
             margin-bottom: 24px;
-            margin-top: 50px;
+        }
+
+        .glass,
+        .table-card,
+        .admin-card,
+        .track-lyrics-card,
+        .lyrics-header {
+            background-color: var(--card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgb(255, 255, 255);
+            border-radius: 34px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .top-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 20px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #FC8FB0;
+            color: #ffffff;
         }
 
         .search-bar-container {
             position: relative;
-            min-width: 280px;
+            width: 100%;
+            max-width: 360px;
         }
 
         .search-input {
             width: 100%;
-            padding: 10px 16px;
-            background-color: rgba(232, 232, 232, 0.349);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 0 8px rgba(0, 0, 0, 0.292);
+            padding: 11px 20px;
+            border-radius: 999px;
+            background-color: var(--card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgb(255, 255, 255);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             font-size: 14px;
+            color: #000000;
             outline: none;
             box-sizing: border-box;
-            transition: border-color 0.2s;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .search-input::placeholder {
+            color: #64748b;
         }
 
         .search-input:focus {
             border-color: #FC8FB0;
+            box-shadow: 0 0 0 4px rgba(252, 143, 176, 0.18);
         }
 
         .table-card {
-            background-color: rgba(232, 232, 232, 0.349);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
-            padding: 20px;
+            padding: 14px 22px;
             overflow-x: auto;
         }
 
-        .users-table {
+        .artists-table,
+        .users-table,
+        .releases-table,
+        .withdrawals-table {
             width: 100%;
             border-collapse: collapse;
             text-align: left;
@@ -60,28 +129,84 @@
             font-size: 14px;
         }
 
-        .users-table th {
+        .artists-table th,
+        .users-table th,
+        .releases-table th,
+        .withdrawals-table th {
             padding: 14px 16px;
-            border-bottom: 1px solid #334155;
-            color: #545454;
+            border-bottom: 1px solid rgba(189, 189, 189, 0.6);
+            color: #64748b;
             font-size: 12px;
+            font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: .04em;
+            background: transparent;
         }
 
-        .users-table td {
+        .artists-table td,
+        .users-table td,
+        .releases-table td,
+        .withdrawals-table td {
             padding: 14px 16px;
-            border-bottom: 1px solid rgba(30, 41, 59, 0.15);
+            border-bottom: 1px solid rgba(189, 189, 189, 0.4);
             vertical-align: middle;
+            color: #000000;
         }
 
-        .users-table tbody tr {
+        .artists-table tbody tr:last-child td,
+        .users-table tbody tr:last-child td,
+        .releases-table tbody tr:last-child td,
+        .withdrawals-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .artists-table tbody tr,
+        .users-table tbody tr,
+        .releases-table tbody tr,
+        .withdrawals-table tbody tr {
+            transition: background-color .15s ease;
+        }
+
+        .artists-table tbody tr:hover,
+        .users-table tbody tr:hover,
+        .releases-table tbody tr:hover,
+        .withdrawals-table tbody tr:hover {
+            background: rgba(252, 143, 176, 0.22);
+        }
+
+        .artist-row,
+        .user-row,
+        .release-row {
             cursor: pointer;
-            transition: background-color 0.2s ease;
         }
 
-        .users-table tbody tr:hover {
-            background: #fc8fb077 !important;
+        .table-loading {
+            text-align: center;
+            padding: 40px !important;
+            color: #64748b;
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        .mono-pill,
+        .upc-code {
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(189, 189, 189, 0.4);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #1e293b;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            color: #ffffff;
+            white-space: nowrap;
         }
 
         .user-cell {
@@ -91,14 +216,14 @@
         }
 
         .user-avatar-small {
-            width: 34px;
-            height: 34px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             background: #FC8FB0;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
+            font-weight: 800;
             font-size: 13px;
             color: #ffffff;
             overflow: hidden;
@@ -112,41 +237,32 @@
         }
 
         .plan-tag {
-            padding: 4px 10px;
+            padding: 4px 12px;
             border-radius: 20px;
             font-size: 11px;
-            font-weight: 700;
+            font-weight: 800;
             display: inline-block;
             text-transform: uppercase;
+            color: #ffffff;
         }
 
         .plan-tag.free {
-            background: rgba(148, 163, 184, 0.15);
-            color: #64748b;
-            border: 1px solid rgba(148, 163, 184, 0.3);
+            background: #94a3b8;
         }
 
         .plan-tag.pro,
         .plan-tag.label {
-            background: rgba(208, 17, 89, 0.15);
-            color: #fc8fb0;
-            border: 1px solid rgba(208, 17, 89, 0.3);
+            background: #FC8FB0;
         }
 
         .role-badge {
             font-size: 12px;
             color: #475569;
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .role-badge.admin {
-            color: #f43f5e;
-        }
-
-        .table-loading {
-            text-align: center;
-            padding: 40px !important;
-            color: #64748b;
+            color: #dc2626;
         }
     </style>
 </head>
@@ -162,18 +278,12 @@
 
             <header id="navbar-injector" class="navbar-container"></header>
 
-            <div class="page-header-actions">
-                <div>
-                    <h2 class="page-title" style="margin: 0;">Gestion des Comptes & Utilisateurs</h2>
-                    <p style="color: #64748b; font-size: 14px; margin-top: 4px;">
-                        Liste de tous les utilisateurs enregistrés dans la base D3/D1.
-                    </p>
-                </div>
+            <h2 class="page-title">Gestion des Comptes &amp; Utilisateurs</h2>
+            <p class="page-subtitle">Liste de tous les utilisateurs enregistrés dans la base D1.</p>
 
-                <!-- Barre de recherche rapide -->
+            <div class="top-actions">
                 <div class="search-bar-container">
-                    <input type="text" id="user-search-input" class="search-input"
-                        placeholder="Rechercher un nom, email..." />
+                    <input type="text" id="user-search-input" class="search-input" placeholder="Rechercher un nom, email..." />
                 </div>
             </div>
 

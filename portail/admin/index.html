@@ -9,6 +9,17 @@
 
     <link rel="stylesheet" href="admin.css">
     <style>
+        :root {
+            --card: rgba(0, 0, 0, 0.281);
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                --card: rgba(255, 255, 255, 0.281);
+                --border: white;
+            }
+        }
+
         .page-title {
             margin-top: 40px;
             margin-bottom: 6px;
@@ -31,12 +42,12 @@
         }
 
         .glass {
-            background-color: rgba(232, 232, 232, 0.349);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
+            background-color: var(--card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgb(255, 255, 255);
             border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
         }
 
         /* ---------- Barre d'actions ---------- */
