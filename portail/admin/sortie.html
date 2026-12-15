@@ -2583,17 +2583,8 @@
 
             const selPlat = document.getElementById("edit-selectedPlatforms").value;
             const addDel = document.getElementById("edit-additionalDeliveries").value;
-            let nouveauStatut = document.getElementById("edit-status").value;
+            const nouveauStatut = document.getElementById("edit-status").value;
             const releaseTitle = document.getElementById("edit-title").value || "Sans titre";
-            const releaseDateVal = document.getElementById("edit-releaseDate").value;
-
-            if (releaseDateVal) {
-                const today = new Date().toISOString().split('T')[0];
-                if (today >= releaseDateVal && nouveauStatut !== "retrait" && nouveauStatut !== "retiré") {
-                    nouveauStatut = "direct";
-                    document.getElementById("edit-status").value = "direct";
-                }
-            }
 
             let animatedCoverUrl = document.getElementById("edit-animatedCoverUrl").value.trim();
             const fileInput = document.getElementById("edit-animatedCoverFile");
