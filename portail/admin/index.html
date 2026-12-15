@@ -479,7 +479,6 @@
             return v === true || v === 1 || norm(v) === "true" || norm(v) === "1";
         }
 
-        // Essaie plusieurs routes l'une après l'autre ; renvoie null si aucune ne marche
         async function chargerListe(routes, cles) {
             for (const route of routes) {
                 try {
@@ -490,7 +489,6 @@
                     }
                     return [];
                 } catch (e) {
-                    // on tente la route suivante
                 }
             }
             return null;
@@ -502,6 +500,15 @@
                 try { t = JSON.parse(t || "[]"); } catch (e) { return null; }
             }
             return Array.isArray(t) ? t : null;
+        }
+
+        function trackHasLyrics(t) {
+            const contenu = t.lyricsText ?? t.lyrics_text ?? t.lyrics ?? t.lrc ?? t.ttml ?? t.lyricsLrc ?? t.lyricsTtml ?? t.syncedLyrics ?? "";
+            return String(contenu).trim().length > 0;
+        }
+
+        function trackIsInstrumental(t) {
+            return isTrue(t.isInstrumental ?? t.is_instrumental ?? t.instrumental ?? false);
         }
 
         /* ------------------------------------------------------------------
@@ -595,10 +602,10 @@
                     count: sansCover.length, href: "liste.html", icon: "🖼️"
                 });
 
-                // 4. Paroles manquantes (uniquement si les pistes sont présentes dans la liste)
-                const vocales = releases.filter(r => {
+                // 4. Paroles manquantes (hors brouillon, retrait et pistes instrumentales)
+                const vocales = actives.filter(r => {
                     const instru = r.isInstrumental ?? r.is_instrumental ?? r.instrumental ?? false;
-                    return !isTrue(instru) && norm(r.status) !== "brouillon";
+                    return !isTrue(instru);
                 });
                 const avecPistes = vocales.filter(r => parseTracks(r) !== null);
 
@@ -611,7 +618,7 @@
                 } else {
                     const sansParoles = avecPistes.filter(r => {
                         const tracks = parseTracks(r);
-                        return tracks.length > 0 && tracks.some(t => !String(t.lyricsText || t.lyrics_text || "").trim());
+                        return tracks.length > 0 && tracks.some(t => !trackIsInstrumental(t) && !trackHasLyrics(t));
                     });
                     items.push({
                         title: "Paroles à saisir",
@@ -673,12 +680,6 @@
                 });
 
                 items.push({
-                    title: "Comptes avec un plan Pro / Label",
-                    desc: "À recouper avec les abonnements Stripe (voir le rappel en haut).",
-                    count: payants.length, href: "comptes.html", icon: "💳",
-                    info: true // simple information : ne compte pas comme une tâche
-                });
-                items.push({
                     title: "Comptes sans nom renseigné",
                     desc: "Utilisateurs dont le profil est incomplet.",
                     count: sansNom.length, href: "comptes.html", icon: "👤"
@@ -721,7 +722,6 @@
         function afficherChecklist(items) {
             const box = document.getElementById("checklist-box");
 
-            // Les tâches réelles (hors lignes purement informatives)
             const taches = items.filter(i => !i.info);
             const ok = taches.filter(i => i.count === 0).length;
             const aFaire = taches.filter(i => i.count > 0).length;

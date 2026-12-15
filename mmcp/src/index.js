@@ -565,7 +565,7 @@ async function getUserLitualFullContext(env, uid) {
     supportArticlesRows
   ] = await Promise.all([
     safeAll("SELECT * FROM app_versions ORDER BY id DESC LIMIT 20"),
-    safeAll("SELECT id, author_name, rating, comment, category, created_at FROM reviews WHERE is_approved = 1 ORDER BY created_at DESC LIMIT 20"),
+    safeAll("SELECT id, artist_name, rating, comment, created_at FROM reviews ORDER BY created_at DESC LIMIT 20"),
     safeAll("SELECT id, slug, title, category, summary, content, tags, is_published, updated_at FROM support_articles WHERE is_published = 1 ORDER BY sort_order ASC, id DESC LIMIT 50")
   ]);
 
@@ -1423,6 +1423,143 @@ async function handleYoutubeOAuthCallback(request, env, url) {
 }
 
 // ============================================================================
+// PAGE AVIS : RENDU CÔTÉ SERVEUR POUR LES CRAWLERS (GOOGLE, IA) ET LE 1ER AFFICHAGE
+// ============================================================================
+
+function avisStarsSvg(rating) {
+  const filled = Math.round(Number(rating) || 0);
+  let html = "";
+  for (let i = 1; i <= 5; i++) {
+    const on = i <= filled;
+    html += `<svg class="star-svg ${on ? "filled" : ""}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" stroke="#FC8FB0" fill="${on ? "#FC8FB0" : "none"}"/></svg>`;
+  }
+  return html;
+}
+
+async function renderAvisPage(request, env) {
+  const originResponse = await fetch(request);
+  const contentType = originResponse.headers.get("Content-Type") || "";
+  if (!originResponse.ok || !contentType.includes("text/html") || !env.DB) {
+    return originResponse;
+  }
+
+  let reviews = [];
+  try {
+    const { results } = await env.DB.prepare(
+      "SELECT id, artist_name, rating, comment, created_at FROM reviews ORDER BY created_at DESC"
+    ).all();
+    reviews = (results || []).filter(r => String(r.artist_name || "").trim());
+  } catch (e) {
+    console.error("Erreur lecture avis (SSR):", e);
+    return originResponse;
+  }
+
+  // Un seul avis par artiste (le plus récent), comme côté navigateur
+  const seen = new Set();
+  reviews = reviews.filter(r => {
+    const key = String(r.artist_name).trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  const count = reviews.length;
+  const average = count
+    ? reviews.reduce((sum, r) => sum + Math.min(5, Math.max(0, Number(r.rating) || 0)), 0) / count
+    : 0;
+
+  const siteName = "Morgann Music CP";
+  const pageUrl = `${new URL(request.url).origin}${new URL(request.url).pathname}`;
+
+  const cardsHtml = reviews.map(r => {
+    const name = String(r.artist_name).trim();
+    const rating = Math.min(5, Math.max(0, Number(r.rating) || 0));
+    let dateText = "";
+    if (r.created_at) {
+      const d = new Date(r.created_at);
+      if (!isNaN(d)) dateText = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    }
+    return `
+      <div class="review-card" data-artist-key="${escapeHtml(name.toLowerCase())}">
+        <div class="review-header">
+          <div class="review-author-info">
+            <img src="/assets/img/icons/pdp.png" alt="${escapeHtml(name)}" class="review-avatar">
+            <div class="author-details">
+              <a href="/catalogue/artiste.html?name=${encodeURIComponent(name)}" class="review-author-link">${escapeHtml(name)}</a>
+              ${dateText ? `<span class="review-date">${escapeHtml(dateText)}</span>` : ""}
+            </div>
+          </div>
+          <div class="stars-container">${avisStarsSvg(rating)}</div>
+        </div>
+        <p class="review-message">${escapeHtml(r.comment || "")}</p>
+      </div>`;
+  }).join("");
+
+  const description = count
+    ? `${count} avis d'artistes sur ${siteName}, note moyenne de ${average.toFixed(1)}/5. Découvrez ce que les artistes pensent de notre distribution musicale et de notre label.`
+    : `Avis des artistes sur ${siteName}.`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": siteName,
+    "url": "https://mm-cp.uk",
+    ...(count ? {
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": Number(average.toFixed(1)),
+        "reviewCount": count,
+        "bestRating": 5,
+        "worstRating": 1
+      },
+      "review": reviews.map(r => ({
+        "@type": "Review",
+        "author": { "@type": "Person", "name": String(r.artist_name).trim() },
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": Math.min(5, Math.max(1, Number(r.rating) || 1)),
+          "bestRating": 5,
+          "worstRating": 1
+        },
+        "reviewBody": String(r.comment || ""),
+        ...(r.created_at && !isNaN(new Date(r.created_at)) ? { "datePublished": new Date(r.created_at).toISOString().slice(0, 10) } : {})
+      }))
+    } : {})
+  };
+  const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+
+  const headExtra =
+    `<meta name="description" content="${escapeHtml(description)}">` +
+    `<link rel="canonical" href="${escapeHtml(pageUrl)}">` +
+    `<meta property="og:type" content="website">` +
+    `<meta property="og:title" content="Avis des artistes - ${escapeHtml(siteName)}">` +
+    `<meta property="og:description" content="${escapeHtml(description)}">` +
+    `<meta property="og:url" content="${escapeHtml(pageUrl)}">` +
+    `<script type="application/ld+json">${jsonLdSafe}</script>`;
+
+  const rewriter = new HTMLRewriter()
+    .on("head", { element(el) { el.append(headExtra, { html: true }); } });
+
+  if (count > 0) {
+    rewriter
+      .on("#avg-score", { element(el) { el.setInnerContent(average.toFixed(1)); } })
+      .on("#avg-stars", { element(el) { el.setInnerContent(avisStarsSvg(Math.round(average)), { html: true }); } })
+      .on("#total-reviews-text", { element(el) { el.setInnerContent(`${count} avis publié(s)`); } })
+      .on("#reviews-list", { element(el) { el.setInnerContent(cardsHtml, { html: true }); } });
+  }
+
+  const headers = new Headers(originResponse.headers);
+  headers.delete("Content-Length");
+  headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+
+  return rewriter.transform(new Response(originResponse.body, {
+    status: originResponse.status,
+    statusText: originResponse.statusText,
+    headers
+  }));
+}
+
+// ============================================================================
 // POINT D'ENTRÉE PRINCIPAL DU WORKER
 // ============================================================================
 
@@ -1461,6 +1598,13 @@ export default {
       (isLinkDomain && path === "/artiste") ||
       (isPlayDomain && path === "/artiste") ||
       (isMmCpDomain && path === "/catalogue/artiste");
+
+    // Page des avis : contenu injecté côté serveur (visible sans JavaScript)
+    const isAvisPage =
+      isMmCpDomain && (path === "/avis" || path === "/catalogue/avis");
+    if (method === "GET" && isAvisPage) {
+      return await renderAvisPage(request, env);
+    }
 
     // ========================================================================
     // INVALIDATION DU CACHE SUR LES PAGES PUBLIQUES & ASSETS STATIQUES
@@ -6640,7 +6784,7 @@ async function completeChunkUpload(env, userId, request) {
 async function getAllReviews(env) {
   try {
     const { results } = await env.DB.prepare(
-      "SELECT * FROM reviews WHERE is_approved = 1 ORDER BY created_at DESC"
+      "SELECT * FROM reviews ORDER BY created_at DESC"
     ).all();
     return corsJson(results || []);
   } catch {
@@ -6653,29 +6797,36 @@ async function upsertReview(env, request, authenticatedUid) {
     const data = await readRequestJson(request);
     const rating = Math.max(1, Math.min(5, Math.round(Number(data.rating || 5))));
     const comment = String(data.comment || data.message || "").trim();
-    const authorName = String(data.artistName || data.artist_name || data.authorName || data.author_name || "Artiste").trim();
-    const category = String(data.category || "Général").trim();
+    const artistName = String(data.artistName || data.artist_name || "").trim();
 
     if (!comment) {
       return corsJson({ error: "Commentaire requis" }, 400);
     }
+    if (!artistName) {
+      return corsJson({ error: "Artiste requis" }, 400);
+    }
 
     const now = new Date().toISOString();
-    const existing = await env.DB.prepare("SELECT id FROM reviews WHERE user_uid = ?").bind(authenticatedUid).first();
+    const existing = await env.DB.prepare(
+      "SELECT id, user_uid FROM reviews WHERE LOWER(TRIM(artist_name)) = LOWER(?)"
+    ).bind(artistName).first();
 
     if (existing) {
+      if (existing.user_uid !== authenticatedUid) {
+        return corsJson({ error: "Un avis existe déjà pour cet artiste" }, 409);
+      }
       await env.DB.prepare(`
         UPDATE reviews
-        SET author_name = ?, rating = ?, comment = ?, category = ?, is_approved = 0, updated_at = ?
+        SET rating = ?, comment = ?
         WHERE id = ?
-      `).bind(authorName, rating, comment, category, now, existing.id).run();
+      `).bind(rating, comment, existing.id).run();
       return corsJson({ id: existing.id, success: true, updated: true });
     }
 
     const res = await env.DB.prepare(`
-      INSERT INTO reviews (user_uid, author_name, rating, comment, category, is_approved, created_at)
-      VALUES (?, ?, ?, ?, ?, 0, ?)
-    `).bind(authenticatedUid, authorName, rating, comment, category, now).run();
+      INSERT INTO reviews (user_uid, artist_name, rating, comment, created_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(authenticatedUid, artistName, rating, comment, now).run();
 
     return corsJson({ id: res.meta.last_row_id, success: true }, 201);
   } catch (err) {
@@ -6694,15 +6845,13 @@ async function updateReview(env, reviewId, request, userId, isAdminUser) {
 
     const rating = data.rating !== undefined ? Math.max(1, Math.min(5, Math.round(Number(data.rating)))) : null;
     const comment = data.comment !== undefined ? String(data.comment).trim() : null;
-    const isApproved = isAdminUser && data.isApproved !== undefined ? (data.isApproved ? 1 : 0) : null;
 
     await env.DB.prepare(`
       UPDATE reviews
       SET rating = COALESCE(?, rating),
-          comment = COALESCE(?, comment),
-          is_approved = COALESCE(?, is_approved)
+          comment = COALESCE(?, comment)
       WHERE id = ?
-    `).bind(rating, comment, isApproved, reviewId).run();
+    `).bind(rating, comment, reviewId).run();
 
     return corsJson({ success: true });
   } catch (err) {
