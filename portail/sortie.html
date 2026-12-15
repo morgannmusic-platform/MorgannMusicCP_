@@ -494,6 +494,30 @@
             color: var(--primary);
         }
 
+        .track-pill-instrumental {
+            background: rgba(217, 119, 6, 0.16);
+            color: #d97706;
+            border: 1px solid rgba(217, 119, 6, 0.3);
+        }
+
+        .track-pill-feat {
+            background: rgba(252, 143, 176, 0.22);
+            color: var(--primary);
+            border: 1px solid rgba(252, 143, 176, 0.35);
+        }
+
+        .feat-pill-badge {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(252, 143, 176, 0.22);
+            color: var(--text-main);
+            border: 1px solid rgba(252, 143, 176, 0.4);
+            padding: 3px 10px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
         .btn-audio-dl {
             background: #2563eb;
             color: #ffffff;
@@ -847,6 +871,12 @@
                         -
                     </div>
 
+                    <div id="release-feats-row"
+                        style="display:none; align-items:center; gap:8px; flex-wrap:wrap; margin-top:2px;">
+                        <span class="meta-label" style="margin-right:4px;">Feats :</span>
+                        <div id="release-feats-pills" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+                    </div>
+
                     <div class="custom-info-grid">
                         <div class="grid-row">
                             <div class="meta-item"><span class="meta-label">UPC</span><span class="meta-value"
@@ -1105,7 +1135,11 @@
     <div id="track-popup" class="popup-overlay">
         <div class="popup-content">
             <button class="popup-close" onclick="fermerPopup()">✕</button>
-            <h2 id="pop-title" style="margin:0;">-</h2>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding-right:36px;">
+                <h2 id="pop-title" style="margin:0;">-</h2>
+                <span id="pop-instrumental-badge" class="track-pill track-pill-instrumental" style="display:none;">🎹
+                    Instrumental</span>
+            </div>
             <div class="metadata-grid" id="popup-metadata" style="border:none; margin-top:20px;"></div>
             <h3 style="margin-top:20px; font-size:14px; text-transform:uppercase;">Écoute & Téléchargement Audio</h3>
             <div id="pop-audio-container"></div>
@@ -1134,6 +1168,8 @@
         let plateformesGlobal = [];
         let livraisonsAddGlobal = [];
         let nomArtisteActuel = "";
+        let sortieEstInstrumentale = false;
+        const featsCache = new Map();
 
         const configurationsBadges = {
             "brouillon": { texte: "Brouillon", classe: "status-brouillon" },
@@ -1162,6 +1198,58 @@
                 .replace(/'/g, "&#39;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;");
+        }
+
+        async function chargerCacheFeats(uid) {
+            const [artistsRes, featsRes] = await Promise.all([
+                api.get(`/api/users/${uid}/artists`).catch(() => []),
+                api.get(`/api/feats`).catch(() => ({ feats: [], legacyFeats: [] }))
+            ]);
+
+            const artistes = Array.isArray(artistsRes)
+                ? artistsRes
+                : (Array.isArray(artistsRes?.artists) ? artistsRes.artists : []);
+
+            artistes.forEach(a => {
+                if (a && (a.id !== undefined || a.name)) {
+                    featsCache.set(String(a.id ?? a.name), a.name || String(a.id));
+                }
+            });
+
+            const addFeatList = (list) => {
+                if (!Array.isArray(list)) return;
+                list.forEach(f => {
+                    if (f && (f.id !== undefined || f.name)) {
+                        featsCache.set(String(f.id ?? f.name), f.name || String(f.id));
+                    }
+                });
+            };
+
+            addFeatList(featsRes?.feats);
+            addFeatList(featsRes?.legacyFeats);
+            if (Array.isArray(featsRes)) addFeatList(featsRes);
+        }
+
+        function extraireNomsFeats(rawFeats) {
+            let liste = rawFeats;
+            if (typeof liste === "string") {
+                const trim = liste.trim();
+                if (!trim) return [];
+                if (trim.startsWith("[")) {
+                    try { liste = JSON.parse(trim); } catch { liste = [trim]; }
+                } else {
+                    liste = trim.split(",").map(s => s.trim()).filter(Boolean);
+                }
+            }
+            if (!Array.isArray(liste)) return [];
+            return liste.map(f => {
+                if (f && typeof f === "object") {
+                    const id = f.id !== undefined ? String(f.id) : "";
+                    return f.name || f.artistName || (id ? featsCache.get(id) : "") || id;
+                }
+                const key = String(f).trim();
+                return featsCache.get(key) || key;
+            }).filter(Boolean);
         }
 
         function extraireUrlMedia(obj, keys) {
@@ -1196,6 +1284,17 @@
             return `${WORKER_URL}/api/files/${encodeURIComponent(value)}`;
         }
 
+        function estBooleenVrai(val) {
+            return val === true || val === 1 || val === "1" || String(val).toLowerCase() === "true";
+        }
+
+        function pisteEstInstrumentale(track) {
+            if (!track || typeof track !== "object") return sortieEstInstrumentale;
+            return sortieEstInstrumentale || estBooleenVrai(
+                track.isInstrumental ?? track.is_instrumental ?? track.instrumental ?? track.isInstru ?? track.is_instru
+            );
+        }
+
         function normaliserPiste(t) {
             const track = (t && typeof t === "object") ? { ...t } : {};
             track.audioUrl = extraireUrlMedia(track, [
@@ -1216,7 +1315,17 @@
             track.lyricsText = track.lyricsText ?? track.lyrics_text ?? track.lyrics ?? "";
             track.appleCredits = track.appleCredits ?? track.apple_credits ?? "";
             track.lyricType = track.lyricType ?? track.lyric_type ?? "";
+            track.isInstrumental = estBooleenVrai(
+                track.isInstrumental ?? track.is_instrumental ?? track.instrumental ?? track.isInstru ?? track.is_instru
+            );
             track.isAiGenerated = Boolean(track.isAiGenerated ?? track.is_ai_generated);
+            if (!Array.isArray(track.feats)) {
+                if (typeof track.feats === "string" && track.feats.trim()) {
+                    try { track.feats = JSON.parse(track.feats); } catch { track.feats = []; }
+                } else {
+                    track.feats = [];
+                }
+            }
             if (!track.tiktokStart || typeof track.tiktokStart !== "object") {
                 track.tiktokStart = {
                     minute: Number(track.tiktokStartMinute ?? track.tiktok_start_minute ?? 0) || 0,
@@ -1402,7 +1511,10 @@
             }
 
             try {
-                const res = await api.get(`/api/users/${user.uid}/releases/${releaseId}`);
+                const [res] = await Promise.all([
+                    api.get(`/api/users/${user.uid}/releases/${releaseId}`),
+                    chargerCacheFeats(user.uid)
+                ]);
                 const data = res?.release || res;
                 if (!data || data.error) {
                     console.error("Sortie non trouvée");
@@ -1420,7 +1532,8 @@
                 if (!hasDolbyAtmos && listePistesGlobal.length > 0) {
                     hasDolbyAtmos = listePistesGlobal.some(t => t.atmosAudioUrl || t.atmosInstrumentalAudioUrl);
                 }
-                const isInstrumental = Boolean(data.isInstrumental || data.is_instrumental);
+                const isInstrumental = estBooleenVrai(data.isInstrumental ?? data.is_instrumental);
+                sortieEstInstrumentale = isInstrumental;
 
                 const coverContainer = document.getElementById("cover-container-wrapper");
                 const coverDownloadsList = document.getElementById("cover-downloads-list");
@@ -1465,10 +1578,8 @@
                     versionBadge.style.display = "inline-block";
                 }
 
-                const parsedFeats = typeof data.feats === "string"
-                    ? (() => { try { return JSON.parse(data.feats); } catch { return []; } })()
-                    : data.feats;
-                const chaineFeats = formaterLesFeaturings(parsedFeats);
+                const nomsFeatsSortie = extraireNomsFeats(data.feats);
+                const chaineFeats = formaterLesFeaturings(nomsFeatsSortie);
                 const sb = (data.status || "verification mmcp").toLowerCase();
                 const conf = configurationsBadges[sb] || { texte: sb, classe: "status-verification-mmcp" };
 
@@ -1482,6 +1593,15 @@
                     ${isInstrumental ? '<span>•</span><span style="color: #d97706; font-weight: bold;">Instrumentale 🎹</span>' : ''}
                 `;
                 document.getElementById("release-line-2").innerHTML = line2Html;
+
+                const releaseFeatsRow = document.getElementById("release-feats-row");
+                const releaseFeatsPills = document.getElementById("release-feats-pills");
+                if (nomsFeatsSortie.length > 0 && releaseFeatsRow && releaseFeatsPills) {
+                    releaseFeatsPills.innerHTML = nomsFeatsSortie
+                        .map(nom => `<span class="feat-pill-badge">feat. ${escapeHtml(nom)}</span>`)
+                        .join("");
+                    releaseFeatsRow.style.display = "flex";
+                }
 
                 territoiresGlobal = extraireListeChamp(data.territories);
                 plateformesGlobal = extraireListeChamp(data.selectedPlatforms);
@@ -1605,11 +1725,17 @@
                 tList.innerHTML = "";
                 listePistesGlobal.forEach((t, i) => {
                     const safeTrackName = (t.title || `Piste_${i + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+                    const estPisteInstru = pisteEstInstrumentale(t);
+                    const nomsFeatsPiste = extraireNomsFeats(t.feats);
                     const pills = [];
+                    if (nomsFeatsPiste.length > 0) {
+                        pills.push(`<span class="track-pill track-pill-feat">feat. ${escapeHtml(nomsFeatsPiste.join(", "))}</span>`);
+                    }
+                    if (estPisteInstru) pills.push(`<span class="track-pill track-pill-instrumental">🎹 Instrumental</span>`);
                     if (t.audioUrl) pills.push(`<span class="track-pill">🔊 Audio</span>`);
                     if (t.instrumentalAudioUrl) pills.push(`<span class="track-pill">🎹 Instru</span>`);
                     if (t.atmosAudioUrl || t.atmosInstrumentalAudioUrl) pills.push(`<span class="track-pill track-pill-atmos">🌌 Atmos</span>`);
-                    if (t.lyricsText || t.lyricsUrl) pills.push(`<span class="track-pill track-pill-lyrics">📝 Paroles</span>`);
+                    if (!estPisteInstru && (t.lyricsText || t.lyricsUrl)) pills.push(`<span class="track-pill track-pill-lyrics">📝 Paroles</span>`);
 
                     const r = document.createElement("div");
                     r.className = "track-row";
@@ -1654,11 +1780,16 @@
 
                 listePistesGlobal.forEach((piste, index) => {
                     const safeTrackName = (piste.title || `Piste_${index + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+                    const estPisteInstru = pisteEstInstrumentale(piste);
+                    const nomsFeatsPiste = extraireNomsFeats(piste.feats);
                     const card = document.createElement("div");
                     card.className = "lyrics-editor-card";
                     card.innerHTML = `
                         <h3>
-                            <span>Paroles — ${escapeHtml(piste.title || `Piste ${index + 1}`)}</span>
+                            <span style="display:inline-flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span>Paroles — ${escapeHtml(piste.title || `Piste ${index + 1}`)}${nomsFeatsPiste.length > 0 ? ` (feat. ${escapeHtml(nomsFeatsPiste.join(", "))})` : ""}</span>
+                                ${estPisteInstru ? `<span class="track-pill track-pill-instrumental">🎹 Instrumental</span>` : ""}
+                            </span>
                             <div style="display:flex; gap:6px; flex-wrap:wrap;">
                                 <button type="button" class="btn-audio-dl" onclick="telechargerParolesTexte(${index})">📥 .TXT</button>
                                 ${piste.lyricsUrl ? `<button type="button" class="btn-audio-dl" style="background:#10b981;" onclick="telechargerFichier('${escapeAttr(piste.lyricsUrl)}', '${escapeAttr(safeTrackName)}_Paroles')">📥 LRC/TTML</button>` : ""}
@@ -1746,12 +1877,19 @@
         window.ouvrirPopup = function (i) {
             const t = listePistesGlobal[i];
             if (!t) return;
+            const estPisteInstru = pisteEstInstrumentale(t);
+            const nomsFeatsPiste = extraireNomsFeats(t.feats);
             document.getElementById("pop-title").innerText = t.title || "Piste";
+            const popInstruBadge = document.getElementById("pop-instrumental-badge");
+            if (popInstruBadge) popInstruBadge.style.display = estPisteInstru ? "inline-block" : "none";
+
             const pGrid = document.getElementById("popup-metadata");
             const artStr = Array.isArray(t.artists) ? t.artists.map(a => `${a.name} (${a.role})`).join(", ") : '';
             const safeTrackName = (t.title || `Piste_${i + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
 
             const fields = [
+                { l: "Feats", v: nomsFeatsPiste.join(", ") },
+                { l: "Type vocal", v: estPisteInstru ? "Instrumental (aucune voix)" : "" },
                 { l: "Version", v: t.version },
                 { l: "Durée", v: t.duration },
                 { l: "Code ISRC", v: t.isrc },
@@ -1759,8 +1897,8 @@
                 { l: "Artistes & Rôles", v: artStr },
                 { l: "Writers", v: t.writers },
                 { l: "Apple Credits", v: t.appleCredits },
-                { l: "Langue", v: t.language },
-                { l: "Type de paroles", v: t.lyricType },
+                { l: "Langue", v: estPisteInstru ? "" : t.language },
+                { l: "Type de paroles", v: estPisteInstru ? "" : t.lyricType },
                 { l: "Généré par IA", v: t.isAiGenerated ? "Oui" : "Non" },
                 { l: "Début TikTok", v: `${t.tiktokStart?.minute || 0}m ${t.tiktokStart?.second || 0}s` }
             ];
@@ -1770,7 +1908,7 @@
                 .map(f => `<div class="meta-item"><span class="meta-label">${escapeHtml(f.l)}</span><span class="meta-value">${escapeHtml(f.v)}</span></div>`)
                 .join('');
 
-            if (t.lyricsUrl) {
+            if (!estPisteInstru && t.lyricsUrl) {
                 metaHtml += `
                     <div class="meta-item" style="grid-column:1/-1;">
                         <span class="meta-label">Fichier Paroles Synchronisées</span>
@@ -1781,7 +1919,7 @@
                 `;
             }
 
-            if (t.lyricsText) {
+            if (!estPisteInstru && t.lyricsText) {
                 metaHtml += `
                     <div class="meta-item" style="grid-column:1/-1;">
                         <span class="meta-label">Paroles</span>

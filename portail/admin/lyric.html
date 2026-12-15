@@ -414,6 +414,10 @@
             return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         }
 
+        function isTrackInstrumental(track) {
+            return Boolean(track && (track.isInstrumental || track.is_instrumental));
+        }
+
         function renderTracks() {
             const container = document.getElementById("tracks-container");
             if (!tracks.length) {
@@ -421,7 +425,16 @@
                 return;
             }
 
-            container.innerHTML = tracks.map((track, index) => `
+            const vocalTracks = tracks
+                .map((track, index) => ({ track, index }))
+                .filter(({ track }) => !isTrackInstrumental(track));
+
+            if (!vocalTracks.length) {
+                container.innerHTML = '<div class="table-loading">Toutes les pistes de cette sortie sont instrumentales.</div>';
+                return;
+            }
+
+            container.innerHTML = vocalTracks.map(({ track, index }) => `
             <section class="track-lyrics-card">
                 <h3>Piste ${index + 1} — ${escapeHtml(track.title || track.name || "Sans titre")}</h3>
                 <div class="lyrics-grid">
@@ -437,7 +450,7 @@
                 </div>
             </section>`).join("");
 
-            tracks.forEach((track, index) => {
+            vocalTracks.forEach(({ index }) => {
                 const input = document.getElementById(`lyrics-file-${index}`);
                 input.addEventListener("change", async event => {
                     const file = event.target.files?.[0];
@@ -483,7 +496,11 @@
 
         document.getElementById("save-lyrics").addEventListener("click", async () => {
             tracks.forEach((track, index) => {
-                track.lyricsText = document.getElementById(`lyrics-${index}`)?.value || "";
+                if (isTrackInstrumental(track)) {
+                    track.lyricsText = "";
+                } else {
+                    track.lyricsText = document.getElementById(`lyrics-${index}`)?.value || "";
+                }
             });
 
             const button = document.getElementById("save-lyrics");

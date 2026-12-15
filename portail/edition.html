@@ -648,6 +648,26 @@
             border: 1px solid #f5c6cb;
         }
 
+        .badge-track-inst {
+            display: inline-block;
+            background: rgba(252, 143, 176, 0.22);
+            color: var(--primary-hover);
+            border: 1px solid rgba(252, 143, 176, 0.45);
+            padding: 2px 9px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .badge-track-inst {
+                color: #ffd1e0;
+                background: rgba(252, 143, 176, 0.25);
+            }
+        }
+
         .pochette-container {
             display: flex;
             gap: 30px;
@@ -1782,6 +1802,14 @@
                         placeholder="Ex: Radio Edit / Instrumental">
                 </div>
                 <div class="toggle-row">
+                    <label class="toggle-label-text" for="t-edit-instrumental">Cette piste est exclusivement
+                        instrumentale (aucune voix)</label>
+                    <label class="switch">
+                        <input type="checkbox" id="t-edit-instrumental" onchange="basculerInstrumentalPiste()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="toggle-row">
                     <label class="toggle-label-text" for="t-edit-ai">Cette composition contient des éléments générés par
                         IA</label>
                     <label class="switch">
@@ -1789,7 +1817,7 @@
                         <span class="slider"></span>
                     </label>
                 </div>
-                <div class="form-group" style="margin-top:10px;">
+                <div class="form-group" id="t-edit-lang-group" style="margin-top:10px;">
                     <label>Langue des paroles *</label>
                     <select id="t-edit-lang" class="form-control"></select>
                 </div>
@@ -1884,34 +1912,41 @@
             </div>
 
             <div id="t-lyrics" class="modal-pane">
-                <div class="toggle-row">
-                    <label class="toggle-label-text" for="chk-lyric-explicit">Contient des paroles Explicites
-                        (Explicit)</label>
-                    <label class="switch">
-                        <input type="checkbox" id="chk-lyric-explicit" onchange="gererParolesType('explicit')">
-                        <span class="slider"></span>
-                    </label>
+                <div id="t-lyrics-inst-notice"
+                    style="display:none; padding:12px 16px; border-radius:16px; background:rgba(252,143,176,0.15); border:1px solid rgba(252,143,176,0.35); font-size:13px; margin-bottom:14px;">
+                    Cette piste est configurée comme <strong>instrumentale</strong> : aucune parole n'est requise.
                 </div>
-                <div class="toggle-row">
-                    <label class="toggle-label-text" for="chk-lyric-clean">Contient des paroles Propres (Clean
-                        Version)</label>
-                    <label class="switch">
-                        <input type="checkbox" id="chk-lyric-clean" onchange="gererParolesType('clean')">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-                <div class="toggle-row" style="margin-top:15px;">
-                    <label class="toggle-label-text" for="t-edit-sync-platforms">Demander la synchronisation des paroles
-                        sur les plateformes</label>
-                    <label class="switch">
-                        <input type="checkbox" id="t-edit-sync-platforms">
-                        <span class="slider"></span>
-                    </label>
-                </div>
-                <div class="form-group" style="margin-top:15px;">
-                    <label>Texte intégral des paroles</label>
-                    <textarea id="t-lyrics-text" class="form-control" rows="8"
-                        placeholder="Collez ou écrivez les paroles ici..."></textarea>
+                <div id="t-lyrics-controls">
+                    <div class="toggle-row">
+                        <label class="toggle-label-text" for="chk-lyric-explicit">Contient des paroles Explicites
+                            (Explicit)</label>
+                        <label class="switch">
+                            <input type="checkbox" id="chk-lyric-explicit" onchange="gererParolesType('explicit')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row">
+                        <label class="toggle-label-text" for="chk-lyric-clean">Contient des paroles Propres (Clean
+                            Version)</label>
+                        <label class="switch">
+                            <input type="checkbox" id="chk-lyric-clean" onchange="gererParolesType('clean')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-row" style="margin-top:15px;">
+                        <label class="toggle-label-text" for="t-edit-sync-platforms">Demander la synchronisation des
+                            paroles
+                            sur les plateformes</label>
+                        <label class="switch">
+                            <input type="checkbox" id="t-edit-sync-platforms">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="form-group" style="margin-top:15px;">
+                        <label>Texte intégral des paroles</label>
+                        <textarea id="t-lyrics-text" class="form-control" rows="8"
+                            placeholder="Collez ou écrivez les paroles ici..."></textarea>
+                    </div>
                 </div>
             </div>
 
@@ -2014,6 +2049,17 @@
             } else if (type === 'clean' && chkClean.checked) {
                 chkExp.checked = false;
             }
+        };
+
+        window.basculerInstrumentalPiste = function () {
+            const isInst = document.getElementById('t-edit-instrumental').checked;
+            const langGroup = document.getElementById('t-edit-lang-group');
+            const lyricsNotice = document.getElementById('t-lyrics-inst-notice');
+            const lyricsControls = document.getElementById('t-lyrics-controls');
+
+            if (langGroup) langGroup.style.display = isInst ? 'none' : 'flex';
+            if (lyricsNotice) lyricsNotice.style.display = isInst ? 'block' : 'none';
+            if (lyricsControls) lyricsControls.style.display = isInst ? 'none' : 'block';
         };
 
         function construireSuffixeCopyright() {
@@ -3246,9 +3292,24 @@
                 document.getElementById("rel-lang").value = objetSortie.language || listeLangues[0];
                 document.getElementById("chk-instrumental").checked = !!objetSortie.isInstrumental;
 
+                // Restauration des informations optionnelles (évite d'écraser l'UPC à la sauvegarde)
+                document.getElementById("opt-upc").value = objetSortie.upc || "";
+                document.getElementById("opt-version").value = objetSortie.versionLine || "";
+                document.getElementById("opt-licencetype").value = objetSortie.licenceType || "Copyright";
+                if (Array.isArray(objetSortie.territories)) {
+                    paysSelectionnes = [...objetSortie.territories];
+                    const inputTerr = document.getElementById("opt-territories");
+                    if (paysSelectionnes.length === listeTousLesPays.length) inputTerr.value = "Tous les pays (Monde entier)";
+                    else if (paysSelectionnes.length === 0) inputTerr.value = "Aucun pays sélectionné";
+                    else inputTerr.value = `${paysSelectionnes.length} pays autorisés`;
+                }
+
                 if (objetSortie.coverUrl) afficherPochetteEnPlace(api.fileUrl(objetSortie.coverUrl));
                 featsSelectionnes = (objetSortie.feats || []).map(String);
-                objetSortie.tracks.forEach(t => { t.feats = (t.feats || []).map(String); });
+                objetSortie.tracks.forEach(t => {
+                    t.feats = (t.feats || []).map(String);
+                    t.isInstrumental = !!t.isInstrumental;
+                });
                 await chargerArtistesDisponibles().catch(() => { });
                 mettreAJourVueFeats();
                 window.validerStructuresDates();
@@ -3261,50 +3322,56 @@
         }
 
         function appliquerVerrouillageStatut(status) {
-            const st = (status || "").toLowerCase().trim();
-            const isCompletelyLocked = ["retiré", "demande de retrait", "verification mmcp", "verification mm-cp", "verification plateformes"].includes(st);
-            const isPartiallyLocked = ["direct", "livrée", "livree"].includes(st);
+            const st = (status || "").toLowerCase().trim()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-            if (!isCompletelyLocked && !isPartiallyLocked) return;
+            const forbiddenStatuses = [
+                "verification mmcp",
+                "verification mm-cp",
+                "verification plateformes",
+                "retrait en cours",
+                "demande de retrait",
+                "retire",
+                "licence"
+            ];
 
-            if (isCompletelyLocked) {
-                document.querySelectorAll('input, select, textarea, button').forEach(el => {
-                    if (!el.classList.contains('btn-nav-exit') && !el.id.includes('quitter')) {
-                        el.disabled = true;
-                    }
-                });
-                document.querySelectorAll('.type-card').forEach(c => c.style.pointerEvents = 'none');
+            if (forbiddenStatuses.includes(st)) {
+                window.location.replace(currentReleaseId ? `/portail/sortie.html?id=${currentReleaseId}` : "sorties.html");
                 return;
             }
 
-            if (isPartiallyLocked) {
-                document.querySelectorAll('.type-card').forEach(c => c.style.pointerEvents = 'none');
-                document.getElementById('rel-type').disabled = true;
+            const isPartiallyLocked = ["direct", "livree"].includes(st);
+            if (!isPartiallyLocked) return;
 
-                document.getElementById('rel-artist').disabled = true;
-                const featActions = document.getElementById('feat-action-buttons');
-                if (featActions) featActions.style.display = 'none';
+            const btnEnregistrer = document.getElementById("btn-enregistrer");
+            if (btnEnregistrer) btnEnregistrer.style.display = "none";
 
-                ['date-release', 'date-original', 'date-preorder', 'time-zone', 'time-exact', 'chk-original-date', 'chk-preorder-date', 'chk-timezone'].forEach(id => {
-                    const el = document.getElementById(id);
-                    if (el) el.disabled = true;
-                });
+            document.querySelectorAll('.type-card').forEach(c => c.style.pointerEvents = 'none');
+            document.getElementById('rel-type').disabled = true;
 
-                document.getElementById('chk-manual-platforms').disabled = true;
-                document.querySelectorAll('.cb-platform').forEach(cb => cb.disabled = true);
-                const btnPays = document.querySelector('button[onclick*="ouvrirModalPays"]');
-                if (btnPays) btnPays.disabled = true;
+            document.getElementById('rel-artist').disabled = true;
+            const featActions = document.getElementById('feat-action-buttons');
+            if (featActions) featActions.style.display = 'none';
 
-                const lockedDeliveries = ["YouTube Content ID", "Meta Rights Manager", "SoundCloud Monetization", "SoundExchange", "Tracklib", "Hook"];
-                document.querySelectorAll('.cb-delivery').forEach(cb => {
-                    if (lockedDeliveries.includes(cb.value)) {
-                        cb.disabled = true;
-                    }
-                });
+            ['date-release', 'date-original', 'date-preorder', 'time-zone', 'time-exact', 'chk-original-date', 'chk-preorder-date', 'chk-timezone'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = true;
+            });
 
-                const trackActions = document.getElementById('track-action-buttons');
-                if (trackActions) trackActions.style.display = 'none';
-            }
+            document.getElementById('chk-manual-platforms').disabled = true;
+            document.querySelectorAll('.cb-platform').forEach(cb => cb.disabled = true);
+            const btnPays = document.querySelector('button[onclick*="ouvrirModalPays"]');
+            if (btnPays) btnPays.disabled = true;
+
+            const lockedDeliveries = ["YouTube Content ID", "Meta Rights Manager", "SoundCloud Monetization", "SoundExchange", "Tracklib", "Hook"];
+            document.querySelectorAll('.cb-delivery').forEach(cb => {
+                if (lockedDeliveries.includes(cb.value)) {
+                    cb.disabled = true;
+                }
+            });
+
+            const trackActions = document.getElementById('track-action-buttons');
+            if (trackActions) trackActions.style.display = 'none';
         }
 
         let featCible = 'sortie';            // 'sortie' ou 'piste' : où ajouter le feat choisi
@@ -3701,6 +3768,7 @@
                         title: trackName.replace(/\.[^/.]+$/, ''),
                         fileUrl: url,
                         version: '',
+                        isInstrumental: false,
                         isAiGenerated: false,
                         language: objetSortie.language || 'Français',
                         isrc: '', iswc: '',
@@ -3733,6 +3801,7 @@
                     title: originalName.replace(/\.[^/.]+$/, ""),
                     fileUrl: res?.key || res?.url,
                     version: "",
+                    isInstrumental: false,
                     isAiGenerated: false,
                     language: objetSortie.language || "Français",
                     isrc: "", iswc: "",
@@ -3797,7 +3866,13 @@
                     item.className = "track-item";
                     item.innerHTML = `<div><strong>${track.title}</strong></div><button type="button" class="btn-side btn-pub" style="width:auto; padding:4px 12px;">Ajouter</button>`;
                     item.querySelector("button").onclick = () => {
-                        objetSortie.tracks.push({ ...track, id: "track_" + Date.now(), feats: track.feats || [], syncPlatforms: !!track.syncPlatforms });
+                        objetSortie.tracks.push({
+                            ...track,
+                            id: "track_" + Date.now(),
+                            feats: track.feats || [],
+                            isInstrumental: !!track.isInstrumental,
+                            syncPlatforms: !!track.syncPlatforms
+                        });
                         renouvelerAffichageListePistes();
                         fermerModalCataloguePistes();
                         window.analyserConsole();
@@ -3896,10 +3971,11 @@
                 }
 
                 const featsText = (track.feats && track.feats.length > 0) ? ` (Feats: ${track.feats.map(featLabel).join(', ')})` : '';
+                const instBadge = track.isInstrumental ? `<span class="badge-track-inst">Instrumental</span>` : '';
                 item.innerHTML = `
                     <div style="display:flex; align-items:center; gap:12px;">
                         ${(!isCompletelyLocked && !isPartiallyLocked) ? '<span style="color:#aaa; font-size:20px;">☰</span>' : ''}
-                        <div><strong>#${index + 1} ${track.title}</strong>${featsText}</div>
+                        <div><strong>#${index + 1} ${escHtml(track.title)}</strong>${featsText}${instBadge}</div>
                     </div>
                     <div style="display:flex; gap:8px;">
                         <button type="button" class="btn-side btn-save" style="width:auto; padding:4px 12px;" onclick="ouvrirEditeurPiste(${index})">Modifier</button>
@@ -4068,8 +4144,10 @@
             champTitre.style.cursor = titreUnique ? "not-allowed" : "";
             document.getElementById("t-edit-title-hint").style.display = titreUnique ? "block" : "none";
             document.getElementById("t-edit-version").value = track.version || "";
+            document.getElementById("t-edit-instrumental").checked = !!track.isInstrumental;
             document.getElementById("t-edit-ai").checked = !!track.isAiGenerated;
             document.getElementById("t-edit-lang").value = track.language || "Français";
+            window.basculerInstrumentalPiste();
 
             const isrcInput = document.getElementById("t-edit-isrc");
             const iswcInput = document.getElementById("t-edit-iswc");
@@ -4124,8 +4202,9 @@
             const track = objetSortie.tracks[indexPisteEnCoursEdition];
             if (!window.titrePisteUniqueActif()) track.title = document.getElementById("t-edit-title").value.trim();
             track.version = document.getElementById("t-edit-version").value.trim();
+            track.isInstrumental = document.getElementById("t-edit-instrumental").checked;
             track.isAiGenerated = document.getElementById("t-edit-ai").checked;
-            track.language = document.getElementById("t-edit-lang").value;
+            track.language = track.isInstrumental ? "" : document.getElementById("t-edit-lang").value;
 
             const st = (objetSortie.status || "").toLowerCase().trim();
             const isLocked = ["direct", "livrée", "livree", "retiré", "demande de retrait", "verification mmcp", "verification mm-cp", "verification plateformes"].includes(st);
@@ -4139,9 +4218,16 @@
             const fmtCredit = (c) => `${c.name} (${c.role})`;
             track.writers = track.credits.filter(c => ROLES_ECRITURE.includes(c.role)).map(fmtCredit).join(", ");
             track.appleCredits = track.credits.filter(c => !ROLES_ECRITURE.includes(c.role)).map(fmtCredit).join(", ");
-            track.lyricsText = document.getElementById("t-lyrics-text").value.trim();
-            track.lyricType = document.getElementById("chk-lyric-explicit").checked ? "Explicit" : (document.getElementById("chk-lyric-clean").checked ? "Clean" : "");
-            track.syncPlatforms = document.getElementById("t-edit-sync-platforms").checked;
+
+            if (track.isInstrumental) {
+                track.lyricsText = "";
+                track.lyricType = "";
+                track.syncPlatforms = false;
+            } else {
+                track.lyricsText = document.getElementById("t-lyrics-text").value.trim();
+                track.lyricType = document.getElementById("chk-lyric-explicit").checked ? "Explicit" : (document.getElementById("chk-lyric-clean").checked ? "Clean" : "");
+                track.syncPlatforms = document.getElementById("t-edit-sync-platforms").checked;
+            }
 
             track.feats = window.titrePisteUniqueActif() ? featsSelectionnes.map(String) : [...featsPisteEnEdition];
 

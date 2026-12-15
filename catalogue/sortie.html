@@ -155,6 +155,31 @@
             text-decoration: underline;
         }
 
+        .release-feats {
+            font-size: 15px;
+            font-weight: 600;
+            color: #666;
+            margin: -4px 0 0 0;
+        }
+
+        .release-feats a {
+            color: #333;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .release-feats a:hover {
+            color: #FC8FB0;
+            text-decoration: underline;
+        }
+
+        .track-feats {
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            margin-left: 4px;
+        }
+
         .listen-btn {
             display: inline-flex;
             align-items: center;
@@ -338,9 +363,6 @@
             background: #333;
         }
 
-        /* =========================================================
-           OVERLAY PAROLES — style Apple Music Sing / AMLL
-           ========================================================= */
         .lyrics-overlay {
             position: fixed;
             inset: 0;
@@ -359,7 +381,6 @@
             visibility: visible;
         }
 
-        /* Fond fluide : pochette floutée, animée par l'audio (canvas basse résolution) */
         .lyrics-bg {
             position: absolute;
             inset: 0;
@@ -473,7 +494,6 @@
             bottom: 0;
         }
 
-        /* ----- Groupe de lignes (ligne principale + backs) ----- */
         .lg {
             --fs: clamp(27px, 4.6vw, 42px);
             position: absolute;
@@ -530,7 +550,6 @@
             font-weight: 700;
         }
 
-        /* Backs : repliés tant qu'ils ne sont pas chantés, indépendants de la ligne principale */
         .lg-bgwrap {
             display: grid;
             grid-template-rows: 0fr;
@@ -555,7 +574,6 @@
             padding: 10px 4px 4px;
         }
 
-        /* ----- Mots / syllabes : remplissage progressif ----- */
         .w {
             display: inline-block;
             white-space: nowrap;
@@ -612,12 +630,10 @@
             opacity: 0.88;
         }
 
-        /* Paroles synchronisées par ligne (LRC) : cascade mot à mot */
         .ln.lineonly.hot .syl::after {
             transition: opacity 0.3s ease calc(min(var(--wi, 0), 10) * 40ms);
         }
 
-        /* ----- Interlude (points) ----- */
         .lg.dots {
             width: auto;
             padding: 0 14px;
@@ -647,9 +663,6 @@
             opacity: 0.3;
         }
 
-        /* =========================================================
-           BARRE DE LECTURE FLOTTANTE
-           ========================================================= */
         .player-bar {
             position: fixed;
             bottom: 20px;
@@ -769,8 +782,61 @@
         let pistesGlobales = [];
         let infoSortieGlobale = {};
         let pochetteGlobaleUrl = "/assets/img/icons/android-chrome-512x512.png";
+        let featsMapGlobale = new Map();
 
+        function parseArrayField(val) {
+            if (Array.isArray(val)) return val;
+            if (typeof val === "string" && val.trim()) {
+                try {
+                    const parsed = JSON.parse(val);
+                    if (Array.isArray(parsed)) return parsed;
+                } catch (e) { }
+            }
+            return [];
+        }
 
+        async function loadFeatsMap() {
+            const map = new Map();
+            try {
+                const res = await api.get("/api/feats");
+                const all = [];
+                if (Array.isArray(res)) all.push(...res);
+                else if (res && typeof res === "object") {
+                    if (Array.isArray(res.feats)) all.push(...res.feats);
+                    if (Array.isArray(res.legacyFeats)) all.push(...res.legacyFeats);
+                }
+                all.forEach((item) => {
+                    if (!item) return;
+                    if (item.id !== undefined && item.id !== null && item.name) {
+                        map.set(String(item.id), String(item.name));
+                    }
+                    if (item.name) {
+                        map.set(String(item.name), String(item.name));
+                    }
+                });
+            } catch (e) {
+                console.warn("Impossible de charger les feats :", e);
+            }
+            return map;
+        }
+
+        function resolveFeatsList(rawFeats, featsMap = featsMapGlobale) {
+            const list = parseArrayField(rawFeats);
+            const names = [];
+            list.forEach((entry) => {
+                if (!entry && entry !== 0) return;
+                if (typeof entry === "object") {
+                    const label = entry.name || featsMap.get(String(entry.id ?? "")) || "";
+                    if (label && !names.includes(label)) names.push(label);
+                } else {
+                    const key = String(entry).trim();
+                    if (!key) return;
+                    const label = featsMap.get(key) || key;
+                    if (!names.includes(label)) names.push(label);
+                }
+            });
+            return names;
+        }
 
         function corrigerUrlFichier(url) {
             if (!url || typeof url !== "string") return null;
@@ -815,6 +881,7 @@
                 return;
             }
             try {
+                featsMapGlobale = await loadFeatsMap();
                 const releaseRes = await api.get(`/api/releases/${releaseId}`);
                 if (!releaseRes || (!releaseRes.id && !releaseRes.title)) {
                     contentArea.innerHTML = `<div class="error-state">Sortie introuvable dans le catalogue.</div>`;
@@ -843,16 +910,15 @@
             const displayTitle = releaseVersion ? `${title} (${releaseVersion})` : title;
 
             const artistName = data.artistName || "Artiste inconnu";
+            const releaseFeats = resolveFeatsList(data.feats);
             const type = data.type || "Non spécifié";
             const genre = data.genre || data.primaryGenre || "Non renseigné";
             const upc = data.upc || data.barcode || "N/A";
-            const releaseUrl = data.releaseUrl || data.linkUrl || "";
 
             const animatedCoverRaw = data.animatedCoverUrl || data.animatedCover || data.appleMotion11;
             const animatedCoverUrl = corrigerUrlFichier(animatedCoverRaw);
             const cover = corrigerUrlFichier(data.coverUrl) || "/assets/img/icons/android-chrome-512x512.png";
             pochetteGlobaleUrl = cover;
-
 
             const mediaHtml = `
                 <div class="media-shell" data-media-shell>
@@ -869,6 +935,10 @@
             const artistHtml = artistName
                 ? `<a href="artiste.html?name=${encodeURIComponent(artistName)}" class="release-artist">${artistName}</a>`
                 : `<span class="release-artist" style="color:#666;">Artiste inconnu</span>`;
+
+            const releaseFeatsHtml = releaseFeats.length > 0
+                ? `<p class="release-feats">feat. ${releaseFeats.map((f) => `<a href="artiste.html?name=${encodeURIComponent(f)}">${f}</a>`).join(", ")}</p>`
+                : "";
 
             let pistesPourLiens = data.tracks || [];
             if (typeof pistesPourLiens === 'string') {
@@ -926,16 +996,16 @@
                     let trackTitle = typeof track === 'object' ? (track.title || track.name || 'Piste ' + (index + 1)) : track;
                     let trackVersion = typeof track === 'object' ? (track.version || track.versionLine || track.version_line || "") : "";
                     let fullTrackTitle = trackVersion ? `${trackTitle} (${trackVersion})` : trackTitle;
-
-                    let audioUrlRaw = typeof track === 'object' ? (track.audioUrl || track.audio_url || track.fileUrl || track.file_url || track.url) : null;
-                    const hasAudio = !isLivree && Boolean(audioUrlRaw);
-                    const hasLyrics = typeof track === 'object' && Boolean(track.lyricsText && track.lyricsText.trim());
+                    const trackFeats = typeof track === 'object' ? resolveFeatsList(track.feats) : [];
+                    const trackFeatsHtml = trackFeats.length > 0
+                        ? `<span class="track-feats">feat. ${trackFeats.join(", ")}</span>`
+                        : "";
 
                     return `
                     <li class="track-item" id="track-row-${index}">
                         <div class="track-left">
                             <span class="track-num">${String(index + 1).padStart(2, '0')}</span>
-                            <span>${fullTrackTitle}</span>
+                            <span>${fullTrackTitle}${trackFeatsHtml}</span>
                         </div>
                     </li>
                 `;
@@ -959,6 +1029,7 @@
                         <span class="${badgeClass}">${statusRaw}</span>
                         <h1 class="release-title">${displayTitle}</h1>
                         ${artistHtml}
+                        ${releaseFeatsHtml}
                         ${serviceLinksHtml}
 
                         <div class="meta-grid">

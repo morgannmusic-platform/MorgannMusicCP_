@@ -315,6 +315,89 @@
             color: #166534;
         }
 
+        .track-instrumental-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 8px;
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid rgba(217, 119, 6, 0.35);
+        }
+
+        .track-feat-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 8px;
+            background: rgba(252, 143, 176, 0.22);
+            color: #d01159;
+            border: 1px solid rgba(252, 143, 176, 0.45);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(148, 163, 184, 0.55);
+            transition: 0.25s ease;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.25s ease;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .switch input:checked+.slider {
+            background-color: #FC8FB0;
+        }
+
+        .switch input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        .switch input:disabled+.slider {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .track-instrumental-toggle-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            background: rgba(254, 243, 199, 0.45);
+            border: 1px solid rgba(217, 119, 6, 0.28);
+            padding: 12px 16px;
+            border-radius: 16px;
+        }
+
         .track-body {
             padding: 20px;
             border-top: 1px solid rgba(0, 0, 0, 0.06);
@@ -340,14 +423,17 @@
             gap: 8px;
             margin-bottom: 8px;
             align-items: center;
+            flex-wrap: wrap;
         }
 
         .artist-row input {
             flex: 2;
+            min-width: 160px;
         }
 
         .artist-row select {
             flex: 1;
+            min-width: 150px;
         }
 
         .btn-delete-track {
@@ -602,7 +688,8 @@
                                     <div class="form-group"><label>Genre Secondaire</label><input type="text"
                                             id="edit-secondaryGenre" class="form-control"></div>
                                     <div class="form-group"><label>Sortie Instrumentale</label>
-                                        <select id="edit-isInstrumental" class="form-control">
+                                        <select id="edit-isInstrumental" class="form-control"
+                                            onchange="basculerSortieInstrumentaleGlobal()">
                                             <option value="false">Non (Avec paroles)</option>
                                             <option value="true">Oui (Instrumentale)</option>
                                         </select>
@@ -992,6 +1079,8 @@
         let ancienStatut = "";
         let pistesOuvertes = new Set([0]);
         let utilisateursAdminCache = [];
+        const featsCache = new Map();
+        let listeFeatsDisponibles = [];
 
         function escapeAttr(value) {
             if (value === null || value === undefined) return "";
@@ -1009,6 +1098,121 @@
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;");
+        }
+
+        async function chargerCacheFeats(targetUid) {
+            featsCache.clear();
+            const mapDispo = new Map();
+
+            const [userArtistsRes, allArtistsRes, featsRes] = await Promise.all([
+                targetUid ? api.get(`/api/users/${targetUid}/artists`).catch(() => []) : Promise.resolve([]),
+                api.get("/api/artists").catch(() => ({ artists: [] })),
+                api.get("/api/feats").catch(() => ({ feats: [], legacyFeats: [] }))
+            ]);
+
+            const enregistrerEntree = (item, source) => {
+                if (!item) return;
+                if (typeof item === "string") {
+                    const s = item.trim();
+                    if (!s) return;
+                    if (!featsCache.has(s)) featsCache.set(s, s);
+                    if (!mapDispo.has(s.toLowerCase())) {
+                        mapDispo.set(s.toLowerCase(), { id: "", name: s, source });
+                    }
+                    return;
+                }
+                const id = item.id !== undefined && item.id !== null ? String(item.id).trim() : "";
+                const name = String(item.name || item.artistName || "").trim();
+                if (id && name) featsCache.set(id, name);
+                if (name) {
+                    featsCache.set(name, name);
+                    const key = (id || name).toLowerCase();
+                    if (!mapDispo.has(key) || (id && !mapDispo.get(key).id)) {
+                        mapDispo.set(key, { id, name, source });
+                    }
+                }
+            };
+
+            const userArtists = Array.isArray(userArtistsRes) ? userArtistsRes : (userArtistsRes?.artists || []);
+            const allArtists = Array.isArray(allArtistsRes) ? allArtistsRes : (allArtistsRes?.artists || []);
+
+            userArtists.forEach(a => enregistrerEntree(a, "Compte"));
+            allArtists.forEach(a => enregistrerEntree(a, a?.feat ? "Feat" : "Label"));
+
+            if (Array.isArray(featsRes?.feats)) featsRes.feats.forEach(f => enregistrerEntree(f, "Feat"));
+            if (Array.isArray(featsRes?.legacyFeats)) featsRes.legacyFeats.forEach(f => enregistrerEntree(f, "Feat"));
+            if (Array.isArray(featsRes)) featsRes.forEach(f => enregistrerEntree(f, "Feat"));
+
+            listeFeatsDisponibles = Array.from(mapDispo.values()).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+        }
+
+        function normaliserListeFeats(rawFeats) {
+            let liste = rawFeats;
+            if (typeof liste === "string") {
+                const trim = liste.trim();
+                if (!trim) return [];
+                if (trim.startsWith("[")) {
+                    try { liste = JSON.parse(trim); } catch { liste = [trim]; }
+                } else {
+                    liste = trim.split(",").map(s => s.trim()).filter(Boolean);
+                }
+            }
+            if (!Array.isArray(liste)) return [];
+            return liste.map(item => {
+                if (item && typeof item === "object") {
+                    const id = item.id !== undefined && item.id !== null ? String(item.id).trim() : "";
+                    const rawName = String(item.name || item.artistName || "").trim();
+                    const resolvedName = rawName || (id ? featsCache.get(id) : "") || id;
+                    return { id, name: resolvedName };
+                }
+                const val = String(item || "").trim();
+                if (!val) return null;
+                const resolved = featsCache.get(val);
+                if (resolved && resolved !== val) {
+                    return { id: val, name: resolved };
+                }
+                const matchByName = listeFeatsDisponibles.find(f => f.name.toLowerCase() === val.toLowerCase());
+                return { id: matchByName?.id || "", name: resolved || val };
+            }).filter(f => f && (f.name || f.id));
+        }
+
+        function formaterFeatsPourSauvegarde(listeObjets) {
+            return (Array.isArray(listeObjets) ? listeObjets : [])
+                .map(f => {
+                    const name = String(f?.name || "").trim();
+                    const id = String(f?.id || "").trim();
+                    if (!name && !id) return null;
+                    if (id) return { id, name: name || featsCache.get(id) || id };
+                    return name;
+                })
+                .filter(Boolean);
+        }
+
+        function formaterChaineFeats(listeObjets) {
+            const noms = normaliserListeFeats(listeObjets).map(f => f.name).filter(Boolean);
+            if (noms.length === 0) return "";
+            if (noms.length === 1) return ` (feat. ${noms[0]})`;
+            const dernier = noms.pop();
+            return ` (feat. ${noms.join(", ")} & ${dernier})`;
+        }
+
+        function genererOptionsFeatsSelect(selectedId, selectedName) {
+            let options = `<option value="">-- Choisir un artiste / feat --</option>`;
+            let matched = false;
+            listeFeatsDisponibles.forEach(item => {
+                const payloadVal = JSON.stringify({ id: item.id || "", name: item.name });
+                const isSel = (selectedId && item.id && String(selectedId) === String(item.id))
+                    || (!selectedId && selectedName && item.name.toLowerCase() === selectedName.toLowerCase());
+                if (isSel) matched = true;
+                const suffix = item.id ? ` [ID: ${item.id}]` : "";
+                options += `<option value="${escapeAttr(payloadVal)}" ${isSel ? "selected" : ""}>${escapeHtml(item.name)}${escapeHtml(suffix)}</option>`;
+            });
+            if (!matched && (selectedName || selectedId)) {
+                const label = selectedName || selectedId;
+                const payloadVal = JSON.stringify({ id: selectedId || "", name: label });
+                options += `<option value="${escapeAttr(payloadVal)}" selected>${escapeHtml(label)}${selectedId ? ` [ID: ${escapeHtml(selectedId)}]` : ""}</option>`;
+            }
+            return options;
         }
 
         function corrigerUrlFichier(url) {
@@ -1040,6 +1244,14 @@
             return "";
         }
 
+        function estBooleenVrai(val) {
+            return val === true || val === 1 || val === "1" || String(val).toLowerCase() === "true";
+        }
+
+        function sortieGlobaleEstInstrumentale() {
+            return document.getElementById("edit-isInstrumental")?.value === "true";
+        }
+
         function normaliserPiste(t) {
             const track = (t && typeof t === "object") ? { ...t } : {};
             track.audioUrl = extraireUrlMedia(track, [
@@ -1056,7 +1268,7 @@
                 "atmosAudioUrl", "atmos_audio_url", "atmosUrl", "atmos_url", "dolbyAtmosUrl", "dolby_atmos_url", "atmos"
             ]);
             track.atmosInstrumentalAudioUrl = extraireUrlMedia(track, [
-                "atmosInstrumentalAudioUrl", "atmos_instrumental_audio_url", "atmosInstUrl", "atmos_inst_url", "atmosInstrumentalUrl", "atmos_instrumental_url"
+                "atmosInstrumentalAudioUrl", "atmos_instrumental_file_url", "atmosInstrumentalAudioUrl", "atmos_instrumental_audio_url", "atmosInstUrl", "atmos_inst_url", "atmosInstrumentalUrl", "atmos_instrumental_url"
             ]);
             track.lyricsUrl = extraireUrlMedia(track, [
                 "lyricsUrl", "lyrics_url", "lrcUrl", "lrc_url", "ttmlUrl", "ttml_url"
@@ -1064,6 +1276,12 @@
             track.lyricsText = track.lyricsText ?? track.lyrics_text ?? track.lyrics ?? "";
             track.appleCredits = track.appleCredits ?? track.apple_credits ?? "";
             track.lyricType = track.lyricType ?? track.lyric_type ?? "";
+            track.feats = normaliserListeFeats(track.feats);
+            const isInstru = estBooleenVrai(
+                track.isInstrumental ?? track.is_instrumental ?? track.instrumental ?? track.isInstru ?? track.is_instru
+            );
+            track.isInstrumental = isInstru;
+            track.is_instrumental = isInstru;
             track.isAiGenerated = Boolean(track.isAiGenerated ?? track.is_ai_generated);
             if (!track.tiktokStart || typeof track.tiktokStart !== "object") {
                 track.tiktokStart = {
@@ -1164,45 +1382,63 @@
             }
         }
 
+        window.selectionnerFeatSortieDepuisListe = function (idx, selectEl) {
+            if (!selectEl.value) return;
+            try {
+                const parsed = JSON.parse(selectEl.value);
+                const row = selectEl.closest(".release-feat-item");
+                if (!row) return;
+                row.querySelector(".rel-feat-name").value = parsed.name || "";
+                row.querySelector(".rel-feat-id").value = parsed.id || "";
+                capturerFeatsSortie();
+                majHeaderTitre();
+            } catch { }
+        };
+
         function afficherFeatsSortie() {
             const container = document.getElementById("release-feats-container");
             if (!container) return;
-            if (!Array.isArray(featsSortieActuels) || featsSortieActuels.length === 0) {
+            featsSortieActuels = normaliserListeFeats(featsSortieActuels);
+            if (featsSortieActuels.length === 0) {
                 container.innerHTML = `<span style="font-size:12px; color:#777; display:block; margin-bottom:6px;">Aucun featuring défini au niveau de la sortie.</span>`;
                 return;
             }
             container.innerHTML = featsSortieActuels.map((feat, idx) => {
-                const nom = typeof feat === "string" ? feat : (feat?.name || feat?.artistName || "");
-                const featId = typeof feat === "object" && feat?.id ? feat.id : "";
+                const nom = feat.name || "";
+                const featId = feat.id || "";
                 return `
                     <div class="artist-row release-feat-item">
-                        <input type="text" class="form-control rel-feat-name" value="${escapeAttr(nom)}" placeholder="Nom de l'artiste en featuring">
-                        <input type="text" class="form-control rel-feat-id" value="${escapeAttr(featId)}" placeholder="ID Feat (optionnel)" style="max-width:160px;">
+                        <select class="form-control" onchange="selectionnerFeatSortieDepuisListe(${idx}, this)">
+                            ${genererOptionsFeatsSelect(featId, nom)}
+                        </select>
+                        <input type="text" class="form-control rel-feat-name" value="${escapeAttr(nom)}" placeholder="Nom de l'artiste en featuring" oninput="capturerFeatsSortie(); majHeaderTitre();">
+                        <input type="text" class="form-control rel-feat-id" value="${escapeAttr(featId)}" placeholder="ID Feat (optionnel)" style="max-width:160px;" oninput="capturerFeatsSortie();">
                         <button type="button" class="btn-delete-track" onclick="supprimerFeatSortie(${idx})">✕</button>
                     </div>
                 `;
             }).join("");
         }
 
-        function capturerFeatsSortie() {
+        window.capturerFeatsSortie = function () {
             const rows = document.querySelectorAll(".release-feat-item");
             if (!rows.length && document.getElementById("release-feats-container")) {
                 return;
             }
             const updated = [];
             rows.forEach(row => {
-                const name = row.querySelector(".rel-feat-name")?.value.trim() || "";
+                const rawName = row.querySelector(".rel-feat-name")?.value.trim() || "";
                 const id = row.querySelector(".rel-feat-id")?.value.trim() || "";
-                if (name) {
-                    updated.push(id ? { id, name } : name);
+                const name = rawName || (id ? featsCache.get(id) : "") || "";
+                if (name || id) {
+                    updated.push({ id, name: name || id });
                 }
             });
             featsSortieActuels = updated;
-        }
+        };
 
         window.ajouterFeatSortie = function () {
             capturerFeatsSortie();
-            featsSortieActuels.push("");
+            featsSortieActuels.push({ id: "", name: "" });
             afficherFeatsSortie();
         };
 
@@ -1210,6 +1446,34 @@
             capturerFeatsSortie();
             featsSortieActuels.splice(idx, 1);
             afficherFeatsSortie();
+            majHeaderTitre();
+        };
+
+        window.selectionnerFeatPisteDepuisListe = function (trackIndex, featIndex, selectEl) {
+            if (!selectEl.value) return;
+            try {
+                const parsed = JSON.parse(selectEl.value);
+                const row = selectEl.closest(`.track-feat-item-${trackIndex}`);
+                if (!row) return;
+                row.querySelector(".track-feat-name").value = parsed.name || "";
+                row.querySelector(".track-feat-id").value = parsed.id || "";
+                capturerSaisiesPistes();
+            } catch { }
+        };
+
+        window.ajouterFeatPiste = function (trackIndex) {
+            capturerSaisiesPistes();
+            if (!Array.isArray(pistesActuelles[trackIndex].feats)) {
+                pistesActuelles[trackIndex].feats = [];
+            }
+            pistesActuelles[trackIndex].feats.push({ id: "", name: "" });
+            afficherPistesHTML();
+        };
+
+        window.supprimerFeatPiste = function (trackIndex, featIndex) {
+            capturerSaisiesPistes();
+            pistesActuelles[trackIndex].feats.splice(featIndex, 1);
+            afficherPistesHTML();
         };
 
         function renduApercuMedia(url, typeMedia, titreTelechargement) {
@@ -1259,12 +1523,9 @@
             majCarteApercuSortie();
         };
 
-        /* ===== Helpers d'import (compatibles Mac / Safari / Chrome / Windows) ===== */
         const ACCEPT_AUDIO = "audio/*,.wav,.wave,.aif,.aiff,.mp3,.flac,.m4a,.aac,.ogg";
         const ACCEPT_ATMOS = "audio/*,.wav,.caf,.m4a,.aif,.aiff";
 
-        // Ouvre le sélecteur de fichiers. L'input est rattaché au DOM le temps du choix :
-        // sur Safari/Mac un input jamais ajouté à la page peut être détruit avant "change".
         function ouvrirSelecteurFichier(acceptAttr, onFile) {
             const input = document.createElement("input");
             input.type = "file";
@@ -1281,7 +1542,6 @@
             input.click();
         }
 
-        // Envoi d'un fichier vers le Worker, avec lecture d'erreur robuste (réponse non-JSON, 413, etc.)
         async function televerserFichier(uploadType, file) {
             const formData = new FormData();
             formData.append("file", file, file.name);
@@ -1320,6 +1580,19 @@
             });
         };
 
+        window.basculerSortieInstrumentaleGlobal = function () {
+            capturerSaisiesPistes();
+            afficherPistesHTML();
+        };
+
+        window.basculerPisteInstrumentale = function (index, isChecked) {
+            capturerSaisiesPistes();
+            if (!pistesActuelles[index]) return;
+            pistesActuelles[index].isInstrumental = Boolean(isChecked);
+            pistesActuelles[index].is_instrumental = Boolean(isChecked);
+            afficherPistesHTML();
+        };
+
         function majCarteApercuSortie() {
             const card = document.getElementById("release-overview");
             if (!card) return;
@@ -1327,6 +1600,7 @@
             const title = document.getElementById("edit-title")?.value || "Sans titre";
             const versionLine = document.getElementById("edit-versionLine")?.value || "";
             const artist = document.getElementById("edit-artistName")?.value || "Artiste inconnu";
+            const featsTxt = formaterChaineFeats(featsSortieActuels);
             const type = document.getElementById("edit-type")?.value || "Single";
             const format = document.getElementById("edit-format")?.value || "";
             const upc = document.getElementById("edit-upc")?.value || "Aucun UPC";
@@ -1336,7 +1610,7 @@
             const exactTime = document.getElementById("edit-exactTime")?.value || "";
             const timezone = document.getElementById("edit-timezone")?.value || "";
             const dolby = document.getElementById("edit-dolbyAtmos")?.value === "true";
-            const instru = document.getElementById("edit-isInstrumental")?.value === "true";
+            const instru = sortieGlobaleEstInstrumentale();
 
             const coverUrl = document.getElementById("edit-coverUrl")?.value.trim() || "";
             const hdUrl = document.getElementById("edit-pochetteHauteDefinition")?.value.trim() || "";
@@ -1368,7 +1642,7 @@
                 <img src="${escapeAttr(displayCover)}" alt="Pochette" class="release-overview-cover">
                 <div class="release-overview-meta">
                     <div style="font-size:16px; font-weight:800; color:#000;">
-                        ${escapeHtml(title)}${versionLine ? ` <span style="color:#d01159;">(${escapeHtml(versionLine)})</span>` : ""} — ${escapeHtml(artist)}
+                        ${escapeHtml(title)}${versionLine ? ` <span style="color:#d01159;">(${escapeHtml(versionLine)})</span>` : ""} — ${escapeHtml(artist)}${featsTxt ? ` <span style="color:#d01159;">${escapeHtml(featsTxt)}</span>` : ""}
                     </div>
                     <div class="meta-pills">
                         <span class="meta-pill">💿 ${escapeHtml(type)}${format ? ` (${escapeHtml(format)})` : ""}</span>
@@ -1389,7 +1663,12 @@
             const uid = e.target.value;
             document.getElementById("edit-ownerAccount").value = uid;
             if (uid) {
-                await chargerArtistesAdmin(uid, document.getElementById("edit-artistName").value.trim());
+                await Promise.all([
+                    chargerArtistesAdmin(uid, document.getElementById("edit-artistName").value.trim()),
+                    chargerCacheFeats(uid)
+                ]);
+                afficherFeatsSortie();
+                afficherPistesHTML();
             }
         });
 
@@ -1433,7 +1712,12 @@
                 detectUserId = newUid;
                 document.getElementById("edit-ownerAccount").value = newUid;
                 majAffichageProprietaireAdmin(newUid);
-                await chargerArtistesAdmin(newUid, currentArtist);
+                await Promise.all([
+                    chargerArtistesAdmin(newUid, currentArtist),
+                    chargerCacheFeats(newUid)
+                ]);
+                afficherFeatsSortie();
+                afficherPistesHTML();
                 statusEl.textContent = "Compte propriétaire basculé avec succès !";
                 statusEl.style.color = "#10b981";
             } catch (err) {
@@ -1482,8 +1766,9 @@
         window.majHeaderTitre = function () {
             const t = document.getElementById("edit-title").value || "Sans titre";
             const a = document.getElementById("edit-artistName").value || "Artiste inconnu";
+            const featsTxt = formaterChaineFeats(featsSortieActuels);
             document.getElementById("header-release-title").textContent = t;
-            document.getElementById("header-release-subtitle").textContent = `${a} • ID: ${releaseId || 'N/A'}`;
+            document.getElementById("header-release-subtitle").textContent = `${a}${featsTxt} • ID: ${releaseId || 'N/A'}`;
             majCarteApercuSortie();
         };
 
@@ -1519,7 +1804,6 @@
             let audioBuffer;
             try {
                 const arrayBuffer = await fileOrBlob.arrayBuffer();
-                // Forme à callbacks : compatible avec Safari (Mac) qui n'a pas toujours la version Promise
                 audioBuffer = await new Promise((resolve, reject) => {
                     const p = audioContext.decodeAudioData(arrayBuffer, resolve, reject);
                     if (p && typeof p.then === "function") p.then(resolve, reject);
@@ -1527,7 +1811,6 @@
             } catch (err) {
                 throw new Error("Impossible de lire ce fichier audio (format non reconnu par le navigateur).");
             } finally {
-                // Safari limite le nombre d'AudioContext ouverts : on le ferme toujours
                 try { await audioContext.close(); } catch (e) { }
             }
 
@@ -1641,8 +1924,19 @@
                 pistesActuelles[i].appleCredits = document.getElementById(`t-appleCredits-${i}`).value;
                 pistesActuelles[i].apple_credits = pistesActuelles[i].appleCredits;
                 pistesActuelles[i].language = document.getElementById(`t-language-${i}`).value;
-                pistesActuelles[i].lyricType = document.getElementById(`t-lyricType-${i}`).value;
-                pistesActuelles[i].lyric_type = pistesActuelles[i].lyricType;
+
+                const elInstru = document.getElementById(`t-instrumental-${i}`);
+                if (elInstru && !sortieGlobaleEstInstrumentale()) {
+                    pistesActuelles[i].isInstrumental = elInstru.checked;
+                    pistesActuelles[i].is_instrumental = elInstru.checked;
+                }
+
+                const elLyricType = document.getElementById(`t-lyricType-${i}`);
+                if (elLyricType) {
+                    pistesActuelles[i].lyricType = elLyricType.value;
+                    pistesActuelles[i].lyric_type = pistesActuelles[i].lyricType;
+                }
+
                 pistesActuelles[i].isAiGenerated = document.getElementById(`t-ai-${i}`).value === "true";
                 pistesActuelles[i].is_ai_generated = pistesActuelles[i].isAiGenerated;
 
@@ -1655,8 +1949,6 @@
                 const acapAudio = document.getElementById(`t-acap-${i}`).value.trim();
                 const atmosAudio = document.getElementById(`t-atmos-${i}`).value.trim();
                 const atmosInstAudio = document.getElementById(`t-atmos-inst-${i}`).value.trim();
-                const lyricsUrl = document.getElementById(`t-lyrics-url-${i}`).value.trim();
-                const lyricsText = document.getElementById(`t-lyrics-text-${i}`).value;
 
                 pistesActuelles[i].audioUrl = mainAudio;
                 pistesActuelles[i].fileUrl = mainAudio;
@@ -1668,9 +1960,14 @@
                 pistesActuelles[i].atmosUrl = atmosAudio;
                 pistesActuelles[i].atmosInstrumentalAudioUrl = atmosInstAudio;
                 pistesActuelles[i].atmosInstUrl = atmosInstAudio;
-                pistesActuelles[i].lyricsUrl = lyricsUrl;
-                pistesActuelles[i].lyricsText = lyricsText;
-                pistesActuelles[i].lyrics_text = lyricsText;
+
+                const elLyricsUrl = document.getElementById(`t-lyrics-url-${i}`);
+                const elLyricsText = document.getElementById(`t-lyrics-text-${i}`);
+                if (elLyricsUrl) pistesActuelles[i].lyricsUrl = elLyricsUrl.value.trim();
+                if (elLyricsText) {
+                    pistesActuelles[i].lyricsText = elLyricsText.value;
+                    pistesActuelles[i].lyrics_text = elLyricsText.value;
+                }
 
                 const artistRows = document.querySelectorAll(`.artist-item-${i}`);
                 const nouveauxArtistes = [];
@@ -1680,6 +1977,18 @@
                     if (nom) nouveauxArtistes.push({ name: nom, role: role });
                 });
                 pistesActuelles[i].artists = nouveauxArtistes;
+
+                const featRows = document.querySelectorAll(`.track-feat-item-${i}`);
+                const nouveauxFeats = [];
+                featRows.forEach(row => {
+                    const rawName = row.querySelector('.track-feat-name')?.value.trim() || "";
+                    const id = row.querySelector('.track-feat-id')?.value.trim() || "";
+                    const name = rawName || (id ? featsCache.get(id) : "") || "";
+                    if (name || id) {
+                        nouveauxFeats.push({ id, name: name || id });
+                    }
+                });
+                pistesActuelles[i].feats = nouveauxFeats;
             });
         }
 
@@ -1740,7 +2049,6 @@
             });
         };
 
-        // Import avec conversion en WAV (utile sur Mac : AIFF, M4A, MP3, FLAC... -> WAV stéréo)
         window.importerAudioConverti = function (index, targetInputId, uploadType) {
             ouvrirSelecteurFichier(ACCEPT_AUDIO, async (file) => {
                 try {
@@ -1891,11 +2199,13 @@
             const container = document.getElementById("admin-tracks-list");
             document.getElementById("tab-track-count").textContent = pistesActuelles.length;
             container.innerHTML = "";
+            const globalInstru = sortieGlobaleEstInstrumentale();
 
             pistesActuelles.forEach((rawTrack, i) => {
                 const t = normaliserPiste(rawTrack);
                 pistesActuelles[i] = t;
 
+                const estPisteInstru = globalInstru || Boolean(t.isInstrumental);
                 const audioSrc = corrigerUrlFichier(t.audioUrl);
                 const instSrc = corrigerUrlFichier(t.instrumentalAudioUrl);
                 const acapSrc = corrigerUrlFichier(t.acappellaAudioUrl);
@@ -1904,6 +2214,21 @@
                 const lyricsSrc = corrigerUrlFichier(t.lyricsUrl);
                 const titrePropre = t.title ? t.title.replace(/[^a-zA-Z0-9_-]/g, '_') : `Piste_${i + 1}`;
                 const isOpen = pistesOuvertes.has(i) ? 'open' : '';
+
+                const trackFeats = normaliserListeFeats(t.feats);
+                const nomsFeatsPiste = trackFeats.map(f => f.name).filter(Boolean);
+                const trackFeatsHtml = trackFeats.length > 0
+                    ? trackFeats.map((feat, fIdx) => `
+                        <div class="artist-row track-feat-item-${i}">
+                            <select class="form-control" onchange="selectionnerFeatPisteDepuisListe(${i}, ${fIdx}, this)">
+                                ${genererOptionsFeatsSelect(feat.id, feat.name)}
+                            </select>
+                            <input type="text" class="form-control track-feat-name" value="${escapeAttr(feat.name || '')}" placeholder="Nom de l'artiste en featuring">
+                            <input type="text" class="form-control track-feat-id" value="${escapeAttr(feat.id || '')}" placeholder="ID Feat (optionnel)" style="max-width:160px;">
+                            <button type="button" class="btn-delete-track" onclick="supprimerFeatPiste(${i}, ${fIdx})">✕</button>
+                        </div>
+                    `).join("")
+                    : `<span style="font-size:12px; color:#777; display:block; margin-bottom:6px;">Aucun featuring sur cette piste.</span>`;
 
                 const artistsList = Array.isArray(t.artists) ? t.artists : [];
                 const standardRoles = ['Primary', 'Featuring', 'Remixer', 'Producer', 'Composer', 'Lyricist'];
@@ -1928,11 +2253,13 @@
                 }).join('');
 
                 const badges = [];
+                if (nomsFeatsPiste.length > 0) badges.push(`<span class="track-feat-pill">feat. ${escapeHtml(nomsFeatsPiste.join(", "))}</span>`);
+                if (estPisteInstru) badges.push(`<span class="track-instrumental-pill">🎹 Instrumental</span>`);
                 if (audioSrc) badges.push(`<span class="track-audio-pill">🔊 Audio</span>`);
                 if (instSrc) badges.push(`<span class="track-audio-pill" style="background:#e0e7ff; color:#3730a3;">🎹 Instru</span>`);
                 if (acapSrc) badges.push(`<span class="track-audio-pill" style="background:#fce7f3; color:#9d174d;">🎤 A cappella</span>`);
                 if (atmosSrc || atmosInstSrc) badges.push(`<span class="track-audio-pill" style="background:#dbeafe; color:#1e40af;">🌌 Atmos</span>`);
-                if (t.lyricsText || lyricsSrc) badges.push(`<span class="track-audio-pill" style="background:#fce7f3; color:#9d174d;">📝 Paroles</span>`);
+                if (!estPisteInstru && (t.lyricsText || lyricsSrc)) badges.push(`<span class="track-audio-pill" style="background:#fce7f3; color:#9d174d;">📝 Paroles</span>`);
 
                 const box = document.createElement("div");
                 box.className = `track-box ${isOpen}`;
@@ -1955,11 +2282,37 @@
 
                     <div class="track-body">
                         <div class="form-grid">
+                            <div class="form-group full-width">
+                                <div class="track-instrumental-toggle-box">
+                                    <div style="display:flex; flex-direction:column; gap:2px;">
+                                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                            <span style="font-size:13px; font-weight:700; color:#222;">🎹 Piste instrumentale</span>
+                                            ${estPisteInstru ? `<span class="track-instrumental-pill">Active — Paroles masquées</span>` : ''}
+                                        </div>
+                                        <span style="font-size:12px; color:#666;">
+                                            ${globalInstru
+                        ? "Activé automatiquement car toute la sortie est marquée comme instrumentale."
+                        : "Active cet interrupteur si cette piste ne contient pas de voix (masque les champs de paroles)."}
+                                        </span>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" id="t-instrumental-${i}" ${estPisteInstru ? 'checked' : ''} ${globalInstru ? 'disabled' : ''} onchange="basculerPisteInstrumentale(${i}, this.checked)">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
                             <div class="form-group"><label>Titre Piste</label><input type="text" id="t-title-${i}" class="form-control" value="${escapeAttr(t.title || '')}"></div>
                             <div class="form-group"><label>Version</label><input type="text" id="t-version-${i}" class="form-control" value="${escapeAttr(t.version || '')}"></div>
                             <div class="form-group"><label>Code ISRC</label><input type="text" id="t-isrc-${i}" class="form-control" value="${escapeAttr(t.isrc || '')}" style="font-weight:bold; color:#d01159;"></div>
                             <div class="form-group"><label>Code ISWC</label><input type="text" id="t-iswc-${i}" class="form-control" value="${escapeAttr(t.iswc || '')}"></div>
                             <div class="form-group"><label>Durée (ex: 03:24)</label><input type="text" id="t-duration-${i}" class="form-control" value="${escapeAttr(t.duration || '')}" placeholder="00:00"></div>
+
+                            <div class="form-group full-width" style="background: rgba(252, 143, 176, 0.08); padding: 12px; border-radius: 14px; border: 1px solid rgba(252, 143, 176, 0.25);">
+                                <label style="margin-bottom:6px;">Artistes en Featuring sur la piste</label>
+                                <div id="track-feats-container-${i}">${trackFeatsHtml}</div>
+                                <button type="button" class="btn-action-audio" style="background:#d01159; margin-top:4px; width:fit-content;" onclick="ajouterFeatPiste(${i})">+ Ajouter un feat sur cette piste</button>
+                            </div>
 
                             <div class="form-group full-width" style="background: rgba(255,255,255,0.5); padding: 12px; border-radius: 14px;">
                                 <label style="margin-bottom:6px;">Artistes & Rôles de la piste</label>
@@ -1970,7 +2323,7 @@
                             <div class="form-group"><label>Writers (Auteurs/Compositeurs)</label><input type="text" id="t-writers-${i}" class="form-control" value="${escapeAttr(t.writers || '')}"></div>
                             <div class="form-group"><label>Apple Credits</label><input type="text" id="t-appleCredits-${i}" class="form-control" value="${escapeAttr(t.appleCredits || '')}"></div>
                             <div class="form-group"><label>Langue</label><input type="text" id="t-language-${i}" class="form-control" value="${escapeAttr(t.language || '')}"></div>
-                            <div class="form-group"><label>Type de paroles (Clean/Explicit...)</label><input type="text" id="t-lyricType-${i}" class="form-control" value="${escapeAttr(t.lyricType || '')}"></div>
+                            ${!estPisteInstru ? `<div class="form-group"><label>Type de paroles (Clean/Explicit...)</label><input type="text" id="t-lyricType-${i}" class="form-control" value="${escapeAttr(t.lyricType || '')}"></div>` : ''}
                             <div class="form-group"><label>IA Générée</label><select id="t-ai-${i}" class="form-control"><option value="true" ${t.isAiGenerated ? 'selected' : ''}>Oui</option><option value="false" ${!t.isAiGenerated ? 'selected' : ''}>Non</option></select></div>
                             <div class="form-group"><label>TikTok Start (Min)</label><input type="number" id="t-tk-m-${i}" class="form-control" value="${Number(t.tiktokStart?.minute || 0)}"></div>
                             <div class="form-group"><label>TikTok Start (Sec)</label><input type="number" id="t-tk-s-${i}" class="form-control" value="${Number(t.tiktokStart?.second || 0)}"></div>
@@ -2034,15 +2387,17 @@
                                 </div>
                             </div>
 
-                            <div class="form-group full-width" style="background: rgba(252, 143, 176, 0.06); padding: 14px; border-radius: 16px;">
-                                <label>Paroles & Fichier Synchronisé (LRC / TTML / SRT)</label>
-                                <div class="input-with-btn" style="margin-bottom:8px;">
-                                    <input type="text" id="t-lyrics-url-${i}" class="form-control" value="${escapeAttr(t.lyricsUrl || '')}" placeholder="URL du fichier .lrc / .ttml / .srt">
-                                    <button type="button" class="btn-action-audio" onclick="importerFichierPisteBrut(${i}, 't-lyrics-url-${i}', 'lyrics', '.lrc,.ttml,.srt,.txt,text/plain')">Importer LRC</button>
-                                    ${lyricsSrc ? `<button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${escapeAttr(t.lyricsUrl)}', '${escapeAttr(titrePropre)}_Paroles')">📥 LRC</button>` : ''}
+                            ${!estPisteInstru ? `
+                                <div class="form-group full-width" style="background: rgba(252, 143, 176, 0.06); padding: 14px; border-radius: 16px;">
+                                    <label>Paroles & Fichier Synchronisé (LRC / TTML / SRT)</label>
+                                    <div class="input-with-btn" style="margin-bottom:8px;">
+                                        <input type="text" id="t-lyrics-url-${i}" class="form-control" value="${escapeAttr(t.lyricsUrl || '')}" placeholder="URL du fichier .lrc / .ttml / .srt">
+                                        <button type="button" class="btn-action-audio" onclick="importerFichierPisteBrut(${i}, 't-lyrics-url-${i}', 'lyrics', '.lrc,.ttml,.srt,.txt,text/plain')">Importer LRC</button>
+                                        ${lyricsSrc ? `<button type="button" class="btn-action-audio btn-download" onclick="telechargerFichier('${escapeAttr(t.lyricsUrl)}', '${escapeAttr(titrePropre)}_Paroles')">📥 LRC</button>` : ''}
+                                    </div>
+                                    <textarea id="t-lyrics-text-${i}" class="form-control" rows="4" placeholder="Texte des paroles de la piste...">${escapeHtml(t.lyricsText || '')}</textarea>
                                 </div>
-                                <textarea id="t-lyrics-text-${i}" class="form-control" rows="4" placeholder="Texte des paroles de la piste...">${escapeHtml(t.lyricsText || '')}</textarea>
-                            </div>
+                            ` : ''}
                         </div>
                     </div>
                 `;
@@ -2063,17 +2418,21 @@
         window.ajouterPiste = function () {
             capturerSaisiesPistes();
             const newIndex = pistesActuelles.length;
+            const globalInstru = sortieGlobaleEstInstrumentale();
             pistesActuelles.push({
                 title: "",
                 version: "",
                 isrc: "",
                 iswc: "",
                 duration: "",
+                feats: [],
                 artists: [],
                 writers: "",
                 appleCredits: "",
                 language: "",
                 lyricType: "",
+                isInstrumental: globalInstru,
+                is_instrumental: globalInstru,
                 isAiGenerated: false,
                 tiktokStart: { minute: 0, second: 0 },
                 lyricsText: "",
@@ -2100,6 +2459,12 @@
 
                 detectUserId = data.userUid || data.user_uid || data.userId || data.user_id;
                 ancienStatut = data.status || "";
+
+                await Promise.all([
+                    chargerComptesAdmin(detectUserId),
+                    chargerArtistesAdmin(detectUserId, data.artistName || ""),
+                    chargerCacheFeats(detectUserId)
+                ]);
 
                 const idDisplayEl = document.getElementById("edit-releaseIdDisplay");
                 if (idDisplayEl) idDisplayEl.value = data.id || releaseId || "";
@@ -2163,15 +2528,8 @@
                     }
                 }
 
-                featsSortieActuels = typeof data.feats === "string"
-                    ? (() => { try { return JSON.parse(data.feats); } catch { return []; } })()
-                    : (Array.isArray(data.feats) ? data.feats : []);
+                featsSortieActuels = normaliserListeFeats(data.feats);
                 afficherFeatsSortie();
-
-                await Promise.all([
-                    chargerComptesAdmin(detectUserId),
-                    chargerArtistesAdmin(detectUserId, data.artistName || "")
-                ]);
 
                 const rawSchemaVal = data.schemaJson || data.schema_json || "";
                 const schemaEl = document.getElementById("edit-schemaJson");
@@ -2182,7 +2540,7 @@
                 }
 
                 document.getElementById("edit-dolbyAtmos").value = (data.hasDolbyAtmos || data.dolbyAtmos || data.dolby_atmos) ? "true" : "false";
-                document.getElementById("edit-isInstrumental").value = (data.isInstrumental || data.is_instrumental) ? "true" : "false";
+                document.getElementById("edit-isInstrumental").value = estBooleenVrai(data.isInstrumental ?? data.is_instrumental) ? "true" : "false";
                 document.getElementById("edit-premiereIsActive").value = (data.premiereIsActive || data.premiere_is_active) ? "true" : "false";
                 document.getElementById("edit-showOnMmcpCatalog").value = data.showOnMmcpCatalog !== undefined ? String(data.showOnMmcpCatalog) : "true";
                 document.getElementById("edit-manualPlatforms").value = data.manualPlatforms !== undefined ? String(data.manualPlatforms) : "false";
@@ -2274,6 +2632,11 @@
                 rawSchema = `<script type="application/ld+json">\n${rawSchema}\n<\/script>`;
             }
 
+            const pistesSerialisees = pistesActuelles.map(p => ({
+                ...p,
+                feats: formaterFeatsPourSauvegarde(p.feats)
+            }));
+
             const updateData = {
                 dolbyAtmos: document.getElementById("edit-dolbyAtmos").value === "true",
                 isInstrumental: document.getElementById("edit-isInstrumental").value === "true",
@@ -2283,8 +2646,8 @@
                 selectedPlatforms: selPlat ? selPlat.split(",").map(s => s.trim()).filter(Boolean) : [],
                 additionalDeliveries: addDel ? addDel.split(",").map(s => s.trim()).filter(Boolean) : [],
                 animatedCoverUrl: animatedCoverUrl,
-                feats: featsSortieActuels,
-                tracks: pistesActuelles,
+                feats: formaterFeatsPourSauvegarde(featsSortieActuels),
+                tracks: pistesSerialisees,
                 schemaJson: rawSchema
             };
 
