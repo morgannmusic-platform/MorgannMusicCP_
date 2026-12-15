@@ -6653,7 +6653,7 @@ async function upsertReview(env, request, authenticatedUid) {
     const data = await readRequestJson(request);
     const rating = Math.max(1, Math.min(5, Math.round(Number(data.rating || 5))));
     const comment = String(data.comment || data.message || "").trim();
-    const authorName = String(data.authorName || data.author_name || "Artiste").trim();
+    const authorName = String(data.artistName || data.artist_name || data.authorName || data.author_name || "Artiste").trim();
     const category = String(data.category || "Général").trim();
 
     if (!comment) {

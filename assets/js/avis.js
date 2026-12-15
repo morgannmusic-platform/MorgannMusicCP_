@@ -202,7 +202,7 @@ async function initAvisPage() {
 
         if (Array.isArray(reviewsList)) {
             reviewsList.forEach(rev => {
-                const artistName = (rev.artistName || rev.artist_name || "").trim();
+                const artistName = (rev.artistName || rev.artist_name || rev.author_name || "").trim();
                 if (!artistName) return;
 
                 const artistKey = normalizeArtistName(artistName);
