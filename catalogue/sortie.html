@@ -3,45 +3,98 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Détail de la Sortie - Catalogue MMCP</title>
+    <title>Détail de la Sortie | Catalogue Morgann Music CP</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Découvrez les détails de cette sortie sur le catalogue Morgann Music CP.">
+    <meta property="og:type" content="music.album">
+    <meta property="og:title" content="Détail de la Sortie | Catalogue Morgann Music CP">
+    <meta property="og:description" content="Découvrez les détails de cette sortie sur le catalogue Morgann Music CP.">
+    <meta property="og:image" content="/assets/img/icons/android-chrome-512x512.png">
+    <meta property="og:url" content="">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Détail de la Sortie | Catalogue Morgann Music CP">
+    <meta name="twitter:description" content="Découvrez les détails de cette sortie sur le catalogue Morgann Music CP.">
+    <meta name="twitter:image" content="/assets/img/icons/android-chrome-512x512.png">
     <script type="module" src="/assets/js/navbar.js" defer></script>
     <script src="/assets/footers/accueil/footer.js" defer></script>
     <link rel="stylesheet" href="/assets/css/styles-accueil.css">
+    <link rel="stylesheet" href="/catalogue/catalogue.css">
     <link rel="stylesheet" href="/assets/footers/accueil/footer.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 
     <style>
-        body {
-            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: #FFEFF4;
-            color: #333;
-            margin-top: 80px;
-            overflow-x: hidden;
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            min-height: calc(100vh - 200px);
+            box-sizing: border-box;
         }
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            min-height: calc(100vh - 200px);
-            padding: 20px;
+        .pill-nav-container {
+            background-color: var(--card, rgba(255, 255, 255, 0.75));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 44px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+            margin: 0 auto 30px auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 820px;
+            gap: 15px;
+            box-sizing: border-box;
+        }
+
+        .pill-tabs {
+            display: inline-flex;
+            gap: 8px;
+            padding: 6px;
+            background-color: var(--card, rgba(255, 255, 255, 0.6));
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 34px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pill-link {
+            padding: 8px 18px;
+            border-radius: 20px;
+            text-decoration: none;
+            color: var(--text, #111111);
+            font-weight: 600;
+            font-size: 14px;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .pill-link:hover,
+        .pill-link.active {
+            background: #FC8FB0;
+            color: #ffffff;
         }
 
         .back-btn {
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            color: #555;
+            color: var(--text, #111111);
             text-decoration: none;
-            font-weight: 700;
+            font-weight: 600;
             font-size: 14px;
-            margin-bottom: 25px;
-            padding: 8px 16px;
-            background: #ffffff;
+            margin-bottom: 24px;
+            padding: 8px 18px;
+            background-color: var(--card, rgba(255, 255, 255, 0.75));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             border-radius: 20px;
-            border: 1px solid rgba(189, 189, 189, 0.4);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-            transition: all 0.2s ease;
+            corner-shape: superellipse(1.5);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
         }
 
         .back-btn:hover {
@@ -51,15 +104,31 @@
         }
 
         .release-card {
-            background-color: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(189, 189, 189, 0.4);
-            border-radius: 30px;
-            padding: 40px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            position: relative;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            border-radius: 44px;
+            corner-shape: superellipse(1.5);
+            padding: 36px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             display: flex;
             flex-direction: column;
             gap: 30px;
+            margin-bottom: 50px;
+            isolation: isolate;
+        }
+
+        .release-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            border-radius: inherit;
+            corner-shape: inherit;
+            background-color: var(--card, rgba(255, 255, 255, 0.75));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            pointer-events: none;
         }
 
         .release-header {
@@ -73,11 +142,15 @@
             position: relative;
             width: 260px;
             height: 260px;
-            border-radius: 24px;
+            border-radius: 22px;
+            corner-shape: superellipse(1.5);
             overflow: hidden;
-            background: #eee;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+            background: rgba(0, 0, 0, 0.06);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
             flex-shrink: 0;
+            isolation: isolate;
+            transform: translateZ(0);
+            -webkit-mask-image: -webkit-radial-gradient(white, black);
         }
 
         .media-shell>img,
@@ -86,25 +159,30 @@
             inset: 0;
             width: 100%;
             height: 100%;
+            margin: 0;
+            border: none;
+            box-shadow: none;
+            border-radius: 0;
             object-fit: cover;
-            border-radius: 24px;
             display: block;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            transform: translateZ(0);
+        }
+
+        .media-shell>img {
+            z-index: 1;
         }
 
         .media-shell>video {
-            opacity: 0;
-            visibility: hidden;
             z-index: 2;
-            transition: opacity 0.25s ease;
-        }
-
-        .media-shell.is-video-ready>img {
             opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
         }
 
         .media-shell.is-video-ready>video {
             opacity: 1;
-            visibility: visible;
         }
 
         .release-info {
@@ -122,7 +200,8 @@
             font-size: 12px;
             font-weight: 800;
             padding: 6px 14px;
-            border-radius: 15px;
+            border-radius: 20px;
+            corner-shape: superellipse(1.5);
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
@@ -136,7 +215,7 @@
             font-size: 32px;
             font-weight: 800;
             margin: 0;
-            color: #111;
+            color: var(--text, #111111);
             line-height: 1.2;
         }
 
@@ -147,23 +226,23 @@
             margin: 0;
             text-decoration: none;
             display: inline-block;
-            transition: color 0.2s ease;
+            transition: opacity 0.2s ease;
         }
 
         .release-artist:hover {
-            color: #d6688a;
+            opacity: 0.85;
             text-decoration: underline;
         }
 
         .release-feats {
             font-size: 15px;
             font-weight: 600;
-            color: #666;
+            color: #777;
             margin: -4px 0 0 0;
         }
 
         .release-feats a {
-            color: #333;
+            color: var(--text, #111111);
             font-weight: 700;
             text-decoration: none;
         }
@@ -176,7 +255,7 @@
         .track-feats {
             font-size: 13px;
             font-weight: 600;
-            color: #666;
+            color: #777;
             margin-left: 4px;
         }
 
@@ -189,17 +268,18 @@
             color: #ffffff;
             padding: 10px 20px;
             border-radius: 20px;
+            corner-shape: superellipse(1.5);
             font-weight: 700;
             font-size: 15px;
             text-decoration: none;
-            box-shadow: 0 4px 15px rgba(252, 143, 176, 0.4);
-            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(252, 143, 176, 0.35);
+            transition: opacity 0.2s ease, transform 0.2s ease;
             margin-top: 5px;
             align-self: flex-start;
         }
 
         .listen-btn:hover {
-            background: #e5799a;
+            opacity: 0.85;
             transform: translateY(-2px);
         }
 
@@ -214,19 +294,21 @@
         .mm-service-btn {
             width: 52px;
             height: 52px;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.92);
-            border: 1px solid rgba(189, 189, 189, 0.45);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            border-radius: 20px;
+            corner-shape: superellipse(1.5);
+            background-color: var(--card, rgba(255, 255, 255, 0.8));
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
 
         .mm-service-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 22px rgba(252, 143, 176, 0.24);
+            transform: translateY(-4px);
+            border-color: #FC8FB0;
+            box-shadow: 0 8px 24px rgba(252, 143, 176, 0.18);
         }
 
         .mm-service-btn img {
@@ -245,7 +327,7 @@
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: 15px;
             margin-top: 15px;
-            padding-top: 15px;
+            padding-top: 18px;
             border-top: 1px solid rgba(0, 0, 0, 0.06);
         }
 
@@ -258,26 +340,26 @@
         .meta-label {
             font-size: 12px;
             color: #888;
-            font-weight: 600;
+            font-weight: bold;
             text-transform: uppercase;
         }
 
         .meta-value {
             font-size: 15px;
-            color: #222;
+            color: var(--text, #111111);
             font-weight: 700;
         }
 
         .tracks-section {
-            border-top: 1px dashed rgba(189, 189, 189, 0.6);
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
             padding-top: 25px;
         }
 
         .tracks-title {
-            font-size: 18px;
-            font-weight: 800;
-            margin: 0 0 15px 0;
-            color: #333;
+            font-size: 22px;
+            font-weight: bold;
+            margin: 0 0 18px 0;
+            color: var(--text, #111111);
         }
 
         .tracks-list {
@@ -290,23 +372,27 @@
         }
 
         .track-item {
-            background: rgba(255, 155, 193, 0.292);
+            background-color: var(--card, rgba(255, 255, 255, 0.6));
             padding: 16px 20px;
-            border-radius: 50px;
+            border-radius: 22px;
+            corner-shape: superellipse(1.5);
             font-size: 15px;
             font-weight: 600;
-            color: #333;
+            color: var(--text, #111111);
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 20px;
             flex-wrap: wrap;
-            border: 1px solid rgba(0, 0, 0, 0.03);
-            transition: background 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .track-item:hover {
-            background: rgba(255, 166, 194, 0.205);
+            transform: translateY(-2px);
+            border-color: #FC8FB0;
+            box-shadow: 0 8px 24px rgba(252, 143, 176, 0.18);
         }
 
         .track-left {
@@ -334,16 +420,17 @@
             color: white;
             border: none;
             padding: 8px 16px;
-            border-radius: 25px;
+            border-radius: 20px;
+            corner-shape: superellipse(1.5);
             font-weight: 700;
             font-size: 13px;
             cursor: pointer;
             box-shadow: 0 4px 12px rgba(252, 143, 176, 0.3);
-            transition: transform 0.15s ease, background 0.2s ease;
+            transition: transform 0.15s ease, opacity 0.2s ease;
         }
 
         .btn-track-action:hover {
-            background: #e5799a;
+            opacity: 0.85;
             transform: scale(1.03);
         }
 
@@ -352,7 +439,8 @@
             color: #fff;
             border: none;
             padding: 8px 16px;
-            border-radius: 25px;
+            border-radius: 20px;
+            corner-shape: superellipse(1.5);
             font-weight: 700;
             font-size: 13px;
             cursor: pointer;
@@ -754,6 +842,24 @@
             font-size: 18px;
             font-weight: 600;
         }
+
+        @media (max-width: 600px) {
+            .pill-nav-container {
+                padding: 16px;
+                border-radius: 26px;
+            }
+
+            .release-card {
+                padding: 24px 18px;
+                border-radius: 26px;
+            }
+
+            .media-shell {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 1 / 1;
+            }
+        }
     </style>
 </head>
 
@@ -761,6 +867,16 @@
     <div id="navbar"></div>
 
     <div class="container">
+        <div class="pill-nav-container">
+            <div class="pill-tabs">
+                <a href="index.html" class="pill-link">Accueil</a>
+                <a href="sorties.html" class="pill-link active">Sorties</a>
+                <a href="artistes.html" class="pill-link">Artistes</a>
+                <a href="prochainement.html" class="pill-link">Prochainement</a>
+                <a href="dernierement.html" class="pill-link">Dernièrement</a>
+            </div>
+        </div>
+
         <a href="javascript:history.back()" class="back-btn">← Retour</a>
 
         <div id="content-area">
@@ -874,6 +990,36 @@
             }
         }
 
+        function setMetaTag(attr, key, content) {
+            let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+            if (!el) {
+                el = document.createElement("meta");
+                el.setAttribute(attr, key);
+                document.head.appendChild(el);
+            }
+            el.setAttribute("content", content);
+        }
+
+        function mettreAJourMetas({ displayTitle, artistName, feats, type, formattedDate, cover }) {
+            const featsText = feats.length > 0 ? ` (feat. ${feats.join(", ")})` : "";
+            const pageTitle = `${displayTitle} - ${artistName}${featsText} | Catalogue Morgann Music`;
+            const description = `Écoutez "${displayTitle}" de ${artistName}${featsText} (${type}, sorti le ${formattedDate}) sur le catalogue Morgann Music CP.`;
+            const ogType = String(type).toLowerCase().includes("single") ? "music.song" : "music.album";
+            const absoluteCover = cover.startsWith("http") ? cover : new URL(cover, window.location.origin).href;
+
+            document.title = pageTitle;
+
+            setMetaTag("name", "description", description);
+            setMetaTag("property", "og:type", ogType);
+            setMetaTag("property", "og:title", pageTitle);
+            setMetaTag("property", "og:description", description);
+            setMetaTag("property", "og:image", absoluteCover);
+            setMetaTag("property", "og:url", window.location.href);
+            setMetaTag("name", "twitter:title", pageTitle);
+            setMetaTag("name", "twitter:description", description);
+            setMetaTag("name", "twitter:image", absoluteCover);
+        }
+
         async function loadReleaseDetails() {
             const contentArea = document.getElementById("content-area");
             if (!releaseId) {
@@ -985,6 +1131,15 @@
                 formattedDate = new Date(releaseDateRaw).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
             }
 
+            mettreAJourMetas({
+                displayTitle,
+                artistName,
+                feats: releaseFeats,
+                type,
+                formattedDate,
+                cover
+            });
+
             let tracksHtml = "";
             pistesGlobales = data.tracks || [];
             if (typeof pistesGlobales === 'string') {
@@ -1048,7 +1203,9 @@
             if (mediaShell) {
                 const video = mediaShell.querySelector('video');
                 if (video) {
-                    video.addEventListener('loadeddata', () => mediaShell.classList.add('is-video-ready'), { once: true });
+                    const showVideo = () => mediaShell.classList.add('is-video-ready');
+                    video.addEventListener('playing', showVideo, { once: true });
+                    video.addEventListener('error', () => mediaShell.classList.remove('is-video-ready'), { once: true });
                 }
             }
         }
