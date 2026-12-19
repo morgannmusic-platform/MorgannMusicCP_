@@ -72,37 +72,31 @@ img {
 }
 
 /* ==========================================
-   HERO SECTION
+   HERO SECTION (directement sur la page, sans carte)
+   Hauteur = un écran (moins la navbar), jamais plus sur ordinateur
    ========================================== */
 .hero-section {
     width: 100%;
-    margin: 1.5rem auto 3rem;
-    padding: 3rem;
+    min-height: calc(100svh - 95px - 1.5rem);
+    margin: 0.75rem auto 2rem;
+    padding: 1.5rem 1rem 2rem;
     display: grid;
-    grid-template-columns: 1.25fr 0.75fr;
-    gap: 2.5rem;
-    align-items: stretch;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    align-content: center;
     position: relative;
     z-index: 1;
-}
-
-.hero-section::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 64px;
-    background: linear-gradient(145deg, var(--container2), var(--container3));
-    border: 1px solid var(--border-subtle);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.04);
 }
 
 .hero-content {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    align-items: flex-start;
-    gap: 1.2rem;
+    align-items: center;
+    text-align: center;
+    gap: clamp(0.8rem, 2vh, 1.3rem);
+    width: 100%;
+    max-width: 900px;
 }
 
 .hero-pill {
@@ -119,45 +113,60 @@ img {
     color: var(--text-secondary);
 }
 
+/* TITRE = image "Morgann Music CP" */
 .banner-title {
-    font-size: clamp(2.4rem, 4.5vw, 3.8rem);
-    font-weight: 700;
-    color: var(--rose);
-    line-height: 1.1;
     display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    line-height: 0;
+    animation: titleFloat 6s ease-in-out infinite;
 }
 
-.banner-logo {
-    height: 1.4em;
-    width: auto;
-    vertical-align: middle;
-    display: inline-block;
+.banner-title a {
+    display: inline-flex;
+    max-width: 100%;
+}
+
+.banner-img {
+    width: min(780px, 100%, 85vh);
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 10px 30px rgba(252, 143, 176, 0.35));
+}
+
+@keyframes titleFloat {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-8px);
+    }
 }
 
 .banner-subtitle {
-    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    font-size: clamp(1.05rem, 2vw, 1.4rem);
     color: var(--rose);
     font-weight: 600;
 }
 
 .hero-description {
     color: var(--text-secondary);
-    line-height: 1.7;
-    font-size: 0.98rem;
-    max-width: 620px;
+    line-height: 1.65;
+    font-size: 0.96rem;
+    max-width: 680px;
 }
 
-/* HIÉRARCHIE DES BOUTONS (DISPOSITION OPTIMISÉE) */
+/* HIÉRARCHIE DES BOUTONS */
 .hero-actions {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 0.8rem;
     width: 100%;
-    max-width: 580px;
-    margin-top: 0.5rem;
+    max-width: 860px;
 }
 
 .cta-button {
@@ -177,15 +186,23 @@ img {
     width: 100%;
 }
 
+.hero-actions>.cta-button {
+    max-width: 520px;
+    padding: 1.05rem 2rem;
+    font-size: 1.03rem;
+    box-shadow: 0 12px 30px rgba(252, 143, 176, 0.3);
+}
+
 .cta-button:hover {
     transform: translateY(-3px);
     box-shadow: 0 10px 25px rgba(252, 143, 176, 0.35);
 }
 
 .hero-actions-secondary-group {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
     width: 100%;
 }
 
@@ -193,7 +210,7 @@ img {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.85rem 1.2rem;
+    padding: 0.8rem 1.2rem;
     border-radius: 999px;
     color: var(--rose);
     text-decoration: none;
@@ -214,21 +231,28 @@ img {
 .hero-stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 0.8rem;
+    gap: 0.9rem;
     width: 100%;
-    margin-top: 0.8rem;
+    max-width: 720px;
+    margin-top: 0.3rem;
 }
 
 .hero-stat-card {
     background: var(--container1);
     border: 1px solid var(--border-subtle);
     border-radius: 36px;
-    padding: 0.9rem 0.5rem;
+    padding: 0.85rem 0.6rem;
     text-align: center;
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.hero-stat-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--rose);
 }
 
 .hero-stat-card h3 {
-    font-size: 1.35rem;
+    font-size: 1.5rem;
     font-weight: 800;
     color: var(--rose);
 }
@@ -237,27 +261,6 @@ img {
     font-size: 0.78rem;
     color: var(--text-secondary);
     font-weight: 500;
-}
-
-/* CARTE IA LITUAL */
-.hero-panel {
-    background: linear-gradient(135deg, var(--container1), var(--container2));
-    border: 1px solid var(--border-subtle);
-    border-radius: 36px;
-    padding: 2.2rem 2rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 1.1rem;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.03);
-}
-
-.hero-litual-logo {
-    width: 65px;
-    height: 65px;
-    object-fit: contain;
-    animation: rotation 12s linear infinite;
 }
 
 .hero-panel-badge {
@@ -271,18 +274,6 @@ img {
     border-radius: 999px;
     padding: 0.35rem 0.85rem;
     font-weight: 700;
-}
-
-.hero-panel h2 {
-    font-size: 1.55rem;
-    color: var(--rose);
-    line-height: 1.25;
-}
-
-.hero-panel p {
-    color: var(--text-secondary);
-    font-size: 0.92rem;
-    line-height: 1.65;
 }
 
 /* ==========================================
@@ -847,8 +838,7 @@ img {
    ========================================== */
 @media (max-width: 1024px) {
     .hero-section {
-        grid-template-columns: 1fr;
-        padding: 2.2rem 1.8rem;
+        padding: 1.5rem 1rem 2rem;
     }
 
     .pricing-preview-grid {
@@ -865,24 +855,11 @@ img {
     }
 
     .hero-section {
-        padding: 1.8rem 1.2rem;
+        padding: 1.2rem 0.8rem 2rem;
     }
 
-    .hero-content {
-        align-items: center;
-        text-align: center;
-    }
-
-    .banner-title {
-        justify-content: center;
-    }
-
-    .hero-actions {
+    .hero-actions-secondary-group .hero-cta-secondary {
         width: 100%;
-    }
-
-    .hero-actions-secondary-group {
-        grid-template-columns: 1fr;
     }
 
     .hero-stats {
@@ -967,4 +944,45 @@ img {
     color: var(--text-secondary);
     margin-top: 0.5rem;
     line-height: 1.5;
+}
+
+/* ==========================================
+   COINS SUPERELLIPSE (style Apple)
+   ========================================== */
+.hero-pill,
+.cta-button,
+.hero-cta-secondary,
+.hero-stat-card,
+.hero-panel-badge,
+.marquee-item img,
+.why-us-card,
+.feature-card,
+.managed-media-card,
+.behind-scenes-card,
+.feature-card-image,
+.managed-media-pill,
+.behind-scenes-pill,
+.soon-badge,
+.future-legende-container,
+.timeline-item,
+.pricing-card,
+.pricing-tag.popular,
+.litual-container,
+.chrome-extension-container,
+.seo-funny-container,
+.seo-pill,
+.google-ai-container,
+.google-ai-quote,
+#closed-notice-overlay>div {
+    corner-shape: superellipse(1.5);
+}
+
+/* ==========================================
+   ACCESSIBILITÉ : MOUVEMENT RÉDUIT
+   ========================================== */
+@media (prefers-reduced-motion: reduce) {
+
+    .banner-title {
+        animation: none;
+    }
 }
