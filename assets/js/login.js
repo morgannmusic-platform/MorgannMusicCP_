@@ -3,6 +3,7 @@ import {
     signInWithPopup,
     GoogleAuthProvider,
     FacebookAuthProvider,
+    GithubAuthProvider,
     onAuthStateChanged,
     signOut
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
@@ -13,6 +14,7 @@ const form = document.getElementById("login-form");
 const feedback = document.getElementById("feedback");
 const googleBtn = document.getElementById("google-login-btn");
 const facebookBtn = document.getElementById("facebook-login-btn");
+const githubBtn = document.getElementById("github-login-btn");
 const credentialsGroup = document.getElementById("credentials-group");
 const totpGroup = document.getElementById("totp-group");
 const totpInput = document.getElementById("totp-code");
@@ -297,6 +299,51 @@ googleBtn?.addEventListener("click", async () => {
 
     } catch (error) {
         feedback.textContent = "Échec de la connexion Google.";
+        feedback.classList.add("error");
+    } finally {
+        handlingLogin = false;
+    }
+});
+githubBtn?.addEventListener("click", async () => {
+    handlingLogin = true;
+    feedback.textContent = "";
+    feedback.className = "feedback";
+    const provider = new GithubAuthProvider();
+    provider.addScope("user:email");
+
+    try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        let firstName = "Artiste";
+        try {
+            const userData = await api.get(`/api/users/${user.uid}`);
+            if (userData?.firstName) {
+                firstName = userData.firstName;
+            } else if (userData?.email) {
+                firstName = userData.email.split("@")[0];
+            }
+        } catch (err) {
+            console.error("Erreur récupération nom utilisateur:", err);
+        }
+
+        feedback.textContent = "Connexion réussie. Redirection...";
+        feedback.classList.add("success");
+
+        setTimeout(() => {
+            redirectAfterLogin();
+        }, 500);
+
+        if (user.email) {
+            await sendSecurityAlertEmail(user.email, firstName, "connexion GitHub");
+        }
+
+    } catch (error) {
+        if (error?.code === "auth/account-exists-with-different-credential") {
+            feedback.textContent = "Un compte existe déjà avec cette adresse e-mail via une autre méthode.";
+        } else if (error?.code !== "auth/popup-closed-by-user") {
+            feedback.textContent = "Échec de la connexion GitHub.";
+        }
         feedback.classList.add("error");
     } finally {
         handlingLogin = false;

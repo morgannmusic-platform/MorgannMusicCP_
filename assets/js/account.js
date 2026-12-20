@@ -3,6 +3,7 @@ import {
     signOut,
     GoogleAuthProvider,
     FacebookAuthProvider,
+    GithubAuthProvider,
     linkWithPopup,
     updatePassword,
     verifyBeforeUpdateEmail,
@@ -26,6 +27,11 @@ const linkFacebookBtn = document.getElementById("link-facebook-btn");
 const facebookStatusContainer = document.getElementById("facebook-status-container");
 const facebookAvatar = document.getElementById("facebook-avatar");
 const facebookEmail = document.getElementById("facebook-email");
+
+const linkGithubBtn = document.getElementById("link-github-btn");
+const githubStatusContainer = document.getElementById("github-status-container");
+const githubAvatar = document.getElementById("github-avatar");
+const githubEmail = document.getElementById("github-email");
 
 const enableTotpBtn = document.getElementById("enable-totp-btn");
 const disableTotpBtn = document.getElementById("disable-totp-btn");
@@ -751,6 +757,28 @@ const updateFacebookLinkUI = (user) => {
     }
 };
 
+const updateGithubLinkUI = (user) => {
+    const githubProvider = user?.providerData?.find((p) => p.providerId === "github.com");
+
+    if (githubProvider) {
+        if (linkGithubBtn) linkGithubBtn.classList.add("is-hidden");
+        if (githubStatusContainer) {
+            githubStatusContainer.classList.remove("is-hidden");
+            githubStatusContainer.style.display = "flex";
+        }
+        if (githubEmail) githubEmail.textContent = githubProvider.email || githubProvider.displayName || user.email || "Compte relié";
+        if (githubAvatar) {
+            githubAvatar.src = githubProvider.photoURL || "/assets/img/photodeprofil/default-avatar.png";
+        }
+    } else {
+        if (linkGithubBtn) linkGithubBtn.classList.remove("is-hidden");
+        if (githubStatusContainer) {
+            githubStatusContainer.classList.add("is-hidden");
+            githubStatusContainer.style.display = "none";
+        }
+    }
+};
+
 enableTotpBtn?.addEventListener("click", () => {
     const currentUser = auth.currentUser;
     if (!currentUser) return;
@@ -888,6 +916,38 @@ linkFacebookBtn?.addEventListener("click", async () => {
     }
 });
 
+linkGithubBtn?.addEventListener("click", async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    try {
+        setFeedback("Connexion à GitHub en cours...", "info");
+        const provider = new GithubAuthProvider();
+        provider.addScope("user:email");
+        const result = await linkWithPopup(currentUser, provider);
+
+        const githubInfo = result.user.providerData.find((p) => p.providerId === "github.com");
+        await api.patch(`/api/users/${currentUser.uid}`, {
+            githubLinked: true,
+            githubEmail: githubInfo?.email || null
+        });
+
+        updateGithubLinkUI(result.user);
+        setFeedback("Votre compte GitHub est maintenant relié !", "success");
+    } catch (error) {
+        console.error("Erreur liaison GitHub :", error);
+        if (error?.code === "auth/credential-already-in-use") {
+            setFeedback("Ce compte GitHub est déjà associé à un autre compte.", "error");
+        } else if (error?.code === "auth/provider-already-linked") {
+            updateGithubLinkUI(currentUser);
+            setFeedback("Un compte GitHub est déjà relié.", "info");
+        } else if (error?.code !== "auth/popup-closed-by-user") {
+            setFeedback(getUserFriendlyError(error), "error");
+        } else {
+            setFeedback("", "");
+        }
+    }
+});
 
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
@@ -904,6 +964,7 @@ onAuthStateChanged(auth, async (user) => {
     if (userUid) userUid.textContent = user.uid || "Non disponible";
     updateGoogleLinkUI(user);
     updateFacebookLinkUI(user);
+    updateGithubLinkUI(user);
 
     const currentPending = readPendingEmailChange();
 
