@@ -5,24 +5,160 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Paiement réussi | Morgann Music CP</title>
-    <link rel="stylesheet" href="/assets/css/styles-tarifs.css">
+    <link rel="icon" type="image/png" href="/assets/img/icons/clair.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
     <script src="/assets/js/analytics.js" defer></script>
+    <style>
+        :root {
+            --bg: #eaffc6;
+            --bg-rose: #FC8FB0;
+            --rose: #FC8FB0;
+            --text-secondary: #c76785;
+            --card-bg: #ffebf171;
+            --border-subtle: rgba(252, 143, 176, 0.22);
+            --container1: #f4fae1;
+            --container2: #e2f2c3;
+            --container3: #d7ebac;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #52303c;
+                --bg-rose: #6C7A53;
+                --rose: #FC8FB0;
+                --text-secondary: #fbb4cb;
+                --card-bg: rgba(0, 0, 0, 0.25);
+                --border-subtle: rgba(252, 143, 176, 0.25);
+                --container1: #6a4c57;
+                --container2: #4d5942;
+                --container3: #3f4a34;
+            }
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--rose);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .status-card {
+            width: 100%;
+            max-width: 520px;
+            background: linear-gradient(135deg, var(--container1), var(--container3));
+            border: 1px solid var(--border-subtle);
+            border-radius: 36px;
+            padding: 3rem 2rem;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .status-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .spinner {
+            width: 42px;
+            height: 42px;
+            margin: 0 auto 1.4rem;
+            border: 4px solid var(--border-subtle);
+            border-top-color: var(--rose);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+        }
+
+        /* Le spinner disparaît dès que le script a fini (le bouton devient visible) */
+        .status-card:has(#home-btn[style*="inline-block"]) .spinner {
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        #status-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--rose);
+            line-height: 1.25;
+        }
+
+        #status-desc {
+            margin-top: 0.9rem;
+            font-size: 0.98rem;
+            font-weight: 500;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        #status-desc strong {
+            color: var(--rose);
+            font-weight: 700;
+        }
+
+        .cta-button {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1.8rem;
+            padding: 0.95rem 1.8rem;
+            background-color: var(--rose);
+            color: var(--bg);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.98rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 12px 30px rgba(252, 143, 176, 0.3);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            text-align: center;
+            width: 100%;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(252, 143, 176, 0.35);
+        }
+
+        @media (max-width: 480px) {
+            .status-card {
+                padding: 2.2rem 1.4rem;
+                border-radius: 28px;
+            }
+
+            #status-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
 </head>
 
-<body
-    style="display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; font-family: sans-serif; background: #fff0f5;">
-    <div
-        style="background: white; padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.05); max-width: 500px;">
-        <h1 id="status-title" style="color: #ff4b72;">Validation en cours...</h1>
-        <p id="status-desc" style="color: #666; margin-top: 10px;">Veuillez patienter pendant que nous activons votre
-            abonnement.</p>
-        <a href="/account.html?tab=subscription" id="home-btn"
-            style="display: none; margin-top: 20px; padding: 12px 24px; background: #d0a75a; color: white; text-decoration: none; border-radius: 10px; font-weight: 600;">Voir
-            mon abonnement</a>
-    </div>
+<body>
+    <main class="status-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <h1 id="status-title">Validation en cours...</h1>
+        <p id="status-desc">Veuillez patienter pendant que nous activons votre abonnement.</p>
+        <a href="/account.html?tab=subscription" id="home-btn" class="cta-button">Voir mon abonnement</a>
+    </main>
 
     <script src="/assets/js/succes-stripepayment.js"></script>
-
 </body>
 
 </html>

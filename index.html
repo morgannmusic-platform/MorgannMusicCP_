@@ -41,6 +41,15 @@
     <!-- Title optimisé < 60 caractères -->
     <title>Distributeur Musique Indépendant | Morgann Music CP</title>
 
+    <!-- Anti-flash GSAP : masque les éléments animés dès le 1er rendu (retiré si GSAP ne charge pas) -->
+    <script>
+        (function () {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            var root = document.documentElement;
+            root.classList.add('js-anim');
+            setTimeout(function () { if (typeof gsap === 'undefined') root.classList.remove('js-anim'); }, 4000);
+        })();
+    </script>
     <link rel="stylesheet" href="/assets/css/styles-accueil.css">
     <link rel="stylesheet" href="/assets/footers/accueil/footer.css">
 
@@ -141,8 +150,8 @@
     <div class="content-wrapper">
 
         <!-- MODAL ANNONCE OUVERTURE 1ER JANVIER 2027 -->
-        <div id="closed-notice-overlay" role="dialog" aria-modal="true" aria-labelledby="closed-notice-title"
-            style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 1.5rem;">
+        <div id="closed-notice-overlay" role="dialog" hidden aria-modal="true" aria-labelledby="closed-notice-title"
+            style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 1.5rem;">
             <div
                 style="background: linear-gradient(140deg, var(--container1), var(--container3)); border: 2px solid var(--rose); border-radius: 36px; padding: 2.5rem 2rem; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; align-items: center; gap: 1.2rem; animation: popupAnim 0.3s ease-out forwards;">
                 <span style="font-size: 3rem; line-height: 1;">🚀</span>
@@ -162,13 +171,31 @@
         </div>
 
         <script>
-            document.addEventListener("DOMContentLoaded", () => {
+            /* Popup d'annonce : affiché UNE SEULE FOIS par navigateur, et supprimé
+               définitivement le 1er janvier 2027 à 10h00 (heure de Paris). */
+            (function () {
+                const OPEN_AT = new Date("2027-01-01T10:00:00+01:00").getTime();
+                const KEY = "mmcp-notice-accueil-v1";
                 const overlay = document.getElementById("closed-notice-overlay");
                 const closeBtn = document.getElementById("close-notice-btn");
-                if (overlay && closeBtn) {
-                    closeBtn.addEventListener("click", () => { overlay.style.display = "none"; });
-                }
-            });
+                if (!overlay) return;
+
+                function retirer() { overlay.remove(); }
+                function dejaVu() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+                function marquerVu() { try { localStorage.setItem(KEY, "1"); } catch (e) { } }
+
+                if (Date.now() >= OPEN_AT || dejaVu()) { retirer(); return; }
+
+                overlay.hidden = false;
+                overlay.style.display = "flex";
+                marquerVu(); // vu dès l'affichage : plus de popup à l'actualisation ni au retour sur le site
+
+                if (closeBtn) closeBtn.addEventListener("click", retirer);
+
+                // Si la page reste ouverte jusqu'à l'ouverture, on retire le popup à 10h00
+                const reste = OPEN_AT - Date.now();
+                if (reste > 0 && reste < 2147483647) setTimeout(retirer, reste);
+            })();
         </script>
 
         <style>
