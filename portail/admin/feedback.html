@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réception des Feedbacks | MMCP Admin</title>
+    <link rel="stylesheet" href="admin.css">
+    <style>
+        .page-header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .filters-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-top: 50px;
+        }
+
+        .search-bar-container {
+            position: relative;
+            min-width: 260px;
+        }
+
+        .search-input,
+        .filter-select {
+            padding: 10px 16px;
+            background-color: rgba(232, 232, 232, 0.349);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            border-radius: 34px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
+            font-size: 14px;
+            outline: none;
+            box-sizing: border-box;
+            color: #000000;
+            transition: border-color 0.2s;
+        }
+
+        .search-input {
+            width: 100%;
+        }
+
+        .search-input:focus,
+        .filter-select:focus {
+            border-color: #FC8FB0;
+        }
+
+        .table-card {
+            padding: 20px;
+            background-color: rgba(232, 232, 232, 0.349);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            border-radius: 34px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.268);
+            overflow-x: auto;
+        }
+
+        .messages-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            color: #000000;
+            font-size: 14px;
+        }
+
+        .messages-table th {
+            padding: 14px 16px;
+            border-bottom: 1px solid #000000;
+            color: #444444;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .messages-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #1e293b;
+            vertical-align: middle;
+        }
+
+        .messages-table tbody tr {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .messages-table tbody tr:hover {
+            background: #fc8fb051 !important;
+        }
+
+        .table-loading {
+            text-align: center;
+            padding: 40px !important;
+            color: #94a3b8;
+        }
+
+        .email-badge {
+            background: #0f172a;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            font-family: monospace;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .pill-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .cat-general { background: #e2e8f0; color: #0f172a; }
+        .cat-suggestion { background: #fce7f3; color: #9d174d; }
+        .cat-bug { background: #fee2e2; color: #991b1b; }
+        .cat-design { background: #ede9fe; color: #5b21b6; }
+        .cat-distribution { background: #dcfce7; color: #166534; }
+
+        .status-new { background: #fef3c7; color: #92400e; }
+        .status-reviewed { background: #dbeafe; color: #1e40af; }
+        .status-resolved { background: #dcfce7; color: #166534; }
+
+        .rating-badge {
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .message-preview {
+            max-width: 340px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #333333;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 30px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+            position: relative;
+            color: #1e293b;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 15px;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.25rem;
+            color: #0f172a;
+        }
+
+        .modal-close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #64748b;
+            transition: color 0.2s;
+        }
+
+        .modal-close-btn:hover {
+            color: #0f172a;
+        }
+
+        .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-field-group label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            font-weight: 700;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .modal-field-group .modal-value,
+        .modal-select {
+            font-size: 15px;
+            background: #f8fafc;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            word-break: break-word;
+            white-space: pre-wrap;
+            line-height: 1.6;
+            color: #0f172a;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .modal-footer {
+            margin-top: 25px;
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .modal-action-btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            border: none;
+            transition: opacity 0.2s;
+        }
+
+        .modal-action-btn.primary {
+            background: #FC8FB0;
+            color: #ffffff;
+        }
+
+        .modal-action-btn.secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .modal-action-btn.danger {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        .modal-action-btn:hover {
+            opacity: 0.85;
+        }
+
+        .modal-action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .row-delete-btn {
+            background: none;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 16px;
+            cursor: pointer;
+            line-height: 1;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .row-delete-btn:hover {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: #ef4444;
+        }
+
+        .select-col {
+            width: 32px;
+        }
+
+        .bulk-bar {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            padding: 10px 16px;
+            border-radius: 16px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            font-size: 14px;
+            color: #000000;
+        }
+
+        .bulk-bar.active {
+            display: flex;
+        }
+
+        .confirm-text {
+            font-size: 15px;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #0f172a;
+            color: #ffffff;
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-size: 14px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            z-index: 2000;
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        #toast.error {
+            background: #ef4444;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="admin-wrapper">
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+
+            <div class="page-header-actions">
+                <div>
+                    <h2 class="page-title" style="margin: 0;">Réception des Feedbacks</h2>
+                    <p style="color: #94a3b8; font-size: 14px; margin-top: 4px;">Liste des retours, bugs et suggestions envoyés depuis feedback.html.</p>
+                </div>
+
+                <div class="filters-row">
+                    <select id="category-filter" class="filter-select" aria-label="Filtrer par catégorie">
+                        <option value="">Toutes catégories</option>
+                        <option value="general">Avis général</option>
+                        <option value="suggestion">Suggestion</option>
+                        <option value="bug">Bug</option>
+                        <option value="design">Design</option>
+                        <option value="distribution">Distribution</option>
+                    </select>
+
+                    <select id="status-filter" class="filter-select" aria-label="Filtrer par statut">
+                        <option value="">Tous statuts</option>
+                        <option value="new">Nouveau</option>
+                        <option value="reviewed">Vu</option>
+                        <option value="resolved">Résolu</option>
+                    </select>
+
+                    <div class="search-bar-container">
+                        <input type="text" id="feedback-search-input" class="search-input"
+                            placeholder="Rechercher nom, email, message..." />
+                    </div>
+                </div>
+            </div>
+
+            <div class="bulk-bar" id="bulk-bar">
+                <span id="bulk-count">0 feedback sélectionné</span>
+                <button class="modal-action-btn danger" id="bulk-delete-btn">Supprimer la sélection</button>
+                <button class="modal-action-btn secondary" id="bulk-cancel-btn">Annuler</button>
+            </div>
+
+            <div class="table-card">
+                <table class="messages-table">
+                    <thead>
+                        <tr>
+                            <th class="select-col"><input type="checkbox" id="select-all" title="Tout sélectionner"></th>
+                            <th>Auteur</th>
+                            <th>Catégorie</th>
+                            <th>Note</th>
+                            <th>Statut</th>
+                            <th>Message</th>
+                            <th>Date</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="feedback-table-body">
+                        <tr>
+                            <td colspan="8" class="table-loading">
+                                <span>Chargement des feedbacks...</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div id="feedback-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Détails du feedback</h3>
+                <button class="modal-close-btn" id="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-field-group">
+                    <label>Auteur</label>
+                    <div class="modal-value" id="modal-name">—</div>
+                </div>
+                <div class="modal-field-group">
+                    <label>E-mail</label>
+                    <div class="modal-value" id="modal-email">—</div>
+                </div>
+                <div class="modal-field-group">
+                    <label>Catégorie / Note</label>
+                    <div class="modal-value" id="modal-meta">—</div>
+                </div>
+                <div class="modal-field-group">
+                    <label>Page d'origine</label>
+                    <div class="modal-value" id="modal-page-url">—</div>
+                </div>
+                <div class="modal-field-group">
+                    <label>Date de réception</label>
+                    <div class="modal-value" id="modal-date">—</div>
+                </div>
+                <div class="modal-field-group">
+                    <label>Statut</label>
+                    <select id="modal-status" class="modal-select">
+                        <option value="new">Nouveau</option>
+                        <option value="reviewed">Vu</option>
+                        <option value="resolved">Résolu</option>
+                    </select>
+                </div>
+                <div class="modal-field-group">
+                    <label>Message complet</label>
+                    <div class="modal-value" id="modal-text" style="max-height: 220px; overflow-y: auto;">—</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-action-btn danger" id="modal-delete-btn">Supprimer</button>
+                <button class="modal-action-btn primary" id="modal-save-status-btn">Enregistrer le statut</button>
+                <a id="modal-mailto" href="#" class="modal-action-btn secondary">Répondre par e-mail</a>
+                <button class="modal-action-btn secondary" id="modal-close-action">Fermer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3>Confirmer la suppression</h3>
+                <button class="modal-close-btn" id="confirm-close">&times;</button>
+            </div>
+            <p class="confirm-text" id="confirm-text">Supprimer ce feedback ?</p>
+            <div class="modal-footer">
+                <button class="modal-action-btn secondary" id="confirm-cancel">Annuler</button>
+                <button class="modal-action-btn danger" id="confirm-ok">Supprimer</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        let listFeedbacksCache = [];
+        let currentModalFeedbackId = null;
+        const selectedIds = new Set();
+
+        const CATEGORY_LABELS = {
+            general: "Avis général",
+            suggestion: "Suggestion",
+            bug: "Bug",
+            design: "Design",
+            distribution: "Distribution"
+        };
+
+        const STATUS_LABELS = {
+            new: "Nouveau",
+            reviewed: "Vu",
+            resolved: "Résolu"
+        };
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function showToast(text, isError = false) {
+            const toast = document.getElementById("toast");
+            toast.textContent = text;
+            toast.classList.toggle("error", isError);
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 3000);
+        }
+
+        async function injecterComposants() {
+            try {
+                const resSidebar = await fetch('sidebar.html');
+                if (resSidebar.ok) {
+                    document.getElementById('sidebar-injector').innerHTML = await resSidebar.text();
+                    initSidebar(auth);
+
+                    const links = document.querySelectorAll('.sidebar-link');
+                    links.forEach(l => {
+                        if (l.getAttribute('href') === 'feedback-accueil.html') {
+                            l.classList.add('active');
+                        } else {
+                            l.classList.remove('active');
+                        }
+                    });
+                }
+
+                const resNavbar = await fetch('navbar.html');
+                if (resNavbar.ok) {
+                    document.getElementById('navbar-injector').innerHTML = await resNavbar.text();
+                    if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
+                }
+            } catch (e) {
+                console.error("Erreur injection composants : ", e);
+            }
+        }
+
+        async function chargerTousLesFeedbacks() {
+            const tbody = document.getElementById("feedback-table-body");
+
+            try {
+                const data = await api.get("/api/feedback");
+                const items = Array.isArray(data) ? data : (data.feedbacks || []);
+                listFeedbacksCache = items;
+                filtrerEtAfficher();
+            } catch (err) {
+                console.error("Erreur chargement feedbacks:", err);
+                tbody.innerHTML = `<tr><td colspan="8" class="table-loading" style="color:#ef4444;">Erreur lors du chargement des feedbacks.</td></tr>`;
+            }
+        }
+
+        function afficherTableauFeedbacks(liste) {
+            const tbody = document.getElementById("feedback-table-body");
+            if (liste.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="table-loading">Aucun feedback trouvé.</td></tr>`;
+                majBarreSelection();
+                return;
+            }
+
+            tbody.innerHTML = liste.map(item => {
+                const name = item.user_name || item.name || "Anonyme";
+                const category = item.category || "general";
+                const categoryLabel = CATEGORY_LABELS[category] || category;
+                const status = item.status || "new";
+                const statusLabel = STATUS_LABELS[status] || status;
+                const rating = item.rating ? `${escapeHtml(item.rating)} / 5` : "—";
+                const messageText = item.message || "—";
+
+                let dateStr = "—";
+                if (item.created_at) {
+                    dateStr = new Date(item.created_at).toLocaleString("fr-FR");
+                }
+
+                return `
+                    <tr class="feedback-row" data-id="${item.id}">
+                        <td class="select-col"><input type="checkbox" class="row-select" data-id="${item.id}" ${selectedIds.has(String(item.id)) ? "checked" : ""}></td>
+                        <td style="font-weight: 600; color: #0f172a;">${escapeHtml(name)}</td>
+                        <td><span class="pill-badge cat-${escapeHtml(category)}">${escapeHtml(categoryLabel)}</span></td>
+                        <td><span class="rating-badge">${rating}</span></td>
+                        <td><span class="pill-badge status-${escapeHtml(status)}">${escapeHtml(statusLabel)}</span></td>
+                        <td><div class="message-preview">${escapeHtml(messageText)}</div></td>
+                        <td style="color: #64748b;">${dateStr}</td>
+                        <td><button class="row-delete-btn" data-id="${item.id}" title="Supprimer ce feedback">🗑️</button></td>
+                    </tr>
+                `;
+            }).join("");
+
+            document.querySelectorAll('.row-select').forEach(cb => {
+                cb.addEventListener('click', (e) => e.stopPropagation());
+                cb.addEventListener('change', () => {
+                    const id = String(cb.dataset.id);
+                    if (cb.checked) selectedIds.add(id); else selectedIds.delete(id);
+                    majBarreSelection();
+                });
+            });
+
+            document.querySelectorAll('.row-delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    demanderSuppression([String(btn.dataset.id)]);
+                });
+            });
+
+            majBarreSelection();
+
+            document.querySelectorAll('.feedback-row').forEach(row => {
+                row.addEventListener('click', () => {
+                    const feedbackId = row.getAttribute('data-id');
+                    const selected = listFeedbacksCache.find(m => String(m.id) === String(feedbackId));
+                    if (selected) {
+                        ouvrirModaleFeedback(selected);
+                    }
+                });
+            });
+        }
+
+        const modalOverlay = document.getElementById("feedback-modal");
+        const closeModalBtn = document.getElementById("close-modal");
+        const closeModalActionBtn = document.getElementById("modal-close-action");
+
+        function ouvrirModaleFeedback(item) {
+            currentModalFeedbackId = String(item.id);
+            const email = item.user_email || item.email || "Non renseigné";
+            const category = item.category || "general";
+            const categoryLabel = CATEGORY_LABELS[category] || category;
+            const rating = item.rating ? `${item.rating} / 5` : "Non noté";
+
+            document.getElementById("modal-name").textContent = item.user_name || item.name || "Anonyme";
+            document.getElementById("modal-email").textContent = email;
+            document.getElementById("modal-meta").textContent = `${categoryLabel} — Note : ${rating}`;
+            document.getElementById("modal-page-url").textContent = item.page_url || "—";
+            document.getElementById("modal-status").value = item.status || "new";
+            document.getElementById("modal-text").textContent = item.message || "Aucun contenu";
+
+            let dateStr = "—";
+            if (item.created_at) {
+                dateStr = new Date(item.created_at).toLocaleString("fr-FR");
+            }
+            document.getElementById("modal-date").textContent = dateStr;
+
+            const mailtoEl = document.getElementById("modal-mailto");
+            if (item.user_email || item.email) {
+                mailtoEl.href = `mailto:${encodeURIComponent(item.user_email || item.email)}?subject=${encodeURIComponent("Suite à votre feedback - Morgann Music CP")}`;
+                mailtoEl.style.pointerEvents = "auto";
+                mailtoEl.style.opacity = "1";
+            } else {
+                mailtoEl.href = "#";
+                mailtoEl.style.pointerEvents = "none";
+                mailtoEl.style.opacity = "0.5";
+            }
+
+            modalOverlay.classList.add("active");
+        }
+
+        function fermerModaleFeedback() {
+            modalOverlay.classList.remove("active");
+        }
+
+        closeModalBtn.addEventListener("click", fermerModaleFeedback);
+        closeModalActionBtn.addEventListener("click", fermerModaleFeedback);
+        modalOverlay.addEventListener("click", (e) => {
+            if (e.target === modalOverlay) fermerModaleFeedback();
+        });
+
+        document.getElementById("modal-save-status-btn").addEventListener("click", async () => {
+            if (!currentModalFeedbackId) return;
+            const newStatus = document.getElementById("modal-status").value;
+            const btn = document.getElementById("modal-save-status-btn");
+            btn.disabled = true;
+
+            try {
+                await api.patch(`/api/feedback/${encodeURIComponent(currentModalFeedbackId)}`, { status: newStatus });
+                listFeedbacksCache = listFeedbacksCache.map(item =>
+                    String(item.id) === currentModalFeedbackId ? { ...item, status: newStatus } : item
+                );
+                filtrerEtAfficher();
+                showToast("Statut mis à jour");
+            } catch (err) {
+                console.error("Erreur mise à jour statut:", err);
+                showToast("Impossible de mettre à jour le statut", true);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        const confirmModal = document.getElementById("confirm-modal");
+        const confirmOkBtn = document.getElementById("confirm-ok");
+        let idsAConfirmer = [];
+
+        function majBarreSelection() {
+            const existants = new Set(listFeedbacksCache.map(m => String(m.id)));
+            [...selectedIds].forEach(id => { if (!existants.has(id)) selectedIds.delete(id); });
+
+            const bar = document.getElementById("bulk-bar");
+            const count = selectedIds.size;
+            bar.classList.toggle("active", count > 0);
+            document.getElementById("bulk-count").textContent =
+                `${count} feedback${count > 1 ? "s" : ""} sélectionné${count > 1 ? "s" : ""}`;
+
+            const selectAll = document.getElementById("select-all");
+            const visibles = [...document.querySelectorAll(".row-select")];
+            selectAll.checked = visibles.length > 0 && visibles.every(cb => cb.checked);
+        }
+
+        function demanderSuppression(ids) {
+            if (!ids.length) return;
+            idsAConfirmer = ids;
+            document.getElementById("confirm-text").textContent = ids.length === 1
+                ? "Supprimer définitivement ce feedback ? Cette action est irréversible."
+                : `Supprimer définitivement ces ${ids.length} feedbacks ? Cette action est irréversible.`;
+            confirmOkBtn.disabled = false;
+            confirmModal.classList.add("active");
+        }
+
+        function fermerConfirmation() {
+            confirmModal.classList.remove("active");
+            idsAConfirmer = [];
+        }
+
+        async function executerSuppression() {
+            const ids = [...idsAConfirmer];
+            if (!ids.length) return;
+            confirmOkBtn.disabled = true;
+
+            const resultats = await Promise.allSettled(
+                ids.map(id => api.delete(`/api/feedback/${encodeURIComponent(id)}`))
+            );
+
+            const supprimes = ids.filter((_, i) => resultats[i].status === "fulfilled");
+            const echecs = ids.length - supprimes.length;
+
+            if (supprimes.length) {
+                const setSupprimes = new Set(supprimes);
+                listFeedbacksCache = listFeedbacksCache.filter(m => !setSupprimes.has(String(m.id)));
+                supprimes.forEach(id => selectedIds.delete(id));
+                filtrerEtAfficher();
+            }
+
+            fermerConfirmation();
+            fermerModaleFeedback();
+
+            if (echecs === 0) {
+                showToast(supprimes.length > 1 ? `${supprimes.length} feedbacks supprimés` : "Feedback supprimé");
+            } else {
+                console.error("Échec suppression :", resultats.filter(r => r.status === "rejected"));
+                showToast(`${echecs} feedback(s) n'ont pas pu être supprimés`, true);
+            }
+        }
+
+        function filtrerEtAfficher() {
+            const searchVal = document.getElementById("feedback-search-input").value.toLowerCase().trim();
+            const catVal = document.getElementById("category-filter").value;
+            const statusVal = document.getElementById("status-filter").value;
+
+            const filtered = listFeedbacksCache.filter(m => {
+                const name = (m.user_name || m.name || "").toLowerCase();
+                const email = (m.user_email || m.email || "").toLowerCase();
+                const message = (m.message || "").toLowerCase();
+                const category = m.category || "general";
+                const status = m.status || "new";
+
+                const matchSearch = !searchVal || name.includes(searchVal) || email.includes(searchVal) || message.includes(searchVal);
+                const matchCat = !catVal || category === catVal;
+                const matchStatus = !statusVal || status === statusVal;
+                return matchSearch && matchCat && matchStatus;
+            });
+
+            afficherTableauFeedbacks(filtered);
+        }
+
+        document.getElementById("modal-delete-btn").addEventListener("click", () => {
+            if (currentModalFeedbackId) demanderSuppression([currentModalFeedbackId]);
+        });
+        document.getElementById("bulk-delete-btn").addEventListener("click", () => {
+            demanderSuppression([...selectedIds]);
+        });
+        document.getElementById("bulk-cancel-btn").addEventListener("click", () => {
+            selectedIds.clear();
+            filtrerEtAfficher();
+        });
+        document.getElementById("select-all").addEventListener("change", (e) => {
+            document.querySelectorAll(".row-select").forEach(cb => {
+                cb.checked = e.target.checked;
+                const id = String(cb.dataset.id);
+                if (e.target.checked) selectedIds.add(id); else selectedIds.delete(id);
+            });
+            majBarreSelection();
+        });
+        confirmOkBtn.addEventListener("click", executerSuppression);
+        document.getElementById("confirm-cancel").addEventListener("click", fermerConfirmation);
+        document.getElementById("confirm-close").addEventListener("click", fermerConfirmation);
+        confirmModal.addEventListener("click", (e) => {
+            if (e.target === confirmModal) fermerConfirmation();
+        });
+
+        document.getElementById("feedback-search-input").addEventListener("input", filtrerEtAfficher);
+        document.getElementById("category-filter").addEventListener("change", filtrerEtAfficher);
+        document.getElementById("status-filter").addEventListener("change", filtrerEtAfficher);
+
+        injecterComposants();
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                chargerProfilNavbar(null, user);
+                chargerTousLesFeedbacks();
+            }
+        });
+    </script>
+</body>
+
+</html>

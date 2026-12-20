@@ -5,7 +5,10 @@ import {
     FacebookAuthProvider,
     GithubAuthProvider,
     onAuthStateChanged,
-    signOut
+    signOut,
+    sendPasswordResetEmail,
+    getAdditionalUserInfo,
+    deleteUser
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { auth } from "/assets/js/firebase.js";
 import { api } from "/assets/js/api.js";
@@ -43,7 +46,6 @@ const getPostLoginRedirect = () => {
         return "/account.html";
     }
 
-    // Autoriser uniquement les redirections internes au domaine.
     try {
         const target = new URL(redirect, window.location.origin);
         if (target.origin !== window.location.origin) return "/account.html";
@@ -158,6 +160,61 @@ const maybeSendLoginSecurityAlert = async (user, reason = "connexion") => {
     await sendSecurityAlertEmail(user.email, firstName, reason);
 };
 
+const handleSocialLogin = async (provider, providerLabel) => {
+    handlingLogin = true;
+    feedback.textContent = "";
+    feedback.className = "feedback";
+
+    try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        const additionalInfo = getAdditionalUserInfo(result);
+
+        if (additionalInfo?.isNewUser) {
+            try {
+                await deleteUser(user);
+            } catch (_) {
+                try {
+                    await signOut(auth);
+                } catch (_) { }
+            }
+
+            feedback.textContent = `Aucun compte Firebase n'est lié à ce profil ${providerLabel}. Crée d'abord un compte avec ton e-mail et un mot de passe. Si tu viens de changer ton mot de passe, connecte-toi par e-mail puis re-lie ${providerLabel} dans les paramètres de ton compte.`;
+            feedback.classList.add("error");
+            return;
+        }
+
+        let firstName = "Artiste";
+        try {
+            const userData = await api.get(`/api/users/${user.uid}`);
+            if (userData?.firstName) {
+                firstName = userData.firstName;
+            } else if (userData?.email) {
+                firstName = userData.email.split("@")[0];
+            }
+        } catch (err) {
+            console.error("Erreur récupération nom utilisateur:", err);
+        }
+
+        feedback.textContent = "Connexion réussie. Redirection...";
+        feedback.classList.add("success");
+
+        setTimeout(() => redirectAfterLogin(), 500);
+        if (user.email) {
+            await sendSecurityAlertEmail(user.email, firstName, `connexion ${providerLabel}`);
+        }
+    } catch (error) {
+        if (error?.code === "auth/account-exists-with-different-credential") {
+            feedback.textContent = `Un compte existe déjà avec cette adresse e-mail. Connecte-toi avec ton e-mail et ton mot de passe. Si tu viens de changer ton mot de passe, tu dois re-lier ${providerLabel} depuis ton espace compte.`;
+        } else if (error?.code !== "auth/popup-closed-by-user") {
+            feedback.textContent = `Échec de la connexion ${providerLabel}.`;
+        }
+        feedback.classList.add("error");
+    } finally {
+        handlingLogin = false;
+    }
+};
+
 onAuthStateChanged(auth, async (user) => {
     if (user && !awaitingTotp && !handlingLogin) {
         const valid = await ensureValidSession(user);
@@ -188,16 +245,10 @@ form?.addEventListener("submit", async (event) => {
             const user = userCredential.user;
 
             let isTotpEnabled = false;
-            let firstName = "Artiste";
             try {
                 const userData = await api.get(`/api/users/${user.uid}`);
-                if (userData) {
-                    if (userData.authMethod === "totp" || userData.totpEnabled === true) {
-                        isTotpEnabled = true;
-                    }
-                    if (userData.firstName) {
-                        firstName = userData.firstName;
-                    }
+                if (userData && (userData.authMethod === "totp" || userData.totpEnabled === true)) {
+                    isTotpEnabled = true;
                 }
             } catch (err) {
                 console.error("Erreur récupération utilisateur D1:", err);
@@ -218,7 +269,6 @@ form?.addEventListener("submit", async (event) => {
                 return;
             }
 
-            // Envoi de l'alerte de sécurité (connexion directe validée)
             await maybeSendLoginSecurityAlert(user, "connexion");
 
             feedback.textContent = "Connexion réussie. Redirection...";
@@ -241,7 +291,6 @@ form?.addEventListener("submit", async (event) => {
                 console.error("Erreur récupération prénom:", err);
             }
 
-            // Envoi de l'alerte de sécurité après validation TOTP
             const targetEmail = auth.currentUser?.email || cachedEmail;
             if (targetEmail) {
                 const key = getSessionSecurityKey(auth.currentUser?.uid || "unknown");
@@ -264,135 +313,18 @@ form?.addEventListener("submit", async (event) => {
     }
 });
 
-googleBtn?.addEventListener("click", async () => {
-    handlingLogin = true;
-    feedback.textContent = "";
-    feedback.className = "feedback";
-    const provider = new GoogleAuthProvider();
-
-    try {
-        const result = await signInWithPopup(auth, provider);
-        const user = result.user;
-
-        let firstName = "Artiste";
-        try {
-            const userData = await api.get(`/api/users/${user.uid}`);
-            if (userData?.firstName) {
-                firstName = userData.firstName;
-            } else if (userData?.email) {
-                firstName = userData.email.split("@")[0];
-            }
-        } catch (err) {
-            console.error("Erreur récupération nom utilisateur:", err);
-        }
-
-        feedback.textContent = "Connexion réussie. Redirection...";
-        feedback.classList.add("success");
-
-        // Redirection différée pour s'assurer que le message s'affiche
-        setTimeout(() => {
-            redirectAfterLogin();
-        }, 500);
-
-        // Envoi de l'alerte de sécurité (connexion Google)
-        await sendSecurityAlertEmail(user.email, firstName, "connexion Google");
-
-    } catch (error) {
-        feedback.textContent = "Échec de la connexion Google.";
-        feedback.classList.add("error");
-    } finally {
-        handlingLogin = false;
-    }
+googleBtn?.addEventListener("click", () => {
+    handleSocialLogin(new GoogleAuthProvider(), "Google");
 });
-githubBtn?.addEventListener("click", async () => {
-    handlingLogin = true;
-    feedback.textContent = "";
-    feedback.className = "feedback";
+
+githubBtn?.addEventListener("click", () => {
     const provider = new GithubAuthProvider();
     provider.addScope("user:email");
-
-    try {
-        const result = await signInWithPopup(auth, provider);
-        const user = result.user;
-
-        let firstName = "Artiste";
-        try {
-            const userData = await api.get(`/api/users/${user.uid}`);
-            if (userData?.firstName) {
-                firstName = userData.firstName;
-            } else if (userData?.email) {
-                firstName = userData.email.split("@")[0];
-            }
-        } catch (err) {
-            console.error("Erreur récupération nom utilisateur:", err);
-        }
-
-        feedback.textContent = "Connexion réussie. Redirection...";
-        feedback.classList.add("success");
-
-        setTimeout(() => {
-            redirectAfterLogin();
-        }, 500);
-
-        if (user.email) {
-            await sendSecurityAlertEmail(user.email, firstName, "connexion GitHub");
-        }
-
-    } catch (error) {
-        if (error?.code === "auth/account-exists-with-different-credential") {
-            feedback.textContent = "Un compte existe déjà avec cette adresse e-mail via une autre méthode.";
-        } else if (error?.code !== "auth/popup-closed-by-user") {
-            feedback.textContent = "Échec de la connexion GitHub.";
-        }
-        feedback.classList.add("error");
-    } finally {
-        handlingLogin = false;
-    }
+    handleSocialLogin(provider, "GitHub");
 });
 
-facebookBtn?.addEventListener("click", async () => {
-    handlingLogin = true;
-    feedback.textContent = "";
-    feedback.className = "feedback";
-    const provider = new FacebookAuthProvider();
-
-    try {
-        const result = await signInWithPopup(auth, provider);
-        const user = result.user;
-
-        let firstName = "Artiste";
-        try {
-            const userData = await api.get(`/api/users/${user.uid}`);
-            if (userData?.firstName) {
-                firstName = userData.firstName;
-            } else if (userData?.email) {
-                firstName = userData.email.split("@")[0];
-            }
-        } catch (err) {
-            console.error("Erreur récupération nom utilisateur:", err);
-        }
-
-        feedback.textContent = "Connexion réussie. Redirection...";
-        feedback.classList.add("success");
-
-        setTimeout(() => {
-            redirectAfterLogin();
-        }, 500);
-
-        if (user.email) {
-            await sendSecurityAlertEmail(user.email, firstName, "connexion Facebook");
-        }
-
-    } catch (error) {
-        if (error?.code === "auth/account-exists-with-different-credential") {
-            feedback.textContent = "Un compte existe déjà avec cette adresse e-mail via une autre méthode (Google ou mot de passe).";
-        } else if (error?.code !== "auth/popup-closed-by-user") {
-            feedback.textContent = "Échec de la connexion Facebook.";
-        }
-        feedback.classList.add("error");
-    } finally {
-        handlingLogin = false;
-    }
+facebookBtn?.addEventListener("click", () => {
+    handleSocialLogin(new FacebookAuthProvider(), "Facebook");
 });
 
 async function ensureValidSession(user) {
@@ -407,3 +339,78 @@ async function ensureValidSession(user) {
         return false;
     }
 }
+
+const forgotBtn = document.getElementById("forgot-password-btn");
+let resetModal = null;
+
+const openForgotPasswordModal = () => {
+    if (!resetModal) {
+        resetModal = document.createElement("div");
+        resetModal.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.55);backdrop-filter:blur(8px);padding:1rem;";
+        resetModal.innerHTML = `
+          <div style="background:#fffaf0;border:1px solid rgba(116,84,35,0.22);border-radius:28px;padding:1.8rem;width:min(440px,100%);box-shadow:0 20px 50px rgba(0,0,0,0.25);display:grid;gap:0.8rem;">
+            <h2 style="color:#d0a75a;margin:0;font-size:1.3rem;">Mot de passe oublié</h2>
+            <p style="color:#5c4a2d;font-size:0.88rem;margin:0;">Saisis ton adresse e-mail pour recevoir un lien de réinitialisation Firebase.</p>
+            <p style="color:#8a5a18;background:rgba(220,168,84,0.14);border:1px solid rgba(220,168,84,0.35);border-radius:14px;padding:0.65rem 0.85rem;font-size:0.8rem;line-height:1.45;margin:0;">
+              Par sécurité, réinitialiser ton mot de passe dissocie Google, GitHub et Facebook de ton compte. Après t'être reconnecté par e-mail, pense à les re-lier dans ton espace compte.
+            </p>
+            <input type="email" id="fp-email" placeholder="ton@email.com" required>
+            <p id="fp-feedback" class="feedback" style="margin:0;"></p>
+            <div style="display:flex;gap:0.5rem;margin-top:0.3rem;">
+              <button type="button" id="fp-cancel" style="flex:1;padding:0.7rem;border-radius:999px;border:1px solid rgba(116,84,35,0.25);background:#fff;cursor:pointer;font-weight:600;color:#2b2112;">Annuler</button>
+              <button type="button" id="fp-submit" style="flex:1;padding:0.7rem;border-radius:999px;border:none;background:linear-gradient(135deg,#dca854,#bd8a36);color:#fff;cursor:pointer;font-weight:700;">Envoyer le lien</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(resetModal);
+
+        const fpEmail = resetModal.querySelector("#fp-email");
+        const fpFeedback = resetModal.querySelector("#fp-feedback");
+        const fpSubmit = resetModal.querySelector("#fp-submit");
+        const fpCancel = resetModal.querySelector("#fp-cancel");
+
+        fpCancel.addEventListener("click", () => resetModal.classList.add("is-hidden"));
+
+        fpSubmit.addEventListener("click", async () => {
+            fpFeedback.textContent = "";
+            fpFeedback.className = "feedback";
+            const email = fpEmail.value.trim();
+
+            if (!email || !email.includes("@")) {
+                fpFeedback.textContent = "Adresse e-mail invalide.";
+                fpFeedback.classList.add("error");
+                return;
+            }
+
+            fpSubmit.disabled = true;
+            try {
+                await sendPasswordResetEmail(auth, email);
+                fpFeedback.textContent = "Lien envoyé ! Vérifie ta boîte mail (et les spams). Une fois ton mot de passe modifié, reconnecte-toi par e-mail et re-lie Google, GitHub ou Facebook dans ton compte.";
+                fpFeedback.classList.add("success");
+                setTimeout(() => resetModal.classList.add("is-hidden"), 4500);
+            } catch (err) {
+                if (err?.code === "auth/invalid-email") {
+                    fpFeedback.textContent = "Adresse e-mail invalide.";
+                } else if (err?.code === "auth/user-not-found") {
+                    fpFeedback.textContent = "Aucun compte trouvé avec cet e-mail.";
+                } else if (err?.code === "auth/too-many-requests") {
+                    fpFeedback.textContent = "Trop de tentatives. Réessaie plus tard.";
+                } else {
+                    fpFeedback.textContent = "Impossible d'envoyer le lien de réinitialisation.";
+                }
+                fpFeedback.classList.add("error");
+            } finally {
+                fpSubmit.disabled = false;
+            }
+        });
+    } else {
+        const fpFeedback = resetModal.querySelector("#fp-feedback");
+        if (fpFeedback) {
+            fpFeedback.textContent = "";
+            fpFeedback.className = "feedback";
+        }
+        resetModal.classList.remove("is-hidden");
+    }
+};
+
+forgotBtn?.addEventListener("click", openForgotPasswordModal);

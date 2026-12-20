@@ -5,6 +5,43 @@ import {
 import { auth } from "/assets/js/firebase.js";
 import { api } from "/assets/js/api.js";
 
+// ============================================================================
+// VALIDATION & CHECKLIST ANIMÉE DU MOT DE PASSE
+// ============================================================================
+const PASSWORD_RULES = [
+    { id: "length", label: "Au moins 8 caractères", test: (v) => v.length >= 8 },
+    { id: "upper", label: "Une majuscule (A-Z)", test: (v) => /[A-Z]/.test(v) },
+    { id: "lower", label: "Une minuscule (a-z)", test: (v) => /[a-z]/.test(v) },
+    { id: "number", label: "Un chiffre (0-9)", test: (v) => /[0-9]/.test(v) },
+    { id: "special", label: "Un caractère spécial (!@#$...)", test: (v) => /[^A-Za-z0-9]/.test(v) }
+];
+
+const isStrongPassword = (value = "") => PASSWORD_RULES.every((rule) => rule.test(value));
+
+const attachPasswordChecklist = (inputEl, containerAfterEl = inputEl) => {
+    if (!inputEl || !containerAfterEl) return;
+
+    const list = document.createElement("ul");
+    list.className = "pwd-checklist";
+    list.innerHTML = PASSWORD_RULES.map(
+        (rule) => `<li class="pwd-rule" data-rule="${rule.id}"><span class="pwd-icon">✓</span><span>${rule.label}</span></li>`
+    ).join("");
+
+    containerAfterEl.insertAdjacentElement("afterend", list);
+
+    const update = () => {
+        const val = inputEl.value || "";
+        PASSWORD_RULES.forEach((rule) => {
+            const item = list.querySelector(`[data-rule="${rule.id}"]`);
+            if (!item) return;
+            item.classList.toggle("is-valid", rule.test(val));
+        });
+    };
+
+    inputEl.addEventListener("input", update);
+    update();
+};
+
 const form = document.getElementById("signin-form");
 const feedback = document.getElementById("feedback");
 const steps = Array.from(document.querySelectorAll(".form-step"));
@@ -17,6 +54,9 @@ const addressInput = document.getElementById("address");
 const cityInput = document.getElementById("city");
 const postalCodeInput = document.getElementById("postal-code");
 const addressSuggestions = document.getElementById("address-suggestions");
+
+// Attache la checklist animée au champ mot de passe
+attachPasswordChecklist(document.getElementById("password"));
 
 let currentStep = 0;
 let addressFeatures = [];
@@ -221,8 +261,8 @@ form?.addEventListener("submit", async (event) => {
             if (password !== passwordConfirm) {
                 throw new Error("Les mots de passe ne correspondent pas.");
             }
-            if (password.length < 6) {
-                throw new Error("Le mot de passe doit faire au moins 6 caractères.");
+            if (!isStrongPassword(password)) {
+                throw new Error("Le mot de passe doit contenir min. 8 caractères, 1 majuscule, 1 minuscule, 1 chiffre et 1 caractère spécial.");
             }
 
             const credential = await createUserWithEmailAndPassword(auth, email, password);

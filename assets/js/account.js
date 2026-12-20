@@ -13,6 +13,43 @@ import {
 import { auth } from "/assets/js/firebase.js";
 import { api } from "/assets/js/api.js";
 
+// ============================================================================
+// VALIDATION & CHECKLIST ANIMÉE DU MOT DE PASSE
+// ============================================================================
+const PASSWORD_RULES = [
+    { id: "length", label: "Au moins 8 caractères", test: (v) => v.length >= 8 },
+    { id: "upper", label: "Une majuscule (A-Z)", test: (v) => /[A-Z]/.test(v) },
+    { id: "lower", label: "Une minuscule (a-z)", test: (v) => /[a-z]/.test(v) },
+    { id: "number", label: "Un chiffre (0-9)", test: (v) => /[0-9]/.test(v) },
+    { id: "special", label: "Un caractère spécial (!@#$...)", test: (v) => /[^A-Za-z0-9]/.test(v) }
+];
+
+const isStrongPassword = (value = "") => PASSWORD_RULES.every((rule) => rule.test(value));
+
+const attachPasswordChecklist = (inputEl, containerAfterEl = inputEl) => {
+    if (!inputEl || !containerAfterEl) return;
+
+    const list = document.createElement("ul");
+    list.className = "pwd-checklist";
+    list.innerHTML = PASSWORD_RULES.map(
+        (rule) => `<li class="pwd-rule" data-rule="${rule.id}"><span class="pwd-icon">✓</span><span>${rule.label}</span></li>`
+    ).join("");
+
+    containerAfterEl.insertAdjacentElement("afterend", list);
+
+    const update = () => {
+        const val = inputEl.value || "";
+        PASSWORD_RULES.forEach((rule) => {
+            const item = list.querySelector(`[data-rule="${rule.id}"]`);
+            if (!item) return;
+            item.classList.toggle("is-valid", rule.test(val));
+        });
+    };
+
+    inputEl.addEventListener("input", update);
+    update();
+};
+
 const profileForm = document.getElementById("account-form");
 const emailForm = document.getElementById("email-change-form");
 const passwordForm = document.getElementById("password-change-form");
@@ -73,7 +110,8 @@ const currentPasswordInput = document.getElementById("current-password");
 const newPasswordInput = document.getElementById("new-password");
 const confirmPasswordInput = document.getElementById("confirm-password");
 
-const isStrongPassword = (value) => Boolean(value && value.length >= 6);
+// Attache la checklist animée au champ nouveau mot de passe
+attachPasswordChecklist(newPasswordInput);
 
 const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
 const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
@@ -611,7 +649,7 @@ passwordForm?.addEventListener("submit", async (event) => {
     }
 
     if (!isStrongPassword(newPassword)) {
-        setPasswordFeedback("Le mot de passe doit contenir au moins 6 caractères.", "error");
+        setPasswordFeedback("Le mot de passe doit contenir min. 8 caractères, 1 majuscule, 1 minuscule, 1 chiffre et 1 caractère spécial.", "error");
         return;
     }
 
@@ -629,6 +667,7 @@ passwordForm?.addEventListener("submit", async (event) => {
         currentPasswordInput.value = "";
         newPasswordInput.value = "";
         confirmPasswordInput.value = "";
+        newPasswordInput.dispatchEvent(new Event("input"));
 
         setPasswordFeedback("Mot de passe modifié avec succès ! Un e-mail d'alerte vous a été envoyé.", "success");
         setTimeout(() => setPasswordFeedback("", ""), 6000);
@@ -959,7 +998,6 @@ onAuthStateChanged(auth, async (user) => {
     if (pendingEmailChange && pendingEmailChange.uid !== user.uid) {
         clearPendingEmailChange();
     }
-
 
     if (userUid) userUid.textContent = user.uid || "Non disponible";
     updateGoogleLinkUI(user);

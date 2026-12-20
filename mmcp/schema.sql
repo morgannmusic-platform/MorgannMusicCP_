@@ -175,3 +175,16 @@ CREATE INDEX IF NOT EXISTS idx_versions_date ON versions(date DESC);
 CREATE INDEX IF NOT EXISTS idx_withdrawals_user_uid ON withdrawals(user_uid);
 CREATE INDEX IF NOT EXISTS idx_finances_user_uid ON finances(user_uid);
 CREATE INDEX IF NOT EXISTS idx_notifications_user_uid ON notifications(user_uid);
+
+
+CREATE TABLE IF NOT EXISTS feedbacks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_email TEXT,
+  user_name TEXT,
+  category TEXT DEFAULT 'general',
+  rating INTEGER,
+  message TEXT NOT NULL,
+  page_url TEXT,
+  status TEXT DEFAULT 'new',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Newsletter Builder | MMCP Admin</title>
+    <link rel="stylesheet" href="admin.css" />
+    <style>
+        body,
+        p,
+        span,
+        label,
+        h2,
+        h3,
+        h4,
+        input,
+        select,
+        textarea,
+        div {
+            color: #0f172a !important;
+        }
+
+        .page-header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .tabs-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 22px;
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            background: rgba(232, 232, 232, 0.3);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #0f172a !important;
+            border-radius: 30px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn.active {
+            background-color: #FC8FB0 !important;
+            color: #0f172a !important;
+            border-color: #FC8FB0;
+        }
+
+        .builder-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 1120px) {
+            .builder-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-card {
+            padding: 30px;
+            background-color: rgba(232, 232, 232, 0.349);
+            backdrop-filter: blur(62px);
+            -webkit-backdrop-filter: blur(62px);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            border-radius: 34px;
+            box-shadow: 0 0 12px rgba(0, 0, 0, 0.15);
+            box-sizing: border-box;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a !important;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            font-size: 14px;
+            outline: none;
+            color: #0f172a !important;
+            box-sizing: border-box;
+            transition: border-color 0.2s, background-color 0.2s;
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            border-color: #FC8FB0;
+            background-color: #ffffff;
+        }
+
+        textarea.form-control {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 640px) {
+            .form-grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .btn-submit {
+            padding: 12px 24px;
+            border: none;
+            background-color: #FC8FB0;
+            color: #0f172a !important;
+            font-weight: 800;
+            font-size: 13px;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(252, 143, 176, 0.4);
+            transition: transform 0.2s, background-color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            background-color: #f6729a;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            padding: 9px 16px;
+            border: 1px solid rgba(189, 189, 189, 0.6);
+            background: rgba(255, 255, 255, 0.85);
+            color: #0f172a !important;
+            font-weight: 700;
+            font-size: 12px;
+            border-radius: 50px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #ffffff;
+            border-color: #FC8FB0;
+        }
+
+        .btn-danger {
+            padding: 7px 14px;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            background: rgba(254, 226, 226, 0.9);
+            color: #991b1b !important;
+            font-weight: 700;
+            font-size: 12px;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.62);
+            border: 1px solid rgba(189, 189, 189, 0.45);
+            border-radius: 24px;
+            padding: 16px 18px;
+            margin-bottom: 12px;
+        }
+
+        .feature-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+
+        .releases-toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .releases-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 440px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .release-pick-card {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.68);
+            border: 1px solid rgba(189, 189, 189, 0.45);
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .release-pick-card:hover {
+            background: rgba(255, 255, 255, 0.92);
+            border-color: #FC8FB0;
+        }
+
+        .release-pick-card.selected {
+            background: rgba(252, 143, 176, 0.22);
+            border-color: #FC8FB0;
+            box-shadow: 0 0 0 2px rgba(252, 143, 176, 0.25);
+        }
+
+        .release-pick-card input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #FC8FB0;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .release-thumb {
+            width: 54px;
+            height: 54px;
+            border-radius: 14px;
+            object-fit: cover;
+            background: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            flex-shrink: 0;
+        }
+
+        .release-meta {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .release-title {
+            font-size: 14px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .release-sub {
+            font-size: 12px;
+            opacity: 0.8;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-top: 2px;
+        }
+
+        .badge-status {
+            padding: 2px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #ffffff !important;
+            display: inline-block;
+        }
+
+        .status-direct {
+            background: #22c55e;
+        }
+
+        .status-verification {
+            background: #f59e0b;
+        }
+
+        .status-livree {
+            background: #6366f1;
+        }
+
+        .status-retrait {
+            background: #ef4444;
+        }
+
+        .status-brouillon {
+            background: #94a3b8;
+        }
+
+        .preview-sticky {
+            position: sticky;
+            top: 20px;
+        }
+
+        .preview-stage {
+            background: rgba(248, 255, 231, 0.72);
+            border: 1px solid rgba(189, 189, 189, 0.45);
+            border-radius: 26px;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            overflow: auto;
+        }
+
+        .preview-frame {
+            width: 100%;
+            max-width: 620px;
+            height: 760px;
+            border: none;
+            border-radius: 20px;
+            background: #ffffff;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+            transition: max-width 0.22s ease;
+        }
+
+        .preview-frame.mobile {
+            max-width: 390px;
+        }
+
+        .code-box {
+            width: 100%;
+            height: 760px;
+            overflow: auto;
+            background: #0f172a;
+            color: #f8ffe7 !important;
+            border-radius: 20px;
+            padding: 18px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.55;
+            white-space: pre;
+            box-sizing: border-box;
+        }
+
+        .status-note {
+            font-size: 12px;
+            opacity: 0.78;
+            margin-top: 6px;
+        }
+
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: #0f172a;
+            color: #ffffff !important;
+            padding: 12px 20px;
+            border-radius: 14px;
+            font-size: 14px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+
+            <div class="page-header-actions">
+                <div>
+                    <h2 class="page-title" style="margin: 0;">Newsletter Builder</h2>
+                    <p style="font-size: 14px; margin-top: 4px;">
+                        Composez la newsletter MMCP avec les vraies sorties du catalogue D1 et exportez
+                        <code>mail.html</code>.
+                    </p>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <a href="envoie.html" class="btn-secondary">📨 Centre d'Envois</a>
+                    <a href="sorties.html" class="btn-secondary">💿 Catalogue Sorties</a>
+                    <button type="button" id="copy-html-btn" class="btn-secondary">📋 Copier HTML</button>
+                    <button type="button" id="download-html-btn" class="btn-submit">⬇ Télécharger mail.html</button>
+                </div>
+            </div>
+
+            <div class="builder-grid">
+                <div>
+                    <div class="form-card">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="edition-label">Édition / Mois</label>
+                                <input type="text" id="edition-label" class="form-control" value="Décembre 2026" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="newsletter-subject">Objet de l'e-mail</label>
+                                <input type="text" id="newsletter-subject" class="form-control"
+                                    value="Nouveautés & Sorties MMCP — Décembre 2026" />
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="main-title">Nouveauté principale — Titre</label>
+                            <input type="text" id="main-title" class="form-control"
+                                value="Centre d'Envois unifié & prévisualisation instantanée" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="main-description">Nouveauté principale — Description</label>
+                            <textarea id="main-description"
+                                class="form-control">Retrouvez désormais vos e-mails transactionnels, campagnes marketing et messages directs dans un seul flux, avec un rendu HTML fidèle à l'univers MMCP.</textarea>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label" for="main-cta-label">Bouton CTA (optionnel)</label>
+                                <input type="text" id="main-cta-label" class="form-control"
+                                    value="Découvrir sur MMCP" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="main-cta-url">Lien CTA</label>
+                                <input type="url" id="main-cta-url" class="form-control" value="https://mm-cp.uk" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-card">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;">
+                            <h3 style="margin: 0; font-size: 16px;">Autres nouveautés</h3>
+                            <button type="button" id="add-feature-btn" class="btn-secondary">+ Ajouter</button>
+                        </div>
+                        <div id="features-list"></div>
+                    </div>
+
+                    <div class="form-card">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
+                            <div>
+                                <h3 style="margin: 0; font-size: 16px;">Sorties du catalogue (API
+                                    <code>/api/releases</code>)</h3>
+                                <div id="releases-status-note" class="status-note">Chargement des sorties...</div>
+                            </div>
+                            <button type="button" id="reload-releases-btn" class="btn-secondary">🔄 Actualiser</button>
+                        </div>
+
+                        <div class="releases-toolbar">
+                            <input type="text" id="release-search" class="form-control"
+                                style="flex: 1; min-width: 190px;" placeholder="Filtrer par titre, artiste, UPC..." />
+                            <select id="release-window" class="form-control" style="width: auto; min-width: 195px;">
+                                <option value="2months" selected>2 derniers mois (filtre)</option>
+                                <option value="all">Toutes les sorties</option>
+                            </select>
+                        </div>
+
+                        <div id="releases-list" class="releases-list"></div>
+                    </div>
+                </div>
+
+                <div class="preview-sticky">
+                    <div class="form-card">
+                        <div class="tabs-container" style="justify-content: space-between; margin-bottom: 16px;">
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <button type="button" id="view-preview-btn" class="tab-btn active">👁 Aperçu
+                                    live</button>
+                                <button type="button" id="view-code-btn" class="tab-btn">&lt;/&gt; Code
+                                    mail.html</button>
+                            </div>
+                            <div id="viewport-btns" style="display: flex; gap: 8px;">
+                                <button type="button" id="vp-desktop-btn" class="tab-btn active">Desktop</button>
+                                <button type="button" id="vp-mobile-btn" class="tab-btn">Mobile</button>
+                            </div>
+                        </div>
+
+                        <div class="preview-stage">
+                            <iframe id="email-preview-frame" class="preview-frame" title="Aperçu newsletter"></iframe>
+                            <pre id="email-code-view" class="code-box" style="display: none;"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { api } from "/assets/js/api.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        const WORKER_BASE = "https://api.worker.mm-cp.uk";
+        const DEFAULT_COVER = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="100%" height="100%" fill="%23e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="16" fill="%2364748b">MMCP</text></svg>`;
+
+        const state = {
+            edition: "Décembre 2026",
+            subject: "Nouveautés & Sorties MMCP — Décembre 2026",
+            mainTitle: "Centre d'Envois unifié & prévisualisation instantanée",
+            mainDescription: "Retrouvez désormais vos e-mails transactionnels, campagnes marketing et messages directs dans un seul flux, avec un rendu HTML fidèle à l'univers MMCP.",
+            ctaLabel: "Découvrir sur MMCP",
+            ctaUrl: "https://mm-cp.uk",
+            features: [
+                { id: "f1", title: "Pièces jointes avec aperçu intégré", description: "Visualisez PDF, audios, images et documents directement dans l'historique." },
+                { id: "f2", title: "Permissions de réponse granulaires", description: "Activez ou verrouillez la réponse utilisateur et l'obligation de joindre un fichier." }
+            ],
+            releases: [],
+            selectedReleaseIds: new Set(),
+            search: "",
+            windowFilter: "2months",
+            viewMode: "preview",
+            viewport: "desktop"
+        };
+
+        const els = {
+            edition: document.getElementById("edition-label"),
+            subject: document.getElementById("newsletter-subject"),
+            mainTitle: document.getElementById("main-title"),
+            mainDescription: document.getElementById("main-description"),
+            ctaLabel: document.getElementById("main-cta-label"),
+            ctaUrl: document.getElementById("main-cta-url"),
+            featuresList: document.getElementById("features-list"),
+            addFeatureBtn: document.getElementById("add-feature-btn"),
+            reloadReleasesBtn: document.getElementById("reload-releases-btn"),
+            releaseSearch: document.getElementById("release-search"),
+            releaseWindow: document.getElementById("release-window"),
+            releasesStatusNote: document.getElementById("releases-status-note"),
+            releasesList: document.getElementById("releases-list"),
+            viewPreviewBtn: document.getElementById("view-preview-btn"),
+            viewCodeBtn: document.getElementById("view-code-btn"),
+            viewportBtns: document.getElementById("viewport-btns"),
+            vpDesktopBtn: document.getElementById("vp-desktop-btn"),
+            vpMobileBtn: document.getElementById("vp-mobile-btn"),
+            previewFrame: document.getElementById("email-preview-frame"),
+            codeView: document.getElementById("email-code-view"),
+            copyBtn: document.getElementById("copy-html-btn"),
+            downloadBtn: document.getElementById("download-html-btn")
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function sanitizeUrl(url) {
+            const val = String(url ?? "").trim();
+            if (/^(https?:\/\/|mailto:|data:image\/svg\+xml)/i.test(val)) return val;
+            return "https://mm-cp.uk";
+        }
+
+        function obtenirUrlPochette(rawUrl) {
+            if (!rawUrl) return DEFAULT_COVER;
+            if (/^(https?:\/\/|data:)/i.test(rawUrl)) return rawUrl;
+            if (typeof api.fileUrl === "function") return api.fileUrl(rawUrl);
+            const clean = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
+            const base = (api.baseUrl || WORKER_BASE).replace(/\/$/, "");
+            return `${base}${clean}`;
+        }
+
+        function getStatusBadgeClass(status) {
+            const s = String(status || "").toLowerCase();
+            if (s === "direct" || s === "publié" || s === "live") return "status-direct";
+            if (s === "livrée" || s === "livre" || s === "valide") return "status-livree";
+            if (s === "retrait" || s === "retiré") return "status-retrait";
+            if (s === "brouillon") return "status-brouillon";
+            return "status-verification";
+        }
+
+        function showToast(message) {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            toast.className = "toast";
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3200);
+        }
+
+        function getCutoffDate() {
+            const d = new Date();
+            d.setMonth(d.getMonth() - 2);
+            return d;
+        }
+
+        function getFilteredReleases() {
+            const cutoff = getCutoffDate();
+            const q = state.search.trim().toLowerCase();
+
+            return state.releases.filter((rel) => {
+                if (state.windowFilter === "2months") {
+                    const rawDate = rel.releaseDate || rel.dateRelease || rel.createdAt || "";
+                    const parsed = rawDate ? new Date(rawDate) : null;
+                    if (parsed && !Number.isNaN(parsed.getTime()) && parsed < cutoff) {
+                        return false;
+                    }
+                }
+                if (!q) return true;
+                const haystack = [
+                    rel.title, rel.titre,
+                    rel.artistName, rel.artist, rel.artiste,
+                    rel.upc, rel.format, rel.type
+                ].join(" ").toLowerCase();
+                return haystack.includes(q);
+            });
+        }
+
+        async function chargerSortiesCatalogue() {
+            els.releasesStatusNote.textContent = "Chargement du catalogue D1...";
+            try {
+                const res = await api.get("/api/releases");
+                const rawList = Array.isArray(res) ? res : (res?.releases || res?.data || []);
+                state.releases = Array.isArray(rawList) ? rawList : [];
+
+                if (state.selectedReleaseIds.size === 0 && state.releases.length > 0) {
+                    const filtered = getFilteredReleases();
+                    const initial = (filtered.length ? filtered : state.releases).slice(0, 3);
+                    initial.forEach((r) => {
+                        if (r.id !== undefined && r.id !== null) state.selectedReleaseIds.add(String(r.id));
+                    });
+                }
+
+                els.releasesStatusNote.textContent = `${state.releases.length} sortie(s) chargée(s) depuis /api/releases.`;
+                renderReleasesList();
+                renderPreviewAndCode();
+            } catch (err) {
+                console.error("Erreur chargement sorties :", err);
+                els.releasesStatusNote.textContent = "Impossible de charger /api/releases (vérifiez la session admin).";
+                els.releasesList.innerHTML = `<p style="font-size:13px; opacity:0.75;">Aucune sortie chargée.</p>`;
+            }
+        }
+
+        function renderReleasesList() {
+            const list = getFilteredReleases();
+            if (list.length === 0) {
+                els.releasesList.innerHTML = `<p style="font-size:13px; opacity:0.75;">Aucune sortie ne correspond aux filtres.</p>`;
+                return;
+            }
+
+            els.releasesList.innerHTML = "";
+            list.forEach((rel) => {
+                const id = String(rel.id ?? "");
+                const title = rel.title || rel.titre || "Sans titre";
+                const artist = rel.artistName || rel.artist || rel.artiste || "Artiste inconnu";
+                const format = rel.format || rel.type || "Single";
+                const status = rel.status || "Vérification MMCP";
+                const dateStr = rel.releaseDate || rel.dateRelease || "—";
+                const cover = obtenirUrlPochette(rel.coverUrl || rel.cover_url || rel.pochetteUrl || rel.cover);
+                const checked = state.selectedReleaseIds.has(id);
+
+                const card = document.createElement("label");
+                card.className = `release-pick-card ${checked ? "selected" : ""}`;
+
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = checked;
+                checkbox.addEventListener("change", () => {
+                    if (checkbox.checked) state.selectedReleaseIds.add(id);
+                    else state.selectedReleaseIds.delete(id);
+                    renderReleasesList();
+                    renderPreviewAndCode();
+                });
+
+                const img = document.createElement("img");
+                img.className = "release-thumb";
+                img.src = cover;
+                img.alt = title;
+                img.onerror = () => { img.src = DEFAULT_COVER; };
+
+                const meta = document.createElement("div");
+                meta.className = "release-meta";
+                meta.innerHTML = `
+                    <div class="release-title">${escapeHtml(title)}</div>
+                    <div class="release-sub">
+                        <span>${escapeHtml(artist)}</span>
+                        <span>• ${escapeHtml(format)}</span>
+                        <span>• ${escapeHtml(dateStr)}</span>
+                        <span class="badge-status ${getStatusBadgeClass(status)}">${escapeHtml(status)}</span>
+                    </div>
+                `;
+
+                card.appendChild(checkbox);
+                card.appendChild(img);
+                card.appendChild(meta);
+                els.releasesList.appendChild(card);
+            });
+        }
+
+        function renderFeaturesEditor() {
+            els.featuresList.innerHTML = "";
+            state.features.forEach((feat, idx) => {
+                const card = document.createElement("div");
+                card.className = "feature-card";
+
+                card.innerHTML = `
+                    <div class="feature-card-top">
+                        <strong style="font-size:12px; text-transform:uppercase;">Nouveauté #${idx + 1}</strong>
+                        <button type="button" class="btn-danger">Supprimer</button>
+                    </div>
+                    <div class="form-group" style="margin-bottom:10px;">
+                        <input type="text" class="form-control feat-title" value="${escapeHtml(feat.title)}" placeholder="Titre" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <textarea class="form-control feat-desc" style="min-height:70px;" placeholder="Description">${escapeHtml(feat.description)}</textarea>
+                    </div>
+                `;
+
+                card.querySelector(".btn-danger").addEventListener("click", () => {
+                    state.features = state.features.filter((f) => f.id !== feat.id);
+                    renderFeaturesEditor();
+                    renderPreviewAndCode();
+                });
+
+                card.querySelector(".feat-title").addEventListener("input", (e) => {
+                    feat.title = e.target.value;
+                    renderPreviewAndCode();
+                });
+
+                card.querySelector(".feat-desc").addEventListener("input", (e) => {
+                    feat.description = e.target.value;
+                    renderPreviewAndCode();
+                });
+
+                els.featuresList.appendChild(card);
+            });
+        }
+
+        function buildEmailHtml() {
+            const selectedReleases = state.releases.filter((r) => state.selectedReleaseIds.has(String(r.id ?? "")));
+
+            const featuresHtml = state.features.map((f) => `
+                <tr>
+                    <td style="padding:0 0 12px 0;">
+                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#ffffff; border:1px solid #f4c6d5; border-radius:18px; padding:14px 16px;">
+                            <tr>
+                                <td>
+                                    <div style="font-size:14px; font-weight:800; color:#c76785; margin-bottom:4px;">${escapeHtml(f.title || "Nouveauté")}</div>
+                                    <div style="font-size:13px; line-height:1.55; color:#0f172a;">${escapeHtml(f.description || "").replace(/\n/g, "<br>")}</div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            `).join("");
+
+            const releasesHtml = selectedReleases.length
+                ? selectedReleases.map((rel) => {
+                    const title = escapeHtml(rel.title || rel.titre || "Sans titre");
+                    const artist = escapeHtml(rel.artistName || rel.artist || rel.artiste || "Artiste inconnu");
+                    const format = escapeHtml(rel.format || rel.type || "Single");
+                    const dateStr = escapeHtml(rel.releaseDate || rel.dateRelease || "—");
+                    const cover = sanitizeUrl(obtenirUrlPochette(rel.coverUrl || rel.cover_url || rel.pochetteUrl || rel.cover));
+                    const url = sanitizeUrl(rel.releaseUrl || rel.smartlinkUrl || `https://mm-cp.uk/release?id=${encodeURIComponent(rel.id || "")}`);
+                    return `
+                        <tr>
+                            <td style="padding:0 0 12px 0;">
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#ffffff; border:1px solid #e2f2c3; border-radius:18px; padding:12px 14px;">
+                                    <tr>
+                                        <td width="76" valign="middle" style="padding-right:14px;">
+                                            <a href="${url}" target="_blank" rel="noopener">
+                                                <img src="${cover}" alt="${title}" width="76" height="76" style="display:block; width:76px; height:76px; object-fit:cover; border-radius:12px; border:1px solid #e2e8f0;">
+                                            </a>
+                                        </td>
+                                        <td valign="middle">
+                                            <div style="font-size:15px; font-weight:800; color:#0f172a;">
+                                                <a href="${url}" target="_blank" rel="noopener" style="color:#0f172a; text-decoration:none;">${title}</a>
+                                            </div>
+                                            <div style="font-size:13px; color:#475569; margin-top:2px;">${artist} · ${format}</div>
+                                            <div style="font-size:11.5px; color:#c76785; font-weight:700; margin-top:3px;">Sortie : ${dateStr}</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    `;
+                }).join("")
+                : `<tr><td style="font-size:13px; color:#475569;">Aucune sortie sélectionnée.</td></tr>`;
+
+            const ctaHtml = state.ctaLabel.trim()
+                ? `
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:16px;">
+                        <tr>
+                            <td style="background-color:#FC8FB0; border-radius:999px;">
+                                <a href="${sanitizeUrl(state.ctaUrl)}" target="_blank" rel="noopener" style="display:inline-block; padding:11px 22px; font-size:13px; font-weight:800; color:#0f172a; text-decoration:none;">
+                                    ${escapeHtml(state.ctaLabel)}
+                                </a>
+                            </td>
+                        </tr>
+                    </table>
+                `
+                : "";
+
+            return [
+                "<!DOCTYPE html>",
+                '<html lang="fr">',
+                "<head>",
+                '<meta charset="UTF-8">',
+                '<meta name="viewport" content="width=device-width, initial-scale=1.0">',
+                `<title>${escapeHtml(state.subject)}</title>`,
+                "</head>",
+                '<body style="margin:0; padding:0; background-color:#eaffc6; font-family:Arial, Helvetica, sans-serif; color:#0f172a;">',
+                '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#eaffc6; padding:24px 12px;">',
+                '<tr><td align="center">',
+                '<table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%; max-width:600px; background-color:#f8ffe7; border:1px solid #d9f0b1; border-radius:28px; overflow:hidden;">',
+                '<tr><td style="padding:18px 26px; background-color:#FC8FB0; color:#0f172a;">',
+                '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>',
+                '<td style="font-size:13px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase;">Morgann Music CP</td>',
+                `<td align="right" style="font-size:12px; font-weight:700;">${escapeHtml(state.edition)}</td>`,
+                "</tr></table></td></tr>",
+                '<tr><td style="padding:26px; border-bottom:1px solid #e2f2c3;">',
+                '<div style="display:inline-block; font-size:11px; font-weight:800; text-transform:uppercase; background-color:#ffe6ee; color:#c76785; padding:4px 12px; border-radius:999px; margin-bottom:10px;">À la une</div>',
+                `<h1 style="margin:0 0 10px 0; font-size:22px; line-height:1.3; color:#0f172a;">${escapeHtml(state.mainTitle)}</h1>`,
+                `<p style="margin:0; font-size:14px; line-height:1.6; color:#0f172a;">${escapeHtml(state.mainDescription).replace(/\n/g, "<br>")}</p>`,
+                ctaHtml,
+                "</td></tr>",
+                '<tr><td style="padding:24px 26px; border-bottom:1px solid #e2f2c3;">',
+                '<h2 style="margin:0 0 14px 0; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#c76785;">Autres nouveautés</h2>',
+                `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${featuresHtml}</table>`,
+                "</td></tr>",
+                '<tr><td style="padding:24px 26px;">',
+                `<h2 style="margin:0 0 14px 0; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:#c76785;">Sorties du catalogue (${selectedReleases.length})</h2>`,
+                `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${releasesHtml}</table>`,
+                "</td></tr>",
+                '<tr><td style="padding:16px 26px; background-color:#e2f2c3; text-align:center; font-size:12px; color:#334155;">',
+                'Morgann Music CP · <a href="{{unsubscribe_url}}" style="color:#0f172a; font-weight:700;">Se désinscrire</a>',
+                "</td></tr>",
+                "</table></td></tr></table>",
+                "</body>",
+                "</html>"
+            ].join("\n");
+        }
+
+        function renderPreviewAndCode() {
+            const html = buildEmailHtml();
+            els.previewFrame.srcdoc = html;
+            els.codeView.textContent = html;
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const isPreview = mode === "preview";
+            els.viewPreviewBtn.classList.toggle("active", isPreview);
+            els.viewCodeBtn.classList.toggle("active", !isPreview);
+            els.viewportBtns.style.display = isPreview ? "flex" : "none";
+            els.previewFrame.style.display = isPreview ? "block" : "none";
+            els.codeView.style.display = isPreview ? "none" : "block";
+        }
+
+        function setViewport(vp) {
+            state.viewport = vp;
+            els.vpDesktopBtn.classList.toggle("active", vp === "desktop");
+            els.vpMobileBtn.classList.toggle("active", vp === "mobile");
+            els.previewFrame.classList.toggle("mobile", vp === "mobile");
+        }
+
+        async function copyHtml() {
+            const html = buildEmailHtml();
+            try {
+                await navigator.clipboard.writeText(html);
+                showToast("Code mail.html copié !");
+            } catch {
+                showToast("Copie impossible dans ce navigateur.");
+            }
+        }
+
+        function downloadHtml() {
+            const html = buildEmailHtml();
+            const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "mail.html";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("Téléchargement de mail.html lancé.");
+        }
+
+        els.edition.addEventListener("input", (e) => { state.edition = e.target.value; renderPreviewAndCode(); });
+        els.subject.addEventListener("input", (e) => { state.subject = e.target.value; renderPreviewAndCode(); });
+        els.mainTitle.addEventListener("input", (e) => { state.mainTitle = e.target.value; renderPreviewAndCode(); });
+        els.mainDescription.addEventListener("input", (e) => { state.mainDescription = e.target.value; renderPreviewAndCode(); });
+        els.ctaLabel.addEventListener("input", (e) => { state.ctaLabel = e.target.value; renderPreviewAndCode(); });
+        els.ctaUrl.addEventListener("input", (e) => { state.ctaUrl = e.target.value; renderPreviewAndCode(); });
+
+        els.addFeatureBtn.addEventListener("click", () => {
+            state.features.push({ id: `f-${Date.now()}`, title: "Nouvelle fonctionnalité", description: "Description..." });
+            renderFeaturesEditor();
+            renderPreviewAndCode();
+        });
+
+        els.releaseSearch.addEventListener("input", (e) => { state.search = e.target.value; renderReleasesList(); });
+        els.releaseWindow.addEventListener("change", (e) => { state.windowFilter = e.target.value; renderReleasesList(); });
+        els.reloadReleasesBtn.addEventListener("click", chargerSortiesCatalogue);
+
+        els.viewPreviewBtn.addEventListener("click", () => setViewMode("preview"));
+        els.viewCodeBtn.addEventListener("click", () => setViewMode("code"));
+        els.vpDesktopBtn.addEventListener("click", () => setViewport("desktop"));
+        els.vpMobileBtn.addEventListener("click", () => setViewport("mobile"));
+        els.copyBtn.addEventListener("click", copyHtml);
+        els.downloadBtn.addEventListener("click", downloadHtml);
+
+        async function injecterComposants() {
+            try {
+                const resSidebar = await fetch("sidebar.html");
+                if (resSidebar.ok) {
+                    document.getElementById("sidebar-injector").innerHTML = await resSidebar.text();
+                    initSidebar(auth);
+                }
+                const resNavbar = await fetch("navbar.html");
+                if (resNavbar.ok) {
+                    document.getElementById("navbar-injector").innerHTML = await resNavbar.text();
+                }
+            } catch (err) {
+                console.error("Erreur injection sidebar/navbar :", err);
+            }
+        }
+
+        injecterComposants();
+        renderFeaturesEditor();
+        renderPreviewAndCode();
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "/login.html";
+                return;
+            }
+            if (typeof chargerProfilNavbar === "function") chargerProfilNavbar(null, user);
+            await chargerSortiesCatalogue();
+        });
+    </script>
+</body>
+
+</html>

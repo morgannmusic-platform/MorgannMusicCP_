@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Partagez votre avis et vos suggestions pour améliorer Morgann Music CP.">
+    <meta name="theme-color" content="#FC8FB0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#6C7A53" media="(prefers-color-scheme: dark)">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Morgann Music CP">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://mm-cp.uk/feedback.html">
+    <meta property="og:title" content="Feedback - Morgann Music CP">
+    <meta property="og:description"
+        content="Une idée, un bug ou un retour d'expérience ? Aidez-nous à améliorer Morgann Music CP.">
+    <meta property="og:image" content="assets/img/Banières/accueil.png">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="Morgann Music CP">
+    <link rel="icon" type="image/png" href="/assets/img/icons/sombre.png">
+    <link rel="icon" type="image/png" href="/assets/img/icons/clair.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="/assets/img/icons/sombre.png" media="(prefers-color-scheme: dark)">
+    <link rel="apple-touch-icon" href="/assets/img/icons/accueil.png">
+    <link rel="canonical" href="https://mm-cp.uk/feedback.html">
+    <title>Feedback | Morgann Music CP</title>
+    <link rel="stylesheet" href="/assets/css/styles-accueil.css">
+    <link rel="stylesheet" href="/assets/footers/accueil/footer.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="/assets/js/background.js"></script>
+    <script type="module" src="/assets/js/navbar.js" defer></script>
+    <script src="/assets/footers/accueil/footer.js" defer></script>
+    <link rel="stylesheet" href="/assets/css/contact.css">
+    <script src="/assets/js/analytics.js" defer></script>
+    <style>
+        .rating-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.4rem;
+        }
+        .rating-btn {
+            flex: 1;
+            padding: 0.65rem 0;
+            border-radius: 12px;
+            border: 1px solid rgba(128, 128, 128, 0.25);
+            background: transparent;
+            color: inherit;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .rating-btn:hover {
+            border-color: var(--rose, #FC8FB0);
+            transform: translateY(-1px);
+        }
+        .rating-btn.active {
+            background: var(--rose, #FC8FB0);
+            border-color: var(--rose, #FC8FB0);
+            color: #fff;
+        }
+        .feedback-select {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border-radius: 12px;
+            border: 1px solid rgba(128, 128, 128, 0.25);
+            background: transparent;
+            color: inherit;
+            font-family: inherit;
+            font-size: 0.95rem;
+        }
+        .feedback-select option {
+            color: #111;
+            background: #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="navbar"></div>
+    <div class="content-wrapper">
+
+        <header class="contact-hero">
+            <span class="hero-pill"
+                style="opacity: 1; background: var(--rose, #FC8FB0); color: #fff; padding: 0.3rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; display: inline-block; margin-bottom: 1rem;">Votre Avis</span>
+            <h1 class="hero-title-anim">Donnez votre <span>Feedback</span></h1>
+            <p class="hero-desc-anim">
+                Une idée de fonctionnalité, un bug repéré ou un simple avis sur la plateforme ? Partagez-nous votre retour pour faire évoluer Morgann Music CP.
+            </p>
+        </header>
+
+        <section class="contact-container-grid">
+
+            <div class="contact-card-box" id="form-box">
+                <span class="highlight-tag"
+                    style="background: var(--rose, #FC8FB0); color: #fff; padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; display: inline-block; margin-bottom: 1rem; text-transform: uppercase;">Feedback</span>
+                <h2>Envoyer un retour</h2>
+                <form id="feedback-form">
+                    <div class="form-group">
+                        <label for="feedback-name">Votre nom ou nom d'artiste (optionnel)</label>
+                        <input type="text" id="feedback-name" name="name" placeholder="Ex : Morgann Music">
+                    </div>
+                    <div class="form-group">
+                        <label for="feedback-email">Votre adresse e-mail (optionnel)</label>
+                        <input type="email" id="feedback-email" name="email" placeholder="nom@exemple.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="feedback-category">Catégorie</label>
+                        <select id="feedback-category" name="category" class="feedback-select">
+                            <option value="general">Avis général</option>
+                            <option value="suggestion">Idée / Suggestion</option>
+                            <option value="bug">Signaler un bug</option>
+                            <option value="design">Design & Interface</option>
+                            <option value="distribution">Distribution</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Note globale</label>
+                        <div class="rating-group" id="rating-group">
+                            <button type="button" class="rating-btn" data-rating="1">1</button>
+                            <button type="button" class="rating-btn" data-rating="2">2</button>
+                            <button type="button" class="rating-btn" data-rating="3">3</button>
+                            <button type="button" class="rating-btn" data-rating="4">4</button>
+                            <button type="button" class="rating-btn" data-rating="5">5</button>
+                        </div>
+                        <input type="hidden" id="feedback-rating" name="rating" value="">
+                    </div>
+                    <div class="form-group">
+                        <label for="feedback-message">Votre message</label>
+                        <textarea id="feedback-message" name="message" required
+                            placeholder="Décrivez votre avis, votre idée ou le problème rencontré..."></textarea>
+                    </div>
+                    <div style="position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden;" aria-hidden="true">
+                        <label for="feedback-website">Site web</label>
+                        <input type="text" id="feedback-website" name="website" tabindex="-1" autocomplete="off">
+                    </div>
+                    <button type="submit" class="submit-btn" id="submit-button">Envoyer le feedback</button>
+                    <div id="form-status"></div>
+                </form>
+            </div>
+
+            <div class="contact-card-box" id="emails-box">
+                <span class="highlight-tag"
+                    style="background: var(--rose, #FC8FB0); color: #fff; padding: 0.3rem 0.9rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; display: inline-block; margin-bottom: 1rem; text-transform: uppercase;">Informations</span>
+                <h2>Comment sont utilisés vos retours ?</h2>
+                <div class="email-list">
+                    <div class="email-item">
+                        <span class="service-name">Amélioration continue</span>
+                        <span style="opacity: 0.85; font-size: 0.95rem;">Chaque suggestion est lue pour prioriser les prochaines fonctionnalités de la plateforme.</span>
+                    </div>
+                    <div class="email-item">
+                        <span class="service-name">Correction rapide des bugs</span>
+                        <span style="opacity: 0.85; font-size: 0.95rem;">Précisez la page ou l'action effectuée pour nous aider à reproduire le souci plus vite.</span>
+                    </div>
+                    <div class="email-item">
+                        <span class="service-name">Besoin d'une réponse urgente ?</span>
+                        <a href="/contact.html">Passer par la page Contact</a>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </div>
+    <div id="footer"></div>
+    <script>
+        const API_URL = "https://api.worker.mm-cp.uk/api/feedback";
+        const form = document.getElementById("feedback-form");
+        const statusEl = document.getElementById("form-status");
+        const submitBtn = document.getElementById("submit-button");
+        const ratingButtons = document.querySelectorAll(".rating-btn");
+        const ratingInput = document.getElementById("feedback-rating");
+
+        ratingButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                ratingButtons.forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                ratingInput.value = btn.dataset.rating;
+            });
+        });
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            if (document.getElementById("feedback-website").value) {
+                return;
+            }
+
+            const message = document.getElementById("feedback-message").value.trim();
+            if (!message) {
+                statusEl.textContent = "Merci d'écrire un message avant d'envoyer.";
+                statusEl.style.color = "#e11d48";
+                return;
+            }
+
+            const payload = {
+                name: document.getElementById("feedback-name").value.trim() || null,
+                email: document.getElementById("feedback-email").value.trim() || null,
+                category: document.getElementById("feedback-category").value,
+                rating: ratingInput.value ? Number(ratingInput.value) : null,
+                message,
+                page_url: document.referrer || window.location.href
+            };
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Envoi en cours...";
+            statusEl.textContent = "";
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    throw new Error(data.error || "Une erreur est survenue.");
+                }
+
+                statusEl.textContent = "Merci pour votre feedback ! Il a bien été enregistré.";
+                statusEl.style.color = "#16a34a";
+                form.reset();
+                ratingInput.value = "";
+                ratingButtons.forEach((b) => b.classList.remove("active"));
+            } catch (err) {
+                statusEl.textContent = "Impossible d'envoyer le feedback : " + err.message;
+                statusEl.style.color = "#e11d48";
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Envoyer le feedback";
+            }
+        });
+    </script>
+    <script src="/assets/js/contact-gsap.js"></script>
+</body>
+
+</html>

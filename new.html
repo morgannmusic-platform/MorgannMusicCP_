@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description"
-        content="Découvrez toutes les nouveautés de Morgann Music CP : nouveau design, nouvelles plateformes, applications et fonctionnalités inédites.">
+        content="Toutes les nouveautés de Morgann Music CP pour la réouverture du 1er janvier 2027 : nouveau design, nouvelles plateformes, outils de contrôle, offres et applications à venir.">
     <meta name="theme-color" content="#FC8FB0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#52303c" media="(prefers-color-scheme: dark)">
 
@@ -14,10 +14,6 @@
     <link rel="stylesheet" href="/assets/css/styles-accueil.css">
     <link rel="stylesheet" href="/assets/footers/accueil/footer.css">
     <link rel="stylesheet" href="/assets/css/new.css">
-
-    <!-- CDN GSAP & ScrollTrigger -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 
     <script type="module" src="/assets/js/navbar.js" defer></script>
     <script src="/assets/footers/accueil/footer.js" defer></script>
@@ -29,32 +25,148 @@
 
     <div class="content-wrapper">
 
+        <!-- ===== HERO + COMPTE À REBOURS ===== -->
         <header class="updates-hero">
-            <div class="updates-hero-badge">Mises à jour</div>
+            <div class="updates-hero-badge">Mises à jour de la réouverture</div>
             <h1>On est reparti de zéro. <br><span>Et on a fait encore mieux !</span></h1>
             <p>
-                Découvrez notre nouvelle interface entièrement repensée. Des bords plus fins, des blocs arrondis et des
-                couleurs vives conçues pour ne pas fatiguer vos yeux.
+                Une interface entièrement repensée, avec des bords plus fins, des blocs arrondis et des couleurs vives
+                conçues pour ne pas fatiguer vos yeux. Voici tout ce qui change depuis la fermeture.
             </p>
+
+            <div class="countdown" id="countdown">
+                <p class="countdown-label">
+                    Réouverture le <time datetime="2027-01-01T10:00:00+01:00">1er janvier 2027 à 10h00</time>
+                </p>
+                <div class="countdown-clock" role="timer" aria-label="Temps restant avant la réouverture">
+                    <div class="countdown-unit">
+                        <span class="countdown-num" id="cd-days">--</span>
+                        <span class="countdown-text">jours</span>
+                    </div>
+                    <div class="countdown-unit">
+                        <span class="countdown-num" id="cd-hours">--</span>
+                        <span class="countdown-text">heures</span>
+                    </div>
+                    <div class="countdown-unit">
+                        <span class="countdown-num" id="cd-minutes">--</span>
+                        <span class="countdown-text">minutes</span>
+                    </div>
+                    <div class="countdown-unit">
+                        <span class="countdown-num" id="cd-seconds">--</span>
+                        <span class="countdown-text">secondes</span>
+                    </div>
+                </div>
+                <p class="countdown-done">C'est ouvert ! Vous pouvez distribuer votre musique.</p>
+            </div>
+
+            <div class="hero-actions">
+                <a class="n-btn n-btn-primary" href="/tarifs.html">Voir les offres</a>
+                <a class="n-btn n-btn-ghost" href="/newsletter.html">Recevoir la newsletter de réouverture</a>
+            </div>
         </header>
 
+        <!-- ===== CHIFFRES CLÉS ===== -->
+        <section class="key-figures" aria-label="Chiffres clés">
+            <div class="key-figure">
+                <strong data-count="478">478</strong>
+                <span>plateformes de diffusion</span>
+            </div>
+            <div class="key-figure">
+                <strong data-count="251">251</strong>
+                <span>pays couverts</span>
+            </div>
+            <div class="key-figure">
+                <strong data-count="100" data-suffix=" %">100 %</strong>
+                <span>de vos royalties conservées</span>
+            </div>
+            <div class="key-figure">
+                <strong data-count="3">3</strong>
+                <span>offres mensuelles sans engagement</span>
+            </div>
+        </section>
+
+        <!-- ===== AVANT / MAINTENANT ===== -->
+        <div class="section-head">
+            <h2>Ce qui a changé depuis la fermeture</h2>
+            <p>Le site vitrine d'avant laisse la place à une vraie plateforme de distribution, avec ses offres, ses
+                outils et son espace sécurisé.</p>
+        </div>
+
+        <div class="compare-wrap">
+            <div class="compare-scroll" tabindex="0" role="region" aria-label="Tableau comparatif avant et après">
+                <table class="compare-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Sujet</th>
+                            <th scope="col">Avant la fermeture</th>
+                            <th scope="col">Maintenant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Design</th>
+                            <td>Décors ludiques (étoiles, nuages, zigzags) sur une page d'accueil unique</td>
+                            <td>Interface repartie de zéro : blocs arrondis, bords fins, couleurs vives</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Offres</th>
+                            <td>Prix d'appel « à partir de 2,99 € » et offre solidaire pour les mineurs</td>
+                            <td>Future Légende (0,99 €), Starter (2,99 €) et Pro (3,99 €), détaillées une par une</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Moins de 18 ans</th>
+                            <td>Offre Solidaire, vérification d'identité par Litual Identity</td>
+                            <td>Offre Future Légende, avec vérification d'identité et accord parental</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Litual AI</th>
+                            <td>Assistant du tableau de bord : noms d'artiste, résumés de notifications</td>
+                            <td>Conseiller de sortie : audience, dates de sortie, métadonnées, pitchs de playlists</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Publier</th>
+                            <td>3 étapes : compte, upload, revenus</td>
+                            <td>4 étapes : profil, import et métadonnées, validation et livraison, royalties</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Compte et sécurité</th>
+                            <td>Accès au dashboard</td>
+                            <td>Connexion par Google, Facebook, GitHub ou e-mail, double authentification (2FA),
+                                paiement Stripe</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Écosystème</th>
+                            <td>Morgann Music CP seul</td>
+                            <td>Link, Play, Lyrics autour de la distribution</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ===== DÉTAIL DES NOUVEAUTÉS ===== -->
         <section class="zigzag-section">
 
             <!-- ROW 1 : L'écosystème -->
             <div class="zigzag-row update-row">
                 <div class="zigzag-text">
-                    <div class="zigzag-icon">🔗</div>
+                    <div class="zigzag-icon" aria-hidden="true">🔗</div>
                     <h2>L'écosystème Morgann Music s'agrandit</h2>
                     <p>
                         <strong>Morgann Music Link</strong> (<a href="https://link.morgannmusic.uk"
                             class="link-highlight">link.morgannmusic.uk</a>) regroupe vos sorties et votre profil
-                        d'artiste
-                        avec des liens intelligents.
+                        d'artiste avec des liens intelligents.
                     </p>
                     <p>
                         <strong>Morgann Music Play</strong> (<a href="https://play.morgannmusic.uk"
                             class="link-highlight">play.morgannmusic.uk</a>) permet à vos fans d'écouter vos morceaux
-                        gratuitement. De plus, importez vos visuels une seule fois : tout se synchronise en un éclair !
+                        gratuitement. Importez vos visuels une seule fois : tout se synchronise.
+                    </p>
+                    <p>
+                        <strong>Morgann Music Lyrics</strong> (<a href="https://lyrics.morgannmusic.uk"
+                            class="link-highlight">lyrics.morgannmusic.uk</a>) permet à vos fans de regarder vos
+                        paroles. Importez vos fichier txt, lrc, ttml, a cappella et instrumental et ayez une experience
+                        Apple Music
                     </p>
                 </div>
                 <div class="zigzag-visual">
@@ -74,26 +186,39 @@
                                 <span class="fake-sub">link.morgannmusic.uk</span>
                             </div>
                         </div>
+                        <div class="fake-card">
+                            <div class="fake-card-icon">🎤</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">Morgann Music Lyrics</span>
+                                <span class="fake-sub">lyrics.morgannmusic.uk</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ROW 2 : Plateformes (Inversé) -->
+            <!-- ROW 2 : Plateformes -->
             <div class="zigzag-row update-row">
                 <div class="zigzag-text">
-                    <div class="zigzag-icon">🚀</div>
-                    <h2>Nouvelles plateformes & Livraisons</h2>
+                    <div class="zigzag-icon" aria-hidden="true">🚀</div>
+                    <h2>Nouvelles plateformes et livraisons</h2>
                     <p>
-                        Morgann Music CP distribue votre musique sur près de 500 plateformes. Nous continuons d'étendre
-                        votre portée sur le gaming, l'IA et l'électro.
+                        Morgann Music CP distribue votre musique sur 478 plateformes, dans 251 pays. Nous continuons
+                        d'étendre votre portée vers le gaming, l'IA et l'électro.
                     </p>
                     <p>
                         Profitez des nouvelles livraisons vers Managed Media, Udio, Roblox et Traxsource sans aucun
-                        surcoût.
+                        surcoût. Retrouvez aussi YouTube Content ID, Meta, SoundCloud, SoundExchange et LyricFind sur la
+                        page des <a href="/livraisons-supplementaires.html" class="link-highlight">livraisons
+                            supplémentaires</a>.
+                    </p>
+                    <p>
+                        <a href="/plateformes.html" class="link-highlight">Toutes les plateformes</a> ·
+                        <a href="/pays.html" class="link-highlight">Tous les pays</a>
                     </p>
                 </div>
                 <div class="zigzag-visual">
-                    <div class="visual-blob" style="background: #a855f7;"></div>
+                    <div class="visual-blob blob-violet"></div>
                     <div class="visual-box">
                         <div class="platform-grid">
                             <div class="platform-badge-item">Managed Media</div>
@@ -101,110 +226,197 @@
                             <div class="platform-badge-item">Roblox</div>
                             <div class="platform-badge-item">Traxsource</div>
                         </div>
+                        <p class="platform-more">Sans surcoût. Managed Media est une option de l'offre Pro.</p>
                     </div>
                 </div>
             </div>
 
-            <!-- ROW 3 : Nouveaux outils -->
+            <!-- ROW 3 : Outils de contrôle -->
             <div class="zigzag-row update-row">
                 <div class="zigzag-text">
-                    <div class="zigzag-icon">🛠️</div>
+                    <div class="zigzag-icon" aria-hidden="true">🛠️</div>
                     <h2>Vos nouveaux outils de contrôle</h2>
                     <p>
-                        Prenez le contrôle avec la <strong>Green List</strong> et la <strong>Black List</strong> pour
-                        bloquer ou autoriser la diffusion sur certaines cibles (<a href="/portail/liste.html"
-                            class="link-highlight">Gérer mes listes →</a>).
+                        Prenez la main avec la <strong>Green List</strong> et la <strong>Black List</strong> pour
+                        autoriser ou bloquer la diffusion sur certaines cibles
+                        (<a href="/portail/liste.html" class="link-highlight">Gérer mes listes</a>).
                     </p>
                     <p>
-                        Laissez votre avis (<a href="/avis.html" class="link-highlight">Voir les avis →</a>), profitez
-                        du
-                        retour de Stripe Checkout et restez informé via notre nouvelle newsletter.
+                        Préparez vos sorties avec la <a href="/chcklist.html" class="link-highlight">checklist
+                            interactive</a> : un parcours « strict minimum » et un parcours « sortie boostée ». Votre
+                        progression est enregistrée sur votre appareil.
+                    </p>
+                    <p>
+                        Avec <a href="/premiere.html" class="link-highlight">MMPremière</a>, générez un lien privé pour
+                        choisir qui écoute votre sortie et quand. L'extension Chrome
+                        <a href="https://chromewebstore.google.com/detail/morgann-music-cp/hbiihciodnloeamjnflfdokccdlopomf"
+                            class="link-highlight">Morgann Music CP</a> vous prévient du statut de vos sorties.
                     </p>
                 </div>
                 <div class="zigzag-visual">
-                    <div class="visual-blob" style="background: #22c55e;"></div>
+                    <div class="visual-blob blob-green"></div>
                     <div class="visual-box">
-                        <div class="fake-card">
-                            <div class="fake-card-icon">⭐</div>
-                            <div class="fake-card-info">
-                                <span class="fake-title">Avis vérifiés 5/5</span>
-                                <span class="fake-sub">Retours de nos artistes</span>
-                            </div>
-                        </div>
                         <div class="fake-card">
                             <div class="fake-card-icon">🛡️</div>
                             <div class="fake-card-info">
-                                <span class="fake-title">Green & Black List</span>
-                                <span class="fake-sub">Contrôle de diffusion actif</span>
+                                <span class="fake-title">Green et Black List</span>
+                                <span class="fake-sub">Contrôle de diffusion</span>
+                            </div>
+                        </div>
+                        <div class="fake-card">
+                            <div class="fake-card-icon">✅</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">Checklist de sortie</span>
+                                <span class="fake-sub">Strict minimum ou sortie boostée</span>
+                            </div>
+                        </div>
+                        <div class="fake-card">
+                            <div class="fake-card-icon">🔒</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">MMPremière</span>
+                                <span class="fake-sub">Pré-écoute par lien privé</span>
+                            </div>
+                        </div>
+                        <div class="fake-card">
+                            <div class="fake-card-icon">🧩</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">Extension Chrome</span>
+                                <span class="fake-sub">Notifications et statut des sorties</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ROW 4 : Dev & Passionnés (Inversé) -->
+            <!-- ROW 4 : Litual AI -->
             <div class="zigzag-row update-row">
                 <div class="zigzag-text">
-                    <div class="zigzag-icon">👨‍💻</div>
-                    <h2>Pour les passionnés & développeurs</h2>
+                    <div class="zigzag-icon" aria-hidden="true">✨</div>
+                    <h2>Litual AI devient votre conseiller de sortie</h2>
                     <p>
-                        Consultez notre stack technique sur la <a href="/developpement.html" class="link-highlight">page
-                            de développement</a>, téléchargez nos logos officiels sur la <a href="/logo.html"
-                            class="link-highlight">page des logos</a> ou suivez nos mises à jour sur le <a
-                            href="/version.html" class="link-highlight">changelog</a>.
+                        Litual ne se contente plus de répondre aux questions du tableau de bord. Il vous aide à
+                        identifier votre audience, choisir vos dates de sortie, soigner vos métadonnées et rédiger vos
+                        pitchs de playlists.
+                    </p>
+                    <p>
+                        Il est illimité avec l'offre Pro. Litual est là pour accompagner votre création, pas pour la
+                        remplacer.
+                        <a href="/litual.html" class="link-highlight">Découvrir Litual</a>
                     </p>
                 </div>
                 <div class="zigzag-visual">
-                    <div class="visual-blob" style="background: #3b82f6;"></div>
+                    <div class="visual-blob blob-orange"></div>
                     <div class="visual-box">
                         <div class="fake-card">
-                            <div class="fake-card-icon">💻</div>
+                            <div class="fake-card-icon">🎯</div>
                             <div class="fake-card-info">
-                                <span class="fake-title">Stack & Open Data</span>
-                                <span class="fake-sub">Historique des commits</span>
+                                <span class="fake-title">Ciblage d'audience</span>
+                                <span class="fake-sub">Trouvez vos niches d'auditeurs</span>
                             </div>
                         </div>
                         <div class="fake-card">
-                            <div class="fake-card-icon">🏷️</div>
+                            <div class="fake-card-icon">📅</div>
                             <div class="fake-card-info">
-                                <span class="fake-title">Kit Presse & Assets</span>
-                                <span class="fake-sub">Logos officiels MMCP</span>
+                                <span class="fake-title">Dates de sortie</span>
+                                <span class="fake-sub">Planifiez votre campagne</span>
+                            </div>
+                        </div>
+                        <div class="fake-card">
+                            <div class="fake-card-icon">📝</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">Pitchs de playlists</span>
+                                <span class="fake-sub">Des textes prêts à envoyer</span>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- ROW 5 : Roadmap Future -->
+            <!-- ROW 5 : Compte, paiement, sécurité -->
             <div class="zigzag-row update-row">
                 <div class="zigzag-text">
-                    <div class="zigzag-icon">📱</div>
-                    <h2>Ce qui arrive très bientôt</h2>
+                    <div class="zigzag-icon" aria-hidden="true">🔐</div>
+                    <h2>Un compte plus sûr, un paiement plus simple</h2>
                     <p>
-                        Nos applications natives <strong>iOS</strong>, <strong>macOS</strong> et
-                        <strong>Windows</strong>
-                        débarquent bientôt pour vous offrir un accès rapide à votre tableau de bord.
+                        Connectez-vous avec Google, Facebook, GitHub ou votre e-mail, et activez la <strong>double
+                            authentification</strong>
+                        avec Apple Password, Authy, etc.
                     </p>
                     <p>
-                        Un <strong>Plan Label complet</strong> arrive également pour simplifier la gestion
-                        multi-artistes (<a href="/tarifs.html" class="link-highlight">Voir les tarifs →</a>).
+                        <strong>Stripe Checkout</strong> est de retour avec onze moyens de paiement, dont Apple Pay et
+                        Google Pay. Vos fichiers sont stockés sur Cloudflare R2. La mesure d'audience du site est
+                        anonyme : aucune revente, aucune publicité.
+                    </p>
+                </div>
+                <div class="zigzag-visual">
+                    <div class="visual-blob blob-blue"></div>
+                    <div class="visual-box">
+                        <div class="fake-card">
+                            <div class="fake-card-icon">🔑</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">Connexion Google ou e-mail</span>
+                                <span class="fake-sub">Avec double authentification (2FA)</span>
+                            </div>
+                        </div>
+                        <div class="fake-card">
+                            <div class="fake-card-icon">💳</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">Stripe Checkout</span>
+                                <span class="fake-sub">11 moyens de paiement</span>
+                            </div>
+                        </div>
+                        <div class="fake-card">
+                            <div class="fake-card-icon">☁️</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">Stockage Cloudflare R2</span>
+                                <span class="fake-sub">Pochettes et pistes</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROW 6 : Communauté et transparence -->
+            <div class="zigzag-row update-row">
+                <div class="zigzag-text">
+                    <div class="zigzag-icon" aria-hidden="true">👨‍💻</div>
+                    <h2>Transparence et communauté</h2>
+                    <p>
+                        Le code de Morgann Music CP est open source sur GitHub. Consultez notre stack sur la
+                        <a href="/developpement.html" class="link-highlight">page de développement</a>, suivez les mises
+                        à
+                        jour sur le <a href="/version.html" class="link-highlight">changelog</a> ou téléchargez nos
+                        logos
+                        sur la <a href="/logo.html" class="link-highlight">page des logos</a>.
+                    </p>
+                    <p>
+                        Les artistes qui ont déjà publié une sortie peuvent laisser un
+                        <a href="/avis.html" class="link-highlight">avis vérifié</a>, un par artiste. Pour ne rien
+                        manquer, inscrivez-vous à la <a href="/newsletter.html" class="link-highlight">newsletter</a>.
                     </p>
                 </div>
                 <div class="zigzag-visual">
                     <div class="visual-blob"></div>
                     <div class="visual-box">
                         <div class="fake-card">
-                            <div class="fake-card-icon">📲</div>
+                            <div class="fake-card-icon">💻</div>
                             <div class="fake-card-info">
-                                <span class="fake-title">Apps Mobile & Desktop</span>
-                                <span class="fake-sub">En cours de développement</span>
+                                <span class="fake-title">Code open source</span>
+                                <span class="fake-sub">Dépôt GitHub et historique des versions</span>
                             </div>
                         </div>
                         <div class="fake-card">
-                            <div class="fake-card-icon">🏢</div>
+                            <div class="fake-card-icon">🏷️</div>
                             <div class="fake-card-info">
-                                <span class="fake-title">Espace Label Multi-comptes</span>
-                                <span class="fake-sub">Sortie imminente</span>
+                                <span class="fake-title">Kit presse et logos</span>
+                                <span class="fake-sub">Logos officiels MMCP</span>
+                            </div>
+                        </div>
+                        <div class="fake-card">
+                            <div class="fake-card-icon">⭐</div>
+                            <div class="fake-card-info">
+                                <span class="fake-title">Avis vérifiés</span>
+                                <span class="fake-sub">Retours de nos artistes</span>
                             </div>
                         </div>
                     </div>
@@ -213,34 +425,181 @@
 
         </section>
 
+        <!-- ===== OFFRES ===== -->
+        <div class="section-head">
+            <h2>Les offres, sans engagement</h2>
+            <p>Un abonnement mensuel fixe. Vous gardez 100 % de vos royalties, sans commission cachée.</p>
+        </div>
+
+        <div class="offers">
+            <article class="offer">
+                <span class="offer-tag">Moins de 18 ans</span>
+                <h3>Future Légende</h3>
+                <p class="offer-price">0,99 € <small>/ mois</small></p>
+                <ul>
+                    <li>1 artiste</li>
+                    <li>Distribution sur 478 plateformes</li>
+                    <li>Codes ISRC et UPC gratuits</li>
+                    <li>YouTube OAC et accompagnement du profil</li>
+                    <li>Vérification d'identité et accord parental</li>
+                </ul>
+            </article>
+
+            <article class="offer">
+                <span class="offer-tag">Tout public</span>
+                <h3>Starter</h3>
+                <p class="offer-price">2,99 € <small>/ mois</small></p>
+                <ul>
+                    <li>1 artiste</li>
+                    <li>Dolby Atmos et Apple Digital Masters</li>
+                    <li>Apple Motion Art et Spotify Canvas</li>
+                    <li>YouTube OAC</li>
+                    <li>Codes ISRC et UPC gratuits</li>
+                </ul>
+            </article>
+
+            <article class="offer offer-featured">
+                <span class="offer-tag">Recommandé</span>
+                <h3>Pro</h3>
+                <p class="offer-price">3,99 € <small>/ mois</small></p>
+                <ul>
+                    <li>2 artistes</li>
+                    <li>Tout Starter inclus</li>
+                    <li>Litual AI illimité</li>
+                    <li>Drive personnel, LyricFind et paroles synchronisées</li>
+                    <li>Tracklist, calendrier de sorties et Managed Media</li>
+                </ul>
+            </article>
+
+            <article class="offer offer-label">
+                <div>
+                    <span class="offer-tag">En préparation</span>
+                    <h3>Label / Marque Blanche</h3>
+                    <p>100, 500, 1 000 artistes ou illimité, avec votre nom, votre logo et votre copyright, un tableau
+                        de bord admin et le versement des royalties depuis votre espace.</p>
+                </div>
+                <a class="n-btn n-btn-ghost" href="/contact.html">Nous contacter</a>
+            </article>
+        </div>
+        <p class="offers-note">Le détail complet et le paiement se font sur la <a href="/tarifs.html"
+                class="link-highlight">page des tarifs</a>.</p>
+
+        <!-- ===== FEUILLE DE ROUTE ===== -->
+        <div class="section-head">
+            <h2>Ce qui arrive</h2>
+            <p>Les étapes passées et celles qui suivent la réouverture.</p>
+        </div>
+
+        <ol class="roadmap">
+            <li class="roadmap-step is-done">
+                <p class="roadmap-when">Terminé</p>
+                <h3>Refonte complète du site</h3>
+                <p>Nouvelle interface, nouveau portail, nouvelles offres et nouveaux outils.</p>
+            </li>
+            <li class="roadmap-step is-next">
+                <p class="roadmap-when">1er janvier 2027, 10h00</p>
+                <h3>Réouverture de Morgann Music CP</h3>
+                <p>Les souscriptions et la distribution rouvrent, et les annonces de réouverture disparaissent du
+                    site.</p>
+            </li>
+            <li class="roadmap-step">
+                <p class="roadmap-when">Bientôt</p>
+                <h3>Applications iOS, macOS et Windows</h3>
+                <p>Un accès rapide à votre tableau de bord, en cours de développement.</p>
+            </li>
+            <li class="roadmap-step">
+                <p class="roadmap-when">Bientôt</p>
+                <h3>Espace Label / Marque Blanche</h3>
+                <p>La gestion multi-artistes sous votre propre nom de label.</p>
+            </li>
+            <li class="roadmap-step">
+                <p class="roadmap-when">Bientôt</p>
+                <h3>Distribution de clips vidéo</h3>
+                <p>Monétisez vos clips sur Vevo, Apple Music et les TV connectées.</p>
+            </li>
+        </ol>
+
+        <!-- ===== APPEL FINAL ===== -->
+        <section class="final-cta">
+            <h2>Prêt à sortir votre prochain titre ?</h2>
+            <p>Comparez les offres dès maintenant et soyez prêt pour le 1er janvier à 10h00.</p>
+            <div class="hero-actions">
+                <a class="n-btn n-btn-primary" href="/tarifs.html">Comparer les offres</a>
+                <a class="n-btn n-btn-ghost" href="/contact.html">Poser une question</a>
+            </div>
+        </section>
+
     </div>
 
     <div id="footer"></div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            gsap.registerPlugin(ScrollTrigger);
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-            gsap.from('.updates-hero', {
-                opacity: 0,
-                y: 30,
-                duration: 0.8,
-                ease: 'power3.out'
-            });
+            /* ---------- Compte à rebours (heure de Paris) ---------- */
+            const target = new Date('2027-01-01T10:00:00+01:00').getTime();
+            const box = document.getElementById('countdown');
+            const els = {
+                d: document.getElementById('cd-days'),
+                h: document.getElementById('cd-hours'),
+                m: document.getElementById('cd-minutes'),
+                s: document.getElementById('cd-seconds')
+            };
+            const pad = n => String(n).padStart(2, '0');
 
-            gsap.utils.toArray('.update-row').forEach(row => {
-                gsap.from(row, {
-                    scrollTrigger: {
-                        trigger: row,
-                        start: 'top 80%',
-                        toggleActions: 'play none none reverse'
-                    },
-                    opacity: 0,
-                    y: 40,
-                    duration: 0.7,
-                    ease: 'power3.out'
-                });
-            });
+            function tick() {
+                const diff = target - Date.now();
+                if (diff <= 0) {
+                    box.classList.add('is-open');
+                    return false;
+                }
+                const total = Math.floor(diff / 1000);
+                els.d.textContent = Math.floor(total / 86400);
+                els.h.textContent = pad(Math.floor((total % 86400) / 3600));
+                els.m.textContent = pad(Math.floor((total % 3600) / 60));
+                els.s.textContent = pad(total % 60);
+                return true;
+            }
+
+            if (tick()) {
+                const timer = setInterval(() => {
+                    if (!tick()) clearInterval(timer);
+                }, 1000);
+            }
+
+            /* ---------- Chiffres clés : compteur à l'apparition ---------- */
+            const figures = document.querySelectorAll('[data-count]');
+
+            function animateFigure(el) {
+                const end = parseInt(el.dataset.count, 10);
+                const suffix = el.dataset.suffix || '';
+                if (reduceMotion) {
+                    el.textContent = end + suffix;
+                    return;
+                }
+                const duration = 900;
+                const start = performance.now();
+                function frame(now) {
+                    const p = Math.min((now - start) / duration, 1);
+                    const eased = 1 - Math.pow(1 - p, 3);
+                    el.textContent = Math.round(end * eased) + suffix;
+                    if (p < 1) requestAnimationFrame(frame);
+                }
+                requestAnimationFrame(frame);
+            }
+
+            if ('IntersectionObserver' in window) {
+                const io = new IntersectionObserver((entries, obs) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            animateFigure(entry.target);
+                            obs.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.6 });
+                figures.forEach(el => io.observe(el));
+            }
         });
     </script>
 </body>
