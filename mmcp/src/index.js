@@ -6085,43 +6085,37 @@ async function upsertArtistEditor(env, uid, artistId, request, isAdminUser = fal
 
   const data = await readRequestJson(request);
   const now = new Date().toISOString();
-  const hasPublisher = data.hasPublisher ? 1 : 0;
+  const columns = await getTableColumns(env.DB, "editeur");
 
-  await env.DB.prepare(`
-    INSERT INTO editeur (
-      artist_id, user_uid, has_publisher, publisher_name,
-      ipi_number, isni_number, pro_society, publishing_share, created_at, updated_at
-    )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(artist_id) DO UPDATE SET
-      user_uid = excluded.user_uid,
-      has_publisher = excluded.has_publisher,
-      publisher_name = excluded.publisher_name,
-      ipi_number = excluded.ipi_number,
-      isni_number = excluded.isni_number,
-      pro_society = excluded.pro_society,
-      publishing_share = excluded.publishing_share,
-      updated_at = excluded.updated_at
-  `).bind(
-    artist.id,
-    artist.user_uid || uid,
-    hasPublisher,
-    hasPublisher ? (data.publisherName || null) : null,
-    data.ipiNumber || null,
-    data.isniNumber || null,
-    data.proSociety || null,
-    data.publishingShare !== undefined && data.publishingShare !== null ? Number(data.publishingShare) : null,
-    now,
-    now
-  ).run();
+  const { values } = splitWritableData(columns, data, {
+    protectedCols: new Set(["id", "artist_id", "user_uid", "created_at", "updated_at"]),
+  });
+
+  const existing = await env.DB.prepare("SELECT id FROM editeur WHERE artist_id = ?").bind(artist.id).first();
+
+  if (existing) {
+    if (columns.includes("updated_at")) values.updated_at = now;
+    if (Object.keys(values).length) {
+      await updateRowGeneric(env.DB, "editeur", "artist_id", artist.id, values);
+    }
+  } else {
+    values.artist_id = artist.id;
+    if (columns.includes("user_uid")) values.user_uid = artist.user_uid || uid;
+    if (columns.includes("created_at")) values.created_at = now;
+    if (columns.includes("updated_at")) values.updated_at = now;
+    await insertRowGeneric(env.DB, "editeur", values);
+  }
 
   const saved = await env.DB.prepare("SELECT * FROM editeur WHERE artist_id = ?").bind(artist.id).first();
   return corsJson(formatEditorRow(saved));
 }
 
+
 function formatEditorRow(row) {
   if (!row) return null;
+  const base = expandRow(row) || {};
   return {
+    ...base,
     id: row.id,
     artistId: row.artist_id,
     userUid: row.user_uid,

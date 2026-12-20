@@ -2,6 +2,7 @@ import {
     onAuthStateChanged,
     signOut,
     GoogleAuthProvider,
+    FacebookAuthProvider,
     linkWithPopup,
     updatePassword,
     verifyBeforeUpdateEmail,
@@ -20,6 +21,11 @@ const linkGoogleBtn = document.getElementById("link-google-btn");
 const googleStatusContainer = document.getElementById("google-status-container");
 const googleAvatar = document.getElementById("google-avatar");
 const googleEmail = document.getElementById("google-email");
+
+const linkFacebookBtn = document.getElementById("link-facebook-btn");
+const facebookStatusContainer = document.getElementById("facebook-status-container");
+const facebookAvatar = document.getElementById("facebook-avatar");
+const facebookEmail = document.getElementById("facebook-email");
 
 const enableTotpBtn = document.getElementById("enable-totp-btn");
 const disableTotpBtn = document.getElementById("disable-totp-btn");
@@ -723,6 +729,28 @@ const updateGoogleLinkUI = (user) => {
     }
 };
 
+const updateFacebookLinkUI = (user) => {
+    const facebookProvider = user?.providerData?.find((p) => p.providerId === "facebook.com");
+
+    if (facebookProvider) {
+        if (linkFacebookBtn) linkFacebookBtn.classList.add("is-hidden");
+        if (facebookStatusContainer) {
+            facebookStatusContainer.classList.remove("is-hidden");
+            facebookStatusContainer.style.display = "flex";
+        }
+        if (facebookEmail) facebookEmail.textContent = facebookProvider.email || facebookProvider.displayName || user.email || "Compte relié";
+        if (facebookAvatar) {
+            facebookAvatar.src = facebookProvider.photoURL || "/assets/img/photodeprofil/default-avatar.png";
+        }
+    } else {
+        if (linkFacebookBtn) linkFacebookBtn.classList.remove("is-hidden");
+        if (facebookStatusContainer) {
+            facebookStatusContainer.classList.add("is-hidden");
+            facebookStatusContainer.style.display = "none";
+        }
+    }
+};
+
 enableTotpBtn?.addEventListener("click", () => {
     const currentUser = auth.currentUser;
     if (!currentUser) return;
@@ -828,6 +856,39 @@ linkGoogleBtn?.addEventListener("click", async () => {
     }
 });
 
+linkFacebookBtn?.addEventListener("click", async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    try {
+        setFeedback("Connexion à Facebook en cours...", "info");
+        const provider = new FacebookAuthProvider();
+        const result = await linkWithPopup(currentUser, provider);
+
+        const facebookInfo = result.user.providerData.find((p) => p.providerId === "facebook.com");
+        await api.patch(`/api/users/${currentUser.uid}`, {
+            facebookLinked: true,
+            facebookEmail: facebookInfo?.email || null
+        });
+
+        updateFacebookLinkUI(result.user);
+        setFeedback("Votre compte Facebook est maintenant relié !", "success");
+    } catch (error) {
+        console.error("Erreur liaison Facebook :", error);
+        if (error?.code === "auth/credential-already-in-use") {
+            setFeedback("Ce compte Facebook est déjà associé à un autre compte.", "error");
+        } else if (error?.code === "auth/provider-already-linked") {
+            updateFacebookLinkUI(currentUser);
+            setFeedback("Un compte Facebook est déjà relié.", "info");
+        } else if (error?.code !== "auth/popup-closed-by-user") {
+            setFeedback(getUserFriendlyError(error), "error");
+        } else {
+            setFeedback("", "");
+        }
+    }
+});
+
+
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "/login.html";
@@ -839,8 +900,10 @@ onAuthStateChanged(auth, async (user) => {
         clearPendingEmailChange();
     }
 
+
     if (userUid) userUid.textContent = user.uid || "Non disponible";
     updateGoogleLinkUI(user);
+    updateFacebookLinkUI(user);
 
     const currentPending = readPendingEmailChange();
 
