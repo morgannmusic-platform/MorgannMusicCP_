@@ -23,31 +23,39 @@ async function getFirebaseJwks(force = false) {
   return jwksCache.keys;
 }
 
+/**
+ * Renvoie { ok: true, uid, email } ou { ok: false, reason } pour savoir pourquoi le token est refusé.
+ */
 async function verifyFirebaseToken(request, env) {
   const header = request.headers.get("Authorization");
-  if (!header || !header.startsWith("Bearer ")) return null;
+  if (!header) return { ok: false, reason: "header Authorization absent (le navigateur n'a pas envoyé le token)" };
+  if (!header.startsWith("Bearer ")) return { ok: false, reason: "header Authorization mal formé" };
 
   try {
     const token = header.slice(7).trim();
     const parts = token.split(".");
-    if (parts.length !== 3) return null;
+    if (parts.length !== 3) return { ok: false, reason: "token mal formé" };
 
     const [encHeader, encPayload, encSignature] = parts;
     const head = JSON.parse(new TextDecoder().decode(base64UrlToBytes(encHeader)));
     const payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(encPayload)));
 
-    if (head.alg !== "RS256" || !head.kid) return null;
+    if (head.alg !== "RS256" || !head.kid) return { ok: false, reason: "algorithme du token invalide" };
 
     const nowSec = Math.floor(Date.now() / 1000);
-    if (typeof payload.exp !== "number" || payload.exp <= nowSec) return null;
-    if (typeof payload.iat !== "number" || payload.iat > nowSec + 60) return null;
+    if (typeof payload.exp !== "number" || payload.exp <= nowSec) return { ok: false, reason: "token expiré" };
+    if (typeof payload.iat !== "number" || payload.iat > nowSec + 60) return { ok: false, reason: "date d'émission du token invalide (horloge ?)" };
 
-    const projectId = String(env.FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID).trim();
-    if (payload.aud !== projectId) return null;
-    if (payload.iss !== `https://securetoken.google.com/${projectId}`) return null;
+    const projectId = String(env.FIREBASE_PROJECT_ID || env.VITE_FIREBASE_PROJECT_ID || DEFAULT_FIREBASE_PROJECT_ID).trim();
+    if (payload.aud !== projectId) {
+      return { ok: false, reason: `audience invalide (attendu "${projectId}", reçu "${payload.aud}")` };
+    }
+    if (payload.iss !== `https://securetoken.google.com/${projectId}`) {
+      return { ok: false, reason: `émetteur invalide (reçu "${payload.iss}")` };
+    }
 
     const uid = String(payload.sub || "").trim();
-    if (!uid || uid.length > 128) return null;
+    if (!uid || uid.length > 128) return { ok: false, reason: "uid absent du token" };
 
     let keys = await getFirebaseJwks(false);
     let jwk = keys.find((k) => k.kid === head.kid);
@@ -55,7 +63,7 @@ async function verifyFirebaseToken(request, env) {
       keys = await getFirebaseJwks(true);
       jwk = keys.find((k) => k.kid === head.kid);
     }
-    if (!jwk) return null;
+    if (!jwk) return { ok: false, reason: "clé publique Firebase introuvable pour ce token" };
 
     const cryptoKey = await crypto.subtle.importKey(
       "jwk",
@@ -71,11 +79,11 @@ async function verifyFirebaseToken(request, env) {
       base64UrlToBytes(encSignature),
       new TextEncoder().encode(`${encHeader}.${encPayload}`)
     );
-    if (!valid) return null;
+    if (!valid) return { ok: false, reason: "signature du token invalide" };
 
-    return { uid, email: payload.email || null };
+    return { ok: true, uid, email: payload.email || null };
   } catch (e) {
-    return null;
+    return { ok: false, reason: "erreur de vérification : " + e.message };
   }
 }
 
@@ -177,8 +185,8 @@ export default {
       try {
         // 1) Qui appelle ? On ne fait confiance qu'au token Firebase, jamais au body.
         const authUser = await verifyFirebaseToken(request, env);
-        if (!authUser) {
-          return json({ error: "Non authentifié. Reconnecte-toi puis réessaie." }, 401);
+        if (!authUser.ok) {
+          return json({ error: `Non authentifié : ${authUser.reason}` }, 401);
         }
         if (!env.DB) {
           return json({ error: "Base de données indisponible" }, 500);

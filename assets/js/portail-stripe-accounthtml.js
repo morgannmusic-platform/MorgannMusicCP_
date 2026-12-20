@@ -1,3 +1,5 @@
+import { auth } from "/assets/js/firebase.js";
+
 document.addEventListener("DOMContentLoaded", () => {
     const tabBtns = document.querySelectorAll(".tab-btn");
     const tabPanels = document.querySelectorAll(".tab-panel");
@@ -43,15 +45,19 @@ document.addEventListener("DOMContentLoaded", () => {
             manageBillingBtn.disabled = true;
             manageBillingBtn.textContent = "Redirection vers Stripe...";
             try {
-                const userEmailInput = document.getElementById("email");
-                const userEmail = userEmailInput ? userEmailInput.value : null;
-                if (!userEmail) {
-                    throw new Error("Email utilisateur introuvable sur la page.");
+                await auth.authStateReady();
+                const user = auth.currentUser;
+                if (!user) {
+                    throw new Error("Tu dois être connecté pour gérer ton abonnement.");
                 }
+                const idToken = await user.getIdToken();
                 const response = await fetch('https://pay.mm-cp.uk/create-portal-session', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ userEmail: userEmail })
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${idToken}`
+                    },
+                    body: JSON.stringify({ uid: user.uid, userEmail: user.email })
                 });
                 const data = await response.json();
                 if (data.url) {

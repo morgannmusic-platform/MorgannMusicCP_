@@ -2,19 +2,49 @@ import { auth } from "/assets/js/firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { api } from "/assets/js/api.js";
 
-function hasActiveSubscription(profile) {
-    if (!profile) return false;
+// Statuts Stripe/D1 qui donnent accès au portail
+const ACTIVE_STATUSES = ["active", "actif", "trialing", "paid", "paying", "valid"];
 
-    const role = String(profile.role || "").trim().toLowerCase();
-    if (role === "admin") return true;
+// Valeurs de plan considérées comme « pas d'abonnement »
+const NO_PLAN_VALUES = ["", "gratuit", "free", "none", "null", "undefined"];
 
-    const status = String(
-        profile.subscriptionStatus ||
-        profile.subscription_status ||
-        ""
-    ).trim().toLowerCase();
+// Pages où le popup ne doit jamais s'afficher
+const EXCLUDED_PATHS = ["/tarifs.html", "/success.html", "/cancel.html", "/login.html"];
 
-    return ["active", "actif", "trialing", "paid", "paying", "valid"].includes(status);
+function normalize(value) {
+    return String(value ?? "").trim().toLowerCase();
+}
+
+/**
+ * Renvoie { hasAccess, reason, role, status, plan }.
+ * hasAccess = true uniquement si : admin, OU (statut actif ET plan réel).
+ */
+function evaluateSubscription(profile) {
+    const role = normalize(profile.role);
+    const status = normalize(profile.subscriptionStatus ?? profile.subscription_status);
+    const plan = normalize(profile.planName ?? profile.plan_name);
+
+    const base = { role, status, plan };
+
+    if (role === "admin") {
+        return { ...base, hasAccess: true, reason: "admin" };
+    }
+    if (!ACTIVE_STATUSES.includes(status)) {
+        return { ...base, hasAccess: false, reason: status ? `statut non actif (${status})` : "aucun statut d'abonnement" };
+    }
+    if (NO_PLAN_VALUES.includes(plan)) {
+        return { ...base, hasAccess: false, reason: "statut actif mais aucun plan associé" };
+    }
+    return { ...base, hasAccess: true, reason: "abonnement actif" };
+}
+
+function isExcludedPage() {
+    const path = window.location.pathname.toLowerCase();
+    return EXCLUDED_PATHS.some((p) => path === p || path.endsWith(p));
+}
+
+function isForced() {
+    return new URLSearchParams(window.location.search).get("subpopup") === "force";
 }
 
 function ensureStyles() {
@@ -92,16 +122,53 @@ function ensurePopup() {
 
 const overlay = ensurePopup();
 
+function showPopup() {
+    overlay.classList.add("show");
+    overlay.setAttribute("aria-hidden", "false");
+}
+
+function hidePopup() {
+    overlay.classList.remove("show");
+    overlay.setAttribute("aria-hidden", "true");
+}
+
 onAuthStateChanged(auth, async (user) => {
-    if (!user) return;
+    if (!user) {
+        hidePopup();
+        return;
+    }
+
+    if (isForced()) {
+        console.info("[subscription-popup] affichage forcé (?subpopup=force)");
+        showPopup();
+        return;
+    }
+
+    if (isExcludedPage()) {
+        hidePopup();
+        return;
+    }
 
     try {
         const profile = await api.get(`/api/users/${user.uid}`);
-        if (!hasActiveSubscription(profile)) {
-            overlay.classList.add("show");
-            overlay.setAttribute("aria-hidden", "false");
+
+        if (!profile || profile.error) {
+            console.warn("[subscription-popup] profil illisible, vérification impossible :", profile?.error || "réponse vide");
+            return;
+        }
+
+        const result = evaluateSubscription(profile);
+        console.info(
+            `[subscription-popup] ${result.hasAccess ? "accès OK" : "popup affiché"} — ${result.reason}`,
+            { role: result.role, status: result.status, plan: result.plan }
+        );
+
+        if (result.hasAccess) {
+            hidePopup();
+        } else {
+            showPopup();
         }
     } catch (error) {
-        console.warn("Impossible de vérifier l'abonnement :", error);
+        console.warn("[subscription-popup] impossible de vérifier l'abonnement :", error);
     }
 });
