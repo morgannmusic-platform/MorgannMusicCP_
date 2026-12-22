@@ -316,6 +316,48 @@
             animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
         }
 
+        /* NewsBuilder */
+        .nb-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .nb-picker {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(189, 189, 189, 0.5);
+            border-radius: 20px;
+            padding: 12px 16px;
+        }
+
+        .nb-picker summary {
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        .nb-picker-list {
+            max-height: 260px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .nb-picker-list img {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        #nb-preview {
+            width: 100%;
+            height: 700px;
+            border: 1px solid rgba(189, 189, 189, 0.6);
+            border-radius: 20px;
+            background: #fff;
+        }
+
         @keyframes slideIn {
             from {
                 transform: translateX(100%);
@@ -367,6 +409,9 @@
                 </button>
                 <button id="tab-msg-btn" class="tab-btn" onclick="changerModeEnvoi('messages')">
                     💬 Messages
+                </button>
+                <button id="tab-builder-btn" class="tab-btn" onclick="changerModeEnvoi('builder')">
+                    🧩 NewsBuilder
                 </button>
             </div>
 
@@ -565,6 +610,49 @@
                 </div>
             </div>
 
+            <!-- ONGLET NEWSBUILDER -->
+            <div id="section-builder" class="form-card" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label" for="nb-subject">Objet de l'e-mail</label>
+                    <input type="text" id="nb-subject" class="form-control" value="Les nouveautés Morgann Music" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="nb-title">Titre de la newsletter</label>
+                    <input type="text" id="nb-title" class="form-control" value="Nouveautés Morgann Music" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Liste des nouveautés</label>
+                    <div id="nb-news-list"></div>
+                    <button type="button" id="nb-add-news" class="btn-secondary">＋ Ajouter une nouveauté</button>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="nb-releases-title">Titre de la section des sorties</label>
+                    <input type="text" id="nb-releases-title" class="form-control" value="Les sorties du mois" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Sorties des deux derniers mois</label>
+                    <details class="nb-picker">
+                        <summary id="nb-picker-summary">Choisir les sorties</summary>
+                        <div id="nb-picker-list" class="nb-picker-list">Chargement des sorties...</div>
+                    </details>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Aperçu de l'e-mail</label>
+                    <iframe id="nb-preview" title="Aperçu de la newsletter" sandbox></iframe>
+                </div>
+
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <button type="button" id="nb-send" class="btn-submit">Diffuser la Newsletter</button>
+                    <button type="button" id="nb-test" class="btn-secondary">M'envoyer un test</button>
+                    <button type="button" id="nb-download" class="btn-secondary">⬇ Télécharger le HTML</button>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -694,6 +782,11 @@
             btnNews.className = "tab-btn";
             btnMsg.className = "tab-btn";
 
+            const btnBuilder = document.getElementById("tab-builder-btn");
+            const secBuilder = document.getElementById("section-builder");
+            btnBuilder.className = "tab-btn";
+            secBuilder.style.display = "none";
+
             formTrans.style.display = "none";
             formNews.style.display = "none";
             secMsg.style.display = "none";
@@ -708,6 +801,10 @@
                 btnMsg.className = "tab-btn active";
                 secMsg.style.display = "block";
                 chargerHistoriqueMessages();
+            } else if (mode === 'builder') {
+                btnBuilder.className = "tab-btn active";
+                secBuilder.style.display = "block";
+                nbChargerSorties();
             }
         }
 
@@ -1140,6 +1237,211 @@
                 <p style="color:#0f172a; line-height:1.5; white-space:pre-line;">${message}</p>
             </div>`;
         }
+
+        // ================================================================
+        // NEWSBUILDER
+        // ================================================================
+        const nbNews = [""];
+        let nbReleases = null;          // null = pas encore chargées
+        const nbSelected = new Set();
+
+        const nbEl = id => document.getElementById(id);
+
+        function nbDateLocale(date) {
+            const pad = n => String(n).padStart(2, "0");
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+
+        async function nbChargerSorties() {
+            if (nbReleases) return;
+            const list = nbEl("nb-picker-list");
+            try {
+                const res = await api.get("/api/releases");
+                const now = new Date();
+                const today = nbDateLocale(now);
+                const start = nbDateLocale(new Date(now.getFullYear(), now.getMonth() - 2, now.getDate()));
+
+                nbReleases = (res.releases || [])
+                    .filter(r => {
+                        const d = String(r.releaseDate || "").slice(0, 10);
+                        return d >= start && d <= today && r.showOnMmcpCatalog !== false;
+                    })
+                    .sort((a, b) => String(b.releaseDate).localeCompare(String(a.releaseDate)));
+
+                list.innerHTML = nbReleases.length
+                    ? nbReleases.map(r => `
+                        <label class="checkbox-item" style="padding: 6px 0;">
+                            <input type="checkbox" value="${escapeHtml(r.id)}" />
+                            ${r.coverUrl ? `<img src="${escapeHtml(r.coverUrl)}" alt="" />` : ""}
+                            <span>${escapeHtml(r.artistName)} : ${escapeHtml(r.title)}
+                                <span style="font-weight: 400; font-size: 12px;">(${new Date(r.releaseDate).toLocaleDateString("fr-FR")})</span>
+                            </span>
+                        </label>`).join("")
+                    : "<p>Aucune sortie sur les deux derniers mois.</p>";
+            } catch (err) {
+                list.textContent = "Impossible de charger les sorties : " + err.message + ". Rouvrez l'onglet pour réessayer.";
+            }
+        }
+
+        function nbAfficherNouveautes() {
+            nbEl("nb-news-list").innerHTML = nbNews.map((text, i) => `
+                <div class="nb-row">
+                    <input type="text" class="form-control" data-index="${i}" value="${escapeHtml(text)}"
+                        placeholder="Nouveauté n°${i + 1}" />
+                    <button type="button" class="btn-secondary" data-remove="${i}" aria-label="Supprimer">✕</button>
+                </div>`).join("");
+        }
+
+        function nbLienSur(url) {
+            const value = String(url || "").trim();
+            return /^https?:\/\//i.test(value) ? value : "";
+        }
+
+        function nbCarte(r) {
+            const play = `https://play.morgannmusic.uk/sortie?id=${encodeURIComponent(r.id)}`;
+            const externe = nbLienSur(r.releaseUrl);
+            const bouton = (url, label) => `<a href="${escapeHtml(url)}" style="display:inline-block; margin:4px 2px; padding:8px 14px; background:#FB98B7; color:#EAFFC6; border-radius:30px; font-size:12px; font-weight:700; text-decoration:none;">${label}</a>`;
+
+            return `
+                <div style="display:inline-block; vertical-align:top; width:260px; max-width:100%; margin:0 8px 28px; text-align:center;">
+                    ${r.coverUrl ? `<a href="${play}"><img src="${escapeHtml(r.coverUrl)}" alt="Pochette de ${escapeHtml(r.title)}" width="260" style="display:block; width:100%; height:auto; border:0; border-radius:18px;"></a>` : ""}
+                    <p style="margin:12px 0 0; font-size:17px; font-weight:800; color:#FB98B7;">${escapeHtml(r.artistName)}</p>
+                    <p style="margin:2px 0 8px; font-size:14px; color:#FB98B7;">${escapeHtml(r.title)}</p>
+                    ${bouton(play, "Écouter sur Morgann Music Play")}
+                    ${externe ? bouton(externe, "Toutes les plateformes") : ""}
+                </div>`;
+        }
+
+        function nbHtml() {
+            const titre = escapeHtml(nbEl("nb-title").value.trim());
+            const titreSorties = escapeHtml(nbEl("nb-releases-title").value.trim());
+            const news = nbNews.map(t => t.trim()).filter(Boolean);
+            const sorties = (nbReleases || []).filter(r => nbSelected.has(String(r.id)));
+            const font = "font-family:'Poppins','Segoe UI',Arial,sans-serif;";
+
+            return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${titre}</title>
+    <style>@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;700;800&display=swap');</style>
+<\/head>
+<body style="margin:0; padding:0; background:#EAFFC6; ${font}">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px; margin:0 auto; ${font}">
+        <tr>
+            <td align="center" bgcolor="#FB98B7" style="background:#FB98B7; padding:1px;">
+                <img src="https://mm-cp.uk/assets/img/icons/gif.gif" alt="Logo Morgann Music CP, animé" width="150" style="display:block; width:150px; border:0;">
+            </td>
+        </tr>
+        <tr>
+            <td align="center" bgcolor="#FB98B7" style="background:#FB98B7; padding:10px 20px;">
+                <h1 style="margin:0; color:#EAFFC6; font-size:28px;">${titre}</h1>
+            </td>
+        </tr>
+        ${news.length ? `<tr>
+            <td bgcolor="#FB98B7" style="background:#FB98B7; padding:10px 30px 24px;">
+                ${news.map(t => `<p style="margin:0 0 10px; color:#EAFFC6; font-size:16px; font-weight:700; line-height:1.5;">• ${escapeHtml(t)}</p>`).join("")}
+            </td>
+        </tr>` : ""}
+        ${sorties.length ? `<tr>
+            <td align="center" bgcolor="#EAFFC6" style="background:#EAFFC6; padding:24px 10px 0;">
+                <h2 style="margin:0 0 20px; color:#FB98B7; font-size:24px;">${titreSorties}</h2>
+                ${sorties.map(nbCarte).join("")}
+            </td>
+        </tr>` : ""}
+        <tr>
+            <td align="center" bgcolor="#EAFFC6" style="background:#EAFFC6; padding:20px;">
+                <p style="font-size: 12px; color: #888;">
+                    Tu ne veux plus recevoir la newsletter ?
+                    <a href="{{UNSUB_URL}}">Se désabonner en un clic</a>
+                </p>
+                <p style="font-size: 12px; color: #888;">© ${new Date().getFullYear()} Morgann Music CP. Tous droits réservés.</p>
+            </td>
+        </tr>
+    </table>
+<\/body>
+<\/html>`;
+        }
+
+        function nbApercu() {
+            nbEl("nb-preview").srcdoc = nbHtml();
+        }
+
+        nbEl("nb-title").addEventListener("input", nbApercu);
+        nbEl("nb-releases-title").addEventListener("input", nbApercu);
+
+        nbEl("nb-add-news").addEventListener("click", () => {
+            nbNews.push("");
+            nbAfficherNouveautes();
+            nbEl("nb-news-list").querySelector("div:last-child input").focus();
+        });
+
+        nbEl("nb-news-list").addEventListener("input", e => {
+            nbNews[Number(e.target.dataset.index)] = e.target.value;
+            nbApercu();
+        });
+
+        nbEl("nb-news-list").addEventListener("click", e => {
+            const index = e.target.dataset.remove;
+            if (index === undefined) return;
+            nbNews.splice(Number(index), 1);
+            nbAfficherNouveautes();
+            nbApercu();
+        });
+
+        nbEl("nb-picker-list").addEventListener("change", e => {
+            if (e.target.checked) nbSelected.add(e.target.value);
+            else nbSelected.delete(e.target.value);
+            nbEl("nb-picker-summary").textContent = nbSelected.size
+                ? `${nbSelected.size} sortie(s) sélectionnée(s)`
+                : "Choisir les sorties";
+            nbApercu();
+        });
+
+        async function nbEnvoyer(test) {
+            const subject = nbEl("nb-subject").value.trim();
+            if (!subject) return afficherToast("Ajoutez un objet à l'e-mail.");
+            if (!nbNews.some(t => t.trim()) && nbSelected.size === 0) {
+                return afficherToast("Ajoutez au moins une nouveauté ou une sortie.");
+            }
+
+            const testEmail = auth.currentUser?.email;
+            if (test && !testEmail) return afficherToast("Aucune adresse e-mail sur votre compte.");
+            if (!test && !confirm(`Diffuser « ${subject} » à ${newsletterRecipientsList.length} destinataire(s) ?`)) return;
+
+            const buttons = [nbEl("nb-send"), nbEl("nb-test")];
+            buttons.forEach(b => b.disabled = true);
+            try {
+                await api.post("/api/admin/send-email", {
+                    type: test ? "transactional" : "newsletter",
+                    subject: test ? `[TEST] ${subject}` : subject,
+                    htmlContent: nbHtml(),
+                    recipients: test ? testEmail : "newsletter_list",
+                    senderEmail: "news@mm-cp.uk",
+                    replyToEmail: "contact@mm-cp.uk"
+                });
+                afficherToast(test ? `Test envoyé à ${testEmail}` : "Newsletter diffusée avec succès !");
+            } catch (err) {
+                afficherToast("Erreur lors de l'envoi : " + err.message);
+            } finally {
+                buttons.forEach(b => b.disabled = false);
+            }
+        }
+
+        nbEl("nb-send").addEventListener("click", () => nbEnvoyer(false));
+        nbEl("nb-test").addEventListener("click", () => nbEnvoyer(true));
+
+        nbEl("nb-download").addEventListener("click", () => {
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(new Blob([nbHtml()], { type: "text/html" }));
+            link.download = "newsletter-mmcp.html";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        });
+
+        nbAfficherNouveautes();
+        nbApercu();
 
         async function init() {
             try {

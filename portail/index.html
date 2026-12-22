@@ -4,787 +4,181 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portail Administrateur | MMCP</title>
-    <link rel="apple-touch-icon" href="/assets/img/icons/icon-portailadmin.png">
+    <title>Portail utilisateur | Morgann Music CP</title>
+    <link rel="stylesheet" href="js/reponsive.css">
+    <link rel="stylesheet" href="css/index.css">
+    <meta name="theme-color" content="#FFEFF4">
+    <link rel="apple-touch-icon" href="/assets/img/icons/icon-portail.png">
 
-    <link rel="stylesheet" href="admin.css">
-    <style>
-        :root {
-            --card: rgba(0, 0, 0, 0.281);
-        }
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-        @media (prefers-color-scheme: light) {
-            :root {
-                --card: rgba(255, 255, 255, 0.281);
-                --border: white;
-            }
-        }
-
-        .page-title {
-            margin-top: 40px;
-            margin-bottom: 6px;
-            font-size: 24px;
-            font-weight: 700;
-            color: #000000;
-        }
-
-        .page-subtitle {
-            color: #64748b;
-            font-size: 14px;
-            margin-bottom: 24px;
-        }
-
-        .section-title {
-            font-size: 16px;
-            font-weight: 700;
-            color: #000000;
-            margin: 32px 0 14px;
-        }
-
-        .glass {
-            background-color: var(--card);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgb(255, 255, 255);
-            border-radius: 34px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-        }
-
-        /* ---------- Barre d'actions ---------- */
-        .top-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-
-        .btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            border: 0;
-            border-radius: 999px;
-            padding: 11px 20px;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            text-decoration: none;
-            transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
-        }
-
-        .btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
-        }
-
-        .btn-primary {
-            background: #FC8FB0;
-            color: #ffffff;
-        }
-
-        .btn-dark {
-            background: #1e293b;
-            color: #ffffff;
-        }
-
-        .btn-ghost {
-            background: rgba(255, 255, 255, 0.7);
-            color: #000000;
-            border: 1px solid rgba(189, 189, 189, 0.6);
-        }
-
-        /* ---------- Rappel Stripe ---------- */
-        .stripe-reminder {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 16px 22px;
-            margin-bottom: 24px;
-            border-radius: 24px;
-            background: rgba(99, 91, 255, 0.10);
-            border: 1px solid rgba(99, 91, 255, 0.35);
-            color: #000000;
-        }
-
-        .stripe-reminder .icon {
-            font-size: 24px;
-        }
-
-        .stripe-reminder .text {
-            flex: 1;
-            font-size: 14px;
-            line-height: 1.4;
-        }
-
-        .stripe-reminder .text strong {
-            display: block;
-            font-size: 15px;
-        }
-
-        .stripe-reminder .text span {
-            color: #475569;
-            font-size: 12px;
-        }
-
-        .stripe-reminder label {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-
-        .stripe-reminder.done {
-            opacity: 0.55;
-        }
-
-        /* ---------- Statistiques ---------- */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-            gap: 16px;
-        }
-
-        .stat-card {
-            padding: 20px 22px;
-            border-radius: 28px;
-        }
-
-        .stat-card .label {
-            font-size: 12px;
-            color: #64748b;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: .04em;
-        }
-
-        .stat-card .value {
-            font-size: 30px;
-            font-weight: 800;
-            color: #000000;
-            margin-top: 4px;
-        }
-
-        .stat-card .sub {
-            font-size: 12px;
-            color: #64748b;
-            margin-top: 2px;
-        }
-
-        /* ---------- Checklist ---------- */
-        .checklist-card {
-            padding: 24px;
-        }
-
-        .checklist-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 14px;
-            flex-wrap: wrap;
-        }
-
-        .checklist-head h3 {
-            font-size: 16px;
-            color: #000000;
-        }
-
-        .progress-wrap {
-            flex: 1;
-            min-width: 180px;
-            max-width: 320px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 12px;
-            font-weight: 700;
-            color: #000000;
-        }
-
-        .progress-bar {
-            flex: 1;
-            height: 8px;
-            border-radius: 99px;
-            background: rgba(0, 0, 0, 0.10);
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            width: 0%;
-            background: #FC8FB0;
-            border-radius: 99px;
-            transition: width .4s ease;
-        }
-
-        .check-item {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 14px 16px;
-            border-radius: 20px;
-            margin-bottom: 8px;
-            background: rgba(255, 255, 255, 0.55);
-            border: 1px solid rgba(189, 189, 189, 0.4);
-            color: #000000;
-            text-decoration: none;
-            transition: background .15s ease, transform .15s ease;
-        }
-
-        a.check-item:hover {
-            background: rgba(252, 143, 176, 0.22);
-            transform: translateX(2px);
-        }
-
-        .check-icon {
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            font-weight: 800;
-            flex-shrink: 0;
-            background: #FC8FB0;
-            color: #ffffff;
-        }
-
-        .check-item.done .check-icon {
-            background: #22c55e;
-        }
-
-        .check-item.unknown .check-icon {
-            background: #94a3b8;
-        }
-
-        .check-item.done {
-            opacity: 0.6;
-        }
-
-        .check-body {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .check-title {
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-        .check-desc {
-            font-size: 12px;
-            color: #64748b;
-            margin-top: 2px;
-        }
-
-        .check-count {
-            font-size: 12px;
-            font-weight: 800;
-            padding: 4px 12px;
-            border-radius: 20px;
-            background: #FC8FB0;
-            color: #ffffff;
-            white-space: nowrap;
-        }
-
-        .check-item.done .check-count {
-            background: #22c55e;
-        }
-
-        .check-item.unknown .check-count {
-            background: #94a3b8;
-        }
-
-        .loader {
-            color: #64748b;
-            font-style: italic;
-            font-size: 13px;
-        }
-
-        /* ---------- Raccourcis pages ---------- */
-        .pages-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-            gap: 14px;
-        }
-
-        .page-link {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 16px 18px;
-            border-radius: 24px;
-            text-decoration: none;
-            color: #000000;
-            font-weight: 700;
-            font-size: 14px;
-            transition: background .15s ease, transform .15s ease;
-        }
-
-        .page-link:hover {
-            background: rgba(252, 143, 176, 0.35);
-            transform: translateY(-2px);
-        }
-
-        .page-link .emoji {
-            font-size: 22px;
-        }
-
-        .page-link small {
-            display: block;
-            font-weight: 500;
-            font-size: 11px;
-            color: #64748b;
-        }
-
-        .text-danger {
-            color: #dc2626 !important;
-            font-weight: bold;
-        }
-
-        @media (max-width: 768px) {
-            .stripe-reminder {
-                flex-wrap: wrap;
-            }
-        }
-    </style>
 </head>
 
 <body>
 
-    <div class="admin-wrapper">
-        <!-- Sidebar fixe à gauche -->
-        <aside id="sidebar-injector" class="sidebar-container"></aside>
+    <div id="navbar-container"></div>
+    <script type="module" src="js/navbar.js"></script>
+    <div id="sidebar-container"></div>
+    <script src="js/sidebar.js"></script>
 
-        <!-- Contenu principal à droite -->
-        <main class="main-container">
+    <div class="main-content">
+        <div class="dashboard-container">
 
-            <header id="navbar-injector" class="navbar-container"></header>
-
-            <h2 class="page-title">Tableau de bord Administrateur</h2>
-            <p class="page-subtitle">Ce qu'il reste à faire, calculé en direct à partir de la base de données.</p>
-
-            <!-- Actions rapides -->
-            <div class="top-actions">
-                <a class="btn btn-dark" href="https://api.worker.mm-cp.uk/run-migration" target="_blank"
-                    rel="noopener noreferrer">🛠️ Lancer la migration</a>
-                <button class="btn btn-ghost" id="refresh-btn" type="button">🔄 Actualiser</button>
-            </div>
-
-            <!-- Rappel Stripe -->
-            <div class="stripe-reminder" id="stripe-reminder">
-                <span class="icon">💳</span>
-                <div class="text">
-                    <strong>Pense à aller voir les abonnements Stripe</strong>
-                    <span>Rappel du jour : vérifier les nouveaux abonnements, paiements échoués et résiliations.</span>
-                </div>
-                <a class="btn btn-primary" href="https://dashboard.stripe.com/subscriptions" target="_blank"
-                    rel="noopener noreferrer">Ouvrir Stripe</a>
-                <label><input type="checkbox" id="stripe-check"> C'est fait</label>
-            </div>
-
-            <!-- Statistiques -->
-            <div class="stats-grid">
-                <div class="stat-card glass">
-                    <div class="label">Comptes</div>
-                    <div class="value" id="stat-users">…</div>
-                    <div class="sub" id="stat-users-sub">&nbsp;</div>
-                </div>
-                <div class="stat-card glass">
-                    <div class="label">Sorties</div>
-                    <div class="value" id="stat-releases">…</div>
-                    <div class="sub" id="stat-releases-sub">&nbsp;</div>
-                </div>
-                <div class="stat-card glass">
-                    <div class="label">Artistes</div>
-                    <div class="value" id="stat-artists">…</div>
-                    <div class="sub" id="stat-artists-sub">&nbsp;</div>
-                </div>
-                <div class="stat-card glass">
-                    <div class="label">Messages support</div>
-                    <div class="value" id="stat-messages">…</div>
-                    <div class="sub" id="stat-messages-sub">&nbsp;</div>
+            <!-- MESSAGE D'ACCUEIL ET RECHERCHE -->
+            <div class="welcome-search-section" style="margin-bottom: 20px;">
+                <h1>Bonjour <span id="user-firstname">________</span>, que voulez-vous faire ?</h1>
+                <div class="search-bar-container" style="margin-top: 10px;">
+                    <input type="text" id="portal-search-input" placeholder="Chercher une page du portail..."
+                        autocomplete="off" class="search-input">
+                    <div id="portal-search-results" class="search-results-dropdown"></div>
                 </div>
             </div>
 
-            <!-- Checklist -->
-            <h3 class="section-title">✅ Checklist des choses à faire</h3>
-            <div class="checklist-card glass">
-                <div class="checklist-head">
-                    <h3 id="checklist-summary">Analyse en cours…</h3>
-                    <div class="progress-wrap">
-                        <div class="progress-bar">
-                            <div class="progress-fill" id="progress-fill"></div>
-                        </div>
-                        <span id="progress-text">0/0</span>
+            <!-- RACCOURCIS RAPIDES DU PORTAIL -->
+            <div class="quick-actions-grid">
+                <a href="new.html" class="quick-action-btn primary">
+                    <span class="quick-action-icon"><img src="/assets/img/icon/plus.png" alt="Nouvelle sortie"
+                            style="filter: invert(1)"></span>
+                    <span>Nouvelle sortie</span>
+                </a>
+                <a href="litual.html" id="quick-action-litual" class="quick-action-btn">
+                    <span class="quick-action-icon">
+                        <img src="/assets/img/litual/litual-logo.png" alt="Litual AI">
+                    </span>
+                    <span>Litual AI</span>
+                </a>
+                <a href="liens-sorties.html" class="quick-action-btn">
+                    <span class="quick-action-icon"><img src="/assets/img/icon/Link-Chain--Streamline-Flex.svg"
+                            alt="Smartlinks"></span>
+                    <span>Smartlinks</span>
+                </a>
+                <a href="liste.html" class="quick-action-btn">
+                    <span class="quick-action-icon"><img src="/assets/img/icon/Shield-2--Streamline-Flex.svg"
+                            alt="Green & BlackList"></span>
+                    <span>Green & BlackList</span>
+                </a>
+                <a href="drive.html" id="quick-action-drive" class="quick-action-btn" style="display: none;">
+                    <span class="quick-action-icon"><img src="/assets/img/icon/Hard-Drive-1--Streamline-Flex.svg"
+                            alt="Mon Drive"></span>
+                    <span>Mon Drive</span>
+                </a>
+            </div>
+
+            <!-- CARTES DE SYNTHÈSE (PLAN, CATALOGUE, SMARTLINKS, LISTES) -->
+            <div class="overview-cards-grid">
+                <div class="overview-card">
+                    <div class="overview-card-top">
+                        <span class="overview-card-label">Abonnement</span>
+                        <span class="overview-card-badge" id="overview-plan-badge">Starter</span>
+                    </div>
+                    <p class="overview-card-value" id="overview-artists-count">0 artiste</p>
+                    <p class="overview-card-sub">Profils artistes configurés sur votre compte.</p>
+                    <a href="artistes.html" class="overview-card-link">Gérer mes artistes →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-card-top">
+                        <span class="overview-card-label">Catalogue</span>
+                        <span class="overview-card-badge" id="overview-live-count">0 en ligne</span>
+                    </div>
+                    <p class="overview-card-value" id="overview-releases-count">0 sortie</p>
+                    <p class="overview-card-sub">Singles, EPs, Albums et Compilations distribués.</p>
+                    <a href="sorties.html" class="overview-card-link">Voir toutes mes sorties →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-card-top">
+                        <span class="overview-card-label">Smartlinks</span>
+                        <span class="overview-card-badge" id="overview-links-count">0 lien</span>
+                    </div>
+                    <p class="overview-card-value" id="overview-links-status">Prêts à partager</p>
+                    <p class="overview-card-sub">Liens directs vers Apple Music, Spotify, Deezer...</p>
+                    <a href="liens-sorties.html" class="overview-card-link">Accéder aux Smartlinks →</a>
+                </div>
+
+                <div class="overview-card">
+                    <div class="overview-card-top">
+                        <span class="overview-card-label">Protection & Droits</span>
+                        <span class="overview-card-badge" id="overview-lists-count">0 demande</span>
+                    </div>
+                    <p class="overview-card-value" id="overview-lists-summary">Green & BlackList</p>
+                    <p class="overview-card-sub">Autorisations de chaînes et signalements actifs.</p>
+                    <a href="liste.html" class="overview-card-link">Gérer mes listes →</a>
+                </div>
+            </div>
+
+            <!-- 1. GRANDE CARTE REVENUS ET COURBE -->
+            <div class="revenue-card">
+                <div class="revenue-header">
+                    <div class="revenue-title-block">
+                        <span>💰</span>
+                        <span>Mes Revenus</span>
+                    </div>
+                    <div class="revenue-actions-group">
+                        <a href="retraits.html" class="btn-withdraw-mini">Retirer</a>
+                        <a href="mes-revenus.html" class="btn-view-all">Détails</a>
                     </div>
                 </div>
-                <div id="checklist-box">
-                    <span class="loader">Lecture de la base de données...</span>
+                <div class="revenue-amount" id="user-revenus-total">0,00 €</div>
+                <p class="revenue-delay-note">Les royalties apparaissent avec un décalage de 3 à 6 mois selon les délais
+                    des plateformes.</p>
+                <div class="revenue-chart-container">
+                    <canvas id="miniRevenueChart"></canvas>
                 </div>
             </div>
 
-            <!-- Accès rapides aux pages -->
-            <h3 class="section-title">📂 Toutes les pages</h3>
-            <div class="pages-grid" id="pages-grid"></div>
+            <!-- 2. LISTE DE NOS ARTISTES (HORIZONTALE, MAX 5) -->
+            <div class="section-block">
+                <div class="section-header">
+                    <h2>Mes Artistes</h2>
+                    <a href="artistes.html" class="btn-view-all">Voir tout</a>
+                </div>
+                <div id="artists-horizontal-list" class="horizontal-scroll-list" aria-busy="true"></div>
+            </div>
 
-        </main>
+            <!-- 3. LISTE DES SORTIES (HORIZONTALE, MAX 5) -->
+            <div class="section-block">
+                <div class="section-header">
+                    <h2>Dernières Sorties</h2>
+                    <a href="sorties.html" class="btn-view-all">Voir tout</a>
+                </div>
+                <div id="releases-horizontal-list" class="horizontal-scroll-list" aria-busy="true"></div>
+            </div>
+
+            <!-- 4. LISTE DES 5 DERNIÈRES NOTIFICATIONS -->
+            <div class="notifs-card">
+                <div class="notifs-header">
+                    <h2>Dernières Notifications</h2>
+                    <a href="notifications.html" class="btn-view-all">Voir tout</a>
+                </div>
+                <div id="notifications-list" class="notifs-list" aria-busy="true"></div>
+            </div>
+
+        </div>
     </div>
 
-    <script type="module">
-        import { auth } from "/assets/js/firebase.js";
-        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-        import { api } from "/assets/js/api.js";
-        import { initSidebar } from "./sidebar.js";
-        import { chargerProfilNavbar } from "./navbar.js";
+    <!-- POP-UP NOUVEAU COMPTE SANS ARTISTE -->
+    <div id="artist-popup-overlay" class="popup-overlay">
+        <div class="popup-content">
+            <h2>Aucun artiste trouvé</h2>
+            <p>Vous devez configurer un profil artiste pour commencer à utiliser votre portail.</p>
+            <a href="artistes.html" class="btn-popup">Créer mon premier artiste</a>
+        </div>
+    </div>
 
-        /* ------------------------------------------------------------------
-           PAGES DU PORTAIL ADMIN (raccourcis)
-        ------------------------------------------------------------------ */
-        const PAGES = [
-            { href: "analytics.html", emoji: "📊", label: "Analytics", desc: "Statistiques" },
-            { href: "argent.html", emoji: "💰", label: "Argent", desc: "Revenus & paiements" },
-            { href: "articles.html", emoji: "📰", label: "Articles", desc: "Blog & actualités" },
-            { href: "artistes.html", emoji: "🎤", label: "Artistes", desc: "Liste des artistes" },
-            { href: "comptes.html", emoji: "👤", label: "Comptes", desc: "Utilisateurs & plans" },
-            { href: "contact-accueil.html", emoji: "📨", label: "Contact accueil", desc: "Messages reçus" },
-            { href: "envoie.html", emoji: "🚀", label: "Envoi", desc: "Envois & livraisons" },
-            { href: "liste.html", emoji: "💿", label: "Liste des sorties", desc: "Catalogue" },
-            { href: "lyrics.html", emoji: "📝", label: "Paroles", desc: "Édition des paroles" },
-            { href: "mails.html", emoji: "✉️", label: "Mails", desc: "Boîte @mm-cp.uk" },
-            { href: "version.html", emoji: "🏷️", label: "Versions", desc: "Versions du site" }
-        ];
+    <!-- POP-UP ABONNEMENT INACTIF -->
+    <div id="subscription-popup-overlay" class="popup-overlay subscription-popup" aria-hidden="true">
+        <div class="popup-content" role="dialog" aria-modal="true" aria-labelledby="subscription-popup-title">
+            <h2 id="subscription-popup-title">Aucun abonnement actif</h2>
+            <p>Vous ne disposez pas actuellement d'un abonnement actif. Choisissez une formule pour accéder pleinement
+                au portail.
+            </p>
+            <a href="/tarifs.html" class="btn-popup">Voir les tarifs</a>
+        </div>
+    </div>
 
-        function afficherPages() {
-            document.getElementById("pages-grid").innerHTML = PAGES.map(p => `
-                <a class="page-link glass" href="${p.href}">
-                    <span class="emoji">${p.emoji}</span>
-                    <span>${p.label}<small>${p.desc}</small></span>
-                </a>`).join("");
-        }
-
-        /* ------------------------------------------------------------------
-           OUTILS
-        ------------------------------------------------------------------ */
-        function norm(v) {
-            return String(v ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-        }
-
-        function isTrue(v) {
-            return v === true || v === 1 || norm(v) === "true" || norm(v) === "1";
-        }
-
-        async function chargerListe(routes, cles) {
-            for (const route of routes) {
-                try {
-                    const res = await api.get(route);
-                    if (Array.isArray(res)) return res;
-                    for (const k of cles) {
-                        if (Array.isArray(res?.[k])) return res[k];
-                    }
-                    return [];
-                } catch (e) {
-                }
-            }
-            return null;
-        }
-
-        function parseTracks(release) {
-            let t = release.tracks;
-            if (typeof t === "string") {
-                try { t = JSON.parse(t || "[]"); } catch (e) { return null; }
-            }
-            return Array.isArray(t) ? t : null;
-        }
-
-        function trackHasLyrics(t) {
-            const contenu = t.lyricsText ?? t.lyrics_text ?? t.lyrics ?? t.lrc ?? t.ttml ?? t.lyricsLrc ?? t.lyricsTtml ?? t.syncedLyrics ?? "";
-            return String(contenu).trim().length > 0;
-        }
-
-        function trackIsInstrumental(t) {
-            // 1. Interrupteur « Piste instrumentale » (quel que soit le nom du champ)
-            const drapeaux = [t.isInstrumental, t.is_instrumental, t.instrumental, t.isInstru, t.is_instru];
-            if (drapeaux.some(isTrue)) return true;
-
-            // 2. Piste nommée comme instrumentale sans que l'interrupteur soit activé
-            const libelle = norm(`${t.title ?? ""} ${t.version ?? ""} ${t.lyricType ?? t.lyric_type ?? ""}`);
-            return /\b(instru|instrumental|instrumentale|karaoke)\b/.test(libelle);
-        }
-
-        /* ------------------------------------------------------------------
-           INJECTION SIDEBAR / NAVBAR
-        ------------------------------------------------------------------ */
-        async function injecterComposants() {
-            try {
-                const resSidebar = await fetch('sidebar.html');
-                if (resSidebar.ok) {
-                    document.getElementById('sidebar-injector').innerHTML = await resSidebar.text();
-                    initSidebar(auth);
-                }
-
-                const resNavbar = await fetch('navbar.html');
-                if (resNavbar.ok) {
-                    document.getElementById('navbar-injector').innerHTML = await resNavbar.text();
-                    if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
-                }
-            } catch (e) {
-                console.error("Erreur injection composants : ", e);
-            }
-        }
-
-        /* ------------------------------------------------------------------
-           RAPPEL STRIPE (coché = masqué pour la journée)
-        ------------------------------------------------------------------ */
-        function initStripeReminder() {
-            const key = "mmcp-admin-stripe-" + new Date().toISOString().slice(0, 10);
-            const box = document.getElementById("stripe-reminder");
-            const check = document.getElementById("stripe-check");
-
-            let saved = false;
-            try { saved = localStorage.getItem(key) === "1"; } catch (e) { }
-
-            check.checked = saved;
-            box.classList.toggle("done", saved);
-
-            check.addEventListener("change", () => {
-                box.classList.toggle("done", check.checked);
-                try { localStorage.setItem(key, check.checked ? "1" : "0"); } catch (e) { }
-            });
-        }
-
-        /* ------------------------------------------------------------------
-           CALCUL DE LA CHECKLIST À PARTIR DE LA BASE
-        ------------------------------------------------------------------ */
-        async function chargerTableauDeBord() {
-            const box = document.getElementById("checklist-box");
-            box.innerHTML = '<span class="loader">Lecture de la base de données...</span>';
-
-            const [releases, users, artists, messages] = await Promise.all([
-                chargerListe(["/api/admin/releases", "/api/releases"], ["releases", "data", "results"]),
-                chargerListe(["/api/admin/users", "/api/users"], ["users", "data", "results"]),
-                chargerListe(["/api/artists"], ["artists", "data", "results"]),
-                chargerListe(["/api/admin/messages"], ["messages", "data", "results"])
-            ]);
-
-            const items = [];
-
-            /* ---------- Sorties ---------- */
-            if (releases) {
-                const actives = releases.filter(r => {
-                    const s = norm(r.status);
-                    return s !== "brouillon" && s !== "retrait" && s !== "retire";
-                });
-
-                // 1. Sorties à vérifier
-                const aVerifier = releases.filter(r => {
-                    const s = norm(r.status);
-                    return s.includes("verification") || s.includes("mmcp");
-                });
-                items.push({
-                    title: "Vérifier les sorties en attente",
-                    desc: "Sorties au statut « Vérification MMCP » à valider ou refuser.",
-                    count: aVerifier.length, href: "liste.html", icon: "💿"
-                });
-
-                // 2. Sorties sans UPC
-                const sansUpc = actives.filter(r => !String(r.upc || "").trim());
-                items.push({
-                    title: "Attribuer un code UPC",
-                    desc: "Sorties (hors brouillon et retrait) qui n'ont pas encore d'UPC.",
-                    count: sansUpc.length, href: "liste.html", icon: "🔢"
-                });
-
-                // 3. Sorties sans pochette
-                const sansCover = actives.filter(r => !(r.coverUrl || r.cover_url || r.pochetteUrl || r.cover));
-                items.push({
-                    title: "Pochettes manquantes",
-                    desc: "Sorties actives sans image de pochette.",
-                    count: sansCover.length, href: "liste.html", icon: "🖼️"
-                });
-
-                // 4. Paroles manquantes (hors brouillon, retrait et pistes instrumentales)
-                const vocales = actives.filter(r => {
-                    const instru = r.isInstrumental ?? r.is_instrumental ?? r.instrumental ?? false;
-                    return !isTrue(instru);
-                });
-                const avecPistes = vocales.filter(r => parseTracks(r) !== null);
-
-                if (vocales.length && avecPistes.length === 0) {
-                    items.push({
-                        title: "Paroles à saisir",
-                        desc: "Impossible de compter ici : les pistes ne sont pas renvoyées par la liste des sorties.",
-                        count: null, href: "lyrics.html", icon: "📝"
-                    });
-                } else {
-                    const sansParoles = avecPistes.filter(r => {
-                        const tracks = parseTracks(r);
-                        return tracks.length > 0 && tracks.some(t => !trackIsInstrumental(t) && !trackHasLyrics(t));
-                    });
-                    items.push({
-                        title: "Paroles à saisir",
-                        desc: "Sorties vocales dont au moins une piste n'a pas de paroles.",
-                        count: sansParoles.length, href: "lyrics.html", icon: "📝"
-                    });
-                }
-
-                // Stats sorties
-                const livrees = releases.filter(r => {
-                    const s = norm(r.status);
-                    return s.includes("plateforme") || s.includes("livr") || s === "direct";
-                }).length;
-                const brouillons = releases.filter(r => norm(r.status) === "brouillon").length;
-                document.getElementById("stat-releases").textContent = releases.length;
-                document.getElementById("stat-releases-sub").textContent = `${livrees} livrée(s) • ${brouillons} brouillon(s)`;
-            } else {
-                document.getElementById("stat-releases").textContent = "—";
-                document.getElementById("stat-releases-sub").innerHTML = '<span class="text-danger">Lecture impossible</span>';
-                items.push({
-                    title: "Sorties", desc: "Impossible de lire les sorties depuis la base.",
-                    count: null, href: "liste.html", icon: "💿"
-                });
-            }
-
-            /* ---------- Artistes ---------- */
-            if (artists) {
-                const sansMail = artists.filter(a => !String(a.contactEmail || a.email || "").trim());
-                const sansPhoto = artists.filter(a => !(a.photo || a.photoUrl || a.logoUrl));
-
-                items.push({
-                    title: "Artistes sans e-mail de contact",
-                    desc: "Impossible de les joindre tant que l'e-mail n'est pas renseigné.",
-                    count: sansMail.length, href: "artistes.html", icon: "🎤"
-                });
-                items.push({
-                    title: "Artistes sans photo",
-                    desc: "Profils sans photo ni logo.",
-                    count: sansPhoto.length, href: "artistes.html", icon: "📷"
-                });
-
-                const feats = artists.filter(a => Boolean(a.feat)).length;
-                document.getElementById("stat-artists").textContent = artists.length;
-                document.getElementById("stat-artists-sub").textContent = `${feats} featuring`;
-            } else {
-                document.getElementById("stat-artists").textContent = "—";
-                document.getElementById("stat-artists-sub").innerHTML = '<span class="text-danger">Lecture impossible</span>';
-            }
-
-            /* ---------- Comptes ---------- */
-            if (users) {
-                const sansNom = users.filter(u => {
-                    const n = `${u.firstName || u.prenom || ""} ${u.lastName || u.nom || ""}`.trim();
-                    return !n && !(u.displayName || u.name);
-                });
-                const payants = users.filter(u => {
-                    const plan = norm(u.planName || u.plan);
-                    return plan.includes("pro") || plan.includes("label");
-                });
-
-                items.push({
-                    title: "Comptes sans nom renseigné",
-                    desc: "Utilisateurs dont le profil est incomplet.",
-                    count: sansNom.length, href: "comptes.html", icon: "👤"
-                });
-
-                document.getElementById("stat-users").textContent = users.length;
-                document.getElementById("stat-users-sub").textContent = `${payants.length} plan Pro / Label`;
-            } else {
-                document.getElementById("stat-users").textContent = "—";
-                document.getElementById("stat-users-sub").innerHTML = '<span class="text-danger">Lecture impossible</span>';
-            }
-
-            /* ---------- Messages support ---------- */
-            if (messages) {
-                const nonTraites = messages.filter(m => {
-                    if (isTrue(m.read) || isTrue(m.isRead) || isTrue(m.is_read) || isTrue(m.resolved) || isTrue(m.archived)) return false;
-                    const s = norm(m.status);
-                    return !(s === "lu" || s === "read" || s === "resolu" || s === "resolved" || s === "ferme" || s === "closed" || s === "traite" || s === "archive");
-                });
-
-                items.push({
-                    title: "Répondre aux messages support",
-                    desc: "Messages non lus ou non résolus.",
-                    count: nonTraites.length, href: "contact-accueil.html", icon: "📨"
-                });
-
-                document.getElementById("stat-messages").textContent = messages.length;
-                document.getElementById("stat-messages-sub").textContent = `${nonTraites.length} à traiter`;
-            } else {
-                document.getElementById("stat-messages").textContent = "0";
-                document.getElementById("stat-messages-sub").textContent = "Aucun problème signalé";
-            }
-
-            afficherChecklist(items);
-        }
-
-        /* ------------------------------------------------------------------
-           RENDU DE LA CHECKLIST
-        ------------------------------------------------------------------ */
-        function afficherChecklist(items) {
-            const box = document.getElementById("checklist-box");
-
-            const taches = items.filter(i => !i.info);
-            const ok = taches.filter(i => i.count === 0).length;
-            const aFaire = taches.filter(i => i.count > 0).length;
-
-            const ordre = i => (i.count > 0 && !i.info) ? 0 : (i.count === null ? 1 : (i.info ? 2 : 3));
-            const tries = [...items].sort((a, b) => ordre(a) - ordre(b));
-
-            box.innerHTML = tries.map(i => {
-                let cls = "", icon = i.icon, badge = "";
-
-                if (i.count === null) {
-                    cls = "unknown"; icon = "?"; badge = "Indisponible";
-                } else if (i.info) {
-                    badge = `${i.count}`;
-                } else if (i.count === 0) {
-                    cls = "done"; icon = "✓"; badge = "OK";
-                } else {
-                    badge = `${i.count} à faire`;
-                }
-
-                return `
-                <a class="check-item ${cls}" href="${i.href}">
-                    <span class="check-icon">${icon}</span>
-                    <span class="check-body">
-                        <div class="check-title">${i.title}</div>
-                        <div class="check-desc">${i.desc}</div>
-                    </span>
-                    <span class="check-count">${badge}</span>
-                </a>`;
-            }).join("");
-
-            const pct = taches.length ? Math.round((ok / taches.length) * 100) : 100;
-            document.getElementById("progress-fill").style.width = pct + "%";
-            document.getElementById("progress-text").textContent = `${ok}/${taches.length}`;
-            document.getElementById("checklist-summary").innerHTML = aFaire > 0
-                ? `<span class="text-danger">${aFaire}</span> point(s) à traiter`
-                : "🎉 Tout est à jour";
-        }
-
-        /* ------------------------------------------------------------------
-           INITIALISATION
-        ------------------------------------------------------------------ */
-        afficherPages();
-        initStripeReminder();
-        injecterComposants();
-
-        document.getElementById("refresh-btn").addEventListener("click", chargerTableauDeBord);
-
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                chargerTableauDeBord();
-                chargerProfilNavbar(null, user);
-            } else {
-                window.location.href = "/login.html";
-            }
-        });
-    </script>
+    <script type="module" src="js/index.js"></script>
+    <script type="module" src="js/index_2.js"></script>
 </body>
 
 </html>

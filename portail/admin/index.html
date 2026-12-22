@@ -508,7 +508,13 @@
         }
 
         function trackIsInstrumental(t) {
-            return isTrue(t.isInstrumental ?? t.is_instrumental ?? t.instrumental ?? false);
+            // 1. Interrupteur « Piste instrumentale » (quel que soit le nom du champ)
+            const drapeaux = [t.isInstrumental, t.is_instrumental, t.instrumental, t.isInstru, t.is_instru];
+            if (drapeaux.some(isTrue)) return true;
+
+            // 2. Piste nommée comme instrumentale sans que l'interrupteur soit activé
+            const libelle = norm(`${t.title ?? ""} ${t.version ?? ""} ${t.lyricType ?? t.lyric_type ?? ""}`);
+            return /\b(instru|instrumental|instrumentale|karaoke)\b/.test(libelle);
         }
 
         /* ------------------------------------------------------------------
