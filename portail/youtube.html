@@ -1021,6 +1021,11 @@
             });
 
             document.getElementById("btn-open-upload").addEventListener("click", () => {
+                // Ne pas réinitialiser le formulaire si un envoi est encore en cours
+                if (envoiEnCours) {
+                    document.getElementById("upload-video-popup").classList.add("show");
+                    return;
+                }
                 document.getElementById("youtube-upload-form").reset();
                 document.getElementById("upload-status-text").textContent = "";
                 document.getElementById("upload-progress-bar").style.display = "none";
@@ -1281,6 +1286,40 @@
             if (pageActuelle > 1) afficherPage(pageActuelle - 1);
         };
 
+        let envoiEnCours = false;
+
+        // Prévient avant de fermer l'onglet pendant un envoi
+        window.addEventListener("beforeunload", (e) => {
+            if (envoiEnCours) {
+                e.preventDefault();
+                e.returnValue = "";
+            }
+        });
+
+        // Envoie le fichier directement à YouTube, avec la vraie progression
+        function envoyerVideo(uploadUrl, file, onProgress) {
+            return new Promise((resolve, reject) => {
+                const xhr = new XMLHttpRequest();
+                let toutEnvoye = false;
+                xhr.open("PUT", uploadUrl);
+                xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+                xhr.upload.onprogress = (ev) => {
+                    if (ev.lengthComputable) onProgress(Math.floor((ev.loaded / ev.total) * 100));
+                };
+                xhr.upload.onload = () => { toutEnvoye = true; };
+                xhr.onload = () => {
+                    let data = {};
+                    try { data = JSON.parse(xhr.responseText); } catch { }
+                    if (xhr.status >= 200 && xhr.status < 300 && data.id) resolve(data);
+                    else reject(new Error(data.error?.message || `Échec de l'envoi vers YouTube (${xhr.status})`));
+                };
+                xhr.onerror = () => reject(new Error(toutEnvoye
+                    ? "Pas de confirmation de YouTube. Vérifiez la liste de vos vidéos avant de réessayer."
+                    : "Connexion interrompue pendant l'envoi."));
+                xhr.send(file);
+            });
+        }
+
         document.getElementById("youtube-upload-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             if (!uidConnecte || !artistId) return;
@@ -1299,34 +1338,44 @@
                 return;
             }
 
-            const formData = new FormData();
-            formData.append("video", fileInput.files[0]);
-            formData.append("title", titleInput.value.trim());
-            formData.append("description", descInput.value.trim());
-            formData.append("privacyStatus", privacyInput.value);
+            const file = fileInput.files[0];
 
             submitBtn.disabled = true;
             submitBtn.textContent = "Envoi vers YouTube...";
             progressBar.style.display = "block";
-            progressFill.style.width = "35%";
-            statusText.textContent = "Téléversement de la vidéo directement vers YouTube en cours...";
+            progressFill.style.width = "0%";
+            statusText.textContent = "Préparation de l'envoi...";
+            envoiEnCours = true;
 
             try {
                 const token = await auth.currentUser.getIdToken();
-                const response = await fetch(`${WORKER_URL}/api/users/${uidConnecte}/artists/${artistId}/youtube/upload`, {
+                const response = await fetch(`${WORKER_URL}/api/users/${uidConnecte}/artists/${artistId}/youtube/upload-session`, {
                     method: "POST",
                     headers: {
-                        "Authorization": `Bearer ${token}`
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
                     },
-                    body: formData
+                    body: JSON.stringify({
+                        title: titleInput.value.trim(),
+                        description: descInput.value.trim(),
+                        privacyStatus: privacyInput.value,
+                        fileSize: file.size,
+                        mimeType: file.type
+                    })
                 });
 
-                progressFill.style.width = "85%";
                 const resData = await response.json().catch(() => ({}));
 
-                if (!response.ok || resData.error) {
+                if (!response.ok || !resData.uploadUrl) {
                     throw new Error(resData.error || `Erreur serveur (${response.status})`);
                 }
+
+                await envoyerVideo(resData.uploadUrl, file, (pourcent) => {
+                    progressFill.style.width = `${pourcent}%`;
+                    statusText.textContent = pourcent < 100
+                        ? `Envoi vers YouTube : ${pourcent} %`
+                        : "Envoi terminé, en attente de la confirmation de YouTube...";
+                });
 
                 progressFill.style.width = "100%";
                 document.getElementById("upload-video-popup").classList.remove("show");
@@ -1337,6 +1386,7 @@
                 statusText.textContent = "Erreur : " + err.message;
                 afficherToast("Échec de l'import : " + err.message);
             } finally {
+                envoiEnCours = false;
                 submitBtn.disabled = false;
                 submitBtn.textContent = "Publier sur YouTube";
             }

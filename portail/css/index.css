@@ -1,17 +1,7 @@
-:root {
-    --card: rgba(0, 0, 0, 0.281);
-}
-
-@media (prefers-color-scheme: light) {
-    :root {
-        --card: rgba(255, 255, 255, 0.281);
-        --border: white;
-    }
-}
-
+/* ==========================================================================
+BASE & STRUCTURE GLOBALE
+========================================================================== */
 body {
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    color: #000000;
     box-sizing: border-box;
 }
 
@@ -22,15 +12,257 @@ body {
     gap: 2rem;
 }
 
-/* --- CARTE REVENUS --- */
+/* ==========================================================================
+
+MESSAGE D'ACCUEIL ET RECHERCHE
+========================================================================== */
+@media (prefers-color-scheme: dark) {
+    .welcome-search-section h1 {
+        color: #fff;
+    }
+}
+
+.search-bar-container {
+    position: relative;
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: var(--border);
+    box-sizing: border-box;
+    background: var(--card);
+    transition: all 0.2s ease;
+}
+
+.search-input:focus {
+    border: 3px solid var(--primary);
+    box-shadow: var(--shadover);
+    outline: none;
+}
+
+
+
+.search-results-dropdown {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    width: 100%;
+    background: var(--card);
+    border: var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1000;
+    display: none;
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+
+}
+
+@media (prefers-color-scheme: dark) {
+    .search-results-dropdown {
+        background: #200009;
+        border-color: rgba(189, 189, 189, 0.4);
+    }
+}
+
+/* ==========================================================================
+2. RACCOURCIS RAPIDES DU PORTAIL
+========================================================================== */
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.quick-action-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: var(--card);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border: var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 12px 16px;
+    text-decoration: none;
+    color: var(--h2);
+    font-weight: 700;
+    font-size: 13px;
+    transition: all 0.2s ease;
+
+
+}
+
+.quick-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadover);
+    background: var(--backgrover);
+}
+
+.quick-action-btn.primary {
+    border-color: var(--primary-border);
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.quick-action-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(252, 143, 176, 0.18);
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.quick-action-btn.primary .quick-action-icon {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.quick-action-icon img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+@media (prefers-color-scheme: dark) {
+    .quick-action-btn {
+        background: rgba(20, 0, 6, 0.72);
+        border-color: rgba(252, 143, 176, 0.25);
+        color: #ffffff;
+    }
+
+    .quick-action-icon img {
+        filter: invert(1);
+    }
+
+
+}
+
+/* ==========================================================================
+3. CARTES DE SYNTHÈSE
+========================================================================== */
+.overview-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.overview-card {
+    background-color: var(--card);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border: var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    corner-shape: var(--corner);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+
+
+}
+
+.overview-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.overview-card-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--h2);
+}
+
+.overview-card-badge {
+    background: var(--primary);
+    color: #ffffff;
+    text-decoration: none;
+    padding: 4px 8px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background 0.2s;
+}
+
+.overview-card-value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--h2);
+    margin: 0;
+}
+
+.overview-card-sub {
+    font-size: 12px;
+    color: var(--p);
+    margin: 0;
+    line-height: 1.4;
+}
+
+.overview-card-link {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+    text-decoration: none;
+    align-self: flex-start;
+}
+
+.overview-card-link:hover {
+    text-decoration: underline;
+}
+
+@media (prefers-color-scheme: dark) {
+    .overview-card {
+        background: rgba(20, 0, 6, 0.72);
+        border-color: rgba(252, 143, 176, 0.25);
+        color: #ffffff;
+    }
+
+    .overview-card-value {
+        color: #ffffff;
+    }
+
+    .overview-card-label,
+    .overview-card-sub {
+        color: #ffccd9;
+    }
+
+    .overview-card-badge {
+        background: rgba(252, 143, 176, 0.22);
+        color: #ffccd9;
+    }
+
+
+}
+
+/* ==========================================================================
+4. GRANDE CARTE REVENUS ET COURBE
+========================================================================== */
 .revenue-card {
     background-color: var(--card);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgb(255, 255, 255);
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    padding: 24px 30px;
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border: var(--border);
+    border-radius: var(--radius);
+    corner-shape: var(--corner);
+    box-shadow: var(--shadow);
+    padding: 30px;
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -48,7 +280,7 @@ body {
     gap: 10px;
     font-weight: 700;
     font-size: 18px;
-    color: #3e2837;
+    color: #000000;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -57,10 +289,64 @@ body {
     }
 }
 
+.revenue-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-withdraw-mini {
+    background: var(--primary);
+    color: #ffffff;
+    text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background 0.2s;
+}
+
+.btn-withdraw-mini:hover {
+    background: #e07898;
+}
+
+@media (prefers-color-scheme: dark) {
+    .btn-withdraw-mini {
+        color: #2c000d !important;
+    }
+}
+
+.btn-view-all {
+    background: var(--primary);
+    color: #ffffff;
+    text-decoration: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background 0.2s;
+}
+
+.btn-view-all:hover {
+    background: #e07495;
+}
+
 .revenue-amount {
     font-size: 38px;
     font-weight: 800;
-    color: #FC8FB0;
+    color: var(--primary);
+}
+
+.revenue-delay-note {
+    font-size: 12px;
+    color: var(--p);
+    margin: 6px 0 12px 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    .revenue-delay-note {
+        color: #ffccd9;
+    }
 }
 
 .revenue-chart-container {
@@ -69,7 +355,9 @@ body {
     position: relative;
 }
 
-/* --- SECTIONS HORIZONTALES (ARTISTES & SORTIES) --- */
+/* ==========================================================================
+5. SECTIONS HORIZONTALES (ARTISTES & SORTIES)
+========================================================================== */
 .section-block {
     display: flex;
     flex-direction: column;
@@ -86,7 +374,7 @@ body {
 .section-header h2 {
     font-size: 20px;
     font-weight: 700;
-    color: #3e2837;
+    color: #000000;
     margin: 0;
 }
 
@@ -132,146 +420,17 @@ body {
     mask-composite: intersect;
 }
 
-/* Cartes d'Artistes */
-.artist-card-item {
-    flex: 0 0 auto;
-    width: 120px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    text-decoration: none;
-    color: inherit;
-    scroll-snap-align: start;
-}
-
-.artist-avatar {
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #ffffff;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    background-color: #e2e8f0;
-    margin-bottom: 8px;
-}
-
-.artist-name {
-    font-size: 14px;
-    font-weight: 700;
-    color: #1e293b;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    width: 100%;
-}
-
-@media (prefers-color-scheme: dark) {
-    .artist-avatar {
-        border-color: #ffffff;
-    }
-
-    .artist-name {
-        color: #ffffff;
-    }
-}
-
-/* Cartes de Sorties */
-.release-card-item {
-    flex: 0 0 auto;
-    width: 140px;
-    display: flex;
-    flex-direction: column;
-    text-decoration: none;
-    color: inherit;
-    background: var(--card);
-    backdrop-filter: blur(10px);
-    border: 1px solid #ffffff;
-    border-radius: 34px;
-    padding: 10px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    transition: transform 0.2s;
-    scroll-snap-align: start;
-}
-
-.release-card-item:hover {
-    transform: translateY(-3px);
-}
-
-.release-cover-img {
-    width: 100%;
-    aspect-ratio: 1/1;
-    border-radius: 23.8px;
-    object-fit: cover;
-    background-color: #e2e8f0;
-    margin-bottom: 8px;
-}
-
-.release-card-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: #1e293b;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin: 0;
-}
-
-.release-card-artist {
-    font-size: 11px;
-    color: #64748b;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    margin: 2px 0 0 0;
-}
-
-@media (prefers-color-scheme: dark) {
-    .release-card-title {
-        color: white;
-
-    }
-
-    .release-card-artist {
-        color: rgba(255, 255, 255, 0.714)
-    }
-
-    .release-cover-img {
-        background: #2C000D;
-    }
-}
-
-/* Bouton "Plus" générique pour listes horizontales */
-.btn-more-horizontal {
-    flex: 0 0 auto;
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background-color: #FC8FB0;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    font-size: 24px;
-    font-weight: bold;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-    transition: background 0.2s, transform 0.2s;
-}
-
-.btn-more-horizontal:hover {
-    background-color: #e07495;
-    transform: scale(1.05);
-}
-
-/* --- NOTIFICATIONS --- */
+/* ==========================================================================
+6. LISTE DES DERNIÈRES NOTIFICATIONS
+========================================================================== */
 .notifs-card {
     background-color: var(--card);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgb(255, 255, 255);
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border: var(--border);
+    border-radius: var(--radius);
+    corner-shape: var(--corner);
+    box-shadow: var(--shadow);
     padding: 30px;
 }
 
@@ -293,30 +452,6 @@ body {
     .notifs-header h2 {
         color: white;
     }
-
-    .notif-item {
-        background: rgba(255, 255, 255, 0.1) !important;
-        border: 1px solid rgba(255, 255, 255, 0.3) !important;
-    }
-
-    .notif-icon {
-        filter: invert(1);
-    }
-}
-
-.btn-view-all {
-    background: #FC8FB0;
-    color: #ffffff;
-    text-decoration: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 700;
-    transition: background 0.2s;
-}
-
-.btn-view-all:hover {
-    background: #e07495;
 }
 
 .notifs-list {
@@ -325,71 +460,9 @@ body {
     gap: 10px;
 }
 
-.notif-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: rgba(255, 255, 255, 0.6);
-    padding: 12px 16px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-
-}
-
-
-
-.notif-icon {
-    font-size: 20px;
-}
-
-.notif-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-.notif-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: #000000;
-    margin: 0;
-}
-
-@media (prefers-color-scheme: dark) {
-
-
-    .notif-title {
-        color: #ffffff;
-    }
-
-    .notif-date {
-        color: #ffffffd1;
-    }
-}
-
-.notif-date {
-    font-size: 11px;
-    color: #6a6a6a;
-    margin: 2px 0 0 0;
-}
-
-.empty-text,
-.loading-text {
-    font-size: 14px;
-    color: #64748b;
-    font-style: italic;
-}
-
-@media (prefers-color-scheme: dark) {
-
-    .empty-text,
-    .loading-text {
-        color: rgba(255, 255, 255, 0.619);
-    }
-}
-
-/* POPUP ARTISTE */
+/* ==========================================================================
+7. POP-UPS (NOUVEAU COMPTE & ABONNEMENT INACTIF)
+========================================================================== */
 .popup-overlay {
     position: fixed;
     top: 0;
@@ -397,7 +470,7 @@ body {
     width: 100%;
     height: 100%;
     background-color: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--blur);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -425,7 +498,7 @@ body {
 
 .btn-popup {
     display: inline-block;
-    background-color: #FC8FB0;
+    background-color: var(--primary);
     color: #ffffff;
     text-decoration: none;
     padding: 12px 24px;
@@ -433,26 +506,11 @@ body {
     font-weight: 600;
 }
 
-.search-bar-container {
-    position: relative;
-}
+/* ==========================================================================
+CLASSES NON PRÉSENTES DANS LE HTML (GÉNÉRÉES EN JS / DYNAMIQUES)
+========================================================================== */
 
-.search-results-dropdown {
-    position: absolute;
-    top: calc(100% + 5px);
-    left: 0;
-    width: 100%;
-    background: #ffffff;
-    border: 1px solid #ccc;
-    border-radius: 36px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    max-height: 200px;
-    overflow-y: auto;
-    z-index: 1000;
-    display: none;
-}
-
-
+/* Résultats de recherche */
 .search-result-item {
     padding: 10px 15px;
     display: block;
@@ -468,207 +526,187 @@ body {
 }
 
 .search-result-item:hover {
-    background: #FC8FB0;
+    background: var(--primary);
     color: #fff;
 }
 
 @media (prefers-color-scheme: dark) {
-    .search-results-dropdown {
-        background: #200009;
-        border-color: rgba(189, 189, 189, 0.4);
-    }
-
     .search-result-item {
         color: #fff;
         border-bottom-color: rgba(255, 255, 255, 0.1);
     }
-
-    .search-input {
-        background: #200009;
-        color: #fff;
-        border-color: rgba(255, 255, 255, 0.682);
-    }
-
-    .welcome-search-section h1 {
-        color: #fff;
-    }
 }
 
-/* SKELLETTE CARTES ACCUEIL */
-.mmcp-skeleton-artist {
-    width: 110px;
-    min-height: 110px;
-    flex: 0 0 110px;
-    border-radius: 18px;
-}
-
-.mmcp-skeleton-release {
-    width: 150px;
-    min-height: 190px;
-    flex: 0 0 150px;
-    border-radius: 18px;
-}
-
-.quick-actions-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 12px;
-    margin-bottom: 22px;
-}
-
-.quick-action-btn {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background-color: var(--card);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgb(255, 255, 255);
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-
-    padding: 12px 16px;
-    text-decoration: none;
-    color: #222222;
-    font-weight: 700;
-    font-size: 13px;
-    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.quick-action-btn:hover {
-    transform: translateY(-2px);
-    border-color: #FC8FB0;
-    box-shadow: 0 10px 22px rgba(252, 143, 176, 0.18);
-}
-
-.quick-action-btn.primary {
-    background: #FC8FB0;
-    color: #ffffff;
-    border-color: #FC8FB0;
-}
-
-.quick-action-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(252, 143, 176, 0.18);
-    font-size: 15px;
-    flex-shrink: 0;
-}
-
-.quick-action-btn.primary .quick-action-icon {
-    background: rgba(255, 255, 255, 0.25);
-}
-
-.quick-action-icon img {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-}
-
-.overview-cards-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
-    margin-bottom: 22px;
-}
-
-.overview-card {
-    background-color: var(--card);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgb(255, 255, 255);
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-
-    padding: 18px 20px;
+/* Cartes d'Artistes */
+.artist-card-item {
+    flex: 0 0 auto;
+    width: 120px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.overview-card-top {
-    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.overview-card-label {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: #6b7280;
-}
-
-.overview-card-badge {
-    background: #FC8FB0;
-    color: #ffffff;
+    text-align: center;
     text-decoration: none;
-    padding: 4px 8px;
-    border-radius: 20px;
+    color: inherit;
+    scroll-snap-align: start;
+}
+
+.artist-avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: var(--border);
+    box-shadow: var(--shadow);
+    background-color: var(--card);
+    margin-bottom: 8px;
+}
+
+.artist-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--h2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+    .artist-avatar {
+        border-color: #ffffff;
+    }
+
+    .artist-name {
+        color: #ffffff;
+    }
+
+
+}
+
+/* Cartes de Sorties */
+.release-card-item {
+    flex: 0 0 auto;
+    width: 140px;
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    background: var(--card);
+    backdrop-filter: var(--blur);
+    border: var(--border);
+    border-radius: var(--radius);
+    corner-shape: var(--corner);
+    padding: 10px;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s;
+    scroll-snap-align: start;
+}
+
+.release-card-item:hover {
+    transform: translateY(-3px);
+}
+
+.release-cover-img {
+    width: 100%;
+    aspect-ratio: 1/1;
+    border-radius: 23.8px;
+    corner-shape: var(--corner);
+    object-fit: cover;
+    background-color: var(--card);
+    margin-bottom: 8px;
+}
+
+.release-card-title {
     font-size: 13px;
     font-weight: 700;
-    transition: background 0.2s;
-
-}
-
-.overview-card-value {
-    font-size: 22px;
-    font-weight: 800;
-    color: #111827;
+    color: var(--h2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     margin: 0;
 }
 
-.overview-card-sub {
-    font-size: 12px;
-    color: #6b7280;
-    margin: 0;
-    line-height: 1.4;
+.release-card-artist {
+    font-size: 11px;
+    color: var(--p);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 2px 0 0 0;
 }
 
-.overview-card-link {
-    font-size: 12px;
-    font-weight: 700;
-    color: #FC8FB0;
-    text-decoration: none;
-    align-self: flex-start;
+@media (prefers-color-scheme: dark) {
+    .release-card-title {
+        color: white;
+    }
+
+    .release-card-artist {
+        color: rgba(255, 255, 255, 0.714);
+    }
+
+    .release-cover-img {
+        background: #2C000D;
+    }
+
+
 }
 
-.overview-card-link:hover {
-    text-decoration: underline;
-}
-
-.revenue-actions-group {
+/* Bouton "Plus" générique pour listes horizontales */
+.btn-more-horizontal {
+    flex: 0 0 auto;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: var(--primary);
     display: flex;
     align-items: center;
-    gap: 8px;
-}
-
-.btn-withdraw-mini {
-    background: #FC8FB0;
-    color: #ffffff;
+    justify-content: center;
     text-decoration: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 13px;
+    font-size: 24px;
+    font-weight: bold;
+    box-shadow: var(--shadow);
+    transition: background 0.2s, transform 0.2s;
+}
+
+.btn-more-horizontal:hover {
+    transform: scale(1.05);
+    box-shadow: var(--shadover);
+}
+
+/* Éléments de notification */
+.notif-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    padding: 16px;
+    border-radius: 16px;
+    corner-shape: var(--corner);
+    border: var(--border);
+    box-shadow: var(--shadow);
+}
+
+.notif-icon {
+    font-size: 20px;
+}
+
+.notif-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.notif-title {
+    font-size: 14px;
     font-weight: 700;
-    transition: background 0.2s;
+    color: var(--h2);
+    margin: 0;
 }
 
-.btn-withdraw-mini:hover {
-    background: #e07898;
-}
-
-.revenue-delay-note {
-    font-size: 12px;
-    color: #6b7280;
-    margin: 6px 0 12px 0;
+.notif-date {
+    font-size: 11px;
+    color: var(--p);
+    margin: 2px 0 0 0;
 }
 
 .btn-notif-reply-mini {
@@ -678,7 +716,7 @@ body {
     margin-top: 8px;
     padding: 6px 14px;
     border-radius: 50px;
-    background: #FC8FB0;
+    background: var(--primary);
     color: #ffffff !important;
     font-size: 12px;
     font-weight: 700;
@@ -694,37 +732,57 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
+    .notif-item {
+        background: rgba(255, 255, 255, 0.1) !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    }
 
-    .quick-action-btn,
-    .overview-card {
-        background: rgba(20, 0, 6, 0.72);
-        border-color: rgba(252, 143, 176, 0.25);
+    .notif-icon {
+        filter: invert(1);
+    }
+
+    .notif-title {
         color: #ffffff;
     }
 
-
-
-    .overview-card-value {
-        color: #ffffff;
+    .notif-date {
+        color: #ffffffd1;
     }
 
-    .overview-card-label,
-    .overview-card-sub,
-    .revenue-delay-note {
-        color: #ffccd9;
-    }
-
-    .overview-card-badge {
-        background: rgba(252, 143, 176, 0.22);
-        color: #ffccd9;
-    }
-
-    .btn-withdraw-mini,
     .btn-notif-reply-mini {
         color: #2c000d !important;
     }
 
-    .quick-action-icon img {
-        filter: invert(1);
+
+}
+
+/* Textes vides / chargement */
+.empty-text,
+.loading-text {
+    font-size: 14px;
+    color: #64748b;
+    font-style: italic;
+}
+
+@media (prefers-color-scheme: dark) {
+
+    .empty-text,
+    .loading-text {
+        color: rgba(255, 255, 255, 0.619);
     }
+}
+
+/* Squelettes de chargement */
+.mmcp-skeleton-artist {
+    width: 110px;
+    min-height: 110px;
+    flex: 0 0 110px;
+    border-radius: 18px;
+}
+
+.mmcp-skeleton-release {
+    width: 150px;
+    min-height: 190px;
+    flex: 0 0 150px;
+    border-radius: 18px;
 }

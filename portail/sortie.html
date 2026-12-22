@@ -9,67 +9,9 @@
     <meta name="theme-color" content="#FC8FB0">
 
     <style>
-        :root {
-            --primary: #FC8FB0;
-            --primary-hover: #f96490;
-            --bg-color: #ffffff;
-            --text-main: #333333;
-            --text-muted: #666666;
-            --text-label: #888888;
-            --card-bg: rgba(255, 255, 255, 0.397);
-            --border-glass: rgba(189, 189, 189, 0.438);
-            --border-white: rgb(255, 255, 255);
-            --banner-bg: rgba(255, 255, 255, 0.397);
-            --popup-bg: rgba(255, 255, 255, 0.95);
-            --input-bg: #ffffff;
-            --input-border: #ccc;
-            --input-text: #222222;
-            --track-bg: rgba(255, 255, 255, 0.877);
-            --track-hover: #fff3f7;
-            --premiere-bg: #fff9fa;
-            --premiere-border: rgba(252, 143, 176, 0.2);
-            --pill-bg: #f1f5f9;
-            --pill-border: #e2e8f0;
-            --pill-text: #333333;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --primary: #FC8FB0;
-                --primary-hover: #ff7da4;
-                --bg-color: #2c000d;
-                --text-main: #ffffff;
-                --text-muted: #ffccd9;
-                --text-label: #caa0ad;
-                --card-bg: rgba(20, 0, 6, 0.75);
-                --border-glass: rgba(252, 143, 176, 0.25);
-                --border-white: rgba(252, 143, 176, 0.25);
-                --banner-bg: rgba(0, 0, 0, 0.4);
-                --popup-bg: rgba(20, 0, 6, 0.92);
-                --input-bg: rgba(0, 0, 0, 0.4);
-                --input-border: rgba(252, 143, 176, 0.3);
-                --input-text: #ffffff;
-                --track-bg: rgba(0, 0, 0, 0.4);
-                --track-hover: rgba(252, 143, 176, 0.15);
-                --premiere-bg: rgba(20, 0, 6, 0.6);
-                --premiere-border: rgba(252, 143, 176, 0.3);
-                --pill-bg: rgba(0, 0, 0, 0.4);
-                --pill-border: rgba(252, 143, 176, 0.3);
-                --pill-text: #ffffff;
-            }
-        }
-
-        body {
-            font-family: 'Segoe UI', sans-serif;
-            color: var(--text-main);
-            margin: 0;
-            padding: 20px;
-            transition: background 0.3s ease, color 0.3s ease;
-        }
-
         .container {
             max-width: 1200px;
-            margin: 100px auto 0 auto;
+            margin: 40px auto;
         }
 
         .release-header-block {
@@ -78,12 +20,11 @@
             gap: 40px;
             margin-bottom: 30px;
             flex-wrap: wrap;
-            background-color: var(--card-bg);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--border-white);
-            border-radius: 40px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
         }
 
         .cover-wrapper {
@@ -98,8 +39,8 @@
             width: 250px;
             height: 250px;
             border-radius: 29px;
+            corner-shape: var(--corner);
             overflow: hidden;
-            background-color: var(--banner-bg);
             position: relative;
         }
 
@@ -136,19 +77,7 @@
         }
 
         .btn-download-cover:hover {
-            background: var(--primary-hover);
-        }
-
-        .btn-download-secondary {
-            background: rgba(100, 116, 139, 0.2);
-            color: var(--text-main);
-            border: 1px solid var(--border-glass);
-        }
-
-        .btn-download-secondary:hover {
             background: var(--primary);
-            color: white;
-            border-color: var(--primary);
         }
 
         .badge-animated-cover {
@@ -188,7 +117,7 @@
             font-size: 28px;
             margin: 0;
             font-weight: bold;
-            color: var(--text-main);
+            color: var(--h2);
         }
 
         .version-pill {
@@ -256,7 +185,7 @@
             flex-direction: column;
             gap: 12px;
             margin-top: 5px;
-            border-top: 1px solid var(--border-glass);
+            border-top: 1px solid var(--border);
             padding-top: 15px;
         }
 
@@ -276,13 +205,13 @@
             font-size: 10px;
             text-transform: uppercase;
             font-weight: bold;
-            color: var(--text-label);
+            color: var(--p);
         }
 
         .meta-value {
             font-size: 14px;
             font-weight: 600;
-            color: var(--text-main);
+            color: var(--h2);
         }
 
         .switch {
@@ -343,8 +272,8 @@
             margin-top: 15px;
             margin-bottom: 25px;
             padding: 16px 20px;
-            background: var(--input-bg);
-            border: 1px solid var(--border-glass);
+            background: var(--card);
+            border: 1px solid var(--border);
             border-radius: 24px;
             display: flex;
             justify-content: space-between;
@@ -361,12 +290,12 @@
         .toggle-title {
             font-size: 14px;
             font-weight: 700;
-            color: var(--text-main);
+            color: var(--h2);
         }
 
         .toggle-desc {
             font-size: 12px;
-            color: var(--text-muted);
+            color: var(--p);
         }
 
         .btn-popup-trigger {
@@ -383,16 +312,13 @@
             transition: opacity 0.2s, background 0.2s;
         }
 
-        .btn-popup-trigger:hover {
-            background: var(--primary-hover);
-        }
-
         .tracks-section {
-            background-color: var(--card-bg);
+            background-color: var(--card) !important;
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--border-glass);
-            border-radius: 40px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
             box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
             padding: 30px;
             margin-bottom: 30px;
@@ -413,10 +339,11 @@
         }
 
         .premiere-section {
-            background-color: var(--premiere-bg);
-            border: 1px solid var(--premiere-border);
-            border-radius: 40px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
             padding: 30px;
             margin-bottom: 30px;
         }
@@ -426,11 +353,11 @@
             align-items: center;
             gap: 10px;
             margin-top: 0;
-            color: var(--text-main);
+            color: var(--h2);
         }
 
         .premiere-section p {
-            color: var(--text-muted);
+            color: var(--p);
         }
 
         .track-row {
@@ -439,25 +366,21 @@
             justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
-            padding: 14px 20px;
+            padding: 14px;
             margin-bottom: 8px;
             cursor: pointer;
-            background-color: var(--track-bg);
+            background-color: var(--card);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--border-glass);
+            border: 1px solid var(--border);
             border-radius: 34px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
             transition: all 0.3s ease;
         }
 
         .track-row div {
-            color: var(--text-main);
-        }
-
-        .track-row:hover {
-            background: var(--track-hover);
-            border-color: var(--primary);
+            color: var(--h2);
         }
 
         .track-row-left {
@@ -746,23 +669,21 @@
             font-weight: 600;
             color: var(--pill-text);
             text-align: center;
-            border: 1px solid var(--pill-border);
+            border: var(--border);
         }
 
         .release-links-section {
-            background-color: var(--card-bg);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--border-glass);
+            background-color: var(--card) !important;
+            border: 1px solid var(--border);
             border-radius: 40px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            box-shadow: var(--shadow);
             padding: 30px;
             margin-bottom: 30px;
         }
 
         .release-links-section h2 {
             margin-top: 0;
-            color: var(--text-main);
+            color: var(--h2);
         }
 
         .links-group-title {
@@ -789,15 +710,16 @@
         }
 
         .lyrics-editor-card {
-            background: var(--track-bg);
-            border: 1px solid var(--border-glass);
+            background: var(--card);
+            border: var(--border);
+            box-shadow: var(--shadow);
             border-radius: 24px;
             padding: 18px;
         }
 
         .lyrics-editor-card h3 {
             margin: 0 0 12px;
-            color: var(--text-main);
+            color: var(--h2);
             font-size: 15px;
             display: flex;
             justify-content: space-between;
@@ -811,10 +733,10 @@
             min-height: 200px;
             resize: vertical;
             box-sizing: border-box;
-            border: 1px solid var(--input-border);
+            border: var(--border);
             border-radius: 16px;
-            background: var(--input-bg);
-            color: var(--input-text);
+            background: var(--card);
+            color: var(--h2);
             padding: 14px;
             line-height: 1.55;
             outline: none;
@@ -834,7 +756,7 @@
 
         .lyrics-file-row input[type="file"] {
             max-width: 100%;
-            color: var(--text-muted);
+            color: var(--p);
             font-size: 12px;
         }
 

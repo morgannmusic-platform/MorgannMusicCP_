@@ -44,11 +44,16 @@ function configurerDropdowns() {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
 
-                const isOpen = menu.style.display === 'block';
+                const isOpen = menu.classList.contains('is-open');
                 fermerTousLesDropdowns();
 
                 if (!isOpen) {
-                    menu.style.display = 'block';
+                    const wrapper = btn.closest('.nav-dropdown-wrapper');
+                    if (wrapper) {
+                        const gap = btn.getBoundingClientRect().bottom - wrapper.getBoundingClientRect().top + 8;
+                        menu.style.top = `${gap}px`;
+                    }
+                    menu.classList.add('is-open');
                 }
             });
         }
@@ -61,7 +66,7 @@ function configurerDropdowns() {
 
 function fermerTousLesDropdowns() {
     document.querySelectorAll('.nav-dropdown').forEach(dropdown => {
-        dropdown.style.display = 'none';
+        dropdown.classList.remove('is-open');
     });
 }
 

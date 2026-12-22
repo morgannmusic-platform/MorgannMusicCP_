@@ -45,6 +45,12 @@
 </div>
 
 <style>
+    #navbar-container {
+        position: sticky;
+        top: 0;
+        z-index: 9999;
+    }
+
     .navbar-inner {
         position: fixed;
         top: 20px;
@@ -75,7 +81,8 @@
 
     .nav-dropdown-wrapper {
         position: relative;
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
     }
 
     .profile-trigger {
@@ -155,18 +162,25 @@
     }
 
     .nav-dropdown {
-        display: none;
+        display: block;
         position: absolute;
-        top: 55px;
+        top: calc(100% + 10px);
+        left: 0;
         width: 220px;
         z-index: 10000;
         padding: 8px 0;
         box-sizing: border-box;
         background-color: #FFF4F7;
-        transform: translateZ(0);
-        border: 1px solid rgba(189, 189, 189, 0.6);
-        border-radius: 30px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        corner-shape: var(--corner);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-8px) scale(0.96);
+        transform-origin: top left;
+        transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.18s;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -177,12 +191,16 @@
 
     .nav-dropdown.dropdown-center {
         left: 50%;
-        transform: translateX(-50%);
+        transform: translate(-50%, -8px) scale(0.96);
+        transform-origin: top center;
     }
 
     .nav-dropdown.dropdown-right {
+        left: auto;
         right: 0;
         width: 300px;
+        transform: translateY(-8px) scale(0.96);
+        transform-origin: top right;
     }
 
     .nav-dropdown a,
@@ -317,5 +335,16 @@
         .btn-create-trigger {
             border-radius: 50px;
         }
+    }
+
+    .nav-dropdown.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+    }
+
+    .nav-dropdown.dropdown-center.is-open {
+        transform: translate(-50%, 0) scale(1);
     }
 </style>

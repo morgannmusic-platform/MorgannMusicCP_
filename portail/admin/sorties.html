@@ -350,7 +350,7 @@
 
             try {
                 // Utilisation du point d'entrée d'administration pour récupérer TOUTES les sorties sans filtre de statut
-                const releasesList = await api.get("/api/releases");
+                const releasesList = await api.get("/api/admin/releases");
 
                 // Déstructuration robuste (supporte tableau direct, { releases: [...] }, ou { data: [...] })
                 const rawData = Array.isArray(releasesList) ? releasesList : (releasesList.releases || releasesList.data || []);

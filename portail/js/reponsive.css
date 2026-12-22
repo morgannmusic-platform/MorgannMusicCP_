@@ -1,8 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+
+
 body {
     background: #FFEFF4;
     margin: 0;
     padding: 0;
-    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Poppins', sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -11,11 +14,29 @@ body {
     }
 }
 
-#navbar-container {
-    position: sticky;
-    top: 0;
-    z-index: 1200;
+:root {
+    --card: rgba(0, 0, 0, 0.281);
 }
+
+@media (prefers-color-scheme: light) {
+    :root {
+        --card: rgba(255, 255, 255, 0.281);
+        --border: 1.5px solid white;
+        --radius: 34px;
+        --corner: superellipse(1.5);
+        --shadow: 0 4px 20px #d87c973b;
+        --shadover: 0 4px 29px #d87c973b;
+        --primary: #FC8FB0;
+        --primary-border: rgba(255, 255, 255, 0.35);
+        --p: rgba(0, 0, 0, 0.644);
+        --h2: black;
+        --h1: black;
+        --backgrover: rgba(255, 255, 255, 0.103);
+        --blur: blur(62px);
+    }
+}
+
+
 
 body:has(.main-content) {
     margin: 0 !important;

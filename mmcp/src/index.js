@@ -306,6 +306,7 @@ async function getFirebasePublicKeys(forceRefresh = false) {
   }
 
   const response = await fetch(FIREBASE_JWKS_URL, {
+    signal: AbortSignal.timeout(10000),
     cf: forceRefresh ? { cacheTtl: 0 } : { cacheTtl: 3600, cacheEverything: true }
   });
   if (!response.ok) {
@@ -508,7 +509,7 @@ async function getUserLitualFullContext(env, uid) {
   await ensureSupportArticlesTable(env.DB);
 
   const schemaRows = await safeAll(
-    "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name ASC"
+    "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name != '_schema_meta' ORDER BY name ASC"
   );
 
   const rawUserRow = await safeFirst("SELECT * FROM users WHERE uid = ?", uid);
@@ -576,19 +577,21 @@ async function getUserLitualFullContext(env, uid) {
     "storage_files", "analytics_sessions", "analytics_events"
   ]);
 
-  const extraTables = {};
-  for (const tbl of schemaRows) {
-    const tName = String(tbl.name || "");
-    if (!tName || knownTables.has(tName) || !/^[A-Za-z0-9_]+$/.test(tName)) continue;
-    const sqlDef = String(tbl.sql || "").toLowerCase();
-    if (sqlDef.includes("user_uid")) {
-      extraTables[tName] = await safeAll(`SELECT * FROM "${tName}" WHERE user_uid = ? LIMIT 30`, uid);
-    } else if (/\buid\b/.test(sqlDef)) {
-      extraTables[tName] = await safeAll(`SELECT * FROM "${tName}" WHERE uid = ? LIMIT 30`, uid);
-    } else {
-      extraTables[tName] = await safeAll(`SELECT * FROM "${tName}" LIMIT 30`);
-    }
-  }
+  const extraEntries = await Promise.all(
+    schemaRows
+      .map((tbl) => ({ name: String(tbl.name || ""), sql: String(tbl.sql || "").toLowerCase() }))
+      .filter(({ name }) => name && !knownTables.has(name) && /^[A-Za-z0-9_]+$/.test(name))
+      .map(async ({ name, sql }) => {
+        if (sql.includes("user_uid")) {
+          return [name, await safeAll(`SELECT * FROM "${name}" WHERE user_uid = ? LIMIT 30`, uid)];
+        }
+        if (/\buid\b/.test(sql)) {
+          return [name, await safeAll(`SELECT * FROM "${name}" WHERE uid = ? LIMIT 30`, uid)];
+        }
+        return [name, await safeAll(`SELECT * FROM "${name}" LIMIT 30`)];
+      })
+  );
+  const extraTables = Object.fromEntries(extraEntries);
 
   let parsedTracklists = [];
   let parsedEvents = [];
@@ -877,7 +880,8 @@ async function ensureAnalyticsTables(db) {
       `),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_events_session ON analytics_events(session_id)`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_started ON analytics_sessions(started_at)`),
-      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ended ON analytics_sessions(ended_at)`)
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ended ON analytics_sessions(ended_at)`),
+      db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at)`)
     ]);
 
     const alterStatements = [
@@ -1344,6 +1348,7 @@ async function handleYoutubeOAuthCallback(request, env, url) {
     }
 
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -1370,7 +1375,8 @@ async function handleYoutubeOAuthCallback(request, env, url) {
         method: "GET",
         headers: {
           Authorization: `Bearer ${tokenData.access_token}`
-        }
+        },
+        signal: AbortSignal.timeout(15000)
       }
     );
 
@@ -1443,7 +1449,7 @@ async function renderAvisPage(request, env) {
   let reviews = [];
   try {
     const { results } = await env.DB.prepare(
-      "SELECT id, artist_name, rating, comment, created_at FROM reviews ORDER BY created_at DESC"
+      "SELECT id, artist_name, rating, comment, created_at FROM reviews ORDER BY created_at DESC LIMIT 2000"
     ).all();
     reviews = (results || []).filter(r => String(r.artist_name || "").trim());
   } catch (e) {
@@ -1745,11 +1751,38 @@ async function runSchemaEnsure(db) {
   return report;
 }
 
+// Empreinte de DB_SCHEMA : si la base est déjà à jour, une seule requête suffit au démarrage à froid.
+// Toute modification de DB_SCHEMA change l'empreinte et relance la réparation complète.
+async function runSchemaEnsureIfNeeded(db, force = false) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(DB_SCHEMA)));
+  const signature = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+
+  if (!force) {
+    try {
+      const row = await db.prepare("SELECT signature FROM _schema_meta WHERE id = 1").first();
+      if (row?.signature === signature) return { createdTables: [], addedColumns: [], errors: [], skipped: true };
+    } catch {
+      // table absente : premier lancement
+    }
+  }
+
+  const report = await runSchemaEnsure(db);
+  if (!report.errors.length) {
+    try {
+      await db.prepare("CREATE TABLE IF NOT EXISTS _schema_meta (id INTEGER PRIMARY KEY, signature TEXT NOT NULL)").run();
+      await db.prepare("INSERT OR REPLACE INTO _schema_meta (id, signature) VALUES (1, ?)").bind(signature).run();
+    } catch (err) {
+      console.error("Écriture de l'empreinte du schéma impossible :", err);
+    }
+  }
+  return report;
+}
+
 // Exécuté une seule fois par isolate. En cas d'échec complet, on retentera à la requête suivante.
 function ensureDatabaseSchema(env) {
   if (!env?.DB) return Promise.resolve(null);
   if (!schemaEnsurePromise) {
-    schemaEnsurePromise = runSchemaEnsure(env.DB).catch(err => {
+    schemaEnsurePromise = runSchemaEnsureIfNeeded(env.DB).catch(err => {
       console.error("ensureDatabaseSchema a échoué :", err);
       schemaEnsurePromise = null;
       return null;
@@ -2034,6 +2067,9 @@ export default {
         if (method === "GET" && path === "/api/admin/releases") {
           return await getAllReleases(env, url, true);
         }
+        if (method === "DELETE" && (path === "/api/admin/feedback" || path.startsWith("/api/admin/feedback/"))) {
+          return await deleteAdminFeedback(env, path, url);
+        }
         if (method === "GET" && path === "/api/admin/greenlist") {
           return await getAllGreenlist(env);
         }
@@ -2045,8 +2081,8 @@ export default {
         }
         if (method === "GET" && path === "/api/admin/db-repair") {
           if (!isAdminUser) return corsJson({ error: "Accès administrateur requis" }, 403);
-          schemaEnsurePromise = null;
-          const report = await ensureDatabaseSchema(env);
+          // Réparation forcée : ignore l'empreinte
+          const report = await runSchemaEnsureIfNeeded(env.DB, true);
           const master = await env.DB.prepare("SELECT name, type, sql FROM sqlite_master WHERE name IN ('releases','artists') OR tbl_name IN ('releases','artists')").all();
           const info = await env.DB.prepare("PRAGMA table_info(releases)").all();
           return corsJson({
@@ -2183,7 +2219,15 @@ export default {
           return corsJson({ error: "Domaine cible non autorisé par le proxy" }, 403);
         }
         try {
-          const resp = await fetch(targetUrl);
+          // Le délai ne porte que sur l'arrivée de la réponse : un gros téléchargement n'est pas coupé
+          const abort = new AbortController();
+          const timer = setTimeout(() => abort.abort(), 20000);
+          let resp;
+          try {
+            resp = await fetch(targetUrl, { signal: abort.signal });
+          } finally {
+            clearTimeout(timer);
+          }
           if (!resp.ok) {
             return corsJson({ error: `Erreur HTTP distante: ${resp.status}` }, resp.status);
           }
@@ -2577,6 +2621,15 @@ export default {
         if (method === "GET") return await getArtistYoutubeVideos(env, uid, artistId, isAdminUser);
       }
 
+      const userArtistYoutubeSessionMatch = path.match(/^\/api\/users\/([^/]+)\/artists\/([^/]+)\/youtube\/upload-session$/);
+      if (userArtistYoutubeSessionMatch) {
+        const uid = decodeURIComponent(userArtistYoutubeSessionMatch[1]);
+        const artistId = decodeURIComponent(userArtistYoutubeSessionMatch[2]);
+        const isSelf = uid === userId;
+        if (!isSelf && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+        if (method === "POST") return await createYoutubeUploadSession(request, env, uid, artistId, isAdminUser);
+      }
+
       const userArtistYoutubeUploadMatch = path.match(/^\/api\/users\/([^/]+)\/artists\/([^/]+)\/youtube\/upload$/);
       if (userArtistYoutubeUploadMatch) {
         const uid = decodeURIComponent(userArtistYoutubeUploadMatch[1]);
@@ -2673,7 +2726,9 @@ export default {
       return corsJson({ error: "Route non trouvée" }, 404);
     } catch (err) {
       console.error("Worker error:", err);
-      await notifyWorkerCrash(err, { request, env, ctx, source: "fetch" });
+      // L'alerte part en arrière-plan : elle ne retarde pas la réponse d'erreur
+      const alert = (async () => notifyWorkerCrash(err, { request, env, ctx, source: "fetch" }))();
+      if (!scheduleBackgroundTask(ctx, alert)) await alert.catch(() => { });
       return corsJson({ error: `Erreur interne: ${err.message}` }, 500);
     }
   }
@@ -3080,6 +3135,7 @@ async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, send
 
   try {
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: {
         "accept": "application/json",
@@ -3918,6 +3974,15 @@ async function createUserNotification(env, uid, request, ctx) {
   }
 }
 
+// Exécute des requêtes D1 par paquets et renvoie les résultats dans le même ordre
+async function runInBatches(db, statements, size = 50) {
+  const results = [];
+  for (let i = 0; i < statements.length; i += size) {
+    results.push(...await db.batch(statements.slice(i, i + size)));
+  }
+  return results;
+}
+
 async function createAdminDirectMessage(env, request, ctx) {
   try {
     const data = await readRequestJson(request);
@@ -3950,11 +4015,14 @@ async function createAdminDirectMessage(env, request, ctx) {
     } else {
       const uniqueUids = Array.from(new Set(rawRecipients.map(r => String(r).trim()).filter(Boolean)));
       if (uniqueUids.length) {
-        const placeholders = uniqueUids.map(() => "?").join(",");
-        const { results } = await env.DB.prepare(
-          `SELECT uid, email, first_name, full_name FROM users WHERE uid IN (${placeholders})`
-        ).bind(...uniqueUids).all();
-        targetUsers = results || [];
+        for (let i = 0; i < uniqueUids.length; i += 90) {
+          const part = uniqueUids.slice(i, i + 90);
+          const placeholders = part.map(() => "?").join(",");
+          const { results } = await env.DB.prepare(
+            `SELECT uid, email, first_name, full_name FROM users WHERE uid IN (${placeholders})`
+          ).bind(...part).all();
+          targetUsers.push(...(results || []));
+        }
       }
     }
 
@@ -3967,17 +4035,16 @@ async function createAdminDirectMessage(env, request, ctx) {
     const emailPayloads = [];
     let firstId = null;
 
-    for (const targetUser of targetUsers) {
-      const targetUid = targetUser.uid;
-      const insertRes = await env.DB.prepare(`
+    const insertStmt = env.DB.prepare(`
         INSERT INTO notifications (
           user_uid, title, message, type, is_read, link,
           sender_name, attachment_url, attachment_name,
           can_reply, can_attach, require_attach, created_at
         )
         VALUES (?, ?, ?, 'message', 0, NULL, ?, ?, ?, ?, ?, ?, ?)
-      `).bind(
-        targetUid,
+      `);
+    const insertResults = await runInBatches(env.DB, targetUsers.map((targetUser) => insertStmt.bind(
+        targetUser.uid,
         subject,
         message,
         senderName,
@@ -3987,9 +4054,11 @@ async function createAdminDirectMessage(env, request, ctx) {
         canAttach ? 1 : 0,
         requireAttach ? 1 : 0,
         now
-      ).run();
+      )));
 
-      const notifId = insertRes.meta?.last_row_id || null;
+    for (let index = 0; index < targetUsers.length; index++) {
+      const targetUser = targetUsers[index];
+      const notifId = insertResults[index]?.meta?.last_row_id || null;
       if (firstId === null && notifId !== null) firstId = notifId;
 
       if (targetUser.email) {
@@ -4214,12 +4283,13 @@ async function broadcastNotification(env, request, isAdminUser, ctx) {
       const actionUrl = link ? (link.startsWith("http") ? link : `https://mm-cp.uk${link}`) : "https://mm-cp.uk/portail/notifications.html";
       const emailPayloads = [];
 
-      for (const u of usersList) {
-        await env.DB.prepare(`
-          INSERT INTO notifications (user_uid, title, message, type, is_read, link, created_at)
-          VALUES (?, ?, ?, ?, 0, ?, ?)
-        `).bind(u.uid, title, message, type, link || null, now).run();
+      const insertStmt = env.DB.prepare(`
+        INSERT INTO notifications (user_uid, title, message, type, is_read, link, created_at)
+        VALUES (?, ?, ?, ?, 0, ?, ?)
+      `);
+      await runInBatches(env.DB, usersList.map(u => insertStmt.bind(u.uid, title, message, type, link || null, now)));
 
+      for (const u of usersList) {
         if (u.email) {
           const firstName = u.first_name || u.full_name || "Artiste";
           emailPayloads.push({
@@ -5485,6 +5555,7 @@ async function getFreshYoutubeAccessToken(env, refreshToken) {
   }
 
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+    signal: AbortSignal.timeout(15000),
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -5522,7 +5593,8 @@ async function getArtistYoutubeVideos(env, uid, artistId, isAdminUser = false) {
     const channelRes = await fetch(
       "https://www.googleapis.com/youtube/v3/channels?mine=true&part=snippet,contentDetails,statistics",
       {
-        headers: { Authorization: `Bearer ${accessToken}` }
+        headers: { Authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(15000)
       }
     );
     const channelData = await channelRes.json().catch(() => ({}));
@@ -5539,7 +5611,8 @@ async function getArtistYoutubeVideos(env, uid, artistId, isAdminUser = false) {
       const playlistRes = await fetch(
         `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails,status&maxResults=50&playlistId=${encodeURIComponent(uploadsPlaylistId)}`,
         {
-          headers: { Authorization: `Bearer ${accessToken}` }
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(15000)
         }
       );
       const playlistData = await playlistRes.json().catch(() => ({}));
@@ -5554,7 +5627,8 @@ async function getArtistYoutubeVideos(env, uid, artistId, isAdminUser = false) {
         const statsRes = await fetch(
           `https://www.googleapis.com/youtube/v3/videos?part=statistics,status&id=${encodeURIComponent(videoIds.join(","))}`,
           {
-            headers: { Authorization: `Bearer ${accessToken}` }
+            headers: { Authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(15000)
           }
         );
         const statsData = await statsRes.json().catch(() => ({}));
@@ -5601,6 +5675,73 @@ async function getArtistYoutubeVideos(env, uid, artistId, isAdminUser = false) {
   } catch (error) {
     console.error("Erreur getArtistYoutubeVideos:", error);
     return corsJson({ error: error.message || "Erreur lors de la récupération des vidéos YouTube." }, 500);
+  }
+}
+
+// Ouvre une session d'envoi "resumable" chez YouTube : le navigateur envoie ensuite la vidéo
+// directement à Google, sans passer par la mémoire ni la limite de taille du Worker.
+async function createYoutubeUploadSession(request, env, uid, artistId, isAdminUser = false) {
+  const artist = isAdminUser
+    ? await env.DB.prepare("SELECT * FROM artists WHERE id = ?").bind(artistId).first()
+    : await env.DB.prepare("SELECT * FROM artists WHERE id = ? AND user_uid = ?").bind(artistId, uid).first();
+
+  if (!artist) {
+    return corsJson({ error: "Artiste introuvable." }, 404);
+  }
+
+  if (!artist.youtube_refresh_token) {
+    return corsJson({ error: "Aucune chaîne YouTube connectée pour cet artiste." }, 400);
+  }
+
+  try {
+    const data = await readRequestJson(request);
+    const title = String(data.title || "").trim();
+    const description = String(data.description || "").trim();
+    const privacyStatus = ["public", "unlisted", "private"].includes(data.privacyStatus) ? data.privacyStatus : "unlisted";
+    const fileSize = Number(data.fileSize);
+    const mimeType = String(data.mimeType || "");
+
+    if (!title) {
+      return corsJson({ error: "Le titre de la vidéo est obligatoire." }, 400);
+    }
+
+    if (!Number.isSafeInteger(fileSize) || fileSize <= 0) {
+      return corsJson({ error: "Aucun fichier vidéo fourni." }, 400);
+    }
+
+    const accessToken = await getFreshYoutubeAccessToken(env, artist.youtube_refresh_token);
+
+    const sessionRes = await fetch(
+      "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json; charset=UTF-8",
+          "X-Upload-Content-Length": String(fileSize),
+          "X-Upload-Content-Type": mimeType.startsWith("video/") ? mimeType : "application/octet-stream",
+          // Indispensable pour que Google autorise le navigateur à envoyer le fichier (CORS)
+          Origin: request.headers.get("Origin") || "https://mm-cp.uk"
+        },
+        body: JSON.stringify({
+          snippet: { title, description, categoryId: "10" },
+          status: { privacyStatus }
+        }),
+        signal: AbortSignal.timeout(15000)
+      }
+    );
+
+    const uploadUrl = sessionRes.headers.get("Location");
+    if (!sessionRes.ok || !uploadUrl) {
+      const errData = await sessionRes.json().catch(() => ({}));
+      const apiMsg = errData.error?.message || "Impossible d'ouvrir l'envoi vers YouTube.";
+      return corsJson({ error: apiMsg }, sessionRes.ok ? 502 : sessionRes.status);
+    }
+
+    return corsJson({ uploadUrl });
+  } catch (error) {
+    console.error("Erreur createYoutubeUploadSession:", error);
+    return corsJson({ error: error.message || "Erreur serveur lors de l'import vidéo." }, 500);
   }
 }
 
@@ -6780,35 +6921,84 @@ async function completeChunkUpload(env, userId, request) {
 
     const ext = sanitizeFilenameExt(filename, "bin");
     const finalKey = `${type}/${userId}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
-    const buffers = [];
     const chunkKeys = [];
+    let totalLen = 0;
 
-    for (let i = 0; i < totalChunks; i++) {
-      const chunkKey = `chunks/${userId}/${uploadId}/${String(i).padStart(6, "0")}`;
-      chunkKeys.push(chunkKey);
-      const obj = await bucket.get(chunkKey);
-      if (!obj) {
-        return corsJson({ error: `Chunk manquant : ${i}` }, 400);
+    // 1) Vérifie que tous les chunks existent et calcule la taille totale (sans rien charger en mémoire)
+    for (let start = 0; start < totalChunks; start += 6) {
+      const keys = [];
+      for (let i = start; i < Math.min(start + 6, totalChunks); i++) {
+        keys.push(`chunks/${userId}/${uploadId}/${String(i).padStart(6, "0")}`);
       }
-      buffers.push(await obj.arrayBuffer());
+      const heads = await Promise.all(keys.map((key) => bucket.head(key)));
+      for (let j = 0; j < heads.length; j++) {
+        if (!heads[j]) {
+          return corsJson({ error: `Chunk manquant : ${start + j}` }, 400);
+        }
+        chunkKeys.push(keys[j]);
+        totalLen += heads[j].size;
+      }
     }
 
-    const totalLen = buffers.reduce((acc, b) => acc + b.byteLength, 0);
-    const merged = new Uint8Array(totalLen);
-    let offset = 0;
-    for (const buf of buffers) {
-      merged.set(new Uint8Array(buf), offset);
-      offset += buf.byteLength;
-    }
+    // 2) Assemble en streaming : les chunks sont enchaînés directement vers R2
+    //    (l'ancienne version chargeait tout le fichier en RAM, ce qui dépassait la limite du Worker sur les gros fichiers audio)
+    const { readable, writable } = new FixedLengthStream(totalLen);
 
-    await bucket.put(finalKey, merged, {
+    const pipePromise = (async () => {
+      try {
+        for (const chunkKey of chunkKeys) {
+          const obj = await bucket.get(chunkKey);
+          if (!obj) throw new Error(`Chunk manquant : ${chunkKey}`);
+          await obj.body.pipeTo(writable, { preventClose: true });
+        }
+        await writable.close();
+      } catch (err) {
+        await writable.abort(err).catch(() => { });
+        throw err;
+      }
+    })();
+
+    const putPromise = bucket.put(finalKey, readable, {
       httpMetadata: { contentType: data.contentType || getContentType(ext) }
     });
 
-    await Promise.all(chunkKeys.map(k => bucket.delete(k).catch(() => { })));
+    await Promise.all([putPromise, pipePromise]);
+
+    // 3) Nettoyage des chunks (suppression groupée, 1000 clés max par appel)
+    for (let i = 0; i < chunkKeys.length; i += 1000) {
+      await bucket.delete(chunkKeys.slice(i, i + 1000)).catch(() => { });
+    }
 
     const url = `/api/files/${encodeURIComponent(finalKey)}`;
-    return corsJson({ success: true, key: finalKey, url, fileUrl: url, name: filename });
+    return corsJson({ success: true, key: finalKey, url, fileUrl: url, name: filename, size: totalLen });
+  } catch (err) {
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
+async function deleteAdminFeedback(env, path, url) {
+  try {
+    // Retrouve la table des feedbacks (gérée dans routes/feedback.js)
+    const tableRow = await env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('feedback', 'feedbacks') ORDER BY name LIMIT 1"
+    ).first();
+    if (!tableRow?.name) return corsJson({ error: "Table de feedback introuvable" }, 404);
+    const table = tableRow.name; // valeur issue de sqlite_master, pas de l'utilisateur
+
+    const id = decodeURIComponent(path.replace(/^\/api\/admin\/feedback\/?/, ""));
+
+    // DELETE /api/admin/feedback?all=true -> supprime tous les feedbacks
+    if (!id) {
+      if (url?.searchParams?.get("all") !== "true") {
+        return corsJson({ error: "Identifiant du feedback manquant (ou ?all=true pour tout supprimer)" }, 400);
+      }
+      const res = await env.DB.prepare(`DELETE FROM ${table}`).run();
+      return corsJson({ success: true, deleted: res?.meta?.changes ?? 0 });
+    }
+
+    const res = await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?`).bind(id).run();
+    if (!res?.meta?.changes) return corsJson({ error: "Feedback non trouvé" }, 404);
+    return corsJson({ success: true, deleted: res.meta.changes });
   } catch (err) {
     return corsJson({ error: err.message }, 500);
   }
