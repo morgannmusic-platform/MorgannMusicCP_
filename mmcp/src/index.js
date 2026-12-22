@@ -2022,6 +2022,10 @@ export default {
         return await handlePublicTrackVisit(env, request);
       }
 
+      if ((method === "GET" || method === "POST") && path === "/api/unsubscribe") {
+        return await handleUnsubscribe(env, request, url);
+      }
+
       if (method === "POST" && path === "/api/newsletter/subscribe") {
         return await handlePublicNewsletterSubscribe(env, request, ctx);
       }
@@ -2924,7 +2928,7 @@ function buildHtmlEmail({ firstName, title, message, actionUrl, senderLabel, att
 </html>`;
 }
 
-function buildNewsletterWelcomeEmail({ name }) {
+function buildNewsletterWelcomeEmail({ name, unsubUrl }) {
   const safeName = escapeHtml(name);
   return `<!DOCTYPE html>
 <html lang="fr">
@@ -2979,6 +2983,7 @@ function buildNewsletterWelcomeEmail({ name }) {
             <td style="color: #789048; font-size: 12px; line-height: 1.6; padding: 10px; font-family: sans-serif;">
               <p style="margin: 0 0 4px 0;">© Morgann Music CP — Tous droits réservés.</p>
               <p style="margin: 0;">Vous recevez cet e-mail suite à votre inscription sur notre site.</p>
+              ${unsubUrl ? `<p style="margin: 8px 0 0 0;"><a href="${unsubUrl}" style="color: #789048;">Se désabonner</a></p>` : ""}
             </td>
           </tr>
         </table>
@@ -3127,7 +3132,91 @@ async function sendContactEmails(env, { id, name, email, subject, message }) {
   return await sendEmailsInBatches(env, payloads, 6);
 }
 
-async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, senderEmail, senderName, replyToEmail, replyToName }) {
+// ============================================================================
+// DÉSABONNEMENT NEWSLETTER (lien signé HMAC-SHA256, secret env.UNSUB_SECRET)
+// ============================================================================
+
+async function signEmail(email, secret) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(email));
+  return btoa(String.fromCharCode(...new Uint8Array(sig)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function buildUnsubscribeUrl(env, email) {
+  const clean = String(email || "").trim().toLowerCase();
+  const token = await signEmail(clean, env.UNSUB_SECRET);
+  return `https://api.worker.mm-cp.uk/api/unsubscribe?email=${encodeURIComponent(clean)}&token=${token}`;
+}
+
+// Remplace {{UNSUB_URL}} ; si le HTML n'a pas le mot-clé, ajoute un pied de page
+function addUnsubscribeLink(html, unsubUrl) {
+  const source = String(html || "");
+  if (source.includes("{{UNSUB_URL}}")) {
+    return source.replaceAll("{{UNSUB_URL}}", unsubUrl);
+  }
+  const footer = `<p style="font-size: 12px; color: #888; text-align: center; font-family: sans-serif;">Vous ne voulez plus recevoir la newsletter ? <a href="${unsubUrl}">Se désabonner</a></p>`;
+  const end = source.toLowerCase().lastIndexOf("</body>");
+  return end === -1 ? source + footer : source.slice(0, end) + footer + source.slice(end);
+}
+
+function unsubscribePage(title, bodyHtml, status = 200) {
+  return new Response(`<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>${title} | Morgann Music CP</title>
+</head>
+<body style="margin: 0; padding: 60px 20px; background-color: #EAFFC6; font-family: 'Segoe UI', Arial, sans-serif; text-align: center; color: #2c3e10;">
+  <h1 style="font-size: 24px;">${title}</h1>
+  ${bodyHtml}
+</body>
+</html>`, {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+  });
+}
+
+// GET : page de confirmation (les antivirus mail ouvrent les liens tout seuls)
+// POST : désabonnement réel (bouton de la page ou bouton natif Gmail/Yahoo)
+async function handleUnsubscribe(env, request, url) {
+  const email = String(url.searchParams.get("email") || "").trim().toLowerCase();
+  const token = url.searchParams.get("token") || "";
+
+  if (!email || !token || !env.UNSUB_SECRET) {
+    return unsubscribePage("Lien invalide", "<p>Ce lien de désabonnement ne fonctionne pas. Écrivez à support@mm-cp.uk.</p>", 400);
+  }
+  if (token !== await signEmail(email, env.UNSUB_SECRET)) {
+    return unsubscribePage("Lien invalide", "<p>La signature de ce lien est incorrecte.</p>", 403);
+  }
+
+  if (request.method !== "POST") {
+    return unsubscribePage("Se désabonner de la newsletter", `
+  <p>${escapeHtml(email)}</p>
+  <form method="POST">
+    <button type="submit" style="background-color: #FC8FB0; color: #2c3e10; border: 0; border-radius: 50px; padding: 14px 32px; font-size: 15px; font-weight: 700; cursor: pointer;">Confirmer le désabonnement</button>
+  </form>`);
+  }
+
+  try {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET newsletter_enabled = 0 WHERE LOWER(TRIM(email)) = ?").bind(email),
+      env.DB.prepare("DELETE FROM newsletter WHERE LOWER(TRIM(email)) = ?").bind(email)
+    ]);
+  } catch (err) {
+    console.error("Erreur désabonnement newsletter:", err);
+    return unsubscribePage("Erreur", "<p>Le désabonnement a échoué, réessayez dans un instant.</p>", 500);
+  }
+
+  return unsubscribePage("C'est fait !", "<p>Vous êtes désabonné de la newsletter Morgann Music CP.</p>");
+}
+
+async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, senderEmail, senderName, replyToEmail, replyToName, unsubUrl }) {
   if (!env.BREVO_API_KEY) {
     console.error("Clé BREVO_API_KEY non disponible dans le Worker.");
     return false;
@@ -3154,6 +3243,12 @@ async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, send
         to: [{ email: toEmail, name: toName || toEmail }],
         subject: subject,
         htmlContent: htmlContent,
+        ...(unsubUrl ? {
+          headers: {
+            "List-Unsubscribe": `<${unsubUrl}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"
+          }
+        } : {}),
         trackingSettings: {
           clickTracking: false
         }
@@ -3215,14 +3310,16 @@ async function handlePublicNewsletterSubscribe(env, request, ctx) {
       console.error("Erreur insertion table newsletter:", dbErr);
     }
 
-    const htmlContent = buildNewsletterWelcomeEmail({ name: name || "cher abonné" });
+    const unsubUrl = env.UNSUB_SECRET ? await buildUnsubscribeUrl(env, email) : null;
+    const htmlContent = buildNewsletterWelcomeEmail({ name: name || "cher abonné", unsubUrl });
     const subject = "Bienvenue dans la newsletter de Morgann Music CP ! 🎵";
 
     const emailPromise = sendBrevoEmail(env, {
       toEmail: email,
       toName: name || email,
       subject,
-      htmlContent
+      htmlContent,
+      unsubUrl
     });
 
     if (!scheduleBackgroundTask(ctx, emailPromise)) {
@@ -3258,11 +3355,16 @@ async function handleSendTransactionalEmail(env, request) {
       return corsJson({ success: false, error: "toEmail, subject ou htmlContent manquants" }, 400);
     }
 
+    const unsubUrl = env.UNSUB_SECRET && htmlContent.includes("{{UNSUB_URL}}")
+      ? await buildUnsubscribeUrl(env, toEmail)
+      : null;
+
     const sent = await sendBrevoEmail(env, {
       toEmail,
       toName: toEmail,
       subject,
-      htmlContent,
+      htmlContent: unsubUrl ? addUnsubscribeLink(htmlContent, unsubUrl) : htmlContent,
+      unsubUrl,
       senderEmail,
       replyToEmail
     });
@@ -3327,13 +3429,22 @@ async function handleAdminSendEmail(env, request, ctx) {
       return corsJson({ error: "Aucun destinataire valide trouvé pour cet envoi." }, 400);
     }
 
-    const payloads = cleanedEmails.map(email => ({
-      toEmail: email,
-      toName: email,
-      subject,
-      htmlContent,
-      senderEmail,
-      replyToEmail
+    const needsUnsub = type === "newsletter" || htmlContent.includes("{{UNSUB_URL}}");
+    if (needsUnsub && !env.UNSUB_SECRET) {
+      return corsJson({ error: "Secret UNSUB_SECRET manquant sur le Worker : envoi annulé." }, 500);
+    }
+
+    const payloads = await Promise.all(cleanedEmails.map(async email => {
+      const unsubUrl = needsUnsub ? await buildUnsubscribeUrl(env, email) : null;
+      return {
+        toEmail: email,
+        toName: email,
+        subject,
+        htmlContent: unsubUrl ? addUnsubscribeLink(htmlContent, unsubUrl) : htmlContent,
+        senderEmail,
+        replyToEmail,
+        unsubUrl
+      };
     }));
 
     if (payloads.length > 5 && ctx && typeof ctx.waitUntil === "function") {

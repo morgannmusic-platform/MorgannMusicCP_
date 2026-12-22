@@ -47,7 +47,7 @@
             box-sizing: border-box;
         }
 
-        :is(.address-tab, .filter-btn, .action-btn, .mail-item, .search-input, .btn-back):focus-visible {
+        :is(.address-tab, .filter-btn, .action-btn, .mail-item, .search-input, .btn-back, .mail-checkbox):focus-visible {
             outline: 2px solid var(--mail-ink);
             outline-offset: 2px;
         }
@@ -255,10 +255,48 @@
             }
         }
 
+        /* ---------- Barre de sélection multiple ---------- */
+        .bulk-actions-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid var(--mail-line);
+            font-size: 13px;
+            color: var(--mail-ink);
+        }
+
+        .bulk-actions-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+        }
+
+        .bulk-actions-right {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mail-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--mail-pink);
+            margin: 0;
+            flex-shrink: 0;
+        }
+
         /* ---------- Espace de travail ---------- */
         .mail-workspace {
             display: grid;
-            grid-template-columns: 400px minmax(0, 1fr);
+            grid-template-columns: 420px minmax(0, 1fr);
             gap: 20px;
             align-items: start;
         }
@@ -355,9 +393,13 @@
             cursor: pointer;
             transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
             display: grid;
-            grid-template-columns: 40px minmax(0, 1fr);
-            gap: 12px;
+            grid-template-columns: 20px 40px minmax(0, 1fr);
+            gap: 10px;
             align-items: start;
+        }
+
+        .mail-item .mail-checkbox {
+            margin-top: 11px;
         }
 
         .mail-item:hover {
@@ -378,6 +420,11 @@
 
         .mail-item.unread.selected {
             box-shadow: inset 5px 0 0 var(--mail-pink), 0 0 0 1px var(--mail-pink);
+        }
+
+        .mail-item.checked {
+            background: rgba(252, 143, 176, 0.12);
+            border-color: var(--mail-pink);
         }
 
         .avatar {
@@ -583,8 +630,13 @@
             transition: background 0.15s ease;
         }
 
-        .action-btn:hover {
+        .action-btn:hover:not(:disabled) {
             background: #ffffff;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         .action-btn.primary {
@@ -593,7 +645,7 @@
             border-color: var(--mail-ink);
         }
 
-        .action-btn.primary:hover {
+        .action-btn.primary:hover:not(:disabled) {
             background: #1e293b;
         }
 
@@ -603,7 +655,7 @@
             border-color: #fecaca;
         }
 
-        .action-btn.danger:hover {
+        .action-btn.danger:hover:not(:disabled) {
             background: #fecaca;
         }
 
@@ -613,7 +665,7 @@
             border-color: #b91c1c;
         }
 
-        .action-btn.primary.danger:hover {
+        .action-btn.primary.danger:hover:not(:disabled) {
             background: #991b1b;
         }
 
@@ -857,11 +909,28 @@
                 <div class="toolbar-controls">
                     <input type="search" id="search-input" class="search-input" aria-label="Rechercher dans les e-mails"
                         placeholder="Rechercher par expéditeur, objet, adresse ou contenu..." autocomplete="off">
-                    <button type="button" id="btn-filter-unread" class="filter-btn" aria-pressed="false">Non lus uniquement</button>
-                    <button type="button" id="btn-filter-archived" class="filter-btn" aria-pressed="false">Archives</button>
-                    <button type="button" id="btn-group" class="filter-btn active" aria-pressed="true">Grouper par adresse</button>
-                    <button type="button" id="btn-mark-all-read" class="filter-btn" hidden>Tout marquer comme lu</button>
+                    <button type="button" id="btn-filter-unread" class="filter-btn" aria-pressed="false">Non lus
+                        uniquement</button>
+                    <button type="button" id="btn-filter-archived" class="filter-btn"
+                        aria-pressed="false">Archives</button>
+                    <button type="button" id="btn-group" class="filter-btn active" aria-pressed="true">Grouper par
+                        adresse</button>
+                    <button type="button" id="btn-mark-all-read" class="filter-btn" hidden>Tout marquer comme
+                        lu</button>
                     <button type="button" id="btn-refresh" class="filter-btn">Actualiser</button>
+                </div>
+
+                <div class="bulk-actions-bar" id="bulk-actions-bar">
+                    <div class="bulk-actions-left">
+                        <input type="checkbox" id="checkbox-select-all" class="mail-checkbox"
+                            aria-label="Tout sélectionner">
+                        <label for="checkbox-select-all" id="bulk-selection-label">Tout sélectionner</label>
+                    </div>
+                    <div class="bulk-actions-right" id="bulk-actions-buttons" hidden>
+                        <button type="button" id="btn-clear-selection" class="action-btn">Désélectionner</button>
+                        <button type="button" id="btn-delete-selected" class="action-btn danger">Supprimer la
+                            sélection</button>
+                    </div>
                 </div>
 
                 <div class="toolbar-meta">
@@ -894,7 +963,8 @@
 
     <div class="toast-stack" id="toast-stack"></div>
 
-    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title"
+        aria-describedby="confirm-message">
         <h3 id="confirm-title"></h3>
         <p id="confirm-message"></p>
         <div class="confirm-actions">
@@ -955,6 +1025,7 @@
             stats: { total: 0, unread: 0, archived: 0 },
             selectedAddress: "ALL",
             selectedEmailId: null,
+            selectedIds: new Set(),
             unreadOnly: false,
             archivedOnly: false,
             searchQuery: "",
@@ -1147,7 +1218,7 @@
         function confirmDialog({ title, message, confirmLabel = "Confirmer", danger = false }) {
             const dlg = $("confirm-dialog");
             if (typeof dlg.showModal !== "function") {
-                return Promise.resolve(window.confirm(message));
+                return Promise.resolve(false);
             }
 
             $("confirm-title").textContent = title;
@@ -1295,6 +1366,30 @@
             document.title = unread > 0 ? `(${unread}) ${BASE_TITLE}` : BASE_TITLE;
         }
 
+        function renderSelectionBar() {
+            const filtered = getFilteredEmails();
+            const selectAll = $("checkbox-select-all");
+            const label = $("bulk-selection-label");
+            const actions = $("bulk-actions-buttons");
+            const delBtn = $("btn-delete-selected");
+
+            const count = state.selectedIds.size;
+            const visibleSelected = filtered.filter((m) => state.selectedIds.has(String(m.id))).length;
+
+            selectAll.disabled = filtered.length === 0;
+            selectAll.checked = filtered.length > 0 && visibleSelected === filtered.length;
+            selectAll.indeterminate = visibleSelected > 0 && visibleSelected < filtered.length;
+
+            if (count > 0) {
+                label.textContent = `${count} ${plural(count, "e-mail sélectionné", "e-mails sélectionnés")}`;
+                actions.hidden = false;
+                delBtn.textContent = `Supprimer la sélection (${count})`;
+            } else {
+                label.textContent = "Tout sélectionner";
+                actions.hidden = true;
+            }
+        }
+
         function syncToolbar() {
             const reglages = [
                 ["btn-filter-unread", state.unreadOnly],
@@ -1311,6 +1406,8 @@
             const refresh = $("btn-refresh");
             refresh.disabled = state.loading;
             refresh.textContent = state.loading ? "Actualisation..." : "Actualiser";
+
+            renderSelectionBar();
         }
 
         function renderAddressTabs() {
@@ -1363,12 +1460,15 @@
 
         function mailItemHtml(mail, afficherDestinataire) {
             const selected = sameId(mail.id, state.selectedEmailId);
+            const checked = state.selectedIds.has(String(mail.id));
             const sender = mail.fromName || mail.fromAddress || "Expéditeur inconnu";
             const hue = hueFromString(mail.fromAddress || sender);
 
             return `
-                <div class="mail-item${mail.isRead ? "" : " unread"}${selected ? " selected" : ""}" role="button" tabindex="0"
+                <div class="mail-item${mail.isRead ? "" : " unread"}${selected ? " selected" : ""}${checked ? " checked" : ""}" role="button" tabindex="0"
                     data-id="${escapeHtml(mail.id)}"${selected ? ' aria-current="true"' : ""}>
+                    <input type="checkbox" class="mail-checkbox" data-select-id="${escapeHtml(mail.id)}"
+                        aria-label="Sélectionner l'e-mail de ${escapeHtml(sender)}" ${checked ? "checked" : ""}>
                     <span class="avatar" style="--hue:${hue}" aria-hidden="true">${escapeHtml(initiales(mail))}</span>
                     <div class="mail-item-body">
                         <div class="mail-item-top">
@@ -1420,6 +1520,7 @@
             const filtered = getFilteredEmails();
 
             renderListSummary(filtered);
+            renderSelectionBar();
 
             const nonLus = filtered.filter((m) => !m.isRead).length;
             const markAll = $("btn-mark-all-read");
@@ -1646,7 +1747,12 @@
                     }
                 }
 
-                state.knownIds = new Set(incoming.map((m) => String(m.id)));
+                const existingIds = new Set(incoming.map((m) => String(m.id)));
+                state.knownIds = existingIds;
+                for (const id of Array.from(state.selectedIds)) {
+                    if (!existingIds.has(id)) state.selectedIds.delete(id);
+                }
+
                 state.hasLoadedOnce = true;
                 state.emails = incoming;
                 state.stats = data.stats || { total: incoming.length, unread: incoming.filter((m) => !m.isRead).length, archived: 0 };
@@ -1693,6 +1799,7 @@
             const idx = state.emails.findIndex((m) => sameId(m.id, emailId));
             if (idx !== -1) state.emails.splice(idx, 1);
             if (sameId(state.selectedEmailId, emailId)) state.selectedEmailId = null;
+            state.selectedIds.delete(String(emailId));
         }
 
         async function mettreAJourEmail(emailId, patch, { resync = true } = {}) {
@@ -1776,6 +1883,51 @@
             } catch (err) {
                 toast(`Impossible de supprimer l'e-mail : ${err.message}`, { type: "error" });
             }
+        }
+
+        async function supprimerSelection() {
+            const ids = Array.from(state.selectedIds).filter((id) => trouverEmail(id));
+            if (!ids.length) return;
+
+            const confirme = await confirmDialog({
+                title: `Supprimer ${ids.length} ${plural(ids.length, "e-mail", "e-mails")} ?`,
+                message: "Les e-mails sélectionnés seront supprimés définitivement de la base. Cette action est irréversible.",
+                confirmLabel: "Supprimer",
+                danger: true
+            });
+            if (!confirme) return;
+
+            const btn = $("btn-delete-selected");
+            btn.disabled = true;
+            let echecs = 0;
+
+            try {
+                for (let i = 0; i < ids.length; i += 6) {
+                    const lot = ids.slice(i, i + 6);
+                    const resultats = await Promise.allSettled(
+                        lot.map((id) => mailApiFetch(`/api/emails/${encodeURIComponent(id)}`, { method: "DELETE" }))
+                    );
+
+                    resultats.forEach((r, idx) => {
+                        const id = lot[idx];
+                        if (r.status === "fulfilled") {
+                            retirerEmailLocal(id);
+                        } else {
+                            echecs += 1;
+                        }
+                    });
+                    renderAll();
+                }
+            } finally {
+                btn.disabled = false;
+            }
+
+            if (echecs) {
+                toast(`${echecs} ${plural(echecs, "e-mail n'a pas pu être supprimé", "e-mails n'ont pas pu être supprimés")}.`, { type: "error" });
+            } else {
+                toast(`${ids.length} ${plural(ids.length, "e-mail supprimé", "e-mails supprimés")}`, { type: "success" });
+            }
+            chargerEmails({ silent: true });
         }
 
         async function toutMarquerLu() {
@@ -1886,9 +2038,39 @@
             renderAll();
         });
 
+        $("checkbox-select-all").addEventListener("change", (e) => {
+            const filtered = getFilteredEmails();
+            if (e.target.checked) {
+                for (const m of filtered) state.selectedIds.add(String(m.id));
+            } else {
+                for (const m of filtered) state.selectedIds.delete(String(m.id));
+            }
+            renderMailList();
+        });
+
+        $("btn-clear-selection").addEventListener("click", () => {
+            state.selectedIds.clear();
+            renderMailList();
+        });
+
+        $("btn-delete-selected").addEventListener("click", supprimerSelection);
+
         const listContainer = $("mail-list-container");
 
         listContainer.addEventListener("click", (e) => {
+            const checkbox = e.target.closest(".mail-checkbox");
+            if (checkbox) {
+                e.stopPropagation();
+                const id = String(checkbox.dataset.selectId);
+                if (checkbox.checked) state.selectedIds.add(id);
+                else state.selectedIds.delete(id);
+
+                const itemEl = checkbox.closest(".mail-item");
+                if (itemEl) itemEl.classList.toggle("checked", checkbox.checked);
+                renderSelectionBar();
+                return;
+            }
+
             const item = e.target.closest(".mail-item");
             if (item) {
                 ouvrirEmail(item.dataset.id);
@@ -1968,6 +2150,7 @@
         $("btn-filter-archived").addEventListener("click", () => {
             state.archivedOnly = !state.archivedOnly;
             state.selectedEmailId = null;
+            state.selectedIds.clear();
             state.hasLoadedOnce = false;
             state.emails = [];
             renderAll();
@@ -2035,14 +2218,20 @@
                     if (mail) basculerArchivage(mail);
                     break;
                 case "Delete":
-                    if (mail) supprimerEmail(mail.id);
+                    if (state.selectedIds.size > 0) supprimerSelection();
+                    else if (mail) supprimerEmail(mail.id);
                     break;
                 case "/":
                     e.preventDefault();
                     $("search-input").focus();
                     break;
                 case "Escape":
-                    if (mail) retourListe();
+                    if (state.selectedIds.size > 0) {
+                        state.selectedIds.clear();
+                        renderMailList();
+                    } else if (mail) {
+                        retourListe();
+                    }
                     break;
             }
         });
