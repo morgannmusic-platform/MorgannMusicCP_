@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Ciel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Michroma&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: "HorizonLocal";
+            src: local("Horizon"), local("Horizon Regular"), url("horizon.otf"), url("Horizon.otf"), url("horizon.ttf")
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #02040a
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        #hud {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding-bottom: 14vh;
+            box-sizing: border-box;
+            color: #fff;
+            pointer-events: none;
+            text-align: center;
+            font-family: HorizonUser, HorizonLocal, Michroma, sans-serif;
+            text-shadow: 0 2px 30px rgba(0, 10, 30, .45)
+        }
+
+        #date {
+            font-size: clamp(12px, 1.8vw, 28px);
+            opacity: .88
+        }
+
+        #time {
+            font-size: clamp(48px, 12vw, 220px);
+            line-height: 1.15;
+            opacity: .94;
+            white-space: nowrap
+        }
+
+        #meteo {
+            font-size: clamp(9px, 1vw, 15px);
+            opacity: .75
+        }
+
+        #bar {
+            position: fixed;
+            bottom: calc(14px + env(safe-area-inset-bottom));
+            left: 0;
+            right: 0;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            transition: opacity .6s
+        }
+
+        #bar button,
+        #bar label {
+            font: 13px -apple-system, system-ui, sans-serif;
+            color: #fff;
+            background: rgba(20, 30, 50, .45);
+            border: 1px solid rgba(255, 255, 255, .25);
+            border-radius: 20px;
+            padding: 7px 14px;
+            cursor: pointer;
+            backdrop-filter: blur(12px)
+        }
+
+        .idle {
+            cursor: none
+        }
+
+        .idle #bar {
+            opacity: 0;
+            pointer-events: none
+        }
+
+        #panneau {
+            position: fixed;
+            right: 16px;
+            top: 16px;
+            bottom: 64px;
+            width: min(280px, calc(100vw - 32px));
+            box-sizing: border-box;
+            overflow: auto;
+            padding: 16px;
+            border-radius: 18px;
+            background: rgba(18, 26, 44, .6);
+            border: 1px solid rgba(255, 255, 255, .18);
+            backdrop-filter: blur(22px);
+            color: #fff;
+            font: 13px -apple-system, system-ui, sans-serif;
+            cursor: auto
+        }
+
+        #panneau[hidden] {
+            display: none
+        }
+
+        #panneau label {
+            display: block;
+            margin-bottom: 11px
+        }
+
+        #panneau span {
+            float: right;
+            opacity: .65
+        }
+
+        #panneau input {
+            width: 100%;
+            accent-color: #7fc4ff
+        }
+
+        #panneau button {
+            width: 100%;
+            padding: 8px;
+            border-radius: 10px;
+            border: 0;
+            cursor: pointer
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="c"></canvas>
+    <div id="hud">
+        <div id="date"></div>
+        <div id="time"></div>
+        <div id="meteo">Recherche de la position…</div>
+    </div>
+    <div id="panneau" hidden></div>
+    <div id="bar">
+        <button id="ouvrir">Réglages</button>
+        <button id="full">Plein écran</button>
+        <label>Charger la police Horizon<input id="font" type="file" accept=".otf,.ttf,.woff,.woff2" hidden></label>
+    </div>
+
+    <script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 res;
+uniform float T,head,gouttes,sol,flare,bruine,cover,rain,snow,fog,wind,flash,lst,lat;
+uniform vec3 sun,moon;
+#define PI 3.14159265
+const vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6);
+const float bM=21e-6,RE=6371e3,RA=6471e3;
+
+float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*noise(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
+
+float airmass(float c){c=max(c,0.);return 1./(c+.025*exp(-11.*c));}
+vec3 trans(float c){return exp(-(bR*8000.+bM*1200.*1.1)*airmass(c));}
+
+// diffusion de Rayleigh + Mie
+vec3 atmo(vec3 d){
+ vec3 o=vec3(0,RE+200.,0);
+ float b=dot(o,d);
+ float len=-b+sqrt(b*b-dot(o,o)+RA*RA);
+ float mu=dot(d,sun),g=.76;
+ float pr=3./(16.*PI)*(1.+mu*mu);
+ float pm=3./(8.*PI)*((1.-g*g)*(1.+mu*mu))/((2.+g*g)*pow(1.+g*g-2.*g*mu,1.5));
+ vec3 sR=vec3(0),sM=vec3(0);float oR=0.,oM=0.,prev=0.;
+ for(int i=1;i<=14;i++){
+  float f=float(i)/14.,t=len*f*f,ds=t-prev;
+  vec3 p=o+d*(prev+ds*.5);prev=t;
+  float r=length(p),h=r-RE;
+  float hr=exp(-h/8000.)*ds,hm=exp(-h/1200.)*ds;
+  oR+=hr;oM+=hm;
+  float c=dot(p/r,sun);
+  float lit=smoothstep(-.13,.04,c);
+  float am=airmass(c);
+  vec3 att=exp(-(bR*(oR+8000.*exp(-h/8000.)*am)+bM*1.1*(oM+1200.*exp(-h/1200.)*am)))*lit;
+  sR+=att*hr;sM+=att*hm;
+ }
+ return 22.*(sR*bR*pr+sM*bM*pm)+sR*bR*.35;
+}
+
+vec3 stars(vec3 d){
+ // rotation avec le temps sidéral autour du pôle céleste
+ vec3 axis=vec3(0,sin(lat),cos(lat));
+ float a=lst;
+ vec3 v=d*cos(a)+cross(axis,d)*sin(a)+axis*dot(axis,d)*(1.-cos(a));
+ vec2 uv=vec2(atan(v.z,v.x),asin(clamp(v.y,-1.,1.)))*170.;
+ vec2 id=floor(uv);float h=hash(id);
+ vec2 off=vec2(hash(id+7.),hash(id+13.))-.5;
+ float s=smoothstep(.22,0.,length(fract(uv)-.5-off*.5))*step(.93,h);
+ s*=pow(hash(id+3.),5.)*2.5*(.75+.25*sin(T*3.+h*90.));
+ float band=exp(-pow(dot(v,normalize(vec3(.5,.3,.81)))*4.,2.));
+ float mw=band*fbm(v.xy*9.+v.z*5.)*fbm(v.zy*23.);
+ return vec3(.8,.87,1.)*s+vec3(.35,.4,.55)*mw*.12;
+}
+
+float crete(float az,float n){
+ vec2 c=vec2(cos(az),sin(az));
+ float r=1.-abs(2.*noise(c*9.+n)-1.);
+ return max(fbm(c*3.5+n)-.34,0.)*(.3+r*.12)+fbm(c*28.+n)*.009;
+}
+vec3 sky(vec3 d){
+ vec3 col=atmo(d);
+ float night=smoothstep(.02,-.2,sun.y);
+ col+=vec3(.0015,.003,.008)*(1.+2.*(1.-d.y));
+ col+=stars(d)*night;
+ vec3 sc=trans(sun.y);
+ float mu=dot(d,sun);
+ float voile=1.-smoothstep(.6,.95,cover);
+ col+=voile*sc*smoothstep(.99996,.99998,mu)*60.+sc*pow(max(mu,0.),1800.)*1.5*step(-.05,sun.y);
+ // lune avec sa vraie phase
+ float R=.011;vec3 mr=normalize(cross(vec3(0,1,0),moon)),mup=cross(moon,mr);
+ vec2 q=vec2(dot(d,mr),dot(d,mup))/R;
+ if(dot(d,moon)>0.&&dot(q,q)<1.){
+  vec3 n=q.x*mr+q.y*mup-sqrt(1.-dot(q,q))*moon;
+  float l=max(dot(n,sun),0.);
+  col+=vec3(.95,.93,.86)*(l*.9+.012)*(.65+.5*fbm(q*3.+5.));
+ }
+ col+=vec3(.12,.15,.22)*pow(max(dot(d,moon),0.),300.)*night*.35;
+ // nuages
+ float day=smoothstep(-.14,.25,sun.y);
+ vec3 amb=mix(vec3(.006,.009,.018),vec3(.32,.42,.58),day);
+ if(d.y>0.){
+  vec2 uv=d.xz/(d.y+.09)*1.1+vec2(T*(.002+wind*.00035),T*.0007);
+  float lo=.78-cover*.62;
+  float n=fbm(uv+fbm(uv*2.1)*.5);
+  float a=smoothstep(lo,lo+.28,n)*smoothstep(0.,.07,d.y)*step(.02,cover);
+  float n2=fbm(uv+normalize(sun.xz+1e-4)*.12+fbm(uv*2.1)*.5);
+  float light=clamp(.55+(n-n2)*3.5,0.,1.);
+  vec3 cc=amb*(1.-.45*smoothstep(lo,1.,n))+trans(sun.y+.03)*light*1.5*smoothstep(-.1,.02,sun.y);
+  cc+=sc*pow(max(mu,0.),12.)*(1.-a)*2.*day+vec3(.03,.04,.06)*max(moon.y,0.)*light*night;
+  cc=mix(cc,amb*(1.1-n*.6),smoothstep(.65,1.,cover));
+  col=mix(col,cc,a*.96);
+  float ci=smoothstep(.5,.85,fbm(uv*vec2(.6,3.)+20.))*.22*(1.-cover)*smoothstep(0.,.2,d.y);
+  col=mix(col,amb+trans(sun.y+.08)*.8*day,ci);
+ }
+ vec3 gris=vec3(dot(amb,vec3(.3,.6,.1)))*(.55+.5*fbm(d.xz/(abs(d.y)+.15)*1.5+T*.01));
+ col=mix(col,gris,smoothstep(.7,1.,cover)*.88);
+ col=mix(col,amb*1.05+sc*.08*day,fog*exp(-max(d.y,0.)*6.));
+ col+=flash*vec3(.5,.55,.8)*(.3+fbm(d.xz*4.));
+ // montagnes : plan lointain puis plan proche
+ float az=atan(d.x,d.z);
+ for(int i=0;i<2;i++){
+  float proche=float(i),m=crete(az,3.+proche*14.)*(1.-proche*.4);
+  if(d.y<m){
+   vec2 q=vec2(az*22.,d.y*130.)+proche*31.;
+   float rel=fbm(q+fbm(q*.7));
+   float pente=fbm(q+vec2(sign(sin(atan(sun.x,sun.z)-az))*.35,.25)+fbm(q*.7))-rel;
+   float ligne=m*(1.-sol*.9)+(rel-.5)*.05;
+   float neige=smoothstep(ligne-.004,ligne+.006,d.y)*step(.01,sol)*smoothstep(.25,.55,rel+sol*.25);
+   float eclat=clamp(.5-pente*4.,0.,1.)*(1.-cover*.8);
+   vec3 lum=amb*.55+trans(sun.y+.05)*eclat*1.1*smoothstep(-.08,.04,sun.y);
+   vec3 land=mix(vec3(.035,.04,.032)*(.5+rel),vec3(.78,.82,.9),neige)*lum+vec3(.002,.003,.006)*(1.+neige*3.);
+   vec3 hz=atmo(normalize(vec3(d.x,.03,d.z)));
+   land=mix(land,mix(hz,amb,cover),(.3-proche*.2)+fog*.6);
+   col=mix(col,land,smoothstep(m,m-.0015,d.y));
+  }
+ }
+ return col;
+}
+
+float waves(vec2 p){
+ float t=T*(.6+wind*.02);
+ return noise(p*.35+vec2(t*.3,t*.2))*.55+noise(p*.9-vec2(t*.5,-t*.3))*.25+noise(p*2.6+t*.8)*.08+noise(p*.08+t*.1)*1.2;
+}
+
+vec3 objectif(vec2 uv){
+ vec3 o=vec3(0);   // décalage xy, reflet z
+ // la taille et la vitesse des gouttes varient selon l'intensité pluie vs bruine
+ float intensite=clamp(rain+bruine*.35,0.,1.);
+ float ratioPluie=rain/max(rain+bruine,.001);
+ float tailleMult=mix(.65,1.25,ratioPluie)*(.8+.4*intensite);
+ float vitesse=mix(.15,.75,intensite);
+ for(int i=0;i<3;i++){
+  float z=float(i),ech=mix(9.,5.2,ratioPluie)+z*5.;
+  vec2 g=uv*ech;g.y+=z<.5?T*vitesse:0.;
+  vec2 id=floor(g);float h=hash(id+z*17.);
+  if(h<gouttes*(.18+z*.14)){
+   float age=fract(T*(.05+h*.08+intensite*.04)+h*13.);
+   vec2 q=fract(g)-.5-(vec2(hash(id+2.),hash(id+5.))-.5)*.45;
+   q.y*=.85;
+   float ray=(.08+.12*hash(id+8.))*tailleMult*smoothstep(1.,.75,age);
+   float l=length(q),dedans=smoothstep(ray,ray*.7,l);
+   o.xy-=q/ech*(1.8+1.2*intensite)*dedans;
+   o.z+=dedans*(smoothstep(ray*.45,0.,length(q-ray*vec2(-.3,.35)))*.5-smoothstep(ray*.5,ray,l)*.12);
+   if(z<.5){
+    float larg=.04+.04*ratioPluie;
+    float tr=smoothstep(larg,.01,abs(q.x))*step(0.,q.y)*smoothstep(.5,0.,q.y);
+    o.x+=q.x*tr*(.08+.08*intensite);
+    o.z+=tr*(.025+.025*intensite);
+   }
+  }
+ }
+ return o;
+}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-.5*res)/res.y;
+ vec3 goutte=gouttes>0.?objectif(uv):vec3(0);
+ vec2 ecran=uv;uv+=goutte.xy;
+ vec3 f=vec3(sin(head),0,cos(head)),r=vec3(cos(head),0,-sin(head));
+ vec3 d=normalize(f+r*uv.x*1.15+vec3(0,(uv.y+.17)*1.15,0));
+ vec3 col;
+ if(d.y>0.)col=sky(d);
+ else{
+  float t=3./max(-d.y,.0008);
+  vec2 p=(d*t).xz;
+  float e=.12,h=waves(p);
+  float k=(.07+wind*.004)/(1.+t*.012);
+  vec3 n=normalize(vec3(-(waves(p+vec2(e,0))-h)/e*k*3.,1.,-(waves(p+vec2(0,e))-h)/e*k*3.));
+  float pl=max(rain,bruine*.35);
+  if(pl>0.&&t<40.){
+   vec2 g=p*2.2,id=floor(g);float h=hash(id),age=fract(T*1.3+h*7.);
+   vec2 q=fract(g)-.5-(vec2(hash(id+4.),hash(id+9.))-.5)*.4;float l=length(q);
+   float onde=sin((l-age*.45)*45.)*smoothstep(.07,0.,abs(l-age*.45))*(1.-age)*step(h,pl);
+   n=normalize(n+vec3(q.x,0,q.y)/(l+.01)*onde*.25);
+  }
+  vec3 rf=reflect(d,n);rf.y=abs(rf.y)+.001;rf=normalize(rf);
+  float fr=.02+.98*pow(1.-max(dot(-d,n),0.),5.);
+  float day=smoothstep(-.14,.25,sun.y);
+  vec3 deep=mix(vec3(.0008,.0016,.004),vec3(.008,.035,.055),day);
+  col=mix(deep,sky(rf),clamp(fr+.08,0.,1.));
+  float clear=1.-smoothstep(.3,.95,cover);
+  col+=trans(sun.y)*pow(max(dot(rf,sun),0.),450.)*14.*clear*step(-.02,sun.y);
+  col+=vec3(.5,.56,.7)*pow(max(dot(rf,moon),0.),350.)*1.6*clear*step(0.,moon.y)*(1.-day);
+  col=mix(col,sky(normalize(vec3(d.x,.004,d.z))),smoothstep(-.012,0.,d.y)*(.35+fog*.6));
+ }
+  if(fog>0.){
+  float dist=d.y>0.?40.:min(40.,3./max(-d.y,.001));
+  float banc=.8+.4*fbm(vec2(d.x*4.+T*.03,d.y*9.));
+  float k=1.-exp(-dist*fog*fog*fog*.25*banc);
+  k*=mix(exp(-max(d.y,0.)*3.),1.,smoothstep(.6,1.,fog));
+  float jour=smoothstep(-.14,.25,sun.y);
+  col=mix(col,mix(vec3(.008,.011,.018),vec3(.42,.45,.49),jour),k*.96);
+ }
+ // exposition (l'œil s'adapte la nuit) et rendu filmique
+ col*=mix(2.2,1.,smoothstep(-.2,.1,sun.y));
+ col=1.-exp(-col*1.15);
+ col=pow(col,vec3(1./2.2));
+ for(int i=0;i<3;i++){
+  float z=float(i)+1.;
+  if(bruine>0.){
+   vec2 g=vec2((uv.x+uv.y*.05)*150.*z,uv.y*45.*z+T*(16.+z*4.));
+   float h=hash(floor(g)+z*3.);
+   col+=step(1.-bruine*.16,h)*smoothstep(.3,0.,length((fract(g)-.5)*vec2(1.,.45)))*.14;
+  }
+  if(rain>0.){
+   vec2 g=vec2((uv.x+uv.y*.12)*90.*z,uv.y*7.*z+T*(14.+z*3.));
+   float h=hash(floor(g)+z);
+   col+=step(1.-rain*.18,h)*smoothstep(.12,0.,abs(fract(g.x)-.5))*sin(fract(g.y)*PI)*.13;
+  }
+  if(snow>0.){
+   vec2 g=uv*18.*z+vec2(sin(T*.5+uv.y*5.+z)*.7,T*(1.4+z*.2));
+   float h=hash(floor(g)+z*9.);
+   col+=step(1.-snow*.25,h)*smoothstep(.14,0.,length(fract(g)-.5))*.55;
+  }
+ }
+ uv=ecran;
+ col+=goutte.z;
+ vec3 f2=vec3(sin(head),0,cos(head));
+ float face=dot(sun,f2),azs=atan(sun.x,sun.z);
+ if(face>.3&&flare>0.){
+  vec2 ps=vec2(dot(sun,vec3(f2.z,0,-f2.x))/face/1.15,sun.y/face/1.15-.17);
+  float meteoClair=(1.-smoothstep(.25,.88,cover))*(1.-fog*.95)*(1.-clamp(rain+bruine+snow,0.,1.)*.85);
+  float vis=flare*smoothstep(0.,.02,sun.y-crete(azs,3.))*meteoClair;
+  vec3 teinte=trans(sun.y);teinte/=max(teinte.r,.01);
+  vec2 v=uv-ps;float l=length(v);
+  // la taille du halo et des anneaux varie selon la pureté du ciel
+  float haloEch=mix(3.2,5.8,meteoClair);
+  vec3 fl=teinte*(.32*exp(-l*haloEch)+.22*exp(-abs(v.y)*(70.+30.*meteoClair))*exp(-abs(v.x)*1.6)
+   +.07*pow(abs(cos(atan(v.y,v.x)*4.)),30.)*exp(-l*4.));
+  float tailleFlare=mix(.7,1.35,meteoClair);
+  for(int i=1;i<=5;i++){
+   float n=float(i),rr=(.022+.02*hash(vec2(n,3.)))*tailleFlare;
+   float dd=length(uv-ps*(1.-n*.42));
+   fl+=(.5+.5*cos(vec3(0,2,4)+n*1.7))*smoothstep(rr,rr*.6,dd)*(.04+.03*meteoClair);
+  }
+  col+=fl*vis*(1.-col*.5);
+ }
+ col=mix(col,col*col*(3.-2.*col),.28);
+ col*=mix(vec3(.94,1.,1.07),vec3(1.06,1.,.93),smoothstep(.2,.8,dot(col,vec3(.3,.6,.1))));
+ col*=1.-.22*dot(uv*.7,uv*.7);
+ col+=(hash(gl_FragCoord.xy+fract(T))-.5)/255.;
+ gl_FragColor=vec4(col,1);
+}
+</script>
+
+    <script>
+        const $ = id => document.getElementById(id), cv = $('c'), gl = cv.getContext('webgl', { antialias: false });
+        const D = Math.PI / 180;
+        let lat = 48.8566, lon = 2.3522, place = 'Paris (par défaut)', offset = 0, head = null;
+        const W = { cover: .35, bruine: 0, rain: 0, snow: 0, fog: 0, wind: 10, storm: false, temp: null, text: 'météo indisponible' };
+        const K = ['cover', 'bruine', 'rain', 'snow', 'fog', 'wind', 'gouttes', 'sol', 'flare', 'orage'];
+        const S = { cover: .35, bruine: 0, rain: 0, snow: 0, fog: 0, wind: 10, gouttes: 0, sol: 0, flare: 1, orage: 0 };  // valeurs affichées
+        const M = {};                // réglages manuels : ils remplacent la météo réelle
+        const auto = k => {
+            if (k === 'gouttes') return Math.min(1, W.rain + W.bruine * .55);
+            if (k === 'flare') return Math.max(0, (1 - Math.min(1, W.cover * 1.1)) * (1 - W.fog * .9) * (1 - Math.min(1, W.rain + W.bruine + W.snow)));
+            if (k === 'orage') return W.storm ? 1 : 0;
+            if (k === 'sol') return S.sol; // géré par accumulation/fonte ci-dessous
+            return W[k];
+        };
+        const cible = k => k in M ? M[k] : auto(k);
+
+        function shader(type, src) {
+            const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { $('meteo').textContent = gl.getShaderInfoLog(s); throw 1 } return s
+        }
+        const pg = gl.createProgram();
+        gl.attachShader(pg, shader(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'));
+        gl.attachShader(pg, shader(gl.FRAGMENT_SHADER, $('fs').textContent));
+        gl.linkProgram(pg); gl.useProgram(pg);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        const U = {};['res', 'T', 'head', 'gouttes', 'sol', 'flare', 'cover', 'bruine', 'rain', 'snow', 'fog', 'wind', 'flash', 'lst', 'lat', 'sun', 'moon'].forEach(n => U[n] = gl.getUniformLocation(pg, n));
+
+        // positions du Soleil et de la Lune (formules astronomiques simplifiées)
+        function astro(date) {
+            const d = date / 864e5 - 10957.5, e = 23.4397 * D;
+            const lst = (280.16 + 360.9856235 * d) * D + lon * D, phi = lat * D;
+            function local(l, b) {
+                const ra = Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l));
+                const dec = Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l));
+                const H = lst - ra;
+                return [-Math.cos(dec) * Math.sin(H),                                            // est
+                Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H),           // haut
+                Math.cos(phi) * Math.sin(dec) - Math.sin(phi) * Math.cos(dec) * Math.cos(H)];          // nord
+            }
+            const M = (357.5291 + .98560028 * d) * D;
+            const L = M + (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + 282.9372) * D;
+            const mm = (134.963 + 13.064993 * d) * D;
+            const ml = (218.316 + 13.176396 * d) * D + 6.289 * D * Math.sin(mm);
+            const mb = 5.128 * D * Math.sin((93.272 + 13.22935 * d) * D);
+            return { sun: local(L, 0), moon: local(ml, mb), lst: lst % (2 * Math.PI) };
+        }
+
+        const names = c => c === 0 ? 'ciel dégagé' : c < 3 ? 'quelques nuages' : c === 3 ? 'couvert' : c < 50 ? 'brouillard' : c < 60 ? 'bruine' : c < 70 ? 'pluie' : c < 80 ? 'neige' : c < 85 ? 'averses' : c < 90 ? 'averses de neige' : 'orage';
+        const CLE_WEATHERAPI = '8eea96aeec914a40b48150250262212';   // ne pas publier sur un dépôt public
+        async function meteoWeatherAPI() {
+            const r = await fetch(`https://api.weatherapi.com/v1/current.json?key=${CLE_WEATHERAPI}&q=${lat.toFixed(4)},${lon.toFixed(4)}&lang=fr`, { cache: 'no-store' });
+            if (!r.ok) throw 0;
+            const c = (await r.json()).current, k = c.condition.code, mm = c.precip_mm || 0;
+            const est = (...l) => l.includes(k);
+            let bruine = 0, rain = 0, snow = 0, fog = 0, storm = est(1087, 1273, 1276, 1279, 1282);
+            if (est(1072, 1150, 1153)) bruine = .6; else if (est(1168, 1171)) bruine = 1;
+            else if (est(1063, 1180, 1183, 1198, 1240, 1273)) rain = .3;
+            else if (est(1186, 1189, 1201, 1276)) rain = .6;
+            else if (est(1192, 1195, 1243, 1246)) rain = 1;
+            else if (est(1069, 1204, 1207, 1249, 1252, 1237, 1261, 1264)) { rain = .3; snow = .3 }
+            else if (est(1066, 1210, 1213, 1255, 1279)) snow = .35;
+            else if (est(1114, 1216, 1219, 1282)) snow = .65;
+            else if (est(1117, 1222, 1225, 1258)) snow = 1;
+            else if (mm >= .2) rain = .3;
+            if (k === 1030) fog = .55; else if (est(1135, 1147)) fog = .95; else fog = Math.max(0, Math.min(.6, (10 - c.vis_km) / 12));
+            const mouille = bruine || rain || snow;
+            Object.assign(W, {
+                cover: mouille ? 1 : c.cloud / 100, temp: Math.round(c.temp_c), wind: c.wind_kph, bruine, rain, snow, fog,
+                storm, text: c.condition.text.toLowerCase() + ' (WeatherAPI)'
+            });
+        }
+        async function meteoNorvege() {
+            const r = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
+            if (!r.ok) throw 0;
+            const ts = (await r.json()).properties.timeseries;
+            const e = ts.filter(x => Date.parse(x.time) <= Date.now()).pop() || ts[0];
+            const c = e.data.instant.details, n = e.data.next_1_hours || {};
+            const k = n.summary?.symbol_code || '', mm = n.details?.precipitation_amount || 0;
+            const neige = /snow|sleet/.test(k), pluie = !neige && (/rain/.test(k) || mm > 0), brume = /fog/.test(k), orage = /thunder/.test(k);
+            Object.assign(W, {
+                cover: pluie || neige ? 1 : c.cloud_area_fraction / 100, temp: Math.round(c.air_temperature), wind: c.wind_speed * 3.6,
+                rain: pluie ? Math.min(1, .4 + mm / 3) : 0, snow: neige ? Math.min(1, .4 + mm) : 0, fog: brume ? .95 : pluie ? .3 : 0, storm: orage,
+                text: orage ? 'orage' : neige ? 'neige' : pluie ? 'pluie' : brume ? 'brouillard' : c.cloud_area_fraction > 85 ? 'couvert' : c.cloud_area_fraction > 20 ? 'nuageux' : 'ciel dégagé'
+            });
+        }
+        async function meteo() {
+            W.bruine = 0;
+            try { await meteoWeatherAPI() } catch { try { await meteoNorvege(); W.text += ' (MET Norway)' } catch { await meteoSecours() } }
+        }
+        async function meteoSecours() {
+            try {
+                const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,cloud_cover,precipitation,snowfall,wind_speed_10m,visibility`);
+                if (!r.ok) throw 0;
+                const c = (await r.json()).current, k = c.weather_code;
+                const wet = (k >= 51 && k <= 67) || (k >= 80 && k <= 82) || k >= 95, neige = (k >= 71 && k <= 77) || k === 85 || k === 86;
+                Object.assign(W, {
+                    cover: wet || neige ? 1 : c.cloud_cover / 100, temp: Math.round(c.temperature_2m), wind: c.wind_speed_10m,
+                    rain: wet ? Math.min(1, .25 + c.precipitation / 3) : 0, snow: neige ? Math.min(1, .35 + c.snowfall) : 0,
+                    fog: (k === 45 || k === 48) ? .95 : Math.max(0, Math.min(.7, (12000 - (c.visibility ?? 20000)) / 14000)),
+                    storm: k >= 95, text: names(k) + ' (Open-Meteo)'
+                });
+            } catch { W.text = 'météo indisponible (vérifie la connexion)' }
+        }
+        function start() { meteo(); clearInterval(start.i); start.i = setInterval(meteo, 300000) }
+        start();
+        navigator.geolocation?.getCurrentPosition(p => { lat = p.coords.latitude; lon = p.coords.longitude; place = 'Ma position'; head = null; start() }, () => { }, { timeout: 10000 });
+
+        let flash = 0, last = 0;
+        function frame(ms) {
+            requestAnimationFrame(frame);
+            if (ms - last < 32) return;                  // 30 images/s : suffisant et économe
+            const dt = Math.min(.2, (ms - last) / 1000); last = ms;
+            const scale = Math.min(devicePixelRatio, 1.25) * (innerWidth > 2000 ? .6 : .85);
+            const w = Math.round(innerWidth * scale), h = Math.round(innerHeight * scale);
+            if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h) }
+            const now = new Date(Date.now() + offset), a = astro(now);
+            for (const k of K) {
+                if (k === 'sol' && !(k in M)) {
+                    // accumulation liée à la neige qui tombe, fonte progressive quand elle s'arrête
+                    if (S.snow > .01) {
+                        S.sol = Math.min(1, S.sol + S.snow * .045 * dt);
+                    } else {
+                        const fonte = .008 + S.rain * .04 + (a.sun[1] > 0 ? (1 - S.cover) * .015 : 0);
+                        S.sol = Math.max(0, S.sol - fonte * dt);
+                    }
+                } else {
+                    S[k] += (cible(k) - S[k]) * Math.min(1, dt * (k in M ? 5 : .6));
+                }
+            }
+            // la caméra suit le Soleil, puis la Lune la nuit
+            const t = a.sun[1] > -.14 || a.moon[1] < 0 ? a.sun : a.moon;
+            const goal = Math.atan2(t[0], t[2]) + .28;
+            if (head === null) head = goal; else head += Math.atan2(Math.sin(goal - head), Math.cos(goal - head)) * Math.min(1, dt * .3);
+            if (Math.random() < S.orage * .012) flash = 1;
+            majPanneau(now);
+            flash *= .82;
+            gl.uniform2f(U.res, w, h); gl.uniform1f(U.T, (ms / 1000) % 3600); gl.uniform1f(U.head, head);
+            for (const k of K) gl.uniform1f(U[k], S[k]);
+            gl.uniform1f(U.flash, flash); gl.uniform1f(U.lst, a.lst); gl.uniform1f(U.lat, lat * D);
+            gl.uniform3fv(U.sun, a.sun); gl.uniform3fv(U.moon, a.moon);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            $('time').textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            $('date').textContent = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+            $('meteo').innerHTML = (W.temp === null ? '' : W.temp + ' <span style="font-family:system-ui">°</span>C, ') + W.text + ', ' + place + (offset || Object.keys(M).length ? ' (aperçu)' : '');
+        }
+        requestAnimationFrame(frame);
+
+        // panneau de réglages
+        const curseurs = [['cover', 'Nuages', 1], ['bruine', 'Bruine', 1], ['rain', 'Pluie', 1], ['snow', 'Neige qui tombe', 1], ['fog', 'Brouillard', 1],
+        ['wind', 'Vent (km/h)', 80], ['orage', 'Orage', 1], ['gouttes', "Gouttes sur l'écran", 1], ['sol', 'Neige sur les montagnes', 1], ['flare', 'Reflets du soleil', 1]];
+        const P = $('panneau');
+        P.innerHTML = '<label>Heure<span id="vh"></span><input id="heure" type="range" min="0" max="1439"></label>' +
+            curseurs.map(([k, n, m]) => `<label>${n}<span id="v_${k}"></span><input id="i_${k}" type="range" min="0" max="${m}" step="${m / 100}"></label>`).join('') +
+            '<button id="reel">Revenir au direct</button>';
+        curseurs.forEach(([k]) => $('i_' + k).oninput = e => M[k] = +e.target.value);
+        $('heure').oninput = e => { const d = new Date(); d.setHours(0, +e.target.value, 0, 0); offset = d - Date.now(); head = null };
+        $('reel').onclick = () => { for (const k in M) delete M[k]; offset = 0; head = null };
+        $('ouvrir').onclick = () => P.hidden = !P.hidden;
+        function majPanneau(now) {
+            if (P.hidden) return;
+            $('heure').value = now.getHours() * 60 + now.getMinutes();
+            $('vh').textContent = $('time').textContent;
+            for (const [k, , m] of curseurs) { const v = cible(k); $('i_' + k).value = v; $('v_' + k).textContent = Math.round(m > 1 ? v : v * 100) + (m > 1 ? '' : ' %') + (k in M ? '' : ' auto') }
+        }
+
+        // interactions
+        let timer, lock;
+        const wake = async () => { try { lock = await navigator.wakeLock.request('screen') } catch { } };
+        function active() { document.body.classList.remove('idle'); clearTimeout(timer); timer = setTimeout(() => P.hidden && document.body.classList.add('idle'), 3000) }
+        ['mousemove', 'touchstart', 'keydown'].forEach(e => addEventListener(e, active)); active();
+        const full = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); wake() };
+        $('full').onclick = full;
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() }); wake();
+        addEventListener('keydown', e => {                 // ← → : voyager dans le temps, R : revenir
+            if (e.key === 'ArrowRight') { offset += 36e5; head = null }
+            if (e.key === 'ArrowLeft') { offset -= 36e5; head = null }
+            if (e.key === 'r') { offset = 0; head = null }
+        });
+        $('font').onchange = async e => {
+            const f = e.target.files[0]; if (!f) return;
+            const face = new FontFace('HorizonUser', await f.arrayBuffer());
+            await face.load(); document.fonts.add(face);
+        };
+    </script>
+</body>
+
+</html>
