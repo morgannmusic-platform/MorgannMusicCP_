@@ -5743,7 +5743,7 @@ function getAuthTime(request) {
 }
 
 // Connexions dispensées du code : la sécurité est alors celle du compte Google, GitHub ou Facebook.
-const TOTP_EXEMPT_PROVIDERS = ["google.com", "github.com", "facebook.com"];
+const TOTP_EXEMPT_PROVIDERS = ["google.com", "github.com", "facebook.com", "microsoft.com"];
 
 async function isTotpPending(env, uid, request) {
   if (TOTP_EXEMPT_PROVIDERS.includes(getTokenPayload(request).firebase?.sign_in_provider)) return false;
