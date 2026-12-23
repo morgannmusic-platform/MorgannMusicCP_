@@ -4,6 +4,8 @@ import {
     GoogleAuthProvider,
     FacebookAuthProvider,
     GithubAuthProvider,
+    TwitterAuthProvider,
+    OAuthProvider,
     onAuthStateChanged,
     signOut,
     sendPasswordResetEmail,
@@ -18,6 +20,8 @@ const feedback = document.getElementById("feedback");
 const googleBtn = document.getElementById("google-login-btn");
 const facebookBtn = document.getElementById("facebook-login-btn");
 const githubBtn = document.getElementById("github-login-btn");
+const twitterBtn = document.getElementById("twitter-login-btn");
+const microsoftBtn = document.getElementById("microsoft-login-btn");
 const credentialsGroup = document.getElementById("credentials-group");
 const totpGroup = document.getElementById("totp-group");
 const totpInput = document.getElementById("totp-code");
@@ -162,9 +166,9 @@ const getTotpKey = (uid) => `mmcp_totp_ok_${uid}`;
 
 // Lève une erreur si le compte ne peut pas être lu : on ne saute jamais le 2FA par défaut.
 const isTotpRequired = async (user) => {
-    // Pas de code après une connexion Google, GitHub ou Facebook (même règle que dans le Worker).
+    // Pas de code après une connexion Google, GitHub, Facebook, X ou Microsoft (même règle que dans le Worker).
     const { signInProvider } = await user.getIdTokenResult();
-    if (["google.com", "github.com", "facebook.com"].includes(signInProvider)) return false;
+    if (["google.com", "github.com", "facebook.com", "twitter.com", "microsoft.com"].includes(signInProvider)) return false;
 
     const userData = await api.get(`/api/users/${user.uid}`);
     if (!userData || userData.error) throw new Error("Impossible de vérifier la sécurité du compte. Réessaie.");
@@ -349,6 +353,14 @@ facebookBtn?.addEventListener("click", () => {
     handleSocialLogin(new FacebookAuthProvider(), "Facebook");
 });
 
+twitterBtn?.addEventListener("click", () => {
+    handleSocialLogin(new TwitterAuthProvider(), "X");
+});
+
+microsoftBtn?.addEventListener("click", () => {
+    handleSocialLogin(new OAuthProvider("microsoft.com"), "Microsoft");
+});
+
 async function ensureValidSession(user) {
     try {
         await user.getIdToken(false);
@@ -374,7 +386,7 @@ const openForgotPasswordModal = () => {
             <h2 style="color:#d0a75a;margin:0;font-size:1.3rem;">Mot de passe oublié</h2>
             <p style="color:#5c4a2d;font-size:0.88rem;margin:0;">Saisis ton adresse e-mail pour recevoir un lien de réinitialisation Firebase.</p>
             <p style="color:#8a5a18;background:rgba(220,168,84,0.14);border:1px solid rgba(220,168,84,0.35);border-radius:14px;padding:0.65rem 0.85rem;font-size:0.8rem;line-height:1.45;margin:0;">
-              Par sécurité, réinitialiser ton mot de passe dissocie Google, GitHub et Facebook de ton compte. Après t'être reconnecté par e-mail, pense à les re-lier dans ton espace compte.
+              Par sécurité, réinitialiser ton mot de passe dissocie Google, GitHub, Facebook, X et Microsoft de ton compte. Après t'être reconnecté par e-mail, pense à les re-lier dans ton espace compte.
             </p>
             <input type="email" id="fp-email" placeholder="ton@email.com" required>
             <p id="fp-feedback" class="feedback" style="margin:0;"></p>
@@ -407,7 +419,7 @@ const openForgotPasswordModal = () => {
             fpSubmit.disabled = true;
             try {
                 await sendPasswordResetEmail(auth, email);
-                fpFeedback.textContent = "Lien envoyé ! Vérifie ta boîte mail (et les spams). Une fois ton mot de passe modifié, reconnecte-toi par e-mail et re-lie Google, GitHub ou Facebook dans ton compte.";
+                fpFeedback.textContent = "Lien envoyé ! Vérifie ta boîte mail (et les spams). Une fois ton mot de passe modifié, reconnecte-toi par e-mail et re-lie Google, GitHub, Facebook, X ou Microsoft dans ton compte.";
                 fpFeedback.classList.add("success");
                 setTimeout(() => resetModal.classList.add("is-hidden"), 4500);
             } catch (err) {

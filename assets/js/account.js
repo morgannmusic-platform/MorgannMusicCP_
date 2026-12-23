@@ -4,6 +4,8 @@ import {
     GoogleAuthProvider,
     FacebookAuthProvider,
     GithubAuthProvider,
+    TwitterAuthProvider,
+    OAuthProvider,
     linkWithPopup,
     updatePassword,
     verifyBeforeUpdateEmail,
@@ -69,6 +71,16 @@ const linkGithubBtn = document.getElementById("link-github-btn");
 const githubStatusContainer = document.getElementById("github-status-container");
 const githubAvatar = document.getElementById("github-avatar");
 const githubEmail = document.getElementById("github-email");
+
+const linkTwitterBtn = document.getElementById("link-twitter-btn");
+const twitterStatusContainer = document.getElementById("twitter-status-container");
+const twitterAvatar = document.getElementById("twitter-avatar");
+const twitterEmail = document.getElementById("twitter-email");
+
+const linkMicrosoftBtn = document.getElementById("link-microsoft-btn");
+const microsoftStatusContainer = document.getElementById("microsoft-status-container");
+const microsoftAvatar = document.getElementById("microsoft-avatar");
+const microsoftEmail = document.getElementById("microsoft-email");
 
 const enableTotpBtn = document.getElementById("enable-totp-btn");
 const disableTotpBtn = document.getElementById("disable-totp-btn");
@@ -818,6 +830,50 @@ const updateGithubLinkUI = (user) => {
     }
 };
 
+const updateTwitterLinkUI = (user) => {
+    const twitterProvider = user?.providerData?.find((p) => p.providerId === "twitter.com");
+
+    if (twitterProvider) {
+        if (linkTwitterBtn) linkTwitterBtn.classList.add("is-hidden");
+        if (twitterStatusContainer) {
+            twitterStatusContainer.classList.remove("is-hidden");
+            twitterStatusContainer.style.display = "flex";
+        }
+        if (twitterEmail) twitterEmail.textContent = twitterProvider.email || twitterProvider.displayName || user.email || "Compte relié";
+        if (twitterAvatar) {
+            twitterAvatar.src = twitterProvider.photoURL || "/assets/img/photodeprofil/default-avatar.png";
+        }
+    } else {
+        if (linkTwitterBtn) linkTwitterBtn.classList.remove("is-hidden");
+        if (twitterStatusContainer) {
+            twitterStatusContainer.classList.add("is-hidden");
+            twitterStatusContainer.style.display = "none";
+        }
+    }
+};
+
+const updateMicrosoftLinkUI = (user) => {
+    const microsoftProvider = user?.providerData?.find((p) => p.providerId === "microsoft.com");
+
+    if (microsoftProvider) {
+        if (linkMicrosoftBtn) linkMicrosoftBtn.classList.add("is-hidden");
+        if (microsoftStatusContainer) {
+            microsoftStatusContainer.classList.remove("is-hidden");
+            microsoftStatusContainer.style.display = "flex";
+        }
+        if (microsoftEmail) microsoftEmail.textContent = microsoftProvider.email || microsoftProvider.displayName || user.email || "Compte relié";
+        if (microsoftAvatar) {
+            microsoftAvatar.src = microsoftProvider.photoURL || "/assets/img/photodeprofil/default-avatar.png";
+        }
+    } else {
+        if (linkMicrosoftBtn) linkMicrosoftBtn.classList.remove("is-hidden");
+        if (microsoftStatusContainer) {
+            microsoftStatusContainer.classList.add("is-hidden");
+            microsoftStatusContainer.style.display = "none";
+        }
+    }
+};
+
 enableTotpBtn?.addEventListener("click", () => {
     const currentUser = auth.currentUser;
     if (!currentUser) return;
@@ -992,6 +1048,70 @@ linkGithubBtn?.addEventListener("click", async () => {
     }
 });
 
+linkTwitterBtn?.addEventListener("click", async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    try {
+        setFeedback("Connexion à X en cours...", "info");
+        const provider = new TwitterAuthProvider();
+        const result = await linkWithPopup(currentUser, provider);
+
+        const twitterInfo = result.user.providerData.find((p) => p.providerId === "twitter.com");
+        await api.patch(`/api/users/${currentUser.uid}`, {
+            twitterLinked: true,
+            twitterEmail: twitterInfo?.email || null
+        });
+
+        updateTwitterLinkUI(result.user);
+        setFeedback("Votre compte X est maintenant relié !", "success");
+    } catch (error) {
+        console.error("Erreur liaison X :", error);
+        if (error?.code === "auth/credential-already-in-use") {
+            setFeedback("Ce compte X est déjà associé à un autre compte.", "error");
+        } else if (error?.code === "auth/provider-already-linked") {
+            updateTwitterLinkUI(currentUser);
+            setFeedback("Un compte X est déjà relié.", "info");
+        } else if (error?.code !== "auth/popup-closed-by-user") {
+            setFeedback(getUserFriendlyError(error), "error");
+        } else {
+            setFeedback("", "");
+        }
+    }
+});
+
+linkMicrosoftBtn?.addEventListener("click", async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return;
+
+    try {
+        setFeedback("Connexion à Microsoft en cours...", "info");
+        const provider = new OAuthProvider("microsoft.com");
+        const result = await linkWithPopup(currentUser, provider);
+
+        const microsoftInfo = result.user.providerData.find((p) => p.providerId === "microsoft.com");
+        await api.patch(`/api/users/${currentUser.uid}`, {
+            microsoftLinked: true,
+            microsoftEmail: microsoftInfo?.email || null
+        });
+
+        updateMicrosoftLinkUI(result.user);
+        setFeedback("Votre compte Microsoft est maintenant relié !", "success");
+    } catch (error) {
+        console.error("Erreur liaison Microsoft :", error);
+        if (error?.code === "auth/credential-already-in-use") {
+            setFeedback("Ce compte Microsoft est déjà associé à un autre compte.", "error");
+        } else if (error?.code === "auth/provider-already-linked") {
+            updateMicrosoftLinkUI(currentUser);
+            setFeedback("Un compte Microsoft est déjà relié.", "info");
+        } else if (error?.code !== "auth/popup-closed-by-user") {
+            setFeedback(getUserFriendlyError(error), "error");
+        } else {
+            setFeedback("", "");
+        }
+    }
+});
+
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "/login.html";
@@ -1007,6 +1127,8 @@ onAuthStateChanged(auth, async (user) => {
     updateGoogleLinkUI(user);
     updateFacebookLinkUI(user);
     updateGithubLinkUI(user);
+    updateTwitterLinkUI(user);
+    updateMicrosoftLinkUI(user);
 
     const currentPending = readPendingEmailChange();
 
