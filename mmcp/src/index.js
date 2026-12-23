@@ -3238,7 +3238,7 @@ async function sendBrevoEmail(env, { toEmail, toName, subject, htmlContent, send
         },
         replyTo: {
           email: replyToEmail || "support@mm-cp.uk",
-          name: replyToName || "Support Morgann Music CP"
+          name: replyToName || (!replyToEmail || replyToEmail === "support@mm-cp.uk" ? "Support Morgann Music CP" : "Morgann Music CP")
         },
         to: [{ email: toEmail, name: toName || toEmail }],
         subject: subject,
@@ -3350,6 +3350,8 @@ async function handleSendTransactionalEmail(env, request) {
     const htmlContent = data.htmlContent || data.html || "";
     const senderEmail = data.senderEmail || env.SENDER_EMAIL || "notifications@mm-cp.uk";
     const replyToEmail = data.replyToEmail || "support@mm-cp.uk";
+    const senderName = String(data.senderName || "").trim();
+    const replyToName = String(data.replyToName || "").trim();
 
     if (!toEmail || !subject || !htmlContent) {
       return corsJson({ success: false, error: "toEmail, subject ou htmlContent manquants" }, 400);
@@ -3366,7 +3368,9 @@ async function handleSendTransactionalEmail(env, request) {
       htmlContent: unsubUrl ? addUnsubscribeLink(htmlContent, unsubUrl) : htmlContent,
       unsubUrl,
       senderEmail,
-      replyToEmail
+      senderName,
+      replyToEmail,
+      replyToName
     });
 
     if (!sent) {
@@ -3387,6 +3391,8 @@ async function handleAdminSendEmail(env, request, ctx) {
     const subject = String(data.subject || "").trim();
     const senderEmail = data.senderEmail || "notifications@mm-cp.uk";
     const replyToEmail = data.replyToEmail || "support@mm-cp.uk";
+    const senderName = String(data.senderName || "").trim();
+    const replyToName = String(data.replyToName || "").trim();
     const htmlContent = data.htmlContent;
     const recipients = data.recipients;
 
@@ -3399,7 +3405,7 @@ async function handleAdminSendEmail(env, request, ctx) {
     if (type === "transactional") {
       if (Array.isArray(recipients)) {
         targetEmails = recipients;
-      } else if (recipients === "all") {
+      } else if (recipients === "all" || recipients === "all_users") {
         const { results } = await env.DB.prepare("SELECT email FROM users WHERE email IS NOT NULL AND email != ''").all();
         targetEmails = (results || []).map(u => u.email);
       } else if (typeof recipients === "string" && recipients.includes("@")) {
@@ -3442,7 +3448,9 @@ async function handleAdminSendEmail(env, request, ctx) {
         subject,
         htmlContent: unsubUrl ? addUnsubscribeLink(htmlContent, unsubUrl) : htmlContent,
         senderEmail,
+        senderName,
         replyToEmail,
+        replyToName,
         unsubUrl
       };
     }));
@@ -3453,6 +3461,9 @@ async function handleAdminSendEmail(env, request, ctx) {
     }
 
     const successCount = await sendEmailsInBatches(env, payloads, 8);
+    if (successCount === 0) {
+      return corsJson({ error: "Brevo a refusé l'envoi : vérifiez l'adresse d'expédition et les logs du Worker." }, 502);
+    }
     return corsJson({ success: true, sentCount: successCount, total: payloads.length });
   } catch (err) {
     console.error("Erreur handleAdminSendEmail:", err);

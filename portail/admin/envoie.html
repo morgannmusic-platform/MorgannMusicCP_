@@ -456,8 +456,17 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label">Message / Corps de la notification</label>
-                            <textarea id="trans-message" class="form-control" placeholder="Rédigez votre message ici..."
+                            <textarea id="trans-message" class="form-control" placeholder="Rédigez votre message ici (Markdown accepté)..."
                                 required></textarea>
+                            <p style="font-size: 12px; margin: 8px 0 0;">
+                                **gras**, *italique*, # titre, - liste, 1. liste numérotée, &gt; citation,
+                                [texte](https://lien), ![image](https://adresse)
+                            </p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Aperçu du message</label>
+                            <iframe id="trans-preview" title="Aperçu de l'e-mail" sandbox
+                                style="width: 100%; height: 320px; border: 1px solid rgba(189,189,189,0.6); border-radius: 20px; background: #fff;"></iframe>
                         </div>
                     </div>
 
@@ -475,16 +484,28 @@
 
                     <div class="form-group">
                         <label class="form-label">Adresse e-mail d'expédition (Sender)</label>
-                        <select id="trans-sender" class="form-control" required>
-                            <option value="notifications@mm-cp.uk">Morgann Music CP &lt;notifications@mm-cp.uk&gt;
+                        <select id="trans-sender" class="form-control" required onchange="majNomExpediteur()">
+                            <option value="notifications@mm-cp.uk" data-name="Morgann Music CP">Morgann Music CP &lt;notifications@mm-cp.uk&gt;
                             </option>
-                            <option value="support@mm-cp.uk">Support | Morgann Music CP &lt;support@mm-cp.uk&gt;
+                            <option value="support@mm-cp.uk" data-name="Support | Morgann Music CP">Support | Morgann Music CP &lt;support@mm-cp.uk&gt;
                             </option>
-                            <option value="contact@mm-cp.uk">Morgann Music CP &lt;contact@mm-cp.uk&gt;</option>
-                            <option value="morgannrachedi@mm-cp.uk">Morgann Rachedi | Morgann Music CP
+                            <option value="contact@mm-cp.uk" data-name="Morgann Music CP">Morgann Music CP &lt;contact@mm-cp.uk&gt;</option>
+                            <option value="morgannrachedi@mm-cp.uk" data-name="Morgann Rachedi | Morgann Music CP">Morgann Rachedi | Morgann Music CP
                                 &lt;morgannrachedi@mm-cp.uk&gt;</option>
-                            <option value="pro@mm-cp.uk">Morgann Music CP &lt;pro@mm-cp.uk&gt;</option>
+                            <option value="pro@mm-cp.uk" data-name="Morgann Music CP">Morgann Music CP &lt;pro@mm-cp.uk&gt;</option>
                         </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="trans-sender-name">Nom de l'expéditeur</label>
+                        <input type="text" id="trans-sender-name" class="form-control" value="Morgann Music CP"
+                            maxlength="70" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="trans-replyto-name">Nom de l'adresse de réponse</label>
+                        <input type="text" id="trans-replyto-name" class="form-control"
+                            value="Support Morgann Music CP" maxlength="70" required />
                     </div>
 
                     <div class="form-group">
@@ -703,6 +724,7 @@
 
     <script type="module">
         import { auth } from "/assets/js/firebase.js";
+        import { marked } from "https://cdn.jsdelivr.net/npm/marked@15.0.12/lib/marked.esm.js";
         import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
         import { api } from "/assets/js/api.js";
         import { initSidebar } from "./sidebar.js";
@@ -1144,7 +1166,9 @@
             const customEmail = document.getElementById("trans-custom-email").value.trim();
             const contentMode = document.getElementById("trans-content-mode").value;
             const sender = document.getElementById("trans-sender").value;
-            const replyTo = document.getElementById("trans-replyto").value;
+            const replyTo = document.getElementById("trans-replyto").value.trim();
+            const senderName = document.getElementById("trans-sender-name").value.trim();
+            const replyToName = document.getElementById("trans-replyto-name").value.trim();
 
             let recipientsParam = "";
             if (recipientType === "custom") {
@@ -1185,12 +1209,17 @@
                     htmlContent: htmlContent || buildDefaultHtml(subject, message),
                     recipients: recipientsParam,
                     senderEmail: sender,
-                    replyToEmail: replyTo
+                    senderName,
+                    replyToEmail: replyTo,
+                    replyToName
                 });
 
                 afficherToast("E-mail transactionnel envoyé avec succès !");
                 document.getElementById("trans-form").reset();
                 toggleTransRecipientInput();
+                toggleTransContentMode();
+                selectedTransEmails = [];
+                majApercuTransactionnel();
             } catch (err) {
                 afficherToast("Erreur lors de l'envoi : " + err.message);
             }
@@ -1231,12 +1260,56 @@
             }
         }
 
+        // Les messageries ignorent les feuilles de style : tout est mis en ligne
+        const MD_STYLES = {
+            h1: "font-size:22px; margin:16px 0 8px; color:#FC8FB0;",
+            h2: "font-size:19px; margin:16px 0 8px; color:#FC8FB0;",
+            h3: "font-size:16px; margin:14px 0 6px; color:#FC8FB0;",
+            p: "margin:0 0 12px;",
+            ul: "margin:0 0 12px; padding-left:22px;",
+            ol: "margin:0 0 12px; padding-left:22px;",
+            li: "margin:0 0 4px;",
+            a: "color:#c2416c; font-weight:700; text-decoration:underline;",
+            img: "max-width:100%; height:auto; border-radius:14px;",
+            blockquote: "margin:0 0 12px; padding:4px 14px; border-left:4px solid #FC8FB0;",
+            code: "font-family:monospace; background:#EAFFC6; padding:1px 5px; border-radius:5px;",
+            pre: "background:#EAFFC6; padding:12px; border-radius:12px; white-space:pre-wrap;",
+            hr: "border:0; border-top:1px solid #d9f0b1; margin:16px 0;",
+            table: "border-collapse:collapse; margin:0 0 12px;",
+            th: "border:1px solid #d9f0b1; padding:6px 10px;",
+            td: "border:1px solid #d9f0b1; padding:6px 10px;"
+        };
+
+        function markdownVersHtml(texte) {
+            const doc = new DOMParser().parseFromString(marked.parse(texte, { breaks: true, gfm: true }), "text/html");
+            for (const [balise, style] of Object.entries(MD_STYLES)) {
+                doc.body.querySelectorAll(balise).forEach(el => el.setAttribute("style", style));
+            }
+            return doc.body.innerHTML;
+        }
+
         function buildDefaultHtml(title, message) {
-            return `<div style="font-family:sans-serif; padding:20px; background:#f8ffe7; border-radius:20px; color:#0f172a;">
-                <h2 style="color:#FC8FB0;">${title}</h2>
-                <p style="color:#0f172a; line-height:1.5; white-space:pre-line;">${message}</p>
+            return `<div style="font-family:sans-serif; padding:20px; background:#f8ffe7; border-radius:20px; color:#0f172a; line-height:1.5;">
+                <h2 style="color:#FC8FB0;">${escapeHtml(title)}</h2>
+                ${markdownVersHtml(message)}
             </div>`;
         }
+
+        function majApercuTransactionnel() {
+            document.getElementById("trans-preview").srcdoc = buildDefaultHtml(
+                document.getElementById("trans-subject").value,
+                document.getElementById("trans-message").value
+            );
+        }
+
+        window.majNomExpediteur = function () {
+            const option = document.getElementById("trans-sender").selectedOptions[0];
+            document.getElementById("trans-sender-name").value = option.dataset.name;
+        };
+
+        document.getElementById("trans-subject").addEventListener("input", majApercuTransactionnel);
+        document.getElementById("trans-message").addEventListener("input", majApercuTransactionnel);
+        majApercuTransactionnel();
 
         // ================================================================
         // NEWSBUILDER
