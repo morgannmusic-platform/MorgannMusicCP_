@@ -599,6 +599,8 @@
                                 <option value="retiré">🔴 Retiré</option>
                             </select>
                             <button class="btn-save-top" onclick="sauvegarderSortieAdmin()">💾 Enregistrer</button>
+                            <button type="button" class="btn-save-top" id="btn-pdf"
+                                onclick="telechargerFichePdf(this)">📄 Télécharger le PDF</button>
                         </div>
                     </div>
 
@@ -1068,6 +1070,7 @@
         import { api } from "/assets/js/api.js";
         import { initSidebar } from "./sidebar.js";
         import { chargerProfilNavbar } from "./navbar.js";
+        import { telechargerPdfSortie } from "./sortie-pdf.js";
 
         const WORKER_URL = "https://api.worker.mm-cp.uk";
 
@@ -2576,6 +2579,22 @@
                 console.error("Erreur d'envoi de la notification :", err);
             }
         }
+
+        window.telechargerFichePdf = async function (bouton) {
+            const libelle = bouton.textContent;
+            bouton.disabled = true;
+            bouton.textContent = "Création du PDF...";
+            try {
+                // Données enregistrées en base
+                const res = await api.get(`/api/releases/${releaseId}`);
+                await telechargerPdfSortie(res.release || res);
+            } catch (err) {
+                alert("Erreur lors de la création du PDF : " + err.message);
+            } finally {
+                bouton.disabled = false;
+                bouton.textContent = libelle;
+            }
+        };
 
         window.sauvegarderSortieAdmin = async function () {
             capturerSaisiesPistes();
