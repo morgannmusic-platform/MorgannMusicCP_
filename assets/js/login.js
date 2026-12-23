@@ -162,6 +162,10 @@ const getTotpKey = (uid) => `mmcp_totp_ok_${uid}`;
 
 // Lève une erreur si le compte ne peut pas être lu : on ne saute jamais le 2FA par défaut.
 const isTotpRequired = async (user) => {
+    // Pas de code après une connexion Google, GitHub ou Facebook (même règle que dans le Worker).
+    const { signInProvider } = await user.getIdTokenResult();
+    if (["google.com", "github.com", "facebook.com"].includes(signInProvider)) return false;
+
     const userData = await api.get(`/api/users/${user.uid}`);
     if (!userData || userData.error) throw new Error("Impossible de vérifier la sécurité du compte. Réessaie.");
     return userData.totpEnabled === true || userData.authMethod === "totp";

@@ -2,7 +2,7 @@
 // UTILITAIRES DE SÉCURITÉ, FORMATAGE & RÉPONSES HTTP
 // ============================================================================
 import { handleFeedbackRoutes } from "./routes/feedback.js";
-import { notifyWorkerCrash } from "./crash-alert.js";
+import { withAlerts } from "./crash-alert.js";
 
 /**
  * Échappe les caractères spéciaux HTML pour prévenir les failles XSS dans les pages OG et emails.
@@ -1803,7 +1803,7 @@ function ensureDatabaseSchema(env) {
   return schemaEnsurePromise;
 }
 
-export default {
+const worker = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // Garantit que le schéma D1 est complet avant toute route (publique, auth, admin)
@@ -2773,13 +2773,12 @@ export default {
       return corsJson({ error: "Route non trouvée" }, 404);
     } catch (err) {
       console.error("Worker error:", err);
-      // L'alerte part en arrière-plan : elle ne retarde pas la réponse d'erreur
-      const alert = (async () => notifyWorkerCrash(err, { request, env, ctx, source: "fetch" }))();
-      if (!scheduleBackgroundTask(ctx, alert)) await alert.catch(() => { });
       return corsJson({ error: `Erreur interne: ${err.message}` }, 500);
     }
   }
 };
+
+export default withAlerts(worker);
 
 
 // ============================================================================
@@ -5728,18 +5727,26 @@ async function generateTotp(keyBytes, counter) {
 // Limite par isolate (au mieux) : 5 essais par tranche de 5 minutes et par utilisateur.
 const totpAttempts = new Map();
 
-// Identifie la connexion Firebase (auth_time reste stable quand le token est renouvelé).
-// À n'appeler qu'après extractUserId, qui a déjà vérifié la signature du token.
-function getAuthTime(request) {
+// Contenu du token. À n'appeler qu'après extractUserId, qui a déjà vérifié sa signature.
+function getTokenPayload(request) {
   try {
     const part = request.headers.get("Authorization").slice(7).trim().split(".")[1];
-    return Number(JSON.parse(new TextDecoder().decode(base64UrlToUint8Array(part))).auth_time) || 0;
+    return JSON.parse(new TextDecoder().decode(base64UrlToUint8Array(part)));
   } catch {
-    return 0;
+    return {};
   }
 }
 
+// Identifie la connexion Firebase (auth_time reste stable quand le token est renouvelé).
+function getAuthTime(request) {
+  return Number(getTokenPayload(request).auth_time) || 0;
+}
+
+// Connexions dispensées du code : la sécurité est alors celle du compte Google, GitHub ou Facebook.
+const TOTP_EXEMPT_PROVIDERS = ["google.com", "github.com", "facebook.com"];
+
 async function isTotpPending(env, uid, request) {
+  if (TOTP_EXEMPT_PROVIDERS.includes(getTokenPayload(request).firebase?.sign_in_provider)) return false;
   const user = await env.DB.prepare("SELECT totp_enabled FROM users WHERE uid = ?").bind(uid).first();
   if (!user?.totp_enabled) return false;
   const session = await env.DB.prepare("SELECT 1 AS ok FROM totp_sessions WHERE user_uid = ? AND auth_time = ?")
