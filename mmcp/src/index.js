@@ -492,7 +492,8 @@ async function getUserLitualFullContext(env, uid) {
       const bound = binds.length ? stmt.bind(...binds) : stmt;
       const res = await bound.all();
       return res?.results || [];
-    } catch {
+    } catch (err) {
+      console.error("[getUserLitualFullContext] erreur D1 :", err);
       return [];
     }
   };
@@ -502,7 +503,8 @@ async function getUserLitualFullContext(env, uid) {
       const stmt = env.DB.prepare(sql);
       const bound = binds.length ? stmt.bind(...binds) : stmt;
       return await bound.first();
-    } catch {
+    } catch (err) {
+      console.error("[getUserLitualFullContext] erreur D1 :", err);
       return null;
     }
   };
@@ -850,6 +852,11 @@ async function addUserLitualMessage(env, uid, conversationId, payload = {}) {
 // ANALYTICS VISITEURS
 // ============================================================================
 
+// Une colonne déjà présente est normale ; toute autre erreur doit apparaître dans les logs.
+function logAlterError(sql, err) {
+  if (!/duplicate column/i.test(String(err?.message || err))) console.error("Migration D1 échouée :", sql, err);
+}
+
 let analyticsTablesChecked = false;
 async function ensureAnalyticsTables(db) {
   if (analyticsTablesChecked || !db) return;
@@ -894,7 +901,7 @@ async function ensureAnalyticsTables(db) {
     for (const sql of alterStatements) {
       try {
         await db.prepare(sql).run();
-      } catch { }
+      } catch (err) { logAlterError(sql, err); }
     }
 
     try {
@@ -1585,7 +1592,7 @@ const DB_SCHEMA = {
       first_name: T, last_name: T, full_name: T, artist_name: T, email: T,
       address: T, city: T, postal_code: T, iban: T, photo_url: T,
       role: "TEXT DEFAULT 'user'", plan_name: T, subscription_status: T,
-      bio: T, links: T, block_litual_ai: I0, totp_secret: T, totp_enabled: I0,
+      bio: T, links: T, block_litual_ai: I0, totp_secret: T, totp_enabled: I0, newsletter_enabled: I0,
       created_at: T, updated_at: T
     },
     unique: [["uid"]]
@@ -1714,7 +1721,7 @@ const DB_SCHEMA = {
 let schemaEnsurePromise = null;
 
 async function runSchemaEnsure(db) {
-  const report = { createdTables: [], addedColumns: [], errors: [] };
+  const report = { createdTables: [], addedColumns: [], errors: [], warnings: [] };
 
   for (const [table, def] of Object.entries(DB_SCHEMA)) {
     try {
@@ -1731,7 +1738,9 @@ async function runSchemaEnsure(db) {
           report.addedColumns.push(`${table}.${col}`);
         } catch (err) {
           const msg = String(err?.message || err);
-          if (!/duplicate column/i.test(msg)) report.errors.push(`${table}.${col}: ${msg}`);
+          // Table pleine (100 colonnes) : réessayer ne servirait à rien, on ne bloque pas l'empreinte.
+          if (/too many columns/i.test(msg)) report.warnings.push(`${table}.${col}: ${msg}`);
+          else if (!/duplicate column/i.test(msg)) report.errors.push(`${table}.${col}: ${msg}`);
         }
       }
 
@@ -1748,6 +1757,7 @@ async function runSchemaEnsure(db) {
   }
 
   if (report.addedColumns.length) console.log("Schéma D1 réparé, colonnes ajoutées :", report.addedColumns.join(", "));
+  if (report.warnings.length) console.warn("Schéma D1, colonnes impossibles à ajouter :", report.warnings.join(" | "));
   if (report.errors.length) console.error("Schéma D1, erreurs :", report.errors.join(" | "));
   return report;
 }
@@ -1796,7 +1806,9 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     // Garantit que le schéma D1 est complet avant toute route (publique, auth, admin)
-    if (request.method !== "OPTIONS") await ensureDatabaseSchema(env);
+    const isStaticAsset = !url.pathname.startsWith("/api/") &&
+      /\.(css|js|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm)$/i.test(url.pathname);
+    if (request.method !== "OPTIONS" && !isStaticAsset) await ensureDatabaseSchema(env);
     const feedbackRes = await handleFeedbackRoutes(request, env, ctx, url);
     if (feedbackRes) return feedbackRes;
     const path = url.pathname.replace(/\.html$/i, "").replace(/\/$/, "");
@@ -2476,6 +2488,10 @@ export default {
 
       if (method === "GET" && path === "/api/messages") {
         return await getAllMessages(env, userId, isAdminUser);
+      }
+
+      if (method === "POST" && path === "/api/me/totp/verify") {
+        return await verifyTotp(env, userId, request);
       }
 
       if (method === "GET" && path === "/api/me") {
@@ -3623,7 +3639,8 @@ async function getUserGreenlist(env, uid) {
     ).bind(uid).all();
 
     return corsJson((results || []).map(formatGreenlistRow));
-  } catch {
+  } catch (err) {
+    console.error("[getUserGreenlist] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -3632,7 +3649,8 @@ async function getAllGreenlist(env) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM greenlist ORDER BY created_at DESC").all();
     return corsJson((results || []).map(formatGreenlistRow));
-  } catch {
+  } catch (err) {
+    console.error("[getAllGreenlist] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -3732,7 +3750,8 @@ async function getUserBlacklist(env, uid) {
     ).bind(uid).all();
 
     return corsJson((results || []).map(formatBlacklistRow));
-  } catch {
+  } catch (err) {
+    console.error("[getUserBlacklist] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -3741,7 +3760,8 @@ async function getAllBlacklist(env) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM blacklist ORDER BY created_at DESC").all();
     return corsJson((results || []).map(formatBlacklistRow));
-  } catch {
+  } catch (err) {
+    console.error("[getAllBlacklist] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -3920,7 +3940,7 @@ async function ensureNotificationColumns(db) {
     "ALTER TABLE notifications ADD COLUMN replied_at TEXT"
   ];
   for (const sql of notifAlters) {
-    try { await db.prepare(sql).run(); } catch { }
+    try { await db.prepare(sql).run(); } catch (err) { logAlterError(sql, err); }
   }
   notificationColumnsChecked = true;
 }
@@ -4055,7 +4075,8 @@ async function getUserNotifications(env, uid) {
     `).bind(uid).all();
 
     return corsJson((results || []).map(formatNotificationRow));
-  } catch {
+  } catch (err) {
+    console.error("[getUserNotifications] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -4448,7 +4469,8 @@ async function listStorageFolders(env) {
   try {
     const { results } = await env.DB.prepare("SELECT *, 'folder' AS type FROM storage_folders ORDER BY created_at ASC").all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[listStorageFolders] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -4481,7 +4503,8 @@ async function listAdminStorage(env) {
     }));
 
     return corsJson([...folders, ...files]);
-  } catch {
+  } catch (err) {
+    console.error("[listAdminStorage] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -4599,7 +4622,8 @@ async function listStorageFiles(env, url) {
   try {
     const { results } = await env.DB.prepare("SELECT *, 'file' AS type FROM storage_files ORDER BY created_at DESC").all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[listStorageFiles] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -4693,7 +4717,8 @@ async function getUserDocuments(env, uid) {
       "SELECT * FROM user_documents WHERE user_uid = ? ORDER BY created_at DESC"
     ).bind(uid).all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[getUserDocuments] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -5077,7 +5102,8 @@ async function getUserTracklists(env, uid) {
     const row = await env.DB.prepare("SELECT tracklists FROM user_tools_data WHERE user_uid = ?").bind(uid).first();
     if (!row || !row.tracklists) return corsJson([]);
     return corsJson(safeJsonParse(row.tracklists, []));
-  } catch {
+  } catch (err) {
+    console.error("[getUserTracklists] erreur D1 :", err);
     return corsJson([]);
   }
 }
@@ -5105,7 +5131,8 @@ async function getUserEvents(env, uid) {
     const row = await env.DB.prepare("SELECT events FROM user_tools_data WHERE user_uid = ?").bind(uid).first();
     if (!row || !row.events) return corsJson([]);
     return corsJson(safeJsonParse(row.events, []));
-  } catch {
+  } catch (err) {
+    console.error("[getUserEvents] erreur D1 :", err);
     return corsJson([]);
   }
 }
@@ -5133,7 +5160,8 @@ async function getUserFreeboard(env, uid) {
     const row = await env.DB.prepare("SELECT freeboard FROM user_tools_data WHERE user_uid = ?").bind(uid).first();
     if (!row || !row.freeboard) return corsJson([]);
     return corsJson(safeJsonParse(row.freeboard, []));
-  } catch {
+  } catch (err) {
+    console.error("[getUserFreeboard] erreur D1 :", err);
     return corsJson([]);
   }
 }
@@ -5235,7 +5263,8 @@ async function getSupportTickets(env, userId, isAdminUser) {
       payload: safeJsonParse(row.payload, {}),
       messages: safeJsonParse(row.messages, [])
     })));
-  } catch {
+  } catch (err) {
+    console.error("[getSupportTickets] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -5614,7 +5643,8 @@ async function getUserPayoutsSafe(env, uid) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM withdrawals WHERE user_uid = ? ORDER BY created_at DESC").bind(uid).all();
     return corsJson((results || []).map(r => ({ id: String(r.id), title: `Versement #${r.id} - ${r.amount} € (${String(r.created_at || "").split("T")[0]})`, ...r })));
-  } catch {
+  } catch (err) {
+    console.error("[getUserPayoutsSafe] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -5638,10 +5668,66 @@ async function createUserPayoutSafe(env, uid, request) {
   }
 }
 
+// Vérification TOTP côté serveur (RFC 6238 : SHA-1, 6 chiffres, pas de 30 s, secret en base32)
+function base32Decode(input) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const bytes = [];
+  let bits = 0;
+  let value = 0;
+  for (const char of String(input).toUpperCase().replace(/[\s=-]/g, "")) {
+    const index = alphabet.indexOf(char);
+    if (index === -1) return null;
+    value = ((value << 5) | index) & 0xfff;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((value >>> bits) & 0xff);
+    }
+  }
+  return new Uint8Array(bytes);
+}
+
+async function generateTotp(keyBytes, counter) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const message = new DataView(new ArrayBuffer(8));
+  message.setUint32(4, counter);
+  const hmac = new Uint8Array(await crypto.subtle.sign("HMAC", key, message.buffer));
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const binary = ((hmac[offset] & 0x7f) << 24) | (hmac[offset + 1] << 16) | (hmac[offset + 2] << 8) | hmac[offset + 3];
+  return String(binary % 1000000).padStart(6, "0");
+}
+
+// Limite par isolate (au mieux) : 5 essais par tranche de 5 minutes et par utilisateur.
+const totpAttempts = new Map();
+
+async function verifyTotp(env, uid, request) {
+  const now = Date.now();
+  let entry = totpAttempts.get(uid);
+  if (!entry || now > entry.resetAt) entry = { count: 0, resetAt: now + 5 * 60 * 1000 };
+  if (entry.count >= 5) return corsJson({ valid: false, error: "Trop d'essais, réessayez dans quelques minutes." }, 429);
+  entry.count++;
+  totpAttempts.set(uid, entry);
+
+  const data = await readRequestJson(request);
+  const code = String(data.code || "").replace(/\s/g, "");
+  const row = await env.DB.prepare("SELECT totp_secret FROM users WHERE uid = ?").bind(uid).first();
+  const keyBytes = row?.totp_secret ? base32Decode(row.totp_secret) : null;
+  if (!keyBytes?.length) return corsJson({ valid: false, error: "2FA non configurée" }, 400);
+
+  const counter = Math.floor(now / 30000);
+  for (const drift of [0, -1, 1]) {
+    if (code === await generateTotp(keyBytes, counter + drift)) {
+      totpAttempts.delete(uid);
+      return corsJson({ valid: true });
+    }
+  }
+  return corsJson({ valid: false, error: "Code invalide" }, 400);
+}
+
 async function getUser(env, uid) {
   const row = await env.DB.prepare("SELECT * FROM users WHERE uid = ?").bind(uid).first();
   if (!row) return corsJson({ uid, planName: null, role: "user", blockLitualAI: false });
-  return corsJson(formatUserRow(row, { includeTotpSecret: true }));
+  return corsJson(formatUserRow(row, { includeTotpSecret: false }));
 }
 
 async function getMe(env, uid) {
@@ -5651,7 +5737,7 @@ async function getMe(env, uid) {
     await env.DB.prepare(`INSERT INTO users (uid, role, plan_name, block_litual_ai, created_at, updated_at) VALUES (?, 'user', NULL, 0, ?, ?)`).bind(uid, now, now).run();
     row = await env.DB.prepare("SELECT * FROM users WHERE uid = ?").bind(uid).first();
   }
-  return corsJson({ user: formatUserRow(row, { includeTotpSecret: true }) });
+  return corsJson({ user: formatUserRow(row, { includeTotpSecret: false }) });
 }
 
 async function listUsers(env, userId, isAdminUser) {
@@ -5664,7 +5750,8 @@ async function getUserFinancesSafe(env, uid) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM finances WHERE user_uid = ? ORDER BY created_at DESC").bind(uid).all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[getUserFinancesSafe] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -6114,7 +6201,8 @@ async function getUserTracks(env, uid) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM user_tracks WHERE user_uid = ? ORDER BY created_at DESC").bind(uid).all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[getUserTracks] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -6160,7 +6248,8 @@ async function getUserPlays(env, uid) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM user_plays WHERE user_uid = ? ORDER BY updated_at DESC").bind(uid).all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[getUserPlays] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -6255,7 +6344,8 @@ async function getAllReviews(env) {
   try {
     const { results } = await env.DB.prepare("SELECT id, artist_name, rating, comment, created_at FROM reviews ORDER BY created_at DESC").all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[getAllReviews] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -6264,7 +6354,8 @@ async function getAllFeats(env) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM feats ORDER BY name ASC").all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[getAllFeats] erreur D1 :", err);
     return corsJson([], 200);
   }
 }
@@ -6614,7 +6705,7 @@ async function ensureReleasesColumns(db) {
     "ALTER TABLE releases ADD COLUMN show_on_mmcp_catalog INTEGER DEFAULT 1"
   ];
   for (const sql of alters) {
-    try { await db.prepare(sql).run(); } catch { }
+    try { await db.prepare(sql).run(); } catch (err) { logAlterError(sql, err); }
   }
   releasesColumnsChecked = true;
 }
@@ -6851,7 +6942,8 @@ async function getLatestAppVersion(env) {
   try {
     const row = await env.DB.prepare("SELECT * FROM app_versions ORDER BY id DESC LIMIT 1").first();
     return corsJson(row || { version: "1.0.0" });
-  } catch {
+  } catch (err) {
+    console.error("[getLatestAppVersion] erreur D1 :", err);
     return corsJson({ version: "1.0.0" });
   }
 }
@@ -6860,7 +6952,8 @@ async function getAllVersions(env) {
   try {
     const { results } = await env.DB.prepare("SELECT * FROM app_versions ORDER BY id DESC").all();
     return corsJson(results || []);
-  } catch {
+  } catch (err) {
+    console.error("[getAllVersions] erreur D1 :", err);
     return corsJson([], 200);
   }
 }

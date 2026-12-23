@@ -24,8 +24,6 @@ const totpInput = document.getElementById("totp-code");
 const submitBtn = document.getElementById("submit-btn");
 
 let awaitingTotp = false;
-let cachedEmail = "";
-let cachedPassword = "";
 let handlingLogin = false;
 
 const getPostLoginRedirect = () => {
@@ -160,6 +158,28 @@ const maybeSendLoginSecurityAlert = async (user, reason = "connexion") => {
     await sendSecurityAlertEmail(user.email, firstName, reason);
 };
 
+const getTotpKey = (uid) => `mmcp_totp_ok_${uid}`;
+
+// Lève une erreur si le compte ne peut pas être lu : on ne saute jamais le 2FA par défaut.
+const isTotpRequired = async (user) => {
+    const userData = await api.get(`/api/users/${user.uid}`);
+    if (!userData || userData.error) throw new Error("Impossible de vérifier la sécurité du compte. Réessaie.");
+    return userData.totpEnabled === true || userData.authMethod === "totp";
+};
+
+const showTotpStep = () => {
+    awaitingTotp = true;
+    credentialsGroup.classList.add("is-hidden");
+    // Des champs masqués mais "required" bloqueraient l'envoi du formulaire.
+    credentialsGroup.querySelectorAll("input").forEach((input) => input.removeAttribute("required"));
+    totpGroup.classList.remove("is-hidden");
+    totpInput.setAttribute("required", "required");
+    submitBtn.textContent = "Vérifier le code";
+    feedback.textContent = "Entrez le code de votre application d'authentification.";
+    feedback.className = "feedback success";
+    totpInput.focus();
+};
+
 const handleSocialLogin = async (provider, providerLabel) => {
     handlingLogin = true;
     feedback.textContent = "";
@@ -181,6 +201,12 @@ const handleSocialLogin = async (provider, providerLabel) => {
 
             feedback.textContent = `Aucun compte Firebase n'est lié à ce profil ${providerLabel}. Crée d'abord un compte avec ton e-mail et un mot de passe. Si tu viens de changer ton mot de passe, connecte-toi par e-mail puis re-lie ${providerLabel} dans les paramètres de ton compte.`;
             feedback.classList.add("error");
+            return;
+        }
+
+        sessionStorage.removeItem(getTotpKey(user.uid));
+        if (await isTotpRequired(user)) {
+            showTotpStep();
             return;
         }
 
@@ -210,6 +236,7 @@ const handleSocialLogin = async (provider, providerLabel) => {
             feedback.textContent = `Échec de la connexion ${providerLabel}.`;
         }
         feedback.classList.add("error");
+        if (auth.currentUser) await signOut(auth);
     } finally {
         handlingLogin = false;
     }
@@ -219,6 +246,17 @@ onAuthStateChanged(auth, async (user) => {
     if (user && !awaitingTotp && !handlingLogin) {
         const valid = await ensureValidSession(user);
         if (!valid) return;
+        try {
+            if (!sessionStorage.getItem(getTotpKey(user.uid)) && await isTotpRequired(user)) {
+                showTotpStep();
+                return;
+            }
+        } catch (error) {
+            console.error("Vérification 2FA impossible :", error);
+            feedback.textContent = "Impossible de vérifier la sécurité du compte. Recharge la page.";
+            feedback.className = "feedback error";
+            return;
+        }
         await maybeSendLoginSecurityAlert(user, "connexion");
         redirectAfterLogin();
     }
@@ -244,28 +282,17 @@ form?.addEventListener("submit", async (event) => {
             const userCredential = await signInWithEmailAndPassword(auth, email, password);
             const user = userCredential.user;
 
-            let isTotpEnabled = false;
+            sessionStorage.removeItem(getTotpKey(user.uid));
+            let totpRequired;
             try {
-                const userData = await api.get(`/api/users/${user.uid}`);
-                if (userData && (userData.authMethod === "totp" || userData.totpEnabled === true)) {
-                    isTotpEnabled = true;
-                }
-            } catch (err) {
-                console.error("Erreur récupération utilisateur D1:", err);
+                totpRequired = await isTotpRequired(user);
+            } catch (error) {
+                await signOut(auth);
+                throw error;
             }
 
-            if (isTotpEnabled) {
-                awaitingTotp = true;
-                cachedEmail = email;
-                cachedPassword = password;
-
-                credentialsGroup.classList.add("is-hidden");
-                totpGroup.classList.remove("is-hidden");
-                totpInput.setAttribute("required", "required");
-                submitBtn.textContent = "Vérifier le code";
-
-                feedback.textContent = "Entrez le code de votre application d'authentification.";
-                feedback.classList.add("success");
+            if (totpRequired) {
+                showTotpStep();
                 return;
             }
 
@@ -276,29 +303,20 @@ form?.addEventListener("submit", async (event) => {
             redirectAfterLogin();
 
         } else {
-            if (!totpCode || totpCode.length !== 6) {
+            if (!/^\d{6}$/.test(totpCode || "")) {
                 throw new Error("Veuillez entrer un code à 6 chiffres valide.");
             }
 
-            let firstName = "Artiste";
-            try {
-                const currentUser = auth.currentUser;
-                if (currentUser) {
-                    const userData = await api.get(`/api/users/${currentUser.uid}`);
-                    if (userData?.firstName) firstName = userData.firstName;
-                }
-            } catch (err) {
-                console.error("Erreur récupération prénom:", err);
+            const user = auth.currentUser;
+            if (!user) throw new Error("Session expirée. Recharge la page et reconnecte-toi.");
+
+            const result = await api.post("/api/me/totp/verify", { code: totpCode });
+            if (result?.valid !== true) {
+                throw new Error(result?.error || "Code invalide.");
             }
 
-            const targetEmail = auth.currentUser?.email || cachedEmail;
-            if (targetEmail) {
-                const key = getSessionSecurityKey(auth.currentUser?.uid || "unknown");
-                if (!sessionStorage.getItem(key)) {
-                    sessionStorage.setItem(key, "1");
-                    await sendSecurityAlertEmail(targetEmail, firstName, "connexion");
-                }
-            }
+            sessionStorage.setItem(getTotpKey(user.uid), "1");
+            await maybeSendLoginSecurityAlert(user, "connexion");
 
             feedback.textContent = "Connexion réussie. Redirection...";
             feedback.classList.add("success");

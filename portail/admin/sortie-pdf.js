@@ -62,7 +62,7 @@ const DATES = ["releaseDate", "originalReleaseDate", "preorderDate", "exactTime"
 const DIFFUSION = ["territories", "countries", "platforms", "selectedPlatforms", "manualPlatforms",
     "additionalDeliveries", "showOnMmcpCatalog"];
 const VISUELS = ["coverUrl", "pochetteHauteDefinition", "animatedCoverUrl", "appleMotion11", "appleMotion34"];
-const EXCLUS = ["premierePassword", "premiereLyricsText", "lyricsText", "paroles"];
+const EXCLUS = ["premierePassword", "premiereLyricsText", "lyricsText", "paroles", "schemaJson", "schemaLd", "jsonLd", "ldJson"];
 const CHAMPS_PLATEFORMES = new Set(["platforms", "selectedPlatforms"]);
 const MOT_CLE_GLOBAL = /^(all|tous|toutes|worldwide|monde|global|entier|world)/i;
 
