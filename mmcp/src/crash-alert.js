@@ -121,7 +121,8 @@ async function flush(env) {
 async function checkDeployment(env) {
     const version = env.CF_VERSION_METADATA;
     if (!version?.id || !env.DB) {
-        console.warn("Alerte de déploiement inactive : binding CF_VERSION_METADATA ou DB manquant.");
+        // Journal seulement : un e-mail à chaque démarrage d'instance serait inutile.
+        rawWarn("Alerte de déploiement inactive : binding CF_VERSION_METADATA ou DB manquant.");
         return;
     }
     try {

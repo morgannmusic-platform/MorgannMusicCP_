@@ -6777,23 +6777,27 @@ function applyFieldDefs(result, row, defs) {
 let releasesColumnsChecked = false;
 async function ensureReleasesColumns(db) {
   if (releasesColumnsChecked || !db) return;
-  const alters = [
-    "ALTER TABLE releases ADD COLUMN premiere_slug TEXT",
-    "ALTER TABLE releases ADD COLUMN premiere_is_active INTEGER DEFAULT 0",
-    "ALTER TABLE releases ADD COLUMN premiere_password TEXT",
-    "ALTER TABLE releases ADD COLUMN show_on_mmcp_catalog INTEGER DEFAULT 1"
-  ];
-  for (const sql of alters) {
-    try { await db.prepare(sql).run(); } catch (err) { logAlterError(sql, err); }
+  const wanted = {
+    premiere_slug: "TEXT",
+    premiere_is_active: "INTEGER DEFAULT 0",
+    premiere_password: "TEXT",
+    show_on_mmcp_catalog: "INTEGER DEFAULT 1"
+  };
+  try {
+    // La table est pleine : SQLite refuse tout ALTER, même pour une colonne déjà présente.
+    const info = await db.prepare("PRAGMA table_info(releases)").all();
+    const existing = new Set((info.results || []).map(c => String(c.name).toLowerCase()));
+    for (const [column, type] of Object.entries(wanted)) {
+      if (existing.has(column)) continue;
+      const sql = `ALTER TABLE releases ADD COLUMN ${column} ${type}`;
+      try { await db.prepare(sql).run(); } catch (err) { logAlterError(sql, err); }
+    }
+    releasesColumnsChecked = true;
+  } catch (err) {
+    console.error("[ensureReleasesColumns] erreur D1 :", err);
   }
-  releasesColumnsChecked = true;
 }
 
-/**
- * Récupère les sorties.
- * FIX: Sur la route publique (isAdminView = false), accepte désormais les statuts
- * 'direct', 'livrée', 'livree' en plus de 'en ligne', 'online', 'publié', 'publie'.
- */
 async function getAllReleases(env, url, isAdminView = false) {
   await ensureReleasesColumns(env.DB);
   const statusFilter = url?.searchParams?.get("status");
