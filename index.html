@@ -41,20 +41,26 @@
     <!-- Title optimisé < 60 caractères -->
     <title>Distributeur Musique Indépendant | Morgann Music CP</title>
 
-    <!-- Anti-flash GSAP : masque les éléments animés dès le 1er rendu (retiré si GSAP ne charge pas) -->
+    <!-- Anti-flash : masque les sections avant leur révélation (retiré si le script ne charge pas) -->
     <script>
         (function () {
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
             var root = document.documentElement;
             root.classList.add('js-anim');
-            setTimeout(function () { if (typeof gsap === 'undefined') root.classList.remove('js-anim'); }, 4000);
+            setTimeout(function () { if (!window.mmcpReveal) root.classList.remove('js-anim'); }, 4000);
         })();
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"></noscript>
+    <link rel="preload" as="image" href="/assets/img/icons/mmcp-txt-800.webp"
+        imagesrcset="/assets/img/icons/mmcp-txt-800.webp 800w, /assets/img/icons/mmcp-txt-1600.webp 1600w"
+        imagesizes="(max-width: 828px) 90vw, 780px" fetchpriority="high">
     <link rel="stylesheet" href="/assets/css/styles-accueil.css">
     <link rel="stylesheet" href="/assets/footers/accueil/footer.css">
 
     <!-- Optimisation TBT : JS chargé avec defer / async sans bloquer le rendu principal -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer></script>
     <script src="/assets/js/background.js" defer></script>
     <script type="module" src="/assets/js/navbar.js" defer></script>
     <script src="/assets/footers/accueil/footer.js" defer></script>
@@ -147,11 +153,12 @@
 
 <body>
     <div id="navbar"></div>
+    <main>
     <div class="content-wrapper">
 
         <!-- MODAL ANNONCE OUVERTURE 1ER JANVIER 2027 -->
         <div id="closed-notice-overlay" role="dialog" hidden aria-modal="true" aria-labelledby="closed-notice-title"
-            style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 1.5rem;">
+            style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); align-items: center; justify-content: center; padding: 1.5rem;">
             <div
                 style="background: linear-gradient(140deg, var(--container1), var(--container3)); border: 2px solid var(--rose); border-radius: 36px; padding: 2.5rem 2rem; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; align-items: center; gap: 1.2rem; animation: popupAnim 0.3s ease-out forwards;">
                 <span style="font-size: 3rem; line-height: 1;">🚀</span>
@@ -217,8 +224,11 @@
             <div class="hero-content">
                 <h1 class="banner-title">
                     <a href="/" title="Retour à l'accueil">
-                        <img src="/assets/img/icons/mmcp-txt.png" alt="Morgann Music CP" class="banner-img" width="4794"
-                            height="728" draggable="false">
+                        <img src="/assets/img/icons/mmcp-txt-800.webp"
+                            srcset="/assets/img/icons/mmcp-txt-800.webp 800w, /assets/img/icons/mmcp-txt-1600.webp 1600w"
+                            sizes="(max-width: 828px) 90vw, 780px" fetchpriority="high"
+                            alt="Morgann Music CP" class="banner-img" width="800"
+                            height="121" draggable="false">
                     </a>
                 </h1>
                 <p class="banner-subtitle">Comment mettre sa musique sur Spotify, Apple Music et Deezer ?</p>
@@ -252,15 +262,15 @@
                 </div>
                 <div class="hero-stats">
                     <a href="/pourquoi-nous.html" class="hero-stat-card" style="text-decoration: none;">
-                        <h3>100%</h3>
+                        <p class="hero-stat-value">100%</p>
                         <p>Royalties conservées</p>
                     </a>
                     <a href="/tarifs.html" class="hero-stat-card" style="text-decoration: none;">
-                        <h3>0€</h3>
+                        <p class="hero-stat-value">0€</p>
                         <p>Commission cachée</p>
                     </a>
                     <a href="/pourquoi-nous.html" class="hero-stat-card" style="text-decoration: none;">
-                        <h3>🇫🇷 100%</h3>
+                        <p class="hero-stat-value">🇫🇷 100%</p>
                         <p>Label & Distributeur Français</p>
                     </a>
                 </div>
@@ -353,7 +363,7 @@
                 <article class="feature-card" data-nosnippet>
                     <div class="feature-card-image">
                         <a href="/distribution.html" title="Guide Dolby Atmos">
-                            <img src="/assets/img/fonctionnalitées/1.png"
+                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/1.webp"
                                 alt="Distribution de fichier audio compatible Dolby Atmos" width="120" height="120"
                                 draggable="false">
                         </a>
@@ -367,7 +377,7 @@
                 <article class="feature-card" data-nosnippet>
                     <div class="feature-card-image">
                         <a href="/distribution.html" title="Guide Apple Digital Master">
-                            <img src="/assets/img/fonctionnalitées/2.png"
+                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/2.webp"
                                 alt="Mastering et encodage Apple Digital Master" width="120" height="120"
                                 draggable="false">
                         </a>
@@ -381,7 +391,7 @@
                 <article class="feature-card" data-nosnippet>
                     <div class="feature-card-image">
                         <a href="/distribution.html" title="Guide Pochettes Animées">
-                            <img src="/assets/img/fonctionnalitées/3.png"
+                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/3.webp"
                                 alt="Création et intégration de pochettes animées Apple Music Motion Artwork"
                                 width="120" height="120" draggable="false">
                         </a>
@@ -395,7 +405,7 @@
                 <article class="feature-card" data-nosnippet>
                     <div class="feature-card-image">
                         <a href="/distribution.html" title="Distribution vidéo">
-                            <img src="/assets/img/fonctionnalitées/4.png"
+                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/4.webp"
                                 alt="Service de monétisation et distribution vidéo de clips musicaux" width="120"
                                 height="120" draggable="false">
                         </a>
@@ -519,7 +529,7 @@
             <div class="feature-cards-grid extra-grid">
                 <article class="feature-card color-logo" data-nosnippet>
                     <div class="feature-card-image">
-                        <img src="/assets/img/fonctionnalitées/applemusicforartist.png"
+                        <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/applemusicforartist.webp"
                             alt="Validation et certification de profil Apple Music for Artists et Spotify for Artists"
                             width="120" height="120" draggable="false">
                     </div>
@@ -531,7 +541,7 @@
                 </article>
                 <article class="feature-card color-logo" data-nosnippet>
                     <div class="feature-card-image">
-                        <img src="/assets/img/fonctionnalitées/ytmusic-oac.webp"
+                        <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/ytmusic-oac-opt.webp"
                             alt="Obtenir une Chaîne d'Artiste Officielle YouTube OAC" width="120" height="120"
                             draggable="false">
                     </div>
@@ -544,7 +554,7 @@
                 <article class="feature-card color-logo" data-nosnippet>
                     <div class="feature-card-image">
                         <a href="/litual.html" title="Accéder à Litual AI">
-                            <img src="/assets/img/fonctionnalitées/litual.png"
+                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/litual.webp"
                                 alt="Assistant intelligent pour musiciens et artistes Litual AI" width="120"
                                 height="120" draggable="false">
                         </a>
@@ -673,7 +683,7 @@
             <article class="ecosystem-card">
                 <a href="https://link.morgannmusic.uk" target="_blank" rel="noopener noreferrer" class="ios-icon-link"
                     title="Ouvrir Morgann Music Link">
-                    <img src="/assets/img/icons/link.png" alt="Icône Morgann Music Link" class="ios-app-icon" width="96"
+                    <img loading="lazy" decoding="async" src="/assets/img/icons/link.webp" alt="Icône Morgann Music Link" class="ios-app-icon" width="96"
                         height="96" draggable="false">
                 </a>
                 <h3>Morgann Music Link</h3>
@@ -686,7 +696,7 @@
             <article class="ecosystem-card">
                 <a href="https://play.morgannmusic.uk" target="_blank" rel="noopener noreferrer" class="ios-icon-link"
                     title="Ouvrir Morgann Music Play">
-                    <img src="/assets/img/icons/play.png" alt="Icône Morgann Music Play" class="ios-app-icon" width="96"
+                    <img loading="lazy" decoding="async" src="/assets/img/icons/play.webp" alt="Icône Morgann Music Play" class="ios-app-icon" width="96"
                         height="96" draggable="false">
                 </a>
                 <h3>Morgann Music Play</h3>
@@ -699,7 +709,7 @@
             <article class="ecosystem-card">
                 <a href="https://lyrics.morgannmusic.uk" target="_blank" rel="noopener noreferrer" class="ios-icon-link"
                     title="Ouvrir Morgann Music Lyrics">
-                    <img src="/assets/img/icons/lyrics.png" alt="Icône Morgann Music Lyrics" class="ios-app-icon"
+                    <img loading="lazy" decoding="async" src="/assets/img/icons/lyrics.webp" alt="Icône Morgann Music Lyrics" class="ios-app-icon"
                         width="96" height="96" draggable="false">
                 </a>
                 <h3>Morgann Music Lyrics</h3>
@@ -715,7 +725,7 @@
         <div class="litual-container">
             <div class="litual-content">
                 <a href="/litual.html" title="Accéder à Litual AI">
-                    <img src="/assets/img/litual/litual-logo.png"
+                    <img loading="lazy" decoding="async" src="/assets/img/litual/litual-logo.webp"
                         alt="Intelligence artificielle pour la distribution musicale Litual AI" class="litual-logo"
                         width="80" height="80" draggable="false">
                 </a>
@@ -735,7 +745,7 @@
             <div class="chrome-extension-content">
                 <a href="https://chromewebstore.google.com/detail/mmcp-connect/hbiihciodnloeamjnflfdokccdlopomf"
                     target="_blank" rel="noopener noreferrer">
-                    <img src="/assets/img/icons/accueil.png" alt="Icône officielle de l'extension Chrome MMCP Connect"
+                    <img loading="lazy" decoding="async" src="/assets/img/icons/accueil.webp" alt="Icône officielle de l'extension Chrome MMCP Connect"
                         class="chrome-extension-logo" width="60" height="60" draggable="false">
                 </a>
                 <span class="hero-panel-badge">Outil Direct Artiste</span>
@@ -786,6 +796,8 @@
             </div>
         </div>
     </section>
+
+    </main>
 
     <div id="footer"></div>
 

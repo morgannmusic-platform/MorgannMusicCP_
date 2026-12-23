@@ -20,10 +20,19 @@
             background: #02040a
         }
 
-        canvas {
+        canvas#c {
             width: 100%;
             height: 100%;
             display: block
+        }
+
+        canvas#fx {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2
         }
 
         #hud {
@@ -38,6 +47,7 @@
             color: #fff;
             pointer-events: none;
             text-align: center;
+            z-index: 1;
             font-family: HorizonUser, HorizonLocal, Michroma, sans-serif;
             text-shadow: 0 2px 30px rgba(0, 10, 30, .45)
         }
@@ -67,7 +77,8 @@
             display: flex;
             gap: 8px;
             justify-content: center;
-            transition: opacity .6s
+            transition: opacity .6s;
+            z-index: 3
         }
 
         #bar button,
@@ -99,6 +110,7 @@
             width: min(280px, calc(100vw - 32px));
             box-sizing: border-box;
             overflow: auto;
+            z-index: 4;
             padding: 16px;
             border-radius: 18px;
             background: rgba(18, 26, 44, .6);
@@ -145,17 +157,19 @@
         <div id="time"></div>
         <div id="meteo">Recherche de la position…</div>
     </div>
+    <canvas id="fx"></canvas>
     <div id="panneau" hidden></div>
     <div id="bar">
         <button id="ouvrir">Réglages</button>
         <button id="full">Plein écran</button>
+        <button id="son">Son : off</button>
         <label>Charger la police Horizon<input id="font" type="file" accept=".otf,.ttf,.woff,.woff2" hidden></label>
     </div>
 
     <script id="fs" type="x-shader/x-fragment">
 precision highp float;
 uniform vec2 res;
-uniform float T,head,gouttes,sol,flare,bruine,cover,rain,snow,fog,wind,flash,lst,lat;
+uniform float T,head,gouttes,sol,flare,bruine,cover,rain,snow,fog,wind,flash,boltX,boltSeed,lst,lat;
 uniform vec3 sun,moon;
 #define PI 3.14159265
 const vec3 bR=vec3(5.8e-6,13.5e-6,33.1e-6);
@@ -169,7 +183,6 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*noise(p);p=mat2(1.6,
 float airmass(float c){c=max(c,0.);return 1./(c+.025*exp(-11.*c));}
 vec3 trans(float c){return exp(-(bR*8000.+bM*1200.*1.1)*airmass(c));}
 
-// diffusion de Rayleigh + Mie
 vec3 atmo(vec3 d){
  vec3 o=vec3(0,RE+200.,0);
  float b=dot(o,d);
@@ -194,7 +207,6 @@ vec3 atmo(vec3 d){
 }
 
 vec3 stars(vec3 d){
- // rotation avec le temps sidéral autour du pôle céleste
  vec3 axis=vec3(0,sin(lat),cos(lat));
  float a=lst;
  vec3 v=d*cos(a)+cross(axis,d)*sin(a)+axis*dot(axis,d)*(1.-cos(a));
@@ -213,6 +225,25 @@ float crete(float az,float n){
  float r=1.-abs(2.*noise(c*9.+n)-1.);
  return max(fbm(c*3.5+n)-.34,0.)*(.3+r*.12)+fbm(c*28.+n)*.009;
 }
+
+// Vrai éclair ramifié au loin, centré sur boltX
+float lightning(vec2 p, float bx, float seed){
+ float y = clamp((p.y + 0.02) / 0.58, 0.0, 1.0);
+ float fade = smoothstep(0.0, 0.04, p.y) * smoothstep(0.62, 0.45, p.y);
+ if(fade <= 0.001) return 0.0;
+ float jag = (fbm(vec2(y * 14.0, seed)) - 0.5) * 0.14
+           + (noise(vec2(y * 42.0, seed * 2.1)) - 0.5) * 0.035;
+ float dx = p.x - (bx + jag);
+ float mainBolt = exp(-abs(dx) * 320.0) * 2.2 + exp(-abs(dx) * 55.0) * 0.45;
+ // petite branche secondaire
+ float branchMask = smoothstep(0.35, 0.42, y) * smoothstep(0.85, 0.72, y);
+ float bJag = jag + (y - 0.35) * (sin(seed * 7.3) > 0.0 ? 0.22 : -0.22)
+            + (noise(vec2(y * 30.0, seed + 5.7)) - 0.5) * 0.04;
+ float bDx = p.x - (bx + bJag);
+ float branch = exp(-abs(bDx) * 420.0) * 1.1 * branchMask;
+ return (mainBolt + branch) * fade;
+}
+
 vec3 sky(vec3 d){
  vec3 col=atmo(d);
  float night=smoothstep(.02,-.2,sun.y);
@@ -222,7 +253,6 @@ vec3 sky(vec3 d){
  float mu=dot(d,sun);
  float voile=1.-smoothstep(.6,.95,cover);
  col+=voile*sc*smoothstep(.99996,.99998,mu)*60.+sc*pow(max(mu,0.),1800.)*1.5*step(-.05,sun.y);
- // lune avec sa vraie phase
  float R=.011;vec3 mr=normalize(cross(vec3(0,1,0),moon)),mup=cross(moon,mr);
  vec2 q=vec2(dot(d,mr),dot(d,mup))/R;
  if(dot(d,moon)>0.&&dot(q,q)<1.){
@@ -231,7 +261,6 @@ vec3 sky(vec3 d){
   col+=vec3(.95,.93,.86)*(l*.9+.012)*(.65+.5*fbm(q*3.+5.));
  }
  col+=vec3(.12,.15,.22)*pow(max(dot(d,moon),0.),300.)*night*.35;
- // nuages
  float day=smoothstep(-.14,.25,sun.y);
  vec3 amb=mix(vec3(.006,.009,.018),vec3(.32,.42,.58),day);
  if(d.y>0.){
@@ -251,9 +280,15 @@ vec3 sky(vec3 d){
  vec3 gris=vec3(dot(amb,vec3(.3,.6,.1)))*(.55+.5*fbm(d.xz/(abs(d.y)+.15)*1.5+T*.01));
  col=mix(col,gris,smoothstep(.7,1.,cover)*.88);
  col=mix(col,amb*1.05+sc*.08*day,fog*exp(-max(d.y,0.)*6.));
- col+=flash*vec3(.5,.55,.8)*(.3+fbm(d.xz*4.));
- // montagnes : plan lointain puis plan proche
  float az=atan(d.x,d.z);
+ // Flash localisé autour de boltX + vrai éclair ramifié derrière les montagnes
+ if(flash>0.01){
+  float dAz=sin(az-head-boltX);
+  float glow=exp(-abs(dAz)*5.5)*exp(-abs(d.y-0.18)*4.0);
+  col+=flash*vec3(.65,.76,1.)*(.25+glow*1.1+fbm(d.xz*4.)*.35);
+  float bolt=lightning(vec2(dAz,d.y),0.0,boltSeed);
+  col+=vec3(.82,.9,1.)*bolt*flash*1.8;
+ }
  for(int i=0;i<2;i++){
   float proche=float(i),m=crete(az,3.+proche*14.)*(1.-proche*.4);
   if(d.y<m){
@@ -279,8 +314,7 @@ float waves(vec2 p){
 }
 
 vec3 objectif(vec2 uv){
- vec3 o=vec3(0);   // décalage xy, reflet z
- // la taille et la vitesse des gouttes varient selon l'intensité pluie vs bruine
+ vec3 o=vec3(0);
  float intensite=clamp(rain+bruine*.35,0.,1.);
  float ratioPluie=rain/max(rain+bruine,.001);
  float tailleMult=mix(.65,1.25,ratioPluie)*(.8+.4*intensite);
@@ -346,26 +380,25 @@ void main(){
   float jour=smoothstep(-.14,.25,sun.y);
   col=mix(col,mix(vec3(.008,.011,.018),vec3(.42,.45,.49),jour),k*.96);
  }
- // exposition (l'œil s'adapte la nuit) et rendu filmique
  col*=mix(2.2,1.,smoothstep(-.2,.1,sun.y));
  col=1.-exp(-col*1.15);
  col=pow(col,vec3(1./2.2));
- for(int i=0;i<3;i++){
-  float z=float(i)+1.;
+ for(int i=0;i<2;i++){
+  float z=float(i)+1.5;
   if(bruine>0.){
-   vec2 g=vec2((uv.x+uv.y*.05)*150.*z,uv.y*45.*z+T*(16.+z*4.));
+   vec2 g=vec2((uv.x+uv.y*.05)*180.*z,uv.y*50.*z+T*(14.+z*3.));
    float h=hash(floor(g)+z*3.);
-   col+=step(1.-bruine*.16,h)*smoothstep(.3,0.,length((fract(g)-.5)*vec2(1.,.45)))*.14;
+   col+=step(1.-bruine*.1,h)*smoothstep(.3,0.,length((fract(g)-.5)*vec2(1.,.45)))*.08;
   }
   if(rain>0.){
-   vec2 g=vec2((uv.x+uv.y*.12)*90.*z,uv.y*7.*z+T*(14.+z*3.));
+   vec2 g=vec2((uv.x+uv.y*.12)*110.*z,uv.y*8.*z+T*(12.+z*3.));
    float h=hash(floor(g)+z);
-   col+=step(1.-rain*.18,h)*smoothstep(.12,0.,abs(fract(g.x)-.5))*sin(fract(g.y)*PI)*.13;
+   col+=step(1.-rain*.12,h)*smoothstep(.12,0.,abs(fract(g.x)-.5))*sin(fract(g.y)*PI)*.08;
   }
   if(snow>0.){
-   vec2 g=uv*18.*z+vec2(sin(T*.5+uv.y*5.+z)*.7,T*(1.4+z*.2));
+   vec2 g=uv*26.*z+vec2(sin(T*.5+uv.y*5.+z)*.7,T*(1.1+z*.15));
    float h=hash(floor(g)+z*9.);
-   col+=step(1.-snow*.25,h)*smoothstep(.14,0.,length(fract(g)-.5))*.55;
+   col+=step(1.-snow*.16,h)*smoothstep(.14,0.,length(fract(g)-.5))*.3;
   }
  }
  uv=ecran;
@@ -378,7 +411,6 @@ void main(){
   float vis=flare*smoothstep(0.,.02,sun.y-crete(azs,3.))*meteoClair;
   vec3 teinte=trans(sun.y);teinte/=max(teinte.r,.01);
   vec2 v=uv-ps;float l=length(v);
-  // la taille du halo et des anneaux varie selon la pureté du ciel
   float haloEch=mix(3.2,5.8,meteoClair);
   vec3 fl=teinte*(.32*exp(-l*haloEch)+.22*exp(-abs(v.y)*(70.+30.*meteoClair))*exp(-abs(v.x)*1.6)
    +.07*pow(abs(cos(atan(v.y,v.x)*4.)),30.)*exp(-l*4.));
@@ -404,16 +436,291 @@ void main(){
         let lat = 48.8566, lon = 2.3522, place = 'Paris (par défaut)', offset = 0, head = null;
         const W = { cover: .35, bruine: 0, rain: 0, snow: 0, fog: 0, wind: 10, storm: false, temp: null, text: 'météo indisponible' };
         const K = ['cover', 'bruine', 'rain', 'snow', 'fog', 'wind', 'gouttes', 'sol', 'flare', 'orage'];
-        const S = { cover: .35, bruine: 0, rain: 0, snow: 0, fog: 0, wind: 10, gouttes: 0, sol: 0, flare: 1, orage: 0 };  // valeurs affichées
-        const M = {};                // réglages manuels : ils remplacent la météo réelle
+        const S = { cover: .35, bruine: 0, rain: 0, snow: 0, fog: 0, wind: 10, gouttes: 0, sol: 0, flare: 1, orage: 0 };
+        const M = {};
         const auto = k => {
             if (k === 'gouttes') return Math.min(1, W.rain + W.bruine * .55);
             if (k === 'flare') return Math.max(0, (1 - Math.min(1, W.cover * 1.1)) * (1 - W.fog * .9) * (1 - Math.min(1, W.rain + W.bruine + W.snow)));
             if (k === 'orage') return W.storm ? 1 : 0;
-            if (k === 'sol') return S.sol; // géré par accumulation/fonte ci-dessous
+            if (k === 'sol') return S.sol;
             return W[k];
         };
         const cible = k => k in M ? M[k] : auto(k);
+
+        // === PHYSIQUE RÉELLE : les vrais flocons et gouttes tombent du ciel et s'accumulent sur le texte ===
+        const fx = $('fx'), fctx = fx.getContext('2d');
+        const maskCv = document.createElement('canvas'), mctx = maskCv.getContext('2d', { willReadFrequently: true });
+        let textMask = null, maskKey = '', fxW = 0, fxH = 0;
+        let textWet = 0;
+
+        const snowFlakes = [];
+        const rainDrops = [];
+
+        function isOnText(x, y) {
+            const ix = Math.round(x), iy = Math.round(y);
+            if (!textMask || ix < 0 || iy < 0 || ix >= fxW || iy >= fxH) return false;
+            return textMask[(iy * fxW + ix) * 4 + 3] > 140;
+        }
+        function isTopSurface(x, y) {
+            return isOnText(x, y) && !isOnText(x, y - 2);
+        }
+
+        function buildTextMask() {
+            const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+            if (fx.width !== w || fx.height !== h) { fx.width = w; fx.height = h; maskCv.width = w; maskCv.height = h; fxW = w; fxH = h }
+            mctx.clearRect(0, 0, w, h);
+            mctx.textAlign = 'center';
+            mctx.textBaseline = 'alphabetic';
+            mctx.fillStyle = '#fff';
+            ['date', 'time'].forEach(id => {
+                const el = $(id);
+                const txt = el.textContent;
+                if (!txt) return;
+                const r = el.getBoundingClientRect();
+                const cs = getComputedStyle(el);
+                mctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+                const m = mctx.measureText(txt);
+                const asc = (m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent ?? parseFloat(cs.fontSize) * .8);
+                const desc = (m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent ?? parseFloat(cs.fontSize) * .2);
+                const baseline = r.top + r.height / 2 + (asc - desc) / 2;
+                mctx.fillText(txt, r.left + r.width / 2, baseline);
+            });
+            textMask = mctx.getImageData(0, 0, w, h).data;
+
+            for (let i = 0; i < snowFlakes.length; i++) {
+                const f = snowFlakes[i];
+                if (f.state === 'stick' && !isOnText(f.x, f.y + 2)) {
+                    f.state = 'fall';
+                    f.vy = 15 + Math.random() * 35;
+                }
+            }
+            for (let i = 0; i < rainDrops.length; i++) {
+                const d = rainDrops[i];
+                if ((d.state === 'stick' || d.state === 'slide') && !isOnText(d.x, d.y + 1)) {
+                    d.state = 'fall';
+                    d.vy = Math.max(d.vy, 40);
+                }
+            }
+        }
+        document.fonts?.ready.then(() => { maskKey = '' });
+
+        function updateTextFX(dt, sunY, nowSec) {
+            const key = $('time').textContent + '|' + $('date').textContent + '|' + innerWidth + 'x' + innerHeight;
+            if (key !== maskKey) { maskKey = key; buildTextMask() }
+
+            const wetTarget = Math.min(1, S.rain + S.bruine * .65);
+            if (wetTarget > textWet) textWet = Math.min(1, textWet + (wetTarget - textWet) * dt * .7 + wetTarget * .05 * dt);
+            else textWet = Math.max(0, textWet - (.015 + (sunY > 0 ? (1 - S.cover) * .04 : 0)) * dt);
+            $('hud').style.filter = textWet > .02 ? `brightness(${(1 - textWet * .16).toFixed(3)}) contrast(${(1 + textWet * .12).toFixed(3)})` : '';
+
+            fctx.clearRect(0, 0, fxW, fxH);
+
+            if (S.snow > .01 && snowFlakes.length < 900) {
+                const spawn = Math.ceil(S.snow * dt * 140);
+                for (let i = 0; i < spawn; i++) {
+                    const r = 1.5 + Math.random() * 2.8;
+                    snowFlakes.push({
+                        x: Math.random() * (fxW + 120) - 60,
+                        y: -10 - Math.random() * 20,
+                        vy: 32 + Math.random() * 38 + r * 6,
+                        r,
+                        state: 'fall',
+                        phase: Math.random() * Math.PI * 2,
+                        alpha: .72 + Math.random() * .28
+                    });
+                }
+            }
+
+            const rainAmt = Math.max(S.rain, S.bruine * .55);
+            if (rainAmt > .01 && rainDrops.length < 260) {
+                const isRain = S.rain >= S.bruine;
+                const spawn = Math.ceil(rainAmt * dt * (isRain ? 130 : 70));
+                for (let i = 0; i < spawn; i++) {
+                    const r = (isRain ? 1.4 + Math.random() * 1.8 : .9 + Math.random() * 1.0);
+                    rainDrops.push({
+                        x: Math.random() * (fxW + 160) - 80,
+                        y: -15 - Math.random() * 30,
+                        vx: S.wind * .9,
+                        vy: isRain ? 420 + Math.random() * 260 : 240 + Math.random() * 140,
+                        r,
+                        state: 'fall',
+                        wait: .5 + Math.random() * 2.5,
+                        alpha: isRain ? .65 + Math.random() * .3 : .45 + Math.random() * .25
+                    });
+                }
+            }
+
+            for (let i = snowFlakes.length - 1; i >= 0; i--) {
+                const f = snowFlakes[i];
+                if (f.state === 'fall') {
+                    f.y += f.vy * dt;
+                    f.x += (S.wind * 1.1 + Math.sin(nowSec * 1.8 + f.phase) * 18) * dt;
+                    if (isTopSurface(f.x, f.y)) {
+                        f.state = 'stick';
+                        f.y -= Math.random() * 1.2;
+                    } else if (f.y > fxH + 12) {
+                        snowFlakes.splice(i, 1); continue;
+                    }
+                } else {
+                    if (S.snow < .02 || S.rain > .1) {
+                        f.alpha -= dt * (.03 + S.rain * .25 + (sunY > 0 ? (1 - S.cover) * .04 : 0));
+                        if (f.alpha <= 0) { snowFlakes.splice(i, 1); continue }
+                    }
+                }
+                fctx.fillStyle = `rgba(242,248,255,${f.alpha})`;
+                fctx.beginPath();
+                fctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                fctx.fill();
+            }
+
+            for (let i = rainDrops.length - 1; i >= 0; i--) {
+                const d = rainDrops[i];
+                if (d.state === 'fall') {
+                    const prevY = d.y;
+                    d.x += d.vx * dt;
+                    d.y += d.vy * dt;
+                    let hit = false;
+                    const steps = Math.max(1, Math.ceil((d.y - prevY) / 4));
+                    for (let s = 1; s <= steps; s++) {
+                        const ty = prevY + (d.y - prevY) * (s / steps);
+                        if (isTopSurface(d.x, ty)) {
+                            d.y = ty + Math.random() * 2;
+                            d.state = 'stick';
+                            d.vy = 0;
+                            hit = true;
+                            break;
+                        }
+                    }
+                    if (!hit) {
+                        if (d.y > fxH + 30) { rainDrops.splice(i, 1); continue }
+                        fctx.strokeStyle = `rgba(210,232,255,${d.alpha * .45})`;
+                        fctx.lineWidth = Math.max(1, d.r * .65);
+                        fctx.beginPath();
+                        fctx.moveTo(d.x - d.vx * .025, d.y - d.vy * .025);
+                        fctx.lineTo(d.x, d.y);
+                        fctx.stroke();
+                        continue;
+                    }
+                } else if (d.state === 'stick') {
+                    d.wait -= dt;
+                    d.r += dt * (S.rain * .22 + S.bruine * .07);
+                    if (d.wait <= 0 || d.r > 4.2) {
+                        d.state = 'slide';
+                        d.vy = 14 + Math.random() * 22;
+                    }
+                } else if (d.state === 'slide') {
+                    d.vy += 120 * dt;
+                    d.y += d.vy * dt;
+                    d.x += Math.sin(d.y * .09) * S.wind * .015;
+                    fctx.strokeStyle = `rgba(210,232,255,${d.alpha * .28})`;
+                    fctx.lineWidth = Math.max(1, d.r * .5);
+                    fctx.beginPath();
+                    fctx.moveTo(d.x, d.y - d.r * 3);
+                    fctx.lineTo(d.x, d.y);
+                    fctx.stroke();
+                    if (!isOnText(d.x, d.y)) {
+                        d.state = 'fall';
+                        d.vy = Math.max(d.vy, 90);
+                    }
+                    if (d.y > fxH + 20) { rainDrops.splice(i, 1); continue }
+                }
+
+                fctx.fillStyle = `rgba(195,222,255,${d.alpha * (textWet * .35 + .45)})`;
+                fctx.beginPath();
+                fctx.ellipse(d.x, d.y, d.r, d.r * (d.state === 'slide' ? 1.35 : 1.05), 0, 0, Math.PI * 2);
+                fctx.fill();
+                fctx.fillStyle = `rgba(255,255,255,${d.alpha * .88})`;
+                fctx.beginPath();
+                fctx.arc(d.x - d.r * .3, d.y - d.r * .3, Math.max(.6, d.r * .28), 0, Math.PI * 2);
+                fctx.fill();
+            }
+        }
+
+        // === SFX RÉALISTES (Web Audio API, activés au clic) ===
+        let actx = null, soundOn = false, windGain = null, windFilter = null, rainGain = null, rainFilter = null;
+
+        function makeNoiseBuffer(ctx, type = 'white') {
+            const len = ctx.sampleRate * 3, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < len; i++) {
+                const w = Math.random() * 2 - 1;
+                if (type === 'pink') {
+                    b0 = 0.997 * b0 + w * 0.029; b1 = 0.985 * b1 + w * 0.032; b2 = 0.95 * b2 + w * 0.048;
+                    d[i] = (b0 + b1 + b2 + w * 0.18) * 0.6;
+                } else {
+                    d[i] = w * 0.4;
+                }
+            }
+            return buf;
+        }
+
+        function initAudio() {
+            if (actx) return;
+            actx = new (window.AudioContext || window.webkitAudioContext)();
+
+            const windSrc = actx.createBufferSource();
+            windSrc.buffer = makeNoiseBuffer(actx, 'pink'); windSrc.loop = true;
+            windFilter = actx.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 260; windFilter.Q.value = 1.8;
+            windGain = actx.createGain(); windGain.gain.value = 0;
+            const lfo = actx.createOscillator(), lfoGain = actx.createGain();
+            lfo.frequency.value = 0.14; lfoGain.gain.value = 140;
+            lfo.connect(lfoGain); lfoGain.connect(windFilter.frequency); lfo.start();
+            windSrc.connect(windFilter); windFilter.connect(windGain); windGain.connect(actx.destination);
+            windSrc.start();
+
+            const rainSrc = actx.createBufferSource();
+            rainSrc.buffer = makeNoiseBuffer(actx, 'white'); rainSrc.loop = true;
+            rainFilter = actx.createBiquadFilter(); rainFilter.type = 'lowpass'; rainFilter.frequency.value = 1200;
+            rainGain = actx.createGain(); rainGain.gain.value = 0;
+            rainSrc.connect(rainFilter); rainFilter.connect(rainGain); rainGain.connect(actx.destination);
+            rainSrc.start();
+        }
+
+        function playThunder(strength = 1, dist = 0.5) {
+            if (!soundOn || !actx) return;
+            const delay = 0.18 + dist * 1.1;
+            setTimeout(() => {
+                if (!soundOn || !actx) return;
+                const now = actx.currentTime;
+                const src = actx.createBufferSource();
+                src.buffer = makeNoiseBuffer(actx, 'pink');
+                const filter = actx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(140 + (1 - dist) * 140, now);
+                filter.frequency.exponentialRampToValueAtTime(42, now + 3.4);
+                const g = actx.createGain();
+                const vol = Math.max(0.12, strength * (0.55 - dist * 0.3));
+                g.gain.setValueAtTime(0.001, now);
+                g.gain.linearRampToValueAtTime(vol, now + 0.12);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 3.8);
+                src.connect(filter); filter.connect(g); g.connect(actx.destination);
+                src.start(now); src.stop(now + 4.0);
+            }, delay * 1000);
+        }
+
+        function updateAudio() {
+            if (!soundOn || !actx) return;
+            const now = actx.currentTime;
+            const windAmt = Math.min(1, S.wind / 65) * 0.22;
+            windGain.gain.setTargetAtTime(windAmt, now, 0.4);
+            windFilter.frequency.setTargetAtTime(180 + S.wind * 6, now, 0.5);
+
+            const rainAmt = Math.min(1, S.rain + S.bruine * 0.45) * 0.28;
+            rainGain.gain.setTargetAtTime(rainAmt, now, 0.25);
+            rainFilter.frequency.setTargetAtTime(750 + S.rain * 1800 + S.bruine * 400, now, 0.3);
+        }
+
+        $('son').onclick = async () => {
+            initAudio();
+            if (actx.state === 'suspended') await actx.resume();
+            soundOn = !soundOn;
+            $('son').textContent = soundOn ? 'Son : on' : 'Son : off';
+            if (!soundOn && windGain && rainGain) {
+                const now = actx.currentTime;
+                windGain.gain.setTargetAtTime(0, now, 0.2);
+                rainGain.gain.setTargetAtTime(0, now, 0.2);
+            }
+        };
 
         function shader(type, src) {
             const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -426,9 +733,8 @@ void main(){
         gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-        const U = {};['res', 'T', 'head', 'gouttes', 'sol', 'flare', 'cover', 'bruine', 'rain', 'snow', 'fog', 'wind', 'flash', 'lst', 'lat', 'sun', 'moon'].forEach(n => U[n] = gl.getUniformLocation(pg, n));
+        const U = {};['res', 'T', 'head', 'gouttes', 'sol', 'flare', 'cover', 'bruine', 'rain', 'snow', 'fog', 'wind', 'flash', 'boltX', 'boltSeed', 'lst', 'lat', 'sun', 'moon'].forEach(n => U[n] = gl.getUniformLocation(pg, n));
 
-        // positions du Soleil et de la Lune (formules astronomiques simplifiées)
         function astro(date) {
             const d = date / 864e5 - 10957.5, e = 23.4397 * D;
             const lst = (280.16 + 360.9856235 * d) * D + lon * D, phi = lat * D;
@@ -436,9 +742,9 @@ void main(){
                 const ra = Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l));
                 const dec = Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l));
                 const H = lst - ra;
-                return [-Math.cos(dec) * Math.sin(H),                                            // est
-                Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H),           // haut
-                Math.cos(phi) * Math.sin(dec) - Math.sin(phi) * Math.cos(dec) * Math.cos(H)];          // nord
+                return [-Math.cos(dec) * Math.sin(H),
+                Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H),
+                Math.cos(phi) * Math.sin(dec) - Math.sin(phi) * Math.cos(dec) * Math.cos(H)];
             }
             const M = (357.5291 + .98560028 * d) * D;
             const L = M + (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + 282.9372) * D;
@@ -449,7 +755,7 @@ void main(){
         }
 
         const names = c => c === 0 ? 'ciel dégagé' : c < 3 ? 'quelques nuages' : c === 3 ? 'couvert' : c < 50 ? 'brouillard' : c < 60 ? 'bruine' : c < 70 ? 'pluie' : c < 80 ? 'neige' : c < 85 ? 'averses' : c < 90 ? 'averses de neige' : 'orage';
-        const CLE_WEATHERAPI = '8eea96aeec914a40b48150250262212';   // ne pas publier sur un dépôt public
+        const CLE_WEATHERAPI = '8eea96aeec914a40b48150250262212';
         async function meteoWeatherAPI() {
             const r = await fetch(`https://api.weatherapi.com/v1/current.json?key=${CLE_WEATHERAPI}&q=${lat.toFixed(4)},${lon.toFixed(4)}&lang=fr`, { cache: 'no-store' });
             if (!r.ok) throw 0;
@@ -508,10 +814,10 @@ void main(){
         start();
         navigator.geolocation?.getCurrentPosition(p => { lat = p.coords.latitude; lon = p.coords.longitude; place = 'Ma position'; head = null; start() }, () => { }, { timeout: 10000 });
 
-        let flash = 0, last = 0;
+        let flash = 0, boltX = 0, boltSeed = 1, last = 0;
         function frame(ms) {
             requestAnimationFrame(frame);
-            if (ms - last < 32) return;                  // 30 images/s : suffisant et économe
+            if (ms - last < 32) return;
             const dt = Math.min(.2, (ms - last) / 1000); last = ms;
             const scale = Math.min(devicePixelRatio, 1.25) * (innerWidth > 2000 ? .6 : .85);
             const w = Math.round(innerWidth * scale), h = Math.round(innerHeight * scale);
@@ -519,7 +825,6 @@ void main(){
             const now = new Date(Date.now() + offset), a = astro(now);
             for (const k of K) {
                 if (k === 'sol' && !(k in M)) {
-                    // accumulation liée à la neige qui tombe, fonte progressive quand elle s'arrête
                     if (S.snow > .01) {
                         S.sol = Math.min(1, S.sol + S.snow * .045 * dt);
                     } else {
@@ -530,25 +835,31 @@ void main(){
                     S[k] += (cible(k) - S[k]) * Math.min(1, dt * (k in M ? 5 : .6));
                 }
             }
-            // la caméra suit le Soleil, puis la Lune la nuit
             const t = a.sun[1] > -.14 || a.moon[1] < 0 ? a.sun : a.moon;
             const goal = Math.atan2(t[0], t[2]) + .28;
             if (head === null) head = goal; else head += Math.atan2(Math.sin(goal - head), Math.cos(goal - head)) * Math.min(1, dt * .3);
-            if (Math.random() < S.orage * .012) flash = 1;
+            if (S.orage > 0.01 && Math.random() < S.orage * .035) {
+                flash = 1.2;
+                boltX = (Math.random() - 0.5) * 0.9;
+                boltSeed = Math.random() * 100;
+                const dist = Math.min(1, Math.abs(boltX) * 1.4 + Math.random() * 0.35);
+                playThunder(Math.min(1, S.orage), dist);
+            }
+            updateAudio();
             majPanneau(now);
-            flash *= .82;
+            flash *= Math.pow(.04, dt);
             gl.uniform2f(U.res, w, h); gl.uniform1f(U.T, (ms / 1000) % 3600); gl.uniform1f(U.head, head);
-            for (const k of K) gl.uniform1f(U[k], S[k]);
-            gl.uniform1f(U.flash, flash); gl.uniform1f(U.lst, a.lst); gl.uniform1f(U.lat, lat * D);
-            gl.uniform3fv(U.sun, a.sun); gl.uniform3fv(U.moon, a.moon);
+            for (const k of K) if (U[k]) gl.uniform1f(U[k], S[k]);
+            gl.uniform1f(U.flash, flash); gl.uniform1f(U.boltX, boltX); gl.uniform1f(U.boltSeed, boltSeed);
+            gl.uniform1f(U.lst, a.lst); gl.uniform1f(U.lat, lat * D); gl.uniform3fv(U.sun, a.sun); gl.uniform3fv(U.moon, a.moon);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
             $('time').textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
             $('date').textContent = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
             $('meteo').innerHTML = (W.temp === null ? '' : W.temp + ' <span style="font-family:system-ui">°</span>C, ') + W.text + ', ' + place + (offset || Object.keys(M).length ? ' (aperçu)' : '');
+            updateTextFX(dt, a.sun[1], ms / 1000);
         }
         requestAnimationFrame(frame);
 
-        // panneau de réglages
         const curseurs = [['cover', 'Nuages', 1], ['bruine', 'Bruine', 1], ['rain', 'Pluie', 1], ['snow', 'Neige qui tombe', 1], ['fog', 'Brouillard', 1],
         ['wind', 'Vent (km/h)', 80], ['orage', 'Orage', 1], ['gouttes', "Gouttes sur l'écran", 1], ['sol', 'Neige sur les montagnes', 1], ['flare', 'Reflets du soleil', 1]];
         const P = $('panneau');
@@ -566,7 +877,6 @@ void main(){
             for (const [k, , m] of curseurs) { const v = cible(k); $('i_' + k).value = v; $('v_' + k).textContent = Math.round(m > 1 ? v : v * 100) + (m > 1 ? '' : ' %') + (k in M ? '' : ' auto') }
         }
 
-        // interactions
         let timer, lock;
         const wake = async () => { try { lock = await navigator.wakeLock.request('screen') } catch { } };
         function active() { document.body.classList.remove('idle'); clearTimeout(timer); timer = setTimeout(() => P.hidden && document.body.classList.add('idle'), 3000) }
@@ -574,7 +884,7 @@ void main(){
         const full = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); wake() };
         $('full').onclick = full;
         document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() }); wake();
-        addEventListener('keydown', e => {                 // ← → : voyager dans le temps, R : revenir
+        addEventListener('keydown', e => {
             if (e.key === 'ArrowRight') { offset += 36e5; head = null }
             if (e.key === 'ArrowLeft') { offset -= 36e5; head = null }
             if (e.key === 'r') { offset = 0; head = null }
@@ -583,6 +893,7 @@ void main(){
             const f = e.target.files[0]; if (!f) return;
             const face = new FontFace('HorizonUser', await f.arrayBuffer());
             await face.load(); document.fonts.add(face);
+            maskKey = '';
         };
     </script>
 </body>
