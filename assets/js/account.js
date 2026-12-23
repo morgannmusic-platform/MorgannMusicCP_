@@ -875,19 +875,23 @@ disableTotpBtn?.addEventListener("click", async () => {
     const currentUser = auth.currentUser;
     if (!currentUser) return;
 
+    const totpCode = window.prompt("Entre le code à 6 chiffres de ton application d'authentification :");
+    if (!totpCode) return;
+
     try {
         setFeedback("Désactivation du 2FA...", "info");
         await api.patch(`/api/users/${currentUser.uid}`, {
             totpEnabled: false,
             totpSecret: null,
-            authMethod: "password"
+            authMethod: "password",
+            totpCode: totpCode.trim()
         });
 
         updateTotpUI(false);
         setFeedback("Authentification à deux facteurs désactivée.", "success");
     } catch (error) {
         console.error("Erreur désactivation 2FA :", error);
-        setFeedback("Erreur lors de la désactivation du 2FA.", "error");
+        setFeedback(error.message || "Erreur lors de la désactivation du 2FA.", "error");
     }
 });
 

@@ -181,7 +181,6 @@ ${schemaContent}
     <div>
       <img src="${safeCoverUrl}" alt="${safeTitle}" style="max-width:300px; display:block; margin-bottom:15px;">
       <h2>Nom d'artiste : ${safeArtistName}</h2>
-      <h3>Artiste (Nom et Prénom) : ${safeFullName}</h3>
     </div>
 </body>
 </html>`;
@@ -266,7 +265,6 @@ ${schemaContent}
       ${safeBannerUrl ? `<img src="${safeBannerUrl}" alt="Bannière ${safeName}" style="max-width:100%; display:block; margin-bottom:15px;">` : ""}
       <img src="${safePhotoUrl}" alt="${safeName}" style="max-width:200px; display:block; margin-bottom:15px;">
       <h2>Nom d'artiste : ${safeName}</h2>
-      <h3>Artiste (Nom et Prénom) : ${safeFullName}</h3>
       <div style="margin-top:20px; border-top:1px solid #ccc; padding-top:10px;">
         <h4>Dernière sortie : ${safeLatestReleaseTitle}</h4>
         ${safeLatestReleaseCover ? `<img src="${safeLatestReleaseCover}" alt="${safeLatestReleaseTitle}" style="max-width:150px; display:block; margin-top:5px;">` : ""}
@@ -591,10 +589,11 @@ async function getUserLitualFullContext(env, uid) {
         if (/\buid\b/.test(sql)) {
           return [name, await safeAll(`SELECT * FROM "${name}" WHERE uid = ? LIMIT 30`, uid)];
         }
-        return [name, await safeAll(`SELECT * FROM "${name}" LIMIT 30`)];
+        return null; // table non rattachée à un utilisateur : jamais exposée
       })
   );
-  const extraTables = Object.fromEntries(extraEntries);
+  const extraTables = Object.fromEntries(extraEntries.filter(Boolean));
+  for (const artist of artistsRows) delete artist.youtube_refresh_token;
 
   let parsedTracklists = [];
   let parsedEvents = [];
@@ -1219,26 +1218,32 @@ async function clearAdminAnalytics(env) {
 // CALLBACK YOUTUBE OAUTH
 // ============================================================================
 
-function parseYoutubeState(rawState) {
-  if (!rawState) return { artistId: null, userUid: null, returnUrl: null };
+// Le state est signé par le Worker et valable 10 minutes : on ne peut plus le fabriquer à la main.
+async function createYoutubeState(env, userId, request, isAdminUser) {
+  const data = await readRequestJson(request);
+  const artist = await env.DB.prepare("SELECT id, user_uid FROM artists WHERE id = ?").bind(Number(data.artistId)).first();
+  if (!artist || (artist.user_uid !== userId && !isAdminUser)) return corsJson({ error: "Artiste non trouvé" }, 404);
 
-  try {
-    const parsed = JSON.parse(rawState);
-    if (parsed && typeof parsed === "object") {
-      return {
-        artistId: parsed.artistId || parsed.artist_id || null,
-        userUid: parsed.userUid || parsed.user_uid || parsed.uid || null,
-        returnUrl: parsed.returnUrl || parsed.return_url || null
-      };
-    }
-  } catch { }
+  const secret = fileSigningSecret(env);
+  if (!secret) return corsJson({ error: "Secret de signature manquant sur le Worker" }, 500);
 
-  const stateValue = String(rawState).trim();
-  return {
-    artistId: /^\d+$/.test(stateValue) ? Number(stateValue) : null,
-    userUid: !/^\d+$/.test(stateValue) && stateValue ? stateValue : null,
-    returnUrl: null
-  };
+  const payload = encodeURIComponent(JSON.stringify({
+    artistId: artist.id,
+    userUid: artist.user_uid,
+    returnUrl: String(data.returnUrl || ""),
+    exp: Date.now() + 10 * 60 * 1000
+  }));
+  return corsJson({ state: `${payload}~${await hmacHex(secret, `youtube:${payload}`)}` });
+}
+
+async function parseYoutubeState(env, rawState) {
+  const invalid = { artistId: null, userUid: null, returnUrl: null };
+  const secret = fileSigningSecret(env);
+  const [payload, signature] = String(rawState || "").split("~");
+  if (!secret || !payload || signature !== await hmacHex(secret, `youtube:${payload}`)) return invalid;
+
+  const parsed = safeJsonParse(decodeURIComponent(payload), null);
+  return parsed && parsed.exp > Date.now() && parsed.userUid ? parsed : invalid;
 }
 
 function resolveSafeReturnUrl(rawReturnUrl) {
@@ -1296,7 +1301,7 @@ async function handleYoutubeOAuthCallback(request, env, url) {
   const oauthError = url.searchParams.get("error");
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const parsedState = parseYoutubeState(state);
+  const parsedState = await parseYoutubeState(env, state);
   const safeBaseUrl = resolveSafeReturnUrl(parsedState.returnUrl);
 
   if (oauthError) {
@@ -1336,16 +1341,8 @@ async function handleYoutubeOAuthCallback(request, env, url) {
   }
 
   try {
-    let connectedArtist = null;
-    if (parsedState.userUid) {
-      connectedArtist = await env.DB.prepare(
-        "SELECT * FROM artists WHERE id = ? AND user_uid = ?"
-      ).bind(Number(parsedState.artistId), String(parsedState.userUid)).first();
-    } else {
-      connectedArtist = await env.DB.prepare(
-        "SELECT * FROM artists WHERE id = ?"
-      ).bind(Number(parsedState.artistId)).first();
-    }
+    const connectedArtist = await env.DB.prepare("SELECT * FROM artists WHERE id = ? AND user_uid = ?")
+      .bind(Number(parsedState.artistId), String(parsedState.userUid)).first();
 
     if (!connectedArtist) {
       console.error("Artiste introuvable ou non autorisé pour le state:", parsedState);
@@ -1690,6 +1687,10 @@ const DB_SCHEMA = {
   litual_conversation_messages: {
     cols: { conversation_id: I, role: T, content: T, created_at: T }
   },
+  totp_sessions: {
+    cols: { user_uid: T, auth_time: I },
+    unique: [["user_uid", "auth_time"]]
+  },
   analytics_sessions: {
     pk: "session_id TEXT PRIMARY KEY",
     cols: {
@@ -1809,6 +1810,13 @@ export default {
     const isStaticAsset = !url.pathname.startsWith("/api/") &&
       /\.(css|js|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm)$/i.test(url.pathname);
     if (request.method !== "OPTIONS" && !isStaticAsset) await ensureDatabaseSchema(env);
+    // La lecture des feedbacks (noms et e-mails) est réservée aux administrateurs
+    if (url.pathname.startsWith("/api/feedback") && !["OPTIONS", "POST"].includes(request.method)) {
+      const viewer = await extractUserId(request, env);
+      if (!viewer) return corsJson({ error: "Authentification requise" }, 401);
+      if (await isTotpPending(env, viewer, request)) return corsJson({ error: "Code de double authentification requis", code: "totp_required" }, 403);
+      if (!(await isAdmin(env, viewer))) return corsJson({ error: "Accès administrateur requis" }, 403);
+    }
     const feedbackRes = await handleFeedbackRoutes(request, env, ctx, url);
     if (feedbackRes) return feedbackRes;
     const path = url.pathname.replace(/\.html$/i, "").replace(/\/$/, "");
@@ -2024,7 +2032,7 @@ export default {
         }
         if (path.match(/^\/api\/releases\/\d+$/)) {
           const releaseId = path.split("/").pop();
-          return await getPublicRelease(env, releaseId);
+          return await getPublicRelease(env, releaseId, request);
         }
       }
 
@@ -2064,6 +2072,20 @@ export default {
       const userId = await extractUserId(request, env);
       if (!userId) {
         return corsJson({ error: "Authentification requise" }, 401);
+      }
+
+      // 2FA activée et pas encore validée pour cette connexion : seules ces routes restent ouvertes
+      if (await isTotpPending(env, userId, request)) {
+        if (method === "POST" && path === "/api/me/totp/verify") {
+          return await verifyTotp(env, userId, request);
+        }
+        const isOwnProfile = path === "/api/me" || (path.startsWith("/api/users/") && decodeURIComponent(path.slice(11)) === userId);
+        if (method === "GET" && isOwnProfile) {
+          const row = await env.DB.prepare("SELECT first_name, email FROM users WHERE uid = ?").bind(userId).first();
+          const profile = { uid: userId, firstName: row?.first_name || "", email: row?.email || "", totpEnabled: true, totpRequired: true };
+          return corsJson(path === "/api/me" ? { user: profile } : profile);
+        }
+        return corsJson({ error: "Code de double authentification requis", code: "totp_required" }, 403);
       }
 
       const isAdminUser = await isAdmin(env, userId);
@@ -2494,6 +2516,10 @@ export default {
         return await verifyTotp(env, userId, request);
       }
 
+      if (method === "POST" && path === "/api/youtube/state") {
+        return await createYoutubeState(env, userId, request, isAdminUser);
+      }
+
       if (method === "GET" && path === "/api/me") {
         return await getMe(env, userId);
       }
@@ -2585,7 +2611,7 @@ export default {
         }
         if (method === "GET") return await getUser(env, uid);
         if (method === "PUT") return await upsertUser(env, uid, request, isAdminUser);
-        if (method === "PATCH") return await patchUser(env, uid, request, isAdminUser);
+        if (method === "PATCH") return await patchUser(env, uid, request, isAdminUser, isSelf);
       }
 
       const userFinanceItemMatch = path.match(/^\/api\/users\/([^/]+)\/finances\/([^/]+)$/);
@@ -2695,7 +2721,7 @@ export default {
         const isSelf = uid === userId;
         if (!isSelf && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
         if (method === "GET") return await getUserReleases(env, uid);
-        if (method === "POST") return await createRelease(env, uid, request, ctx);
+        if (method === "POST") return await createRelease(env, uid, request, ctx, isAdminUser);
       }
 
       const userReleaseMatch = path.match(/^\/api\/users\/([^/]+)\/releases\/(\d+)$/);
@@ -4492,7 +4518,8 @@ async function listAdminStorage(env) {
       file_url: null
     }));
 
-    const files = (filesResult.results || []).map(file => ({
+    const signedFiles = await signRows(env, filesResult.results, ["storage/"]);
+    const files = signedFiles.map(file => ({
       ...file,
       type: "file",
       source: "storage_files",
@@ -4621,7 +4648,7 @@ async function deleteStorageItem(env, itemId) {
 async function listStorageFiles(env, url) {
   try {
     const { results } = await env.DB.prepare("SELECT *, 'file' AS type FROM storage_files ORDER BY created_at DESC").all();
-    return corsJson(results || []);
+    return corsJson(await signRows(env, results, ["storage/"]));
   } catch (err) {
     console.error("[listStorageFiles] erreur D1 :", err);
     return corsJson([], 200);
@@ -4668,7 +4695,7 @@ async function uploadStorageFile(env, request) {
       type: "file",
       ext,
       size: sizeMo,
-      url: fileUrl,
+      url: await signFileUrl(env, fileUrl, ["storage/"]),
       path: folderPath ? folderPath.split("/") : [],
       date: formattedDate,
       success: true
@@ -4716,7 +4743,7 @@ async function getUserDocuments(env, uid) {
     const { results } = await env.DB.prepare(
       "SELECT * FROM user_documents WHERE user_uid = ? ORDER BY created_at DESC"
     ).bind(uid).all();
-    return corsJson(results || []);
+    return corsJson(await signRows(env, results, ["document/"]));
   } catch (err) {
     console.error("[getUserDocuments] erreur D1 :", err);
     return corsJson([], 200);
@@ -4791,7 +4818,8 @@ async function listUserDrive(env, uid) {
       file_url: null
     }));
 
-    const files = (filesResult.results || []).map(file => ({
+    const signedFiles = await signRows(env, filesResult.results, [`drive/${uid}/`, `drive/${uid}_`]);
+    const files = signedFiles.map(file => ({
       ...file,
       type: "file",
       source: "user_drive_files",
@@ -4968,7 +4996,7 @@ async function uploadUserDriveFile(env, uid, request) {
       type: "file",
       ext,
       size: sizeText,
-      url: fileUrl,
+      url: await signFileUrl(env, fileUrl, [`drive/${uid}/`]),
       path: folderPath ? folderPath.split("/") : [],
       date: now.split("T")[0],
       success: true
@@ -5700,28 +5728,59 @@ async function generateTotp(keyBytes, counter) {
 // Limite par isolate (au mieux) : 5 essais par tranche de 5 minutes et par utilisateur.
 const totpAttempts = new Map();
 
-async function verifyTotp(env, uid, request) {
+// Identifie la connexion Firebase (auth_time reste stable quand le token est renouvelé).
+// À n'appeler qu'après extractUserId, qui a déjà vérifié la signature du token.
+function getAuthTime(request) {
+  try {
+    const part = request.headers.get("Authorization").slice(7).trim().split(".")[1];
+    return Number(JSON.parse(new TextDecoder().decode(base64UrlToUint8Array(part))).auth_time) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function isTotpPending(env, uid, request) {
+  const user = await env.DB.prepare("SELECT totp_enabled FROM users WHERE uid = ?").bind(uid).first();
+  if (!user?.totp_enabled) return false;
+  const session = await env.DB.prepare("SELECT 1 AS ok FROM totp_sessions WHERE user_uid = ? AND auth_time = ?")
+    .bind(uid, getAuthTime(request)).first();
+  return !session;
+}
+
+async function markTotpSession(env, uid, request) {
+  await env.DB.prepare("INSERT OR IGNORE INTO totp_sessions (user_uid, auth_time) VALUES (?, ?)")
+    .bind(uid, getAuthTime(request)).run();
+}
+
+async function checkTotpCode(env, uid, rawCode) {
   const now = Date.now();
   let entry = totpAttempts.get(uid);
   if (!entry || now > entry.resetAt) entry = { count: 0, resetAt: now + 5 * 60 * 1000 };
-  if (entry.count >= 5) return corsJson({ valid: false, error: "Trop d'essais, réessayez dans quelques minutes." }, 429);
+  if (entry.count >= 5) return { valid: false, status: 429, error: "Trop d'essais, réessayez dans quelques minutes." };
   entry.count++;
   totpAttempts.set(uid, entry);
 
-  const data = await readRequestJson(request);
-  const code = String(data.code || "").replace(/\s/g, "");
+  const code = String(rawCode || "").replace(/\s/g, "");
   const row = await env.DB.prepare("SELECT totp_secret FROM users WHERE uid = ?").bind(uid).first();
   const keyBytes = row?.totp_secret ? base32Decode(row.totp_secret) : null;
-  if (!keyBytes?.length) return corsJson({ valid: false, error: "2FA non configurée" }, 400);
+  if (!keyBytes?.length) return { valid: false, status: 400, error: "2FA non configurée" };
 
   const counter = Math.floor(now / 30000);
   for (const drift of [0, -1, 1]) {
     if (code === await generateTotp(keyBytes, counter + drift)) {
       totpAttempts.delete(uid);
-      return corsJson({ valid: true });
+      return { valid: true, status: 200 };
     }
   }
-  return corsJson({ valid: false, error: "Code invalide" }, 400);
+  return { valid: false, status: 400, error: "Code invalide" };
+}
+
+async function verifyTotp(env, uid, request) {
+  const data = await readRequestJson(request);
+  const result = await checkTotpCode(env, uid, data.code);
+  if (!result.valid) return corsJson({ valid: false, error: result.error }, result.status);
+  await markTotpSession(env, uid, request);
+  return corsJson({ valid: true });
 }
 
 async function getUser(env, uid) {
@@ -6148,7 +6207,7 @@ async function upsertUser(env, uid, request, isAdminUser = false) {
   return corsJson({ success: true, uid });
 }
 
-async function patchUser(env, uid, request, isAdminUser = false) {
+async function patchUser(env, uid, request, isAdminUser = false, isSelf = false) {
   const data = await readRequestJson(request);
   const now = new Date().toISOString();
   const safePlanName = isAdminUser ? (data.planName !== undefined ? (data.planName || null) : undefined) : undefined;
@@ -6164,6 +6223,15 @@ async function patchUser(env, uid, request, isAdminUser = false) {
 
   const rawTotpSecret = data.totpSecret !== undefined ? data.totpSecret : data.totp_secret;
   const totpEnabled = data.totpEnabled !== undefined ? (data.totpEnabled ? 1 : 0) : (data.totp_enabled !== undefined ? (data.totp_enabled ? 1 : 0) : null);
+
+  const touchesTotp = rawTotpSecret !== undefined || totpEnabled !== null;
+  if (touchesTotp && isSelf) {
+    const current = await env.DB.prepare("SELECT totp_enabled FROM users WHERE uid = ?").bind(uid).first();
+    if (current?.totp_enabled) {
+      const check = await checkTotpCode(env, uid, data.totpCode);
+      if (!check.valid) return corsJson({ error: check.error }, check.status);
+    }
+  }
 
   await env.DB.prepare(`UPDATE users SET first_name = COALESCE(?, first_name), last_name = COALESCE(?, last_name), full_name = COALESCE(?, full_name), artist_name = COALESCE(?, artist_name), address = COALESCE(?, address), city = COALESCE(?, city), postal_code = COALESCE(?, postal_code), iban = COALESCE(?, iban), photo_url = COALESCE(?, photo_url), plan_name = CASE WHEN ? = 1 THEN ? ELSE plan_name END, role = CASE WHEN ? = 1 THEN COALESCE(?, role) ELSE role END, subscription_status = CASE WHEN ? = 1 THEN ? ELSE subscription_status END, bio = COALESCE(?, bio), links = COALESCE(?, links), block_litual_ai = COALESCE(?, block_litual_ai), totp_secret = CASE WHEN ? = 1 THEN ? ELSE totp_secret END, totp_enabled = COALESCE(?, totp_enabled), updated_at = ? WHERE uid = ?`).bind(
     data.firstName !== undefined ? data.firstName : null,
@@ -6190,6 +6258,10 @@ async function patchUser(env, uid, request, isAdminUser = false) {
     now,
     uid
   ).run();
+
+  // Activation : la session en cours reste valide. Désactivation : on oublie les sessions validées.
+  if (isSelf && totpEnabled === 1) await markTotpSession(env, uid, request);
+  if (totpEnabled === 0) await env.DB.prepare("DELETE FROM totp_sessions WHERE user_uid = ?").bind(uid).run();
 
   if (safeRole !== undefined) {
     userRoleCache.delete(uid);
@@ -6758,10 +6830,17 @@ async function getUserReleases(env, uid) {
   return corsJson((results || []).map(row => formatReleaseRow(row, { includePremierePassword: true })));
 }
 
-async function getPublicRelease(env, releaseId) {
+async function getPublicRelease(env, releaseId, request) {
   await ensureReleasesColumns(env.DB);
   const row = await env.DB.prepare("SELECT * FROM releases WHERE id = ?").bind(releaseId).first();
   if (!row) return corsJson({ error: "Sortie non trouvée" }, 404);
+  const published = ["direct", "livree", "en ligne", "online", "publie"].includes(normalizeStatus(row.status));
+  if (!published) {
+    const viewer = await extractUserId(request, env);
+    const allowed = viewer && !(await isTotpPending(env, viewer, request)) &&
+      (viewer === row.user_uid || await isAdmin(env, viewer));
+    if (!allowed) return corsJson({ error: "Sortie non trouvée" }, 404);
+  }
   return corsJson(formatReleaseRow(row, { includePremierePassword: false }));
 }
 
@@ -6783,11 +6862,32 @@ async function getAdminRelease(env, path, isAdminUser) {
   return corsJson(formatReleaseRow(row, { includePremierePassword: true }));
 }
 
-async function createRelease(env, uid, request, ctx) {
+// Statuts : un artiste peut garder le statut, enregistrer un brouillon, soumettre ou demander un retrait.
+// La validation et la mise en ligne restent réservées à MMCP.
+function normalizeStatus(status) {
+  return String(status || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+function canArtistSetStatus(current, next) {
+  const from = normalizeStatus(current);
+  const to = normalizeStatus(next);
+  if (from === to) return true;
+  if (["retire", "licence"].includes(from)) return false;
+  if (to === "verification mmcp" || to === "verification mm-cp") return true;
+  if (to === "brouillon") return !["direct", "livree", "en ligne", "verification plate-formes", "verification plateformes"].includes(from);
+  if (["retrait", "retrait en cours", "demande de retrait"].includes(to)) return ["direct", "livree", "en ligne"].includes(from);
+  return false;
+}
+
+async function createRelease(env, uid, request, ctx, isAdminUser = false) {
   await ensureReleasesColumns(env.DB);
   const data = await readRequestJson(request);
   const now = new Date().toISOString();
   const status = data.status || "en attente";
+  if (!isAdminUser && !["brouillon", "en attente", "verification mmcp", "verification mm-cp"].includes(normalizeStatus(status))) {
+    return corsJson({ error: "Seul MMCP peut attribuer ce statut." }, 403);
+  }
+  if (!data.status) delete data.status;
 
   const { cols, values } = collectFieldWrites(RELEASE_FIELD_DEFS, data);
   const fixed = {
@@ -6844,7 +6944,11 @@ async function patchRelease(env, uid, releaseId, request, ctx, isAdminUser = fal
 
   const data = await readRequestJson(request);
   const now = new Date().toISOString();
+  if (!data.status) delete data.status;
   const nextStatus = data.status !== undefined ? data.status : null;
+  if (!isAdminUser && nextStatus !== null && !canArtistSetStatus(existing.status, nextStatus)) {
+    return corsJson({ error: "Seul MMCP peut attribuer ce statut." }, 403);
+  }
 
   const { cols, values } = collectFieldWrites(RELEASE_FIELD_DEFS, data);
   const sets = cols.map(c => `${c} = ?`);
@@ -7220,6 +7324,49 @@ async function deleteAdminFeedback(env, path, url) {
   }
 }
 
+// drive/, document/ et storage/ ne sont servis qu'avec une URL signée et temporaire.
+function isPrivateFileKey(key) {
+  return /^(drive|document|storage)\//.test(key);
+}
+
+async function hmacHex(secret, message) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return Array.from(new Uint8Array(signature), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function fileSigningSecret(env) {
+  return env.FILE_URL_SECRET || env.UNSUB_SECRET || "";
+}
+
+// Ajoute ?exp&sig (valable 1 à 2 h) si la clé commence par l'un des préfixes autorisés pour cette liste.
+async function signFileUrl(env, fileUrl, prefixes) {
+  const marker = "/api/files/";
+  const index = String(fileUrl || "").indexOf(marker);
+  const secret = fileSigningSecret(env);
+  if (index === -1 || !secret) return fileUrl;
+
+  const base = String(fileUrl).split(/[?#]/)[0];
+  let key = base.slice(index + marker.length);
+  try { key = decodeURIComponent(key); } catch { }
+  if (!prefixes.some(prefix => key.startsWith(prefix))) return fileUrl;
+
+  const exp = (Math.ceil(Date.now() / 3600000) + 1) * 3600;
+  return `${base}?exp=${exp}&sig=${await hmacHex(secret, `file:${key}:${exp}`)}`;
+}
+
+async function signRows(env, rows, prefixes) {
+  return Promise.all((rows || []).map(async row => ({ ...row, file_url: await signFileUrl(env, row.file_url, prefixes) })));
+}
+
+async function hasValidFileSignature(env, key, request) {
+  const secret = fileSigningSecret(env);
+  const params = new URL(request.url).searchParams;
+  const exp = Number(params.get("exp"));
+  if (!secret || !exp || exp * 1000 < Date.now()) return false;
+  return params.get("sig") === await hmacHex(secret, `file:${key}:${exp}`);
+}
+
 async function serveFile(env, rawKey, request) {
   const candidates = new Set();
   const raw = String(rawKey || "").replace(/^\/+/, "");
@@ -7253,10 +7400,16 @@ async function serveFile(env, rawKey, request) {
     return corsJson({ error: "Fichier introuvable", key: raw }, 404);
   }
 
+  const isPrivate = isPrivateFileKey(matchedKey);
+  if (isPrivate && !(await hasValidFileSignature(env, matchedKey, request))) {
+    return corsJson({ error: "Lien expiré ou accès non autorisé" }, 403);
+  }
+
   const headers = new Headers(corsHeaders());
+  if (isPrivate) headers.set("Referrer-Policy", "no-referrer");
   const ext = sanitizeFilenameExt(matchedKey, "bin");
   headers.set("Content-Type", object.httpMetadata?.contentType || getContentType(ext));
-  headers.set("Cache-Control", "public, max-age=31536000");
+  headers.set("Cache-Control", isPrivate ? "private, max-age=3600" : "public, max-age=31536000");
   headers.set("Accept-Ranges", "bytes");
   headers.set("Cross-Origin-Resource-Policy", "cross-origin");
 

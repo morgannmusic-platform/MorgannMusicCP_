@@ -95,6 +95,12 @@ async function apiFetch(path, options = {}) {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({ error: response.statusText }));
+      // 2FA non validée pour cette connexion : retour à la page de connexion pour saisir le code
+      if (errorData.code === "totp_required" && window.location.pathname !== "/login.html") {
+        sessionStorage.removeItem(`mmcp_totp_ok_${auth.currentUser?.uid}`);
+        const back = window.location.pathname + window.location.search;
+        window.location.replace(`/login.html?redirect=${encodeURIComponent(back)}`);
+      }
       throw new Error(errorData.error || `Erreur ${response.status}`);
     }
 

@@ -97,18 +97,25 @@ async function verifierPlanUtilisateur(uid) {
     }
 }
 
-function lancerOAuthYoutube() {
+async function lancerOAuthYoutube() {
     if (!artistId || !uidConnecte) return;
 
     const cleanReturn = new URL(window.location.href);
     cleanReturn.searchParams.delete("youtube");
     cleanReturn.searchParams.delete("reason");
 
-    const stateValue = JSON.stringify({
-        artistId,
-        userUid: uidConnecte,
-        returnUrl: `${cleanReturn.origin}${cleanReturn.pathname}${cleanReturn.search}`
-    });
+    let stateValue;
+    try {
+        const reponse = await api.post("/api/youtube/state", {
+            artistId,
+            returnUrl: `${cleanReturn.origin}${cleanReturn.pathname}${cleanReturn.search}`
+        });
+        stateValue = reponse.state;
+    } catch (err) {
+        console.error("Erreur préparation OAuth YouTube:", err);
+        afficherFeedbackYoutube("error", err.message || "Impossible de lancer la connexion YouTube.");
+        return;
+    }
 
     const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     authUrl.searchParams.set("client_id", youtubeOAuthConfig.clientId);
