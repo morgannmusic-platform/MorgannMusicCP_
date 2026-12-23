@@ -1,11 +1,19 @@
-// Fiche PDF d'une sortie et export ZIP (partagé par sortie.html et sorties.html)
 import { auth } from "/assets/js/firebase.js";
 
 const WORKER_URL = "https://api.worker.mm-cp.uk";
+const LYRICS_BASE_URL = "https://lyrics.morgannmusic.uk";
+const LINK_BASE_URL = "https://link.morgannmusic.uk";
+const PLAY_BASE_URL = "https://play.morgannmusic.uk";
+const LYRICS_LOGO_URL = "/assets/img/icons/lyrics.png";
+const LINK_LOGO_URL = "/assets/img/icons/link.png";
+const PLAY_LOGO_URL = "/assets/img/icons/play.png";
 const JSPDF_URL = "https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js";
 const JSZIP_URL = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+const QRCODE_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
 
 const scripts = new Map();
+const cacheLogos = new Map();
+
 function chargerScript(src) {
     if (!scripts.has(src)) {
         scripts.set(src, new Promise((resolve, reject) => {
@@ -44,7 +52,7 @@ const LABELS = {
 const ALIAS = {
     releaseType: "type", genre: "primaryGenre", subgenre: "secondaryGenre", labelName: "label",
     copyright: "copyrightLineC", hasDolbyAtmos: "dolbyAtmos", links: "streamingLinks",
-    audioFileUrl: "audioUrl", fileUrl: "audioUrl", lyrics: "lyricsText"
+    audioFileUrl: "audioUrl", fileUrl: "audioUrl", lyrics: "lyricsText", paroles: "lyricsText"
 };
 
 const IDENTITE = ["id", "title", "versionLine", "artistName", "feats", "type", "format", "status", "rejectedReason",
@@ -54,13 +62,13 @@ const DATES = ["releaseDate", "originalReleaseDate", "preorderDate", "exactTime"
 const DIFFUSION = ["territories", "countries", "platforms", "selectedPlatforms", "manualPlatforms",
     "additionalDeliveries", "showOnMmcpCatalog"];
 const VISUELS = ["coverUrl", "pochetteHauteDefinition", "animatedCoverUrl", "appleMotion11", "appleMotion34"];
-// Jamais écrits dans le PDF : mot de passe (document partageable)
-const EXCLUS = ["premierePassword"];
+const EXCLUS = ["premierePassword", "premiereLyricsText", "lyricsText", "paroles"];
+const CHAMPS_PLATEFORMES = new Set(["platforms", "selectedPlatforms"]);
+const MOT_CLE_GLOBAL = /^(all|tous|toutes|worldwide|monde|global|entier|world)/i;
 
-const vide = v => v === null || v === undefined || v === "" ||
+const vide = v => v === null || v === undefined || (typeof v === "string" && !v.trim()) ||
     (Array.isArray(v) && !v.length) || (typeof v === "object" && !Object.keys(v).length);
 
-// Fusionne les doublons camelCase / snake_case renvoyés par l'API
 function normaliser(obj) {
     const out = {};
     for (const [cle, valeur] of Object.entries(obj || {})) {
@@ -69,6 +77,26 @@ function normaliser(obj) {
         if (vide(out[k])) out[k] = valeur;
     }
     return out;
+}
+
+function slugify(text) {
+    return String(text || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "inconnu";
+}
+
+function urlLyricsSortie(release) {
+    const artistSlug = slugify(release.artistName || "");
+    const releaseSlug = release.title ? slugify(release.title) : slugify(String(release.id || ""));
+    return `${LYRICS_BASE_URL}/${artistSlug}/${releaseSlug}/`;
+}
+
+function urlLyricsPiste(release, track, index) {
+    const trackTitle = track.title || track.name || `Piste ${index + 1}`;
+    return `${urlLyricsSortie(release)}${slugify(trackTitle)}/`;
 }
 
 function libelle(cle) {
@@ -80,6 +108,60 @@ function libelle(cle) {
 function lireJson(v) {
     if (typeof v !== "string" || !/^\s*[\[{]/.test(v)) return v;
     try { return JSON.parse(v); } catch { return v; }
+}
+
+function compterElements(liste) {
+    const vus = new Set();
+    let total = 0;
+    for (const item of liste) {
+        if (vide(item)) continue;
+        if (typeof item === "string" || typeof item === "number") {
+            const cle = String(item).trim().toLowerCase();
+            if (vus.has(cle)) continue;
+            vus.add(cle);
+        }
+        total++;
+    }
+    return total;
+}
+
+function formaterCompteur(valeur, singulier, pluriel, { garderTexteUnique = false } = {}) {
+    const v = lireJson(valeur);
+    if (Array.isArray(v)) {
+        const actifs = v.filter(x => !vide(x));
+        if (actifs.length === 1 && typeof actifs[0] === "string" && MOT_CLE_GLOBAL.test(actifs[0].trim())) {
+            return actifs[0].trim();
+        }
+        const n = compterElements(actifs);
+        return n ? `${n} ${n > 1 ? pluriel : singulier}` : "";
+    }
+    if (v && typeof v === "object") {
+        const valeurs = Object.values(v);
+        if (valeurs.every(x => typeof x === "boolean" || x === 0 || x === 1)) {
+            const n = valeurs.filter(x => Boolean(x)).length;
+            return n ? `${n} ${n > 1 ? pluriel : singulier}` : "";
+        }
+        return texte(v);
+    }
+    if (typeof v === "string") {
+        const s = v.trim();
+        if (!s) return "";
+        if (MOT_CLE_GLOBAL.test(s)) return s;
+        if (/^\d+$/.test(s)) {
+            const n = Number(s);
+            return `${n} ${n > 1 ? pluriel : singulier}`;
+        }
+        if (/[;,\n]/.test(s)) {
+            const items = s.split(/[;,\n]+/).map(x => x.trim()).filter(Boolean);
+            const n = compterElements(items);
+            return n ? `${n} ${n > 1 ? pluriel : singulier}` : "";
+        }
+        return garderTexteUnique ? s : `1 ${singulier}`;
+    }
+    if (typeof v === "number" && Number.isFinite(v)) {
+        return `${v} ${v > 1 ? pluriel : singulier}`;
+    }
+    return texte(v);
 }
 
 function texte(v) {
@@ -99,7 +181,6 @@ function texte(v) {
     return s;
 }
 
-// Les polices intégrées au PDF ne gèrent que l'alphabet latin
 function nettoyer(s) {
     return String(s).normalize("NFC")
         .replace(/\r\n?/g, "\n")
@@ -142,6 +223,119 @@ async function chargerImage(url) {
     }
 }
 
+function chargerLogo(url) {
+    if (!url) return Promise.resolve(null);
+    if (!cacheLogos.has(url)) {
+        cacheLogos.set(url, (async () => {
+            try {
+                const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+                if (!res.ok) return null;
+                const bitmap = await createImageBitmap(await res.blob());
+                if (!bitmap.width || !bitmap.height) {
+                    bitmap.close();
+                    return null;
+                }
+                const c = document.createElement("canvas");
+                c.width = bitmap.width;
+                c.height = bitmap.height;
+                c.getContext("2d").drawImage(bitmap, 0, 0);
+                bitmap.close();
+                return c;
+            } catch {
+                return null;
+            }
+        })());
+    }
+    return cacheLogos.get(url);
+}
+
+function dessinerRectArrondi(ctx, x, y, w, h, r) {
+    const rayon = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rayon, y);
+    ctx.lineTo(x + w - rayon, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rayon);
+    ctx.lineTo(x + w, y + h - rayon);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rayon, y + h);
+    ctx.lineTo(x + rayon, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rayon);
+    ctx.lineTo(x, y + rayon);
+    ctx.quadraticCurveTo(x, y, x + rayon, y);
+    ctx.closePath();
+}
+
+async function creerImageQr(url, { logo = null, taillePx = 512 } = {}) {
+    if (!url) return null;
+    try {
+        await chargerScript(QRCODE_URL);
+        if (window.qrcode.stringToBytesFuncs && window.qrcode.stringToBytesFuncs["UTF-8"]) {
+            window.qrcode.stringToBytes = window.qrcode.stringToBytesFuncs["UTF-8"];
+        }
+        const qr = window.qrcode(0, logo ? "H" : "M");
+        qr.addData(url);
+        qr.make();
+
+        const nbModules = qr.getModuleCount();
+        const marge = 4;
+        const totalModules = nbModules + marge * 2;
+        const px = Math.max(8, Math.ceil(taillePx / totalModules));
+        const tailleCanvas = totalModules * px;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = tailleCanvas;
+        canvas.height = tailleCanvas;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, tailleCanvas, tailleCanvas);
+
+        ctx.fillStyle = "#0f172a";
+        for (let r = 0; r < nbModules; r++) {
+            for (let c = 0; c < nbModules; c++) {
+                if (qr.isDark(r, c)) {
+                    ctx.fillRect((c + marge) * px, (r + marge) * px, px, px);
+                }
+            }
+        }
+
+        if (logo) {
+            const tailleDonnees = nbModules * px;
+            const tailleBadge = Math.round(tailleDonnees * 0.24);
+            const bx = (tailleCanvas - tailleBadge) / 2;
+            const by = (tailleCanvas - tailleBadge) / 2;
+            const rayonBadge = tailleBadge * 0.25;
+
+            ctx.fillStyle = "#ffffff";
+            dessinerRectArrondi(ctx, bx, by, tailleBadge, tailleBadge, rayonBadge);
+            ctx.fill();
+
+            ctx.strokeStyle = "#e2e8f0";
+            ctx.lineWidth = Math.max(2, Math.round(px * 0.35));
+            dessinerRectArrondi(ctx, bx, by, tailleBadge, tailleBadge, rayonBadge);
+            ctx.stroke();
+
+            const pad = tailleBadge * 0.12;
+            const zone = tailleBadge - pad * 2;
+            const ratio = Math.min(zone / logo.width, zone / logo.height);
+            const lw = logo.width * ratio;
+            const lh = logo.height * ratio;
+            const lx = bx + (tailleBadge - lw) / 2;
+            const ly = by + (tailleBadge - lh) / 2;
+            const rayonIcone = Math.min(lw, lh) * 0.22;
+
+            ctx.save();
+            dessinerRectArrondi(ctx, lx, ly, lw, lh, rayonIcone);
+            ctx.clip();
+            ctx.drawImage(logo, lx, ly, lw, lh);
+            ctx.restore();
+        }
+
+        return canvas.toDataURL("image/png");
+    } catch {
+        return null;
+    }
+}
+
 export function nomFichierSortie(rel) {
     const r = normaliser(rel);
     return `${r.artistName || "Artiste"} - ${r.title || "Sans titre"}`
@@ -157,15 +351,25 @@ export async function creerPdfSortie(release) {
 
     const place = h => { if (y + h > BAS) { doc.addPage(); y = M; } };
 
-    const ecrire = (s, { x = M, taille = 10, gras = false, couleur = [15, 23, 42], lien = "" } = {}) => {
+    const ecrire = (s, { x = M, taille = 10, gras = false, couleur = [15, 23, 42], lien = "", largeurMax = null, align = "left" } = {}) => {
         doc.setFont("helvetica", gras ? "bold" : "normal");
         doc.setFontSize(taille);
+        const maxW = largeurMax ?? (M + LARGEUR - x);
         const interligne = taille * 0.46;
-        for (const ligne of doc.splitTextToSize(nettoyer(s), M + LARGEUR - x)) {
+        for (const ligne of doc.splitTextToSize(nettoyer(s), maxW)) {
             place(interligne);
             doc.setTextColor(...couleur);
-            if (lien) doc.textWithLink(ligne, x, y + interligne - 1, { url: lien });
-            else doc.text(ligne, x, y + interligne - 1);
+            if (align === "center") {
+                if (lien) {
+                    const tw = doc.getTextWidth(ligne);
+                    doc.textWithLink(ligne, x + (maxW - tw) / 2, y + interligne - 1, { url: lien });
+                } else {
+                    doc.text(ligne, x + maxW / 2, y + interligne - 1, { align: "center" });
+                }
+            } else {
+                if (lien) doc.textWithLink(ligne, x, y + interligne - 1, { url: lien });
+                else doc.text(ligne, x, y + interligne - 1);
+            }
             y += interligne;
         }
     };
@@ -184,7 +388,12 @@ export async function creerPdfSortie(release) {
 
     const champ = (cle, valeur) => {
         const media = /(Url|Motion\d+|HauteDefinition)$/.test(cle);
-        const s = media ? urlMedia(valeur) : texte(valeur);
+        let s = "";
+        if (media) s = urlMedia(valeur);
+        else if (cle === "countries") s = formaterCompteur(valeur, "pays", "pays");
+        else if (cle === "territories") s = formaterCompteur(valeur, "pays", "pays", { garderTexteUnique: true });
+        else if (CHAMPS_PLATEFORMES.has(cle)) s = formaterCompteur(valeur, "plateforme", "plateformes");
+        else s = texte(valeur);
         if (!s) return;
         place(6);
         const depart = y, page = doc.getNumberOfPages();
@@ -203,39 +412,177 @@ export async function creerPdfSortie(release) {
         presentes.forEach(k => champ(k, objet[k]));
     };
 
+    const mesurerBlocLyrics = (url) => {
+        const tailleQr = 28;
+        const largeurTexte = LARGEUR - 37;
+        const desc = "Scannez le QR code ou ouvrez le lien pour voir les paroles officielles.";
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        const hTitre = doc.splitTextToSize("Paroles (Morgann Music Lyrics)", largeurTexte).length * (9.5 * 0.46);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        const hDesc = doc.splitTextToSize(desc, largeurTexte).length * (8.5 * 0.46);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        const hUrl = doc.splitTextToSize(nettoyer(url), largeurTexte).length * (8 * 0.46);
+        return { tailleQr, largeurTexte, desc, hauteurBloc: Math.max(tailleQr + 4, hTitre + 1 + hDesc + 1 + hUrl + 8) };
+    };
+
+    const afficherBlocQrLyrics = (url, qrDataUrl) => {
+        const { tailleQr, largeurTexte, desc, hauteurBloc } = mesurerBlocLyrics(url);
+        const xTexte = M + 34;
+
+        place(hauteurBloc + 2);
+        const depart = y;
+
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.roundedRect(M, depart, LARGEUR, hauteurBloc, 2.5, 2.5, "FD");
+
+        const xQr = M + 2;
+        const yQr = depart + (hauteurBloc - tailleQr) / 2;
+        if (qrDataUrl) {
+            doc.addImage(qrDataUrl, "PNG", xQr, yQr, tailleQr, tailleQr);
+            doc.link(xQr, yQr, tailleQr, tailleQr, { url });
+        } else {
+            doc.setDrawColor(203, 213, 225);
+            doc.rect(xQr, yQr, tailleQr, tailleQr);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7.5);
+            doc.setTextColor(100, 116, 139);
+            doc.text("QR indisponible", xQr + tailleQr / 2, yQr + tailleQr / 2, { align: "center" });
+        }
+
+        y = depart + 4;
+        ecrire("Paroles (Morgann Music Lyrics)", { x: xTexte, taille: 9.5, gras: true, couleur: [15, 23, 42], largeurMax: largeurTexte });
+        y += 1;
+        ecrire(desc, { x: xTexte, taille: 8.5, couleur: [100, 116, 139], largeurMax: largeurTexte });
+        y += 1;
+        ecrire(url, { x: xTexte, taille: 8, couleur: [208, 17, 89], lien: url, largeurMax: largeurTexte });
+
+        y = depart + hauteurBloc + 3;
+    };
+
+    const afficherQrCodesFin = (cartes) => {
+        const actives = cartes.filter(c => Boolean(c.url));
+        if (!actives.length) return;
+
+        const gap = 8;
+        const largeurCarte = (LARGEUR - gap) / 2;
+        const largeurTexteCarte = largeurCarte - 8;
+        const tailleQr = 36;
+
+        let maxHauteurTexte = 0;
+        for (const c of actives) {
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            const hTitre = doc.splitTextToSize(nettoyer(c.titre), largeurTexteCarte).length * (10.5 * 0.46);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8.5);
+            const hSous = doc.splitTextToSize(nettoyer(c.sousTitre), largeurTexteCarte).length * (8.5 * 0.46);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7.5);
+            const hUrl = doc.splitTextToSize(nettoyer(c.url), largeurTexteCarte).length * (7.5 * 0.46);
+            maxHauteurTexte = Math.max(maxHauteurTexte, hTitre + 1 + hSous + 1.5 + hUrl);
+        }
+
+        const hauteurCarte = 5 + tailleQr + 4 + maxHauteurTexte + 5;
+        place(16 + hauteurCarte + 2);
+        titreSection("Écouter et partager");
+
+        const depart = y;
+        const decalageTotal = actives.length === 1 ? (LARGEUR - largeurCarte) / 2 : 0;
+
+        actives.forEach((c, i) => {
+            const xCarte = M + decalageTotal + i * (largeurCarte + gap);
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(226, 232, 240);
+            doc.roundedRect(xCarte, depart, largeurCarte, hauteurCarte, 3, 3, "FD");
+
+            const xQr = xCarte + (largeurCarte - tailleQr) / 2;
+            const yQr = depart + 5;
+            if (c.qr) {
+                doc.addImage(c.qr, "PNG", xQr, yQr, tailleQr, tailleQr);
+                doc.link(xQr, yQr, tailleQr, tailleQr, { url: c.url });
+            } else {
+                doc.setDrawColor(203, 213, 225);
+                doc.rect(xQr, yQr, tailleQr, tailleQr);
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(8);
+                doc.setTextColor(100, 116, 139);
+                doc.text("QR indisponible", xQr + tailleQr / 2, yQr + tailleQr / 2, { align: "center" });
+            }
+
+            y = yQr + tailleQr + 4;
+            ecrire(c.titre, { x: xCarte + 4, largeurMax: largeurTexteCarte, taille: 10.5, gras: true, align: "center" });
+            y += 1;
+            ecrire(c.sousTitre, { x: xCarte + 4, largeurMax: largeurTexteCarte, taille: 8.5, couleur: [100, 116, 139], align: "center" });
+            y += 1.5;
+            ecrire(c.url, { x: xCarte + 4, largeurMax: largeurTexteCarte, taille: 7.5, couleur: [208, 17, 89], lien: c.url, align: "center" });
+        });
+
+        y = depart + hauteurCarte + 3;
+    };
+
+    const liens = { ...(lireJson(r.streamingLinks) || {}) };
+    const tracksRaw = lireJson(r.tracks);
+    const pistes = Array.isArray(tracksRaw)
+        ? tracksRaw.map(brut => (brut && typeof brut === "object" ? normaliser(brut) : { title: String(brut || "") }))
+        : [];
+
+    const aParolesRelease = Boolean(texte(r.lyricsText).trim()) || Boolean(urlMedia(r.lyricsUrl));
+    const urlsParolesPistes = pistes.map((t, i) => {
+        const hasLyrics = Boolean(texte(t.lyricsText).trim())
+            || Boolean(urlMedia(t.lyricsUrl))
+            || (pistes.length === 1 && aParolesRelease);
+        return hasLyrics ? urlLyricsPiste(r, t, i) : "";
+    });
+    const urlParolesReleaseSeule = !pistes.length && aParolesRelease ? urlLyricsSortie(r) : "";
+
+    const linkUrl = !vide(r.id) ? `${LINK_BASE_URL}/sortie?id=${encodeURIComponent(r.id)}` : "";
+    const playUrl = !vide(r.id) ? `${PLAY_BASE_URL}/sortie?id=${encodeURIComponent(r.id)}` : "";
+
+    const besoinLogoLyrics = urlsParolesPistes.some(Boolean) || Boolean(urlParolesReleaseSeule);
+    const urlPochette = urlMedia(r.coverUrl);
+
+    const [imgPochette, logoLyrics, logoLink, logoPlay] = await Promise.all([
+        urlPochette ? chargerImage(urlPochette) : Promise.resolve(null),
+        besoinLogoLyrics ? chargerLogo(LYRICS_LOGO_URL) : Promise.resolve(null),
+        linkUrl ? chargerLogo(LINK_LOGO_URL) : Promise.resolve(null),
+        playUrl ? chargerLogo(PLAY_LOGO_URL) : Promise.resolve(null)
+    ]);
+
+    const [qrParolesPistes, qrParolesRelease, qrLink, qrPlay] = await Promise.all([
+        Promise.all(urlsParolesPistes.map(u => (u ? creerImageQr(u, { logo: logoLyrics }) : null))),
+        urlParolesReleaseSeule ? creerImageQr(urlParolesReleaseSeule, { logo: logoLyrics }) : null,
+        linkUrl ? creerImageQr(linkUrl, { logo: logoLink }) : null,
+        playUrl ? creerImageQr(playUrl, { logo: logoPlay }) : null
+    ]);
+
     ecrire(r.title || "Sans titre", { taille: 20, gras: true });
     if (r.versionLine) ecrire(r.versionLine, { taille: 12, couleur: [208, 17, 89] });
     ecrire([r.artistName, texte(r.feats) && `feat. ${texte(r.feats)}`].filter(Boolean).join(" "), { taille: 13 });
     y += 4;
 
-    // Pochettes
-    const pochettes = [["Pochette", urlMedia(r.coverUrl)], ["Pochette HD", urlMedia(r.pochetteHauteDefinition)]]
-        .filter(([, url], i, liste) => url && liste.findIndex(p => p[1] === url) === i);
-    const images = await Promise.all(pochettes.map(async ([nom, url]) => ({ nom, url, img: await chargerImage(url) })));
-    if (images.length) {
-        const cote = images.length > 1 ? (LARGEUR - 6) / 2 : 100;
+    if (urlPochette) {
+        const cote = 100;
         place(cote + 7);
-        images.forEach(({ nom, url, img }, i) => {
-            const x = images.length > 1 ? M + i * (cote + 6) : M + (LARGEUR - cote) / 2;
-            if (img) {
-                const k = cote / Math.max(img.w, img.h);
-                doc.addImage(img.data, "JPEG", x + (cote - img.w * k) / 2, y + (cote - img.h * k) / 2, img.w * k, img.h * k);
-            } else {
-                doc.setDrawColor(203, 213, 225);
-                doc.rect(x, y, cote, cote);
-                doc.setFontSize(9);
-                doc.setTextColor(100, 116, 139);
-                doc.textWithLink("Image non récupérable (ouvrir le lien)", x + 5, y + cote / 2, { url });
-            }
+        const x = M + (LARGEUR - cote) / 2;
+        if (imgPochette) {
+            const k = cote / Math.max(imgPochette.w, imgPochette.h);
+            doc.addImage(imgPochette.data, "JPEG", x + (cote - imgPochette.w * k) / 2, y + (cote - imgPochette.h * k) / 2, imgPochette.w * k, imgPochette.h * k);
+        } else {
+            doc.setDrawColor(203, 213, 225);
+            doc.rect(x, y, cote, cote);
             doc.setFontSize(9);
             doc.setTextColor(100, 116, 139);
-            doc.text(nom, x + cote / 2, y + cote + 4.5, { align: "center" });
-        });
+            doc.textWithLink("Image non récupérable (ouvrir le lien)", x + 5, y + cote / 2, { url: urlPochette });
+        }
+        doc.setFontSize(9);
+        doc.setTextColor(100, 116, 139);
+        doc.text("Pochette", x + cote / 2, y + cote + 4.5, { align: "center" });
         y += cote + 7;
     }
-
-    const liens = { ...(lireJson(r.streamingLinks) || {}) };
-    const tracks = lireJson(r.tracks);
 
     section("Informations générales", r, IDENTITE);
     section("Dates", r, DATES);
@@ -255,30 +602,46 @@ export async function creerPdfSortie(release) {
         });
     }
 
-    if (Array.isArray(tracks) && tracks.length) {
-        titreSection(`Pistes (${tracks.length})`);
-        tracks.forEach((brut, i) => {
-            const t = normaliser(brut);
+    if (pistes.length) {
+        titreSection(`Pistes (${pistes.length})`);
+        pistes.forEach((t, i) => {
             place(18);
             y += 2;
-            ecrire(`${i + 1}. ${t.title || "Sans titre"}`, { taille: 12, gras: true });
+            ecrire(`${i + 1}. ${t.title || t.name || "Sans titre"}`, { taille: 12, gras: true });
             y += 1.5;
             const ordre = ["versionLine", "artistName", "artists", "feats", "isrc"];
-            const cles = [...ordre, ...Object.keys(t).filter(k => !ordre.includes(k) && !["title", "lyricsText", "appleCredits"].includes(k))];
+            const cles = [...ordre, ...Object.keys(t).filter(k => !ordre.includes(k) && !["title", "appleCredits", ...EXCLUS].includes(k))];
             cles.filter(k => !vide(t[k])).forEach(k => champ(k, t[k]));
             if (!vide(t.appleCredits)) champ("appleCredits", t.appleCredits);
-            if (!vide(t.lyricsText)) {
-                place(12);
-                ecrire("Paroles", { taille: 9, gras: true, couleur: [100, 116, 139] });
+            if (urlsParolesPistes[i]) {
                 y += 1;
-                ecrire(texte(t.lyricsText), { taille: 9.5 });
+                afficherBlocQrLyrics(urlsParolesPistes[i], qrParolesPistes[i]);
             }
             y += 3;
         });
+    } else if (urlParolesReleaseSeule) {
+        place(16 + mesurerBlocLyrics(urlParolesReleaseSeule).hauteurBloc + 2);
+        titreSection("Paroles");
+        afficherBlocQrLyrics(urlParolesReleaseSeule, qrParolesRelease);
     }
 
     section("Première", r, clesPremiere);
     section("Autres informations", r, Object.keys(r).filter(k => !dejaVus.has(k) && !/Url$/.test(k)));
+
+    afficherQrCodesFin([
+        {
+            titre: "Morgann Music Link",
+            sousTitre: "Toutes les plateformes de streaming",
+            url: linkUrl,
+            qr: qrLink
+        },
+        {
+            titre: "Morgann Music Play",
+            sousTitre: "Écouter sur Morgann Music Play",
+            url: playUrl,
+            qr: qrPlay
+        }
+    ]);
 
     const total = doc.getNumberOfPages();
     for (let p = 1; p <= total; p++) {
@@ -306,7 +669,6 @@ export async function telechargerPdfSortie(release) {
     enregistrerBlob(await creerPdfSortie(release), `${nomFichierSortie(release)}.pdf`);
 }
 
-// Renvoie la liste des sorties dont le PDF n'a pas pu être créé
 export async function telechargerZipSorties(releases, progression = () => { }) {
     await chargerScript(JSZIP_URL);
     const zip = new window.JSZip();

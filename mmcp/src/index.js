@@ -3,6 +3,7 @@
 // ============================================================================
 import { handleFeedbackRoutes } from "./routes/feedback.js";
 import { notifyWorkerCrash } from "./crash-alert.js";
+
 /**
  * Échappe les caractères spéciaux HTML pour prévenir les failles XSS dans les pages OG et emails.
  * @param {any} value
@@ -4166,17 +4167,17 @@ async function createAdminDirectMessage(env, request, ctx) {
         VALUES (?, ?, ?, 'message', 0, NULL, ?, ?, ?, ?, ?, ?, ?)
       `);
     const insertResults = await runInBatches(env.DB, targetUsers.map((targetUser) => insertStmt.bind(
-        targetUser.uid,
-        subject,
-        message,
-        senderName,
-        attachmentUrl,
-        attachmentName,
-        canReply ? 1 : 0,
-        canAttach ? 1 : 0,
-        requireAttach ? 1 : 0,
-        now
-      )));
+      targetUser.uid,
+      subject,
+      message,
+      senderName,
+      attachmentUrl,
+      attachmentName,
+      canReply ? 1 : 0,
+      canAttach ? 1 : 0,
+      requireAttach ? 1 : 0,
+      now
+    )));
 
     for (let index = 0; index < targetUsers.length; index++) {
       const targetUser = targetUsers[index];
@@ -5716,7 +5717,7 @@ async function getArtistYoutubeVideos(env, uid, artistId, isAdminUser = false) {
       "https://www.googleapis.com/youtube/v3/channels?mine=true&part=snippet,contentDetails,statistics",
       {
         headers: { Authorization: `Bearer ${accessToken}` },
-          signal: AbortSignal.timeout(15000)
+        signal: AbortSignal.timeout(15000)
       }
     );
     const channelData = await channelRes.json().catch(() => ({}));
@@ -5750,7 +5751,7 @@ async function getArtistYoutubeVideos(env, uid, artistId, isAdminUser = false) {
           `https://www.googleapis.com/youtube/v3/videos?part=statistics,status&id=${encodeURIComponent(videoIds.join(","))}`,
           {
             headers: { Authorization: `Bearer ${accessToken}` },
-          signal: AbortSignal.timeout(15000)
+            signal: AbortSignal.timeout(15000)
           }
         );
         const statsData = await statsRes.json().catch(() => ({}));
