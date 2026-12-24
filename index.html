@@ -52,8 +52,13 @@
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"></noscript>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" media="print"
+        onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap">
+    </noscript>
     <link rel="preload" as="image" href="/assets/img/icons/mmcp-txt-800.webp"
         imagesrcset="/assets/img/icons/mmcp-txt-800.webp 800w, /assets/img/icons/mmcp-txt-1600.webp 1600w"
         imagesizes="(max-width: 828px) 90vw, 780px" fetchpriority="high">
@@ -152,653 +157,706 @@
   ]
 }
 </script>
+    <script type="text/javascript">
+        (function (c, l, a, r, i, t, y) {
+            c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments) };
+            t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+            y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+        })(window, document, "clarity", "script", "zy3al1pjx8");
+    </script>
 </head>
 
 <body>
     <div id="navbar"></div>
     <main>
-    <div class="content-wrapper">
+        <div class="content-wrapper">
 
-        <!-- MODAL ANNONCE OUVERTURE 1ER JANVIER 2027 -->
-        <div id="closed-notice-overlay" role="dialog" hidden aria-modal="true" aria-labelledby="closed-notice-title"
-            style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); align-items: center; justify-content: center; padding: 1.5rem;">
-            <div
-                style="background: linear-gradient(140deg, var(--container1), var(--container3)); border: 2px solid var(--rose); border-radius: 36px; padding: 2.5rem 2rem; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; align-items: center; gap: 1.2rem; animation: popupAnim 0.3s ease-out forwards;">
-                <span style="font-size: 3rem; line-height: 1;">🚀</span>
-                <h2 id="closed-notice-title"
-                    style="color: var(--rose); font-size: 1.7rem; font-weight: 800; margin: 0;">Tout est prêt pour le
-                    lancement !</h2>
-                <p style="color: var(--text-secondary); font-size: 1rem; line-height: 1.6; margin: 0;">
-                    La nouvelle plateforme <strong>Morgann Music CP</strong> est finalisée et opérationnelle. <br>
-                    L'ouverture officielle des inscriptions et de la distribution aura lieu le <strong>1er janvier
-                        2027</strong> !
-                </p>
-                <button id="close-notice-btn" class="cta-button"
-                    style="width: 100%; max-width: 220px; margin-top: 0.5rem; cursor: pointer; border: none; font-size: 1rem;">
-                    Explorer le site
-                </button>
-            </div>
-        </div>
-
-        <script>
-            /* Popup d'annonce : affiché UNE SEULE FOIS par navigateur, et supprimé
-               définitivement le 1er janvier 2027 à 10h00 (heure de Paris). */
-            (function () {
-                const OPEN_AT = new Date("2027-01-01T10:00:00+01:00").getTime();
-                const KEY = "mmcp-notice-accueil-v1";
-                const overlay = document.getElementById("closed-notice-overlay");
-                const closeBtn = document.getElementById("close-notice-btn");
-                if (!overlay) return;
-
-                function retirer() { overlay.remove(); }
-                function dejaVu() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
-                function marquerVu() { try { localStorage.setItem(KEY, "1"); } catch (e) { } }
-
-                if (Date.now() >= OPEN_AT || dejaVu()) { retirer(); return; }
-
-                overlay.hidden = false;
-                overlay.style.display = "flex";
-                marquerVu(); // vu dès l'affichage : plus de popup à l'actualisation ni au retour sur le site
-
-                if (closeBtn) closeBtn.addEventListener("click", retirer);
-
-                // Si la page reste ouverte jusqu'à l'ouverture, on retire le popup à 10h00
-                const reste = OPEN_AT - Date.now();
-                if (reste > 0 && reste < 2147483647) setTimeout(retirer, reste);
-            })();
-        </script>
-
-        <style>
-            @keyframes popupAnim {
-                from {
-                    opacity: 0;
-                    transform: scale(0.85) translateY(20px);
-                }
-
-                to {
-                    opacity: 1;
-                    transform: scale(1) translateY(0);
-                }
-            }
-        </style>
-
-        <!-- HERO SECTION -->
-        <header class="hero-section">
-            <div class="hero-content">
-                <h1 class="banner-title">
-                    <a href="/" title="Retour à l'accueil">
-                        <img src="/assets/img/icons/mmcp-txt-800.webp"
-                            srcset="/assets/img/icons/mmcp-txt-800.webp 800w, /assets/img/icons/mmcp-txt-1600.webp 1600w"
-                            sizes="(max-width: 828px) 90vw, 780px" fetchpriority="high"
-                            alt="Morgann Music CP" class="banner-img" width="800"
-                            height="121" draggable="false">
-                    </a>
-                </h1>
-                <p class="banner-subtitle">Comment mettre sa musique sur Spotify, Apple Music et Deezer ?</p>
-                <p class="hero-description">
-                    Propulsez votre carrière avec Morgann Music CP, <strong>distributeur musique indépendant</strong>
-                    français.
-                    Diffusez vos morceaux en illimité sur <a href="/plateformes.html"
-                        title="Liste des plateformes de streaming musical partenaire"
-                        style="color: var(--rose); font-weight: 600;">478 plateformes de streaming</a>
-                    réparties dans <a href="/pays.html" style="color: var(--rose); font-weight: 600;"
-                        title="Liste des pays couverts par la distribution">251 pays</a>. Gardez le contrôle total avec
-                    nos services de <a href="/distribution.html"
-                        style="color: var(--rose); font-weight: 600;">distribution audio HD</a> en <strong>Dolby
-                        Atmos</strong>,
-                    <strong>Lossless</strong> et <strong>Apple Digital Masters</strong>.
-                </p>
-                <div class="hero-actions">
-                    <a href="/tarifs.html" class="cta-button" title="Consulter les tarifs de distribution musicale">Voir
-                        & comparer nos offres d'abonnement</a>
-
-                    <div class="hero-actions-secondary-group">
-                        <a href="/pourquoi-nous.html" class="hero-cta-secondary"
-                            title="Pourquoi choisir notre label et distributeur">Pourquoi Morgann Music CP ?</a>
-                        <a href="/distribution.html" class="hero-cta-secondary"
-                            title="Découvrir le fonctionnement de la distribution">Guide de distribution</a>
-                        <a href="/contact.html" class="hero-cta-secondary" title="Contacter le support">Nous
-                            contacter</a>
-                        <a href="/catalogue/index.html" class="hero-cta-secondary"
-                            title="Explorer le catalogue">Parcourir le catalogue</a>
-                    </div>
-                </div>
-                <div class="hero-stats">
-                    <a href="/pourquoi-nous.html" class="hero-stat-card" style="text-decoration: none;">
-                        <p class="hero-stat-value">100%</p>
-                        <p>Royalties conservées</p>
-                    </a>
-                    <a href="/tarifs.html" class="hero-stat-card" style="text-decoration: none;">
-                        <p class="hero-stat-value">0€</p>
-                        <p>Commission cachée</p>
-                    </a>
-                    <a href="/pourquoi-nous.html" class="hero-stat-card" style="text-decoration: none;">
-                        <p class="hero-stat-value">🇫🇷 100%</p>
-                        <p>Label & Distributeur Français</p>
-                    </a>
-                </div>
-            </div>
-
-        </header>
-
-        <!-- SECTION PLATEFORMES -->
-        <section class="platforms-section">
-            <span class="managed-media-pill">Réseau de Distribution Mondiale</span>
-            <h2>Sur quelles plateformes de streaming publier sa musique ?</h2>
-            <p>Atteignez des millions d'auditeurs. Nous livrons votre catalogue sur <a href="/plateformes.html"
-                    style="color: var(--rose); font-weight: 600;"
-                    title="Découvrez l'ensemble des plateformes streaming audio">478 plateformes de streaming et de
-                    téléchargement</a> (Spotify, Apple Music, TikTok, Amazon Music, Deezer, YouTube Music) situées dans
-                <a href="/pays.html" style="color: var(--rose); font-weight: 600;"
-                    title="Découvrir la couverture géographique internationale">251 pays</a>.
-            </p>
-
-            <div class="marquee" aria-hidden="true" data-nosnippet>
-                <div class="marquee-track" id="marquee1"></div>
-            </div>
-
-            <div class="marquee reverse" aria-hidden="true" data-nosnippet>
-                <div class="marquee-track" id="marquee2"></div>
-            </div>
-
-            <div style="margin-top: 1.5rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
-                <a href="/plateformes.html" class="hero-cta-secondary" title="Consulter toutes les plateformes">Voir
-                    toutes les plateformes (478)</a>
-                <a href="/pays.html" class="hero-cta-secondary" title="Voir les pays desservis">Voir la carte des pays
-                    (251)</a>
-            </div>
-        </section>
-
-        <!-- POURQUOI NOUS (INFORMATION ET COMPARATIF) -->
-        <section class="why-us-section">
-            <h2>Pourquoi choisir Morgann Music CP comme distributeur musique indépendant ?</h2>
-            <p class="section-intro">La force opérationnelle d'un label indépendant combinée à la liberté totale pour
-                l'artiste autoproduit.</p>
-            <div class="why-us-grid">
-                <div class="why-us-card">
-                    <div class="why-us-icon">💰</div>
-                    <h3>Revenus et Royalties Intégraux</h3>
-                    <p>Chaque euro généré par vos écoutes vous revient. Aucune commission sur vos revenus : vous ne
-                        payez
-                        qu'un abonnement mensuel fixe.</p>
-                    <a href="/tarifs.html"
-                        style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Consulter
-                        les formules sans commission →</a>
-                </div>
-                <div class="why-us-card">
-                    <div class="why-us-icon">⚡</div>
-                    <h3>Couverture Globale et Rapide</h3>
-                    <p>Votre son est distribué sur 478 plateformes de streaming et de téléchargement, dans 251 pays.</p>
-                    <a href="/plateformes.html"
-                        style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Explorer
-                        le réseau complet →</a>
-                </div>
-                <div class="why-us-card">
-                    <div class="why-us-icon">🛡️</div>
-                    <h3>Propriété à 100% des Masters</h3>
-                    <p>Vous gardez la propriété exclusive de vos masters, de vos œuvres et de vos droits d'auteur à vie.
+            <!-- MODAL ANNONCE OUVERTURE 1ER JANVIER 2027 -->
+            <div id="closed-notice-overlay" role="dialog" hidden aria-modal="true" aria-labelledby="closed-notice-title"
+                style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); align-items: center; justify-content: center; padding: 1.5rem;">
+                <div
+                    style="background: linear-gradient(140deg, var(--container1), var(--container3)); border: 2px solid var(--rose); border-radius: 36px; padding: 2.5rem 2rem; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; align-items: center; gap: 1.2rem; animation: popupAnim 0.3s ease-out forwards;">
+                    <span style="font-size: 3rem; line-height: 1;">🚀</span>
+                    <h2 id="closed-notice-title"
+                        style="color: var(--rose); font-size: 1.7rem; font-weight: 800; margin: 0;">Tout est prêt pour
+                        le
+                        lancement !</h2>
+                    <p style="color: var(--text-secondary); font-size: 1rem; line-height: 1.6; margin: 0;">
+                        La nouvelle plateforme <strong>Morgann Music CP</strong> est finalisée et opérationnelle. <br>
+                        L'ouverture officielle des inscriptions et de la distribution aura lieu le <strong>1er janvier
+                            2027</strong> !
                     </p>
-                    <a href="/cgu.html"
-                        style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Voir
-                        nos engagements légaux →</a>
-                </div>
-                <div class="why-us-card">
-                    <div class="why-us-icon">🤝</div>
-                    <h3>Support Artiste en France</h3>
-                    <p>Une équipe réactive basée en France qui valide vos sorties sous 24h à 48h et traite vos demandes
-                        techniques rapidement.</p>
-                    <a href="/contact.html"
-                        style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Poser
-                        une question au support →</a>
+                    <button id="close-notice-btn" class="cta-button"
+                        style="width: 100%; max-width: 220px; margin-top: 0.5rem; cursor: pointer; border: none; font-size: 1rem;">
+                        Explorer le site
+                    </button>
                 </div>
             </div>
-            <div class="why-us-action">
-                <a href="/pourquoi-nous.html" class="hero-cta-secondary"
-                    title="Lire notre comparatif avec TuneCore et DistroKid">Découvrir notre alternative
-                    française à DistroKid et TuneCore</a>
-            </div>
-        </section>
 
-        <!-- STANDARDS AUDIO (INFORMATION ET TRANSACTION) -->
-        <section class="feature-cards-section">
-            <h2>Les formats audio haute définition pour les artistes exigeants</h2>
-            <div class="feature-cards-grid">
-                <article class="feature-card" data-nosnippet>
-                    <div class="feature-card-image">
-                        <a href="/distribution.html" title="Guide Dolby Atmos">
-                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/1.webp"
-                                alt="Distribution de fichier audio compatible Dolby Atmos" width="120" height="120"
-                                draggable="false">
+            <script>
+                /* Popup d'annonce : affiché UNE SEULE FOIS par navigateur, et supprimé
+                   définitivement le 1er janvier 2027 à 10h00 (heure de Paris). */
+                (function () {
+                    const OPEN_AT = new Date("2027-01-01T10:00:00+01:00").getTime();
+                    const KEY = "mmcp-notice-accueil-v1";
+                    const overlay = document.getElementById("closed-notice-overlay");
+                    const closeBtn = document.getElementById("close-notice-btn");
+                    if (!overlay) return;
+
+                    function retirer() { overlay.remove(); }
+                    function dejaVu() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+                    function marquerVu() { try { localStorage.setItem(KEY, "1"); } catch (e) { } }
+
+                    if (Date.now() >= OPEN_AT || dejaVu()) { retirer(); return; }
+
+                    overlay.hidden = false;
+                    overlay.style.display = "flex";
+                    marquerVu(); // vu dès l'affichage : plus de popup à l'actualisation ni au retour sur le site
+
+                    if (closeBtn) closeBtn.addEventListener("click", retirer);
+
+                    // Si la page reste ouverte jusqu'à l'ouverture, on retire le popup à 10h00
+                    const reste = OPEN_AT - Date.now();
+                    if (reste > 0 && reste < 2147483647) setTimeout(retirer, reste);
+                })();
+            </script>
+
+            <style>
+                @keyframes popupAnim {
+                    from {
+                        opacity: 0;
+                        transform: scale(0.85) translateY(20px);
+                    }
+
+                    to {
+                        opacity: 1;
+                        transform: scale(1) translateY(0);
+                    }
+                }
+            </style>
+
+            <!-- HERO SECTION -->
+            <header class="hero-section">
+                <div class="hero-content">
+                    <h1 class="banner-title">
+                        <a href="/" title="Retour à l'accueil">
+                            <img src="/assets/img/icons/mmcp-txt-800.webp"
+                                srcset="/assets/img/icons/mmcp-txt-800.webp 800w, /assets/img/icons/mmcp-txt-1600.webp 1600w"
+                                sizes="(max-width: 828px) 90vw, 780px" fetchpriority="high" alt="Morgann Music CP"
+                                class="banner-img" width="800" height="121" draggable="false">
+                        </a>
+                    </h1>
+                    <p class="banner-subtitle">Comment mettre sa musique sur Spotify, Apple Music et Deezer ?</p>
+                    <p class="hero-description">
+                        Propulsez votre carrière avec Morgann Music CP, <strong>distributeur musique
+                            indépendant</strong>
+                        français.
+                        Diffusez vos morceaux en illimité sur <a href="/plateformes.html"
+                            title="Liste des plateformes de streaming musical partenaire"
+                            style="color: var(--rose); font-weight: 600;">478 plateformes de streaming</a>
+                        réparties dans <a href="/pays.html" style="color: var(--rose); font-weight: 600;"
+                            title="Liste des pays couverts par la distribution">251 pays</a>. Gardez le contrôle total
+                        avec
+                        nos services de <a href="/distribution.html"
+                            style="color: var(--rose); font-weight: 600;">distribution audio HD</a> en <strong>Dolby
+                            Atmos</strong>,
+                        <strong>Lossless</strong> et <strong>Apple Digital Masters</strong>.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="/tarifs.html" class="cta-button"
+                            title="Consulter les tarifs de distribution musicale">Voir
+                            & comparer nos offres d'abonnement</a>
+
+                        <div class="hero-actions-secondary-group">
+                            <a href="/pourquoi-nous.html" class="hero-cta-secondary"
+                                title="Pourquoi choisir notre label et distributeur">Pourquoi Morgann Music CP ?</a>
+                            <a href="/distribution.html" class="hero-cta-secondary"
+                                title="Découvrir le fonctionnement de la distribution">Guide de distribution</a>
+                            <a href="/contact.html" class="hero-cta-secondary" title="Contacter le support">Nous
+                                contacter</a>
+                            <a href="/catalogue/index.html" class="hero-cta-secondary"
+                                title="Explorer le catalogue">Parcourir le catalogue</a>
+                        </div>
+                    </div>
+                    <div class="hero-stats">
+                        <a href="/pourquoi-nous.html" class="hero-stat-card" style="text-decoration: none;">
+                            <p class="hero-stat-value">100%</p>
+                            <p>Royalties conservées</p>
+                        </a>
+                        <a href="/tarifs.html" class="hero-stat-card" style="text-decoration: none;">
+                            <p class="hero-stat-value">0€</p>
+                            <p>Commission cachée</p>
+                        </a>
+                        <a href="/pourquoi-nous.html" class="hero-stat-card" style="text-decoration: none;">
+                            <p class="hero-stat-value">🇫🇷 100%</p>
+                            <p>Label & Distributeur Français</p>
                         </a>
                     </div>
-                    <h3>Distribution Dolby Atmos</h3>
-                    <p>Proposez une expérience sonore immersive à 360° sur Apple Music, Tidal et Amazon Music sans
-                        surcoût.</p>
-                    <a href="/distribution.html" class="hero-cta-secondary" style="margin-top: auto;"
-                        title="En savoir plus sur Dolby Atmos">En savoir plus</a>
-                </article>
-                <article class="feature-card" data-nosnippet>
-                    <div class="feature-card-image">
-                        <a href="/distribution.html" title="Guide Apple Digital Master">
-                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/2.webp"
-                                alt="Mastering et encodage Apple Digital Master" width="120" height="120"
-                                draggable="false">
-                        </a>
+                </div>
+
+            </header>
+
+            <!-- SECTION PLATEFORMES -->
+            <section class="platforms-section">
+                <span class="managed-media-pill">Réseau de Distribution Mondiale</span>
+                <h2>Sur quelles plateformes de streaming publier sa musique ?</h2>
+                <p>Atteignez des millions d'auditeurs. Nous livrons votre catalogue sur <a href="/plateformes.html"
+                        style="color: var(--rose); font-weight: 600;"
+                        title="Découvrez l'ensemble des plateformes streaming audio">478 plateformes de streaming et de
+                        téléchargement</a> (Spotify, Apple Music, TikTok, Amazon Music, Deezer, YouTube Music) situées
+                    dans
+                    <a href="/pays.html" style="color: var(--rose); font-weight: 600;"
+                        title="Découvrir la couverture géographique internationale">251 pays</a>.
+                </p>
+
+                <div class="marquee" aria-hidden="true" data-nosnippet>
+                    <div class="marquee-track" id="marquee1"></div>
+                </div>
+
+                <div class="marquee reverse" aria-hidden="true" data-nosnippet>
+                    <div class="marquee-track" id="marquee2"></div>
+                </div>
+
+                <div style="margin-top: 1.5rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+                    <a href="/plateformes.html" class="hero-cta-secondary" title="Consulter toutes les plateformes">Voir
+                        toutes les plateformes (478)</a>
+                    <a href="/pays.html" class="hero-cta-secondary" title="Voir les pays desservis">Voir la carte des
+                        pays
+                        (251)</a>
+                </div>
+            </section>
+
+            <!-- POURQUOI NOUS (INFORMATION ET COMPARATIF) -->
+            <section class="why-us-section">
+                <h2>Pourquoi choisir Morgann Music CP comme distributeur musique indépendant ?</h2>
+                <p class="section-intro">La force opérationnelle d'un label indépendant combinée à la liberté totale
+                    pour
+                    l'artiste autoproduit.</p>
+                <div class="why-us-grid">
+                    <div class="why-us-card">
+                        <div class="why-us-icon">💰</div>
+                        <h3>Revenus et Royalties Intégraux</h3>
+                        <p>Chaque euro généré par vos écoutes vous revient. Aucune commission sur vos revenus : vous ne
+                            payez
+                            qu'un abonnement mensuel fixe.</p>
+                        <a href="/tarifs.html"
+                            style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Consulter
+                            les formules sans commission →</a>
                     </div>
-                    <h3>Apple Digital Master</h3>
-                    <p>Faites agréer vos fichiers audio haute résolution (Lossless 24-bit) directement sur la boutique
-                        Apple.</p>
-                    <a href="/distribution.html" class="hero-cta-secondary" style="margin-top: auto;"
-                        title="En savoir plus sur Apple Digital Master">En savoir plus</a>
-                </article>
-                <article class="feature-card" data-nosnippet>
-                    <div class="feature-card-image">
-                        <a href="/distribution.html" title="Guide Pochettes Animées">
-                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/3.webp"
-                                alt="Création et intégration de pochettes animées Apple Music Motion Artwork"
+                    <div class="why-us-card">
+                        <div class="why-us-icon">⚡</div>
+                        <h3>Couverture Globale et Rapide</h3>
+                        <p>Votre son est distribué sur 478 plateformes de streaming et de téléchargement, dans 251 pays.
+                        </p>
+                        <a href="/plateformes.html"
+                            style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Explorer
+                            le réseau complet →</a>
+                    </div>
+                    <div class="why-us-card">
+                        <div class="why-us-icon">🛡️</div>
+                        <h3>Propriété à 100% des Masters</h3>
+                        <p>Vous gardez la propriété exclusive de vos masters, de vos œuvres et de vos droits d'auteur à
+                            vie.
+                        </p>
+                        <a href="/cgu.html"
+                            style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Voir
+                            nos engagements légaux →</a>
+                    </div>
+                    <div class="why-us-card">
+                        <div class="why-us-icon">🤝</div>
+                        <h3>Support Artiste en France</h3>
+                        <p>Une équipe réactive basée en France qui valide vos sorties sous 24h à 48h et traite vos
+                            demandes
+                            techniques rapidement.</p>
+                        <a href="/contact.html"
+                            style="color: var(--rose); font-weight: 600; font-size: 0.85rem; text-decoration: underline;">Poser
+                            une question au support →</a>
+                    </div>
+                </div>
+                <div class="why-us-action">
+                    <a href="/pourquoi-nous.html" class="hero-cta-secondary"
+                        title="Lire notre comparatif avec TuneCore et DistroKid">Découvrir notre alternative
+                        française à DistroKid et TuneCore</a>
+                </div>
+            </section>
+
+            <!-- STANDARDS AUDIO (INFORMATION ET TRANSACTION) -->
+            <section class="feature-cards-section">
+                <h2>Les formats audio haute définition pour les artistes exigeants</h2>
+                <div class="feature-cards-grid">
+                    <article class="feature-card" data-nosnippet>
+                        <div class="feature-card-image">
+                            <a href="/distribution.html" title="Guide Dolby Atmos">
+                                <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/1.webp"
+                                    alt="Distribution de fichier audio compatible Dolby Atmos" width="120" height="120"
+                                    draggable="false">
+                            </a>
+                        </div>
+                        <h3>Distribution Dolby Atmos</h3>
+                        <p>Proposez une expérience sonore immersive à 360° sur Apple Music, Tidal et Amazon Music sans
+                            surcoût.</p>
+                        <a href="/distribution.html" class="hero-cta-secondary" style="margin-top: auto;"
+                            title="En savoir plus sur Dolby Atmos">En savoir plus</a>
+                    </article>
+                    <article class="feature-card" data-nosnippet>
+                        <div class="feature-card-image">
+                            <a href="/distribution.html" title="Guide Apple Digital Master">
+                                <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/2.webp"
+                                    alt="Mastering et encodage Apple Digital Master" width="120" height="120"
+                                    draggable="false">
+                            </a>
+                        </div>
+                        <h3>Apple Digital Master</h3>
+                        <p>Faites agréer vos fichiers audio haute résolution (Lossless 24-bit) directement sur la
+                            boutique
+                            Apple.</p>
+                        <a href="/distribution.html" class="hero-cta-secondary" style="margin-top: auto;"
+                            title="En savoir plus sur Apple Digital Master">En savoir plus</a>
+                    </article>
+                    <article class="feature-card" data-nosnippet>
+                        <div class="feature-card-image">
+                            <a href="/distribution.html" title="Guide Pochettes Animées">
+                                <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/3.webp"
+                                    alt="Création et intégration de pochettes animées Apple Music Motion Artwork"
+                                    width="120" height="120" draggable="false">
+                            </a>
+                        </div>
+                        <h3>Pochettes Animées (Motion Artwork)</h3>
+                        <p>Captez l'attention sur les smartphones avec l'intégration de graphismes animés sur votre
+                            profil
+                            d'écoute.</p>
+                        <a href="/distribution.html" class="hero-cta-secondary" style="margin-top: auto;"
+                            title="En savoir plus sur le Motion Artwork">En savoir plus</a>
+                    </article>
+                    <article class="feature-card" data-nosnippet>
+                        <div class="feature-card-image">
+                            <a href="/distribution.html" title="Distribution vidéo">
+                                <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/4.webp"
+                                    alt="Service de monétisation et distribution vidéo de clips musicaux" width="120"
+                                    height="120" draggable="false">
+                            </a>
+                        </div>
+                        <h3>Distribution Vidéo & Clips</h3>
+                        <p>Monétisez prochainement vos clips musicaux officiels sur Vevo, Apple Music et les TV
+                            connectées.
+                        </p>
+                        <span class="soon-badge">Prochainement</span>
+                    </article>
+                </div>
+            </section>
+
+            <!-- MANAGED MEDIA -->
+            <section class="managed-media-section">
+                <div class="managed-media-header">
+                    <span class="managed-media-pill">Innovation Sacem & Royalties</span>
+                    <h2>Managed Media : Comment toucher des royalties dans les magasins et bars ?</h2>
+                    <p>Ne vous limitez pas au streaming en ligne. Grâce au Managed Media, votre musique est diffusée
+                        dans
+                        des enseignes physiques (boutiques, hôtels, restaurants, salles de sport) pour générer des
+                        revenus
+                        additionnels automatiques.</p>
+                </div>
+                <div class="managed-media-grid">
+                    <article class="managed-media-card">
+                        <div class="managed-media-icon">🏙️</div>
+                        <h3>Diffusion In-Store Globale</h3>
+                        <p>Mettez votre musique en rotation dans des milliers de lieux publics à fort passage en France
+                            et à
+                            l'international.</p>
+                    </article>
+                    <article class="managed-media-card">
+                        <div class="managed-media-icon">📈</div>
+                        <h3>Revenus Complémentaires</h3>
+                        <p>Recevez des droits d'exécution publique à chaque fois que votre morceau passe dans un
+                            établissement partenaire.</p>
+                    </article>
+                    <article class="managed-media-card">
+                        <div class="managed-media-icon">⚡</div>
+                        <h3>Option Simple à Activer</h3>
+                        <p>Cochez simplement la case "Managed Media" au moment du téléversement de votre projet sur le
+                            portail.</p>
+                    </article>
+                </div>
+                <div style="text-align: center; margin-top: 1.5rem;">
+                    <a href="/distribution.html" class="hero-cta-secondary"
+                        title="En savoir plus sur le Managed Media">Découvrir toutes les options de distribution</a>
+                </div>
+            </section>
+
+            <!-- COULISSES / FAQ TECHNIQUE (INFORMATIF ET ENGAGEANT) -->
+            <section class="behind-scenes-section">
+                <div class="behind-scenes-header">
+                    <span class="behind-scenes-pill">Service Client & Support Technique</span>
+                    <h2>Que fait notre équipe pour éviter le rejet de votre musique ?</h2>
+                    <p>Les erreurs de pochette ou de format audio sont la cause N°1 des rejets sur Spotify et Apple
+                        Music.
+                        Voici nos interventions gratuites :</p>
+                </div>
+                <div class="behind-scenes-grid">
+                    <article class="behind-scenes-card">
+                        <div class="behind-scenes-icon">🎨</div>
+                        <h3>Ajustement Gratuit des Pochettes</h3>
+                        <p>Format d'image non conforme ? Nous redimensionnons et adaptons votre artwork au standard
+                            3000x3000px sans bloquer la sortie.</p>
+                    </article>
+                    <article class="behind-scenes-card">
+                        <div class="behind-scenes-icon">✨</div>
+                        <h3>Vérification des Motion Artworks</h3>
+                        <p>Encodage technique poussé pour garantir un affichage fluide de vos pochettes animées sur iOS
+                            et
+                            Android.</p>
+                    </article>
+                    <article class="behind-scenes-card">
+                        <div class="behind-scenes-icon">🎧</div>
+                        <h3>Nettoyage du Master Audio</h3>
+                        <p>Analyse de la saturation (clipping) et ajustement des taux d'échantillonnage de vos fichiers
+                            WAV
+                            avant distribution.</p>
+                    </article>
+                    <article class="behind-scenes-card">
+                        <div class="behind-scenes-icon">📝</div>
+                        <h3>Contrôle des Métadonnées & Featurings</h3>
+                        <p>Vérification des noms d'artistes, compositeurs et invités pour éliminer les erreurs de
+                            doublons
+                            sur les profils artistes.</p>
+                    </article>
+                    <article class="behind-scenes-card">
+                        <div class="behind-scenes-icon">🔍</div>
+                        <h3>Référencement SEO Google pour Artistes</h3>
+                        <p>Attribution automatique de données structurées pour vous aider à obtenir un Knowledge Panel
+                            Google d'artiste officiel.</p>
+                    </article>
+                    <article class="behind-scenes-card">
+                        <div class="behind-scenes-icon">🌐</div>
+                        <h3>Génération ISRC & UPC Gratuite</h3>
+                        <p>Attribution immédiate des codes identifiants universels nécessaires pour percevoir vos droits
+                            d'auteur à l'échelle mondiale.</p>
+                    </article>
+                </div>
+                <div style="text-align: center; margin-top: 1.5rem;">
+                    <a href="/support/index.html" class="hero-cta-secondary" title="Centre d'aide et support">Accéder au
+                        Centre d'Aide & Support Client</a>
+                </div>
+            </section>
+
+            <!-- INTENTION NAVIGATIONNELLE ET TRANSACTIONNELLE (JEUNES ARTISTES) -->
+            <section class="future-legende-section">
+                <div class="future-legende-container">
+                    <div class="future-legende-content">
+                        <span class="hero-panel-badge">Distribution musique moins de 18 ans</span>
+                        <h2>Offre Future Légende : Le distributeur musique idéal pour les mineurs</h2>
+                        <p>Tu as moins de 18 ans et tu veux sortir tes premiers singles ou albums ? L'offre
+                            <strong>Future
+                                Légende</strong> te permet de distribuer ta musique en gardant 100% de tes royalties,
+                            avec
+                            codes
+                            ISRC &amp; UPC gratuits et accompagnement de ton profil d'artiste, pour seulement
+                            <strong>0,99€/mois</strong>. Vérification d'identité et accord parental obligatoires.
+                        </p>
+                        <a href="/mmcp-futurelegende.html" class="cta-button"
+                            title="Découvrir l'abonnement musique pour mineurs Future Légende">Souscrire au Plan Future
+                            Légende (-18 ans)</a>
+                    </div>
+                </div>
+            </section>
+
+            <!-- OUTILS & CERTIFICATIONS -->
+            <section class="extra-features-section">
+                <div class="feature-cards-grid extra-grid">
+                    <article class="feature-card color-logo" data-nosnippet>
+                        <div class="feature-card-image">
+                            <img loading="lazy" decoding="async"
+                                src="/assets/img/fonctionnalitées/applemusicforartist.webp"
+                                alt="Validation et certification de profil Apple Music for Artists et Spotify for Artists"
                                 width="120" height="120" draggable="false">
-                        </a>
-                    </div>
-                    <h3>Pochettes Animées (Motion Artwork)</h3>
-                    <p>Captez l'attention sur les smartphones avec l'intégration de graphismes animés sur votre profil
-                        d'écoute.</p>
-                    <a href="/distribution.html" class="hero-cta-secondary" style="margin-top: auto;"
-                        title="En savoir plus sur le Motion Artwork">En savoir plus</a>
-                </article>
-                <article class="feature-card" data-nosnippet>
-                    <div class="feature-card-image">
-                        <a href="/distribution.html" title="Distribution vidéo">
-                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/4.webp"
-                                alt="Service de monétisation et distribution vidéo de clips musicaux" width="120"
-                                height="120" draggable="false">
-                        </a>
-                    </div>
-                    <h3>Distribution Vidéo & Clips</h3>
-                    <p>Monétisez prochainement vos clips musicaux officiels sur Vevo, Apple Music et les TV connectées.
-                    </p>
-                    <span class="soon-badge">Prochainement</span>
-                </article>
-            </div>
-        </section>
-
-        <!-- MANAGED MEDIA -->
-        <section class="managed-media-section">
-            <div class="managed-media-header">
-                <span class="managed-media-pill">Innovation Sacem & Royalties</span>
-                <h2>Managed Media : Comment toucher des royalties dans les magasins et bars ?</h2>
-                <p>Ne vous limitez pas au streaming en ligne. Grâce au Managed Media, votre musique est diffusée dans
-                    des enseignes physiques (boutiques, hôtels, restaurants, salles de sport) pour générer des revenus
-                    additionnels automatiques.</p>
-            </div>
-            <div class="managed-media-grid">
-                <article class="managed-media-card">
-                    <div class="managed-media-icon">🏙️</div>
-                    <h3>Diffusion In-Store Globale</h3>
-                    <p>Mettez votre musique en rotation dans des milliers de lieux publics à fort passage en France et à
-                        l'international.</p>
-                </article>
-                <article class="managed-media-card">
-                    <div class="managed-media-icon">📈</div>
-                    <h3>Revenus Complémentaires</h3>
-                    <p>Recevez des droits d'exécution publique à chaque fois que votre morceau passe dans un
-                        établissement partenaire.</p>
-                </article>
-                <article class="managed-media-card">
-                    <div class="managed-media-icon">⚡</div>
-                    <h3>Option Simple à Activer</h3>
-                    <p>Cochez simplement la case "Managed Media" au moment du téléversement de votre projet sur le
-                        portail.</p>
-                </article>
-            </div>
-            <div style="text-align: center; margin-top: 1.5rem;">
-                <a href="/distribution.html" class="hero-cta-secondary"
-                    title="En savoir plus sur le Managed Media">Découvrir toutes les options de distribution</a>
-            </div>
-        </section>
-
-        <!-- COULISSES / FAQ TECHNIQUE (INFORMATIF ET ENGAGEANT) -->
-        <section class="behind-scenes-section">
-            <div class="behind-scenes-header">
-                <span class="behind-scenes-pill">Service Client & Support Technique</span>
-                <h2>Que fait notre équipe pour éviter le rejet de votre musique ?</h2>
-                <p>Les erreurs de pochette ou de format audio sont la cause N°1 des rejets sur Spotify et Apple Music.
-                    Voici nos interventions gratuites :</p>
-            </div>
-            <div class="behind-scenes-grid">
-                <article class="behind-scenes-card">
-                    <div class="behind-scenes-icon">🎨</div>
-                    <h3>Ajustement Gratuit des Pochettes</h3>
-                    <p>Format d'image non conforme ? Nous redimensionnons et adaptons votre artwork au standard
-                        3000x3000px sans bloquer la sortie.</p>
-                </article>
-                <article class="behind-scenes-card">
-                    <div class="behind-scenes-icon">✨</div>
-                    <h3>Vérification des Motion Artworks</h3>
-                    <p>Encodage technique poussé pour garantir un affichage fluide de vos pochettes animées sur iOS et
-                        Android.</p>
-                </article>
-                <article class="behind-scenes-card">
-                    <div class="behind-scenes-icon">🎧</div>
-                    <h3>Nettoyage du Master Audio</h3>
-                    <p>Analyse de la saturation (clipping) et ajustement des taux d'échantillonnage de vos fichiers WAV
-                        avant distribution.</p>
-                </article>
-                <article class="behind-scenes-card">
-                    <div class="behind-scenes-icon">📝</div>
-                    <h3>Contrôle des Métadonnées & Featurings</h3>
-                    <p>Vérification des noms d'artistes, compositeurs et invités pour éliminer les erreurs de doublons
-                        sur les profils artistes.</p>
-                </article>
-                <article class="behind-scenes-card">
-                    <div class="behind-scenes-icon">🔍</div>
-                    <h3>Référencement SEO Google pour Artistes</h3>
-                    <p>Attribution automatique de données structurées pour vous aider à obtenir un Knowledge Panel
-                        Google d'artiste officiel.</p>
-                </article>
-                <article class="behind-scenes-card">
-                    <div class="behind-scenes-icon">🌐</div>
-                    <h3>Génération ISRC & UPC Gratuite</h3>
-                    <p>Attribution immédiate des codes identifiants universels nécessaires pour percevoir vos droits
-                        d'auteur à l'échelle mondiale.</p>
-                </article>
-            </div>
-            <div style="text-align: center; margin-top: 1.5rem;">
-                <a href="/support/index.html" class="hero-cta-secondary" title="Centre d'aide et support">Accéder au
-                    Centre d'Aide & Support Client</a>
-            </div>
-        </section>
-
-        <!-- INTENTION NAVIGATIONNELLE ET TRANSACTIONNELLE (JEUNES ARTISTES) -->
-        <section class="future-legende-section">
-            <div class="future-legende-container">
-                <div class="future-legende-content">
-                    <span class="hero-panel-badge">Distribution musique moins de 18 ans</span>
-                    <h2>Offre Future Légende : Le distributeur musique idéal pour les mineurs</h2>
-                    <p>Tu as moins de 18 ans et tu veux sortir tes premiers singles ou albums ? L'offre <strong>Future
-                            Légende</strong> te permet de distribuer ta musique en gardant 100% de tes royalties, avec
-                        codes
-                        ISRC &amp; UPC gratuits et accompagnement de ton profil d'artiste, pour seulement
-                        <strong>0,99€/mois</strong>. Vérification d'identité et accord parental obligatoires.
-                    </p>
-                    <a href="/mmcp-futurelegende.html" class="cta-button"
-                        title="Découvrir l'abonnement musique pour mineurs Future Légende">Souscrire au Plan Future
-                        Légende (-18 ans)</a>
+                        </div>
+                        <h3>Profils Spotify & Apple Certifiés</h3>
+                        <p>Des articles fait par Morgann Music CP pour vous accompagner dans cette étape de votre
+                            carrière.
+                        </p>
+                        <a href="/support/index.html" class="hero-cta-secondary" style="margin-top: auto;"
+                            title="Guide de certification d'artiste">Comment valider son profil</a>
+                    </article>
+                    <article class="feature-card color-logo" data-nosnippet>
+                        <div class="feature-card-image">
+                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/ytmusic-oac-opt.webp"
+                                alt="Obtenir une Chaîne d'Artiste Officielle YouTube OAC" width="120" height="120"
+                                draggable="false">
+                        </div>
+                        <h3>Chaîne d'Artiste Officielle YouTube (OAC)</h3>
+                        <p>Regroupez vos clips, vos sons automatiques Topic et vos abonnés sous une seule et même chaîne
+                            YouTube officielle.</p>
+                        <a href="/support/index.html" class="hero-cta-secondary" style="margin-top: auto;"
+                            title="Guide YouTube OAC">Demander une chaîne OAC</a>
+                    </article>
+                    <article class="feature-card color-logo" data-nosnippet>
+                        <div class="feature-card-image">
+                            <a href="/litual.html" title="Accéder à Litual AI">
+                                <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/litual.webp"
+                                    alt="Assistant intelligent pour musiciens et artistes Litual AI" width="120"
+                                    height="120" draggable="false">
+                            </a>
+                        </div>
+                        <h3>Conseil en Promotion avec Litual AI</h3>
+                        <p>Interrogez notre IA pour structurer votre plan médias, rédiger vos pitchs pour playlists et
+                            fixer
+                            vos dates de sortie.</p>
+                        <a href="/litual.html" class="hero-cta-secondary" style="margin-top: auto;"
+                            title="Découvrir l'IA pour musiciens">Découvrir Litual AI</a>
+                    </article>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <!-- OUTILS & CERTIFICATIONS -->
-        <section class="extra-features-section">
-            <div class="feature-cards-grid extra-grid">
-                <article class="feature-card color-logo" data-nosnippet>
-                    <div class="feature-card-image">
-                        <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/applemusicforartist.webp"
-                            alt="Validation et certification de profil Apple Music for Artists et Spotify for Artists"
-                            width="120" height="120" draggable="false">
+            <!-- TIMELINE (INFORMATIF : ETAPES PAS A PAS) -->
+            <section class="timeline-section">
+                <h2>Comment distribuer sa musique sur les plateformes en 4 étapes ?</h2>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <h3>1. Téléversement de votre projet musical</h3>
+                            <p>Créez votre compte sur <a href="/account.html"
+                                    style="color: var(--rose); font-weight: 600;">votre espace dédié</a>, importez vos
+                                fichiers audio haute qualité (WAV 16 ou 24 bits), votre cover 3000x3000px et les crédits
+                                de
+                                la chanson.</p>
+                        </div>
                     </div>
-                    <h3>Profils Spotify & Apple Certifiés</h3>
-                    <p>Des articles fait par Morgann Music CP pour vous accompagner dans cette étape de votre carrière.
-                    </p>
-                    <a href="/support/index.html" class="hero-cta-secondary" style="margin-top: auto;"
-                        title="Guide de certification d'artiste">Comment valider son profil</a>
-                </article>
-                <article class="feature-card color-logo" data-nosnippet>
-                    <div class="feature-card-image">
-                        <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/ytmusic-oac-opt.webp"
-                            alt="Obtenir une Chaîne d'Artiste Officielle YouTube OAC" width="120" height="120"
-                            draggable="false">
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <h3>2. Contrôle qualité et validation express</h3>
+                            <p>Nos modérateurs vérifient les métadonnées et la qualité du fichier sous 24 à 48 heures
+                                pour
+                                éviter tout rejet des stores.</p>
+                        </div>
                     </div>
-                    <h3>Chaîne d'Artiste Officielle YouTube (OAC)</h3>
-                    <p>Regroupez vos clips, vos sons automatiques Topic et vos abonnés sous une seule et même chaîne
-                        YouTube officielle.</p>
-                    <a href="/support/index.html" class="hero-cta-secondary" style="margin-top: auto;"
-                        title="Guide YouTube OAC">Demander une chaîne OAC</a>
-                </article>
-                <article class="feature-card color-logo" data-nosnippet>
-                    <div class="feature-card-image">
-                        <a href="/litual.html" title="Accéder à Litual AI">
-                            <img loading="lazy" decoding="async" src="/assets/img/fonctionnalitées/litual.webp"
-                                alt="Assistant intelligent pour musiciens et artistes Litual AI" width="120"
-                                height="120" draggable="false">
-                        </a>
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <h3>3. Distribution mondiale automatique</h3>
+                            <p>Votre titre est envoyé instantanément aux <a href="/plateformes.html"
+                                    style="color: var(--rose); font-weight: 600;">478 plateformes de streaming</a>
+                                (Spotify,
+                                Deezer, Apple Music, TikTok, Amazon, YouTube).</p>
+                        </div>
                     </div>
-                    <h3>Conseil en Promotion avec Litual AI</h3>
-                    <p>Interrogez notre IA pour structurer votre plan médias, rédiger vos pitchs pour playlists et fixer
-                        vos dates de sortie.</p>
-                    <a href="/litual.html" class="hero-cta-secondary" style="margin-top: auto;"
-                        title="Découvrir l'IA pour musiciens">Découvrir Litual AI</a>
-                </article>
-            </div>
-        </section>
-
-        <!-- TIMELINE (INFORMATIF : ETAPES PAS A PAS) -->
-        <section class="timeline-section">
-            <h2>Comment distribuer sa musique sur les plateformes en 4 étapes ?</h2>
-            <div class="timeline">
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                        <h3>1. Téléversement de votre projet musical</h3>
-                        <p>Créez votre compte sur <a href="/account.html"
-                                style="color: var(--rose); font-weight: 600;">votre espace dédié</a>, importez vos
-                            fichiers audio haute qualité (WAV 16 ou 24 bits), votre cover 3000x3000px et les crédits de
-                            la chanson.</p>
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <h3>4. Encaissement de 100% de vos royalties</h3>
+                            <p>Suivez vos statistiques d'écoute jour par jour et retirez vos revenus directement vers
+                                votre
+                                compte bancaire sans aucune commission.</p>
+                        </div>
                     </div>
                 </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                        <h3>2. Contrôle qualité et validation express</h3>
-                        <p>Nos modérateurs vérifient les métadonnées et la qualité du fichier sous 24 à 48 heures pour
-                            éviter tout rejet des stores.</p>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                        <h3>3. Distribution mondiale automatique</h3>
-                        <p>Votre titre est envoyé instantanément aux <a href="/plateformes.html"
-                                style="color: var(--rose); font-weight: 600;">478 plateformes de streaming</a> (Spotify,
-                            Deezer, Apple Music, TikTok, Amazon, YouTube).</p>
-                    </div>
-                </div>
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div class="timeline-content">
-                        <h3>4. Encaissement de 100% de vos royalties</h3>
-                        <p>Suivez vos statistiques d'écoute jour par jour et retirez vos revenus directement vers votre
-                            compte bancaire sans aucune commission.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </div>
-
-    <!-- TARIFS PREVIEW (TRANSACTIONNEL ET COMMERCIAL) -->
-    <section class="pricing-preview-section">
-        <h2>Des tarifs de distribution clairs, sans frais masqués</h2>
-        <p class="section-intro">
-            Plutôt qu'un paiement annuel, Morgann Music CP propose des
-            <strong>abonnements mensuels souples et sans engagement</strong>.
-        </p>
-        <div class="pricing-preview-grid">
-            <div class="pricing-card">
-                <span class="pricing-tag">Pour Démarrer Facilement</span>
-                <h3>Offre Starter</h3>
-                <div class="pricing-price">2,99€ <span>/mois</span></div>
-                <p>La formule idéale pour publier ses premiers titres en toute sérénité.</p>
-                <ul class="pricing-list">
-                    <li>1 artiste, distribution sur 478 plateformes</li>
-                    <li>Dolby Atmos &amp; Apple Digital Masters</li>
-                    <li>100% des royalties conservées</li>
-                    <li>Paiement mensuel sans engagement annuel</li>
-                </ul>
-                <a href="/tarifs.html" class="hero-cta-secondary" title="Voir l'offre Starter">Découvrir l'offre
-                    Starter</a>
-            </div>
-            <div class="pricing-card highlighted">
-                <span class="pricing-tag popular">Recommandé</span>
-                <h3>Offre Pro</h3>
-                <div class="pricing-price">3,99€ <span>/mois</span></div>
-                <p>Pour aller plus loin : 2 artistes et les outils de promotion.</p>
-                <ul class="pricing-list">
-                    <li>2 artistes, toutes les fonctionnalités Starter</li>
-                    <li>Accès illimité à <a href="/litual.html" style="color: inherit; font-weight: bold;">Litual AI</a>
-                    </li>
-                    <li>Drive personnel, LyricFind &amp; paroles synchronisées</li>
-                    <li>Option Managed Media (In-Store)</li>
-                </ul>
-                <a href="/tarifs.html" class="cta-button" title="Voir l'offre Pro">Découvrir l'offre Pro</a>
-            </div>
-            <div class="pricing-card">
-                <span class="pricing-tag">Pour Labels &amp; Producteurs</span>
-                <h3>Marque Blanche Label</h3>
-                <div class="pricing-price">Bientôt disponible</div>
-                <p>Gérez plusieurs artistes sous votre propre nom de label indépendant.</p>
-                <ul class="pricing-list">
-                    <li>Paliers de 100, 500, 1000 artistes ou illimité</li>
-                    <li>Vos nom, logo et copyright de label</li>
-                    <li>Tableau de bord admin &amp; espace dédié pour vos artistes</li>
-                    <li>Versement des royalties depuis votre tableau de bord</li>
-                </ul>
-                <a href="/contact.html" class="hero-cta-secondary" title="Nous contacter à propos de l'offre Label">Nous
-                    contacter</a>
-            </div>
+            </section>
         </div>
-        <div style="text-align: center; margin-top: 2rem;">
-            <p style="margin-bottom: 1rem;">Moins de 18 ans ? Découvre l'offre <a href="/mmcp-futurelegende.html"
-                    style="color: var(--rose); font-weight: 600;">Future Légende</a> à 0,99€/mois.</p>
-            <a href="/tarifs.html" class="hero-cta-secondary" title="Voir tout le comparatif des prix">Voir le tableau
-                comparatif complet des tarifs</a>
-        </div>
-    </section>
-    <section class="ecosystem-section">
-        <div class="ecosystem-header">
-            <span class="managed-media-pill">Écosystème Morgann Music CP</span>
-            <h2>Vos outils pour partager, écouter et chanter votre musique</h2>
+
+        <!-- TARIFS PREVIEW (TRANSACTIONNEL ET COMMERCIAL) -->
+        <section class="pricing-preview-section">
+            <h2>Des tarifs de distribution clairs, sans frais masqués</h2>
             <p class="section-intro">
-                Tous vos titres distribués profitent automatiquement de nos trois services web gratuits, reliés entre
-                eux.
+                Plutôt qu'un paiement annuel, Morgann Music CP propose des
+                <strong>abonnements mensuels souples et sans engagement</strong>.
             </p>
-        </div>
-
-        <div class="ecosystem-grid">
-            <article class="ecosystem-card">
-                <a href="https://link.morgannmusic.uk" target="_blank" rel="noopener noreferrer" class="ios-icon-link"
-                    title="Ouvrir Morgann Music Link">
-                    <img loading="lazy" decoding="async" src="/assets/img/icons/link.webp" alt="Icône Morgann Music Link" class="ios-app-icon" width="96"
-                        height="96" draggable="false">
-                </a>
-                <h3>Morgann Music Link</h3>
-                <p>Des liens intelligents pour regrouper vos profils d'artiste et partager vos dernières sorties sur
-                    toutes les plateformes.</p>
-                <a href="https://link.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
-                    class="hero-cta-secondary">Ouvrir Link</a>
-            </article>
-
-            <article class="ecosystem-card">
-                <a href="https://play.morgannmusic.uk" target="_blank" rel="noopener noreferrer" class="ios-icon-link"
-                    title="Ouvrir Morgann Music Play">
-                    <img loading="lazy" decoding="async" src="/assets/img/icons/play.webp" alt="Icône Morgann Music Play" class="ios-app-icon" width="96"
-                        height="96" draggable="false">
-                </a>
-                <h3>Morgann Music Play</h3>
-                <p>Un lecteur web gratuit pour écouter les morceaux du catalogue directement depuis n'importe quel
-                    navigateur.</p>
-                <a href="https://play.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
-                    class="hero-cta-secondary">Ouvrir Play</a>
-            </article>
-
-            <article class="ecosystem-card">
-                <a href="https://lyrics.morgannmusic.uk" target="_blank" rel="noopener noreferrer" class="ios-icon-link"
-                    title="Ouvrir Morgann Music Lyrics">
-                    <img loading="lazy" decoding="async" src="/assets/img/icons/lyrics.webp" alt="Icône Morgann Music Lyrics" class="ios-app-icon"
-                        width="96" height="96" draggable="false">
-                </a>
-                <h3>Morgann Music Lyrics</h3>
-                <p>Textes officiels, crédits complets et paroles synchronisées avec mode Sing pour vos auditeurs.</p>
-                <a href="https://lyrics.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
-                    class="hero-cta-secondary">Ouvrir Lyrics</a>
-            </article>
-        </div>
-    </section>
-
-    <!-- LITUAL SECTION -->
-    <section class="litual-section">
-        <div class="litual-container">
-            <div class="litual-content">
-                <a href="/litual.html" title="Accéder à Litual AI">
-                    <img loading="lazy" decoding="async" src="/assets/img/litual/litual-logo.webp"
-                        alt="Intelligence artificielle pour la distribution musicale Litual AI" class="litual-logo"
-                        width="80" height="80" draggable="false">
-                </a>
-                <h2>Développez votre visibilité avec l'IA Litual AI</h2>
-                <p>Obtenez des recommandations concrètes pour maximiser l'impact de vos sorties musicales.
-                    Identifiez vos niches d'auditeurs, créez vos textes de présentation et planifiez vos campagnes
-                    de promotion sans budget marketing colossal.</p>
-                <a href="/litual.html" class="cta-button" style="width: auto; padding: 0.8rem 1.8rem;"
-                    title="Découvrir Litual AI">Découvrir Litual AI</a>
-            </div>
-        </div>
-    </section>
-
-    <!-- EXTENSION CHROME (NAVIGATION ET CONVERSION) -->
-    <section class="chrome-extension-section">
-        <div class="chrome-extension-container">
-            <div class="chrome-extension-content">
-                <a href="https://chromewebstore.google.com/detail/mmcp-connect/hbiihciodnloeamjnflfdokccdlopomf"
-                    target="_blank" rel="noopener noreferrer">
-                    <img loading="lazy" decoding="async" src="/assets/img/icons/accueil.webp" alt="Icône officielle de l'extension Chrome MMCP Connect"
-                        class="chrome-extension-logo" width="60" height="60" draggable="false">
-                </a>
-                <span class="hero-panel-badge">Outil Direct Artiste</span>
-                <h2>Extension Chrome Officielle MMCP Connect</h2>
-                <p>Suivez l'évolution de vos streams, consultez l'état de validation de vos morceaux et accédez à
-                    votre espace artiste en un clic depuis votre navigateur Web.</p>
-                <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;">
-                    <a href="https://chromewebstore.google.com/detail/mmcp-connect/hbiihciodnloeamjnflfdokccdlopomf"
-                        target="_blank" rel="noopener noreferrer" class="cta-button"
-                        title="Installer l'extension Chrome officielle MMCP Connect">Télécharger l'extension Chrome</a>
-                    <a href="/account.html" class="hero-cta-secondary" title="Accéder à son compte">Se connecter à son
-                        compte</a>
+            <div class="pricing-preview-grid">
+                <div class="pricing-card">
+                    <span class="pricing-tag">Pour Démarrer Facilement</span>
+                    <h3>Offre Starter</h3>
+                    <div class="pricing-price">2,99€ <span>/mois</span></div>
+                    <p>La formule idéale pour publier ses premiers titres en toute sérénité.</p>
+                    <ul class="pricing-list">
+                        <li>1 artiste, distribution sur 478 plateformes</li>
+                        <li>Dolby Atmos &amp; Apple Digital Masters</li>
+                        <li>100% des royalties conservées</li>
+                        <li>Paiement mensuel sans engagement annuel</li>
+                    </ul>
+                    <a href="/tarifs.html" class="hero-cta-secondary" title="Voir l'offre Starter">Découvrir l'offre
+                        Starter</a>
+                </div>
+                <div class="pricing-card highlighted">
+                    <span class="pricing-tag popular">Recommandé</span>
+                    <h3>Offre Pro</h3>
+                    <div class="pricing-price">3,99€ <span>/mois</span></div>
+                    <p>Pour aller plus loin : 2 artistes et les outils de promotion.</p>
+                    <ul class="pricing-list">
+                        <li>2 artistes, toutes les fonctionnalités Starter</li>
+                        <li>Accès illimité à <a href="/litual.html" style="color: inherit; font-weight: bold;">Litual
+                                AI</a>
+                        </li>
+                        <li>Drive personnel, LyricFind &amp; paroles synchronisées</li>
+                        <li>Option Managed Media (In-Store)</li>
+                    </ul>
+                    <a href="/tarifs.html" class="cta-button" title="Voir l'offre Pro">Découvrir l'offre Pro</a>
+                </div>
+                <div class="pricing-card">
+                    <span class="pricing-tag">Pour Labels &amp; Producteurs</span>
+                    <h3>Marque Blanche Label</h3>
+                    <div class="pricing-price">Bientôt disponible</div>
+                    <p>Gérez plusieurs artistes sous votre propre nom de label indépendant.</p>
+                    <ul class="pricing-list">
+                        <li>Paliers de 100, 500, 1000 artistes ou illimité</li>
+                        <li>Vos nom, logo et copyright de label</li>
+                        <li>Tableau de bord admin &amp; espace dédié pour vos artistes</li>
+                        <li>Versement des royalties depuis votre tableau de bord</li>
+                    </ul>
+                    <a href="/contact.html" class="hero-cta-secondary"
+                        title="Nous contacter à propos de l'offre Label">Nous
+                        contacter</a>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <!-- MAILLAGE INTERNE & ANCRES SÉMANTIQUES OPTIMISÉES -->
-    <section class="seo-funny-section">
-        <div class="seo-funny-container">
-            <p class="seo-tagline">Explorez toutes les pages et ressources du site :</p>
-            <div class="seo-pills-wrapper">
-                <a href="/pourquoi-nous.html" class="seo-pill" title="Comparatif avec DistroKid et TuneCore">Alternative
-                    française à DistroKid et TuneCore</a>
-                <a href="/mmcp-futurelegende.html" class="seo-pill"
-                    title="Distribution musicale pas chère pour mineurs">Distribution musique pas cher pour -18 ans</a>
-                <a href="/tarifs.html" class="seo-pill" title="Tarification sans réabonnement abusif">Garder sa musique
-                    en ligne sans frais cachés</a>
-                <a href="/pourquoi-nous.html" class="seo-pill" title="YouTube Content ID et monétisation">YouTube
-                    Content ID gratuit sans précompte</a>
-                <a href="/distribution.html" class="seo-pill"
-                    title="Mastering Spatial Audio et Dolby Atmos">Distribution Dolby Atmos & Audio Spatial offerte</a>
-                <a href="/litual.html" class="seo-pill" title="L'intelligence artificielle musicale Litual AI">Conseil
-                    musical par IA avec Litual AI</a>
-                <a href="/plateformes.html" class="seo-pill" title="Liste des 478 plateformes">Distribution Spotify,
-                    Apple, Deezer, TikTok</a>
-                <a href="/pays.html" class="seo-pill" title="Couverture de 251 pays">Distribution dans 251 pays à
-                    l'international</a>
-                <a href="/catalogue/index.html" class="seo-pill" title="Consulter le catalogue musical">Explorer notre
-                    catalogue musical</a>
-                <a href="/contact.html" class="seo-pill" title="Prendre contact avec l'équipe">Contacter l'équipe
-                    support</a>
-                <a href="/premiere.html" class="seo-pill" title="Lancer une avant-première">Organiser une Première</a>
-                <a href="/newsletter.html" class="seo-pill" title="Inscrire à la newsletter">S'abonner à la
-                    Newsletter</a>
-                <a href="/sitemap.html" class="seo-pill" title="Plan complet du site web">Consulter le plan du site
-                    complet</a>
+            <div style="text-align: center; margin-top: 2rem;">
+                <p style="margin-bottom: 1rem;">Moins de 18 ans ? Découvre l'offre <a href="/mmcp-futurelegende.html"
+                        style="color: var(--rose); font-weight: 600;">Future Légende</a> à 0,99€/mois.</p>
+                <a href="/tarifs.html" class="hero-cta-secondary" title="Voir tout le comparatif des prix">Voir le
+                    tableau
+                    comparatif complet des tarifs</a>
             </div>
-        </div>
-    </section>
+        </section>
+        <section class="ecosystem-section">
+            <div class="ecosystem-header">
+                <span class="managed-media-pill">Écosystème Morgann Music CP</span>
+                <h2>Vos outils pour partager, écouter et chanter votre musique</h2>
+                <p class="section-intro">
+                    Tous vos titres distribués profitent automatiquement de nos trois services web gratuits, reliés
+                    entre
+                    eux.
+                </p>
+            </div>
+
+            <div class="ecosystem-grid">
+                <article class="ecosystem-card">
+                    <a href="https://link.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
+                        class="ios-icon-link" title="Ouvrir Morgann Music Link">
+                        <img loading="lazy" decoding="async" src="/assets/img/icons/link.webp"
+                            alt="Icône Morgann Music Link" class="ios-app-icon" width="96" height="96"
+                            draggable="false">
+                    </a>
+                    <h3>Morgann Music Link</h3>
+                    <p>Des liens intelligents pour regrouper vos profils d'artiste et partager vos dernières sorties sur
+                        toutes les plateformes.</p>
+                    <a href="https://link.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
+                        class="hero-cta-secondary">Ouvrir Link</a>
+                </article>
+
+                <article class="ecosystem-card">
+                    <a href="https://play.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
+                        class="ios-icon-link" title="Ouvrir Morgann Music Play">
+                        <img loading="lazy" decoding="async" src="/assets/img/icons/play.webp"
+                            alt="Icône Morgann Music Play" class="ios-app-icon" width="96" height="96"
+                            draggable="false">
+                    </a>
+                    <h3>Morgann Music Play</h3>
+                    <p>Un lecteur web gratuit pour écouter les morceaux du catalogue directement depuis n'importe quel
+                        navigateur.</p>
+                    <a href="https://play.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
+                        class="hero-cta-secondary">Ouvrir Play</a>
+                </article>
+
+                <article class="ecosystem-card">
+                    <a href="https://lyrics.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
+                        class="ios-icon-link" title="Ouvrir Morgann Music Lyrics">
+                        <img loading="lazy" decoding="async" src="/assets/img/icons/lyrics.webp"
+                            alt="Icône Morgann Music Lyrics" class="ios-app-icon" width="96" height="96"
+                            draggable="false">
+                    </a>
+                    <h3>Morgann Music Lyrics</h3>
+                    <p>Textes officiels, crédits complets et paroles synchronisées avec mode Sing pour vos auditeurs.
+                    </p>
+                    <a href="https://lyrics.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
+                        class="hero-cta-secondary">Ouvrir Lyrics</a>
+                </article>
+            </div>
+        </section>
+
+        <!-- LITUAL SECTION -->
+        <section class="litual-section">
+            <div class="litual-container">
+                <div class="litual-content">
+                    <a href="/litual.html" title="Accéder à Litual AI">
+                        <img loading="lazy" decoding="async" src="/assets/img/litual/litual-logo.webp"
+                            alt="Intelligence artificielle pour la distribution musicale Litual AI" class="litual-logo"
+                            width="80" height="80" draggable="false">
+                    </a>
+                    <h2>Développez votre visibilité avec l'IA Litual AI</h2>
+                    <p>Obtenez des recommandations concrètes pour maximiser l'impact de vos sorties musicales.
+                        Identifiez vos niches d'auditeurs, créez vos textes de présentation et planifiez vos campagnes
+                        de promotion sans budget marketing colossal.</p>
+                    <a href="/litual.html" class="cta-button" style="width: auto; padding: 0.8rem 1.8rem;"
+                        title="Découvrir Litual AI">Découvrir Litual AI</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- EXTENSION CHROME (NAVIGATION ET CONVERSION) -->
+        <section class="chrome-extension-section">
+            <div class="chrome-extension-container">
+                <div class="chrome-extension-content">
+                    <a href="https://chromewebstore.google.com/detail/mmcp-connect/hbiihciodnloeamjnflfdokccdlopomf"
+                        target="_blank" rel="noopener noreferrer">
+                        <img loading="lazy" decoding="async" src="/assets/img/icons/accueil.webp"
+                            alt="Icône officielle de l'extension Chrome MMCP Connect" class="chrome-extension-logo"
+                            width="60" height="60" draggable="false">
+                    </a>
+                    <span class="hero-panel-badge">Outil Direct Artiste</span>
+                    <h2>Extension Chrome Officielle MMCP Connect</h2>
+                    <p>Suivez l'évolution de vos streams, consultez l'état de validation de vos morceaux et accédez à
+                        votre espace artiste en un clic depuis votre navigateur Web.</p>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;">
+                        <a href="https://chromewebstore.google.com/detail/mmcp-connect/hbiihciodnloeamjnflfdokccdlopomf"
+                            target="_blank" rel="noopener noreferrer" class="cta-button"
+                            title="Installer l'extension Chrome officielle MMCP Connect">Télécharger l'extension
+                            Chrome</a>
+                        <a href="/account.html" class="hero-cta-secondary" title="Accéder à son compte">Se connecter à
+                            son
+                            compte</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MAILLAGE INTERNE & ANCRES SÉMANTIQUES OPTIMISÉES -->
+        <section class="seo-funny-section">
+            <div class="seo-funny-container">
+                <p class="seo-tagline">Explorez toutes les pages et ressources du site :</p>
+                <div class="seo-pills-wrapper">
+                    <a href="/pourquoi-nous.html" class="seo-pill"
+                        title="Comparatif avec DistroKid et TuneCore">Alternative
+                        française à DistroKid et TuneCore</a>
+                    <a href="/mmcp-futurelegende.html" class="seo-pill"
+                        title="Distribution musicale pas chère pour mineurs">Distribution musique pas cher pour -18
+                        ans</a>
+                    <a href="/tarifs.html" class="seo-pill" title="Tarification sans réabonnement abusif">Garder sa
+                        musique
+                        en ligne sans frais cachés</a>
+                    <a href="/pourquoi-nous.html" class="seo-pill" title="YouTube Content ID et monétisation">YouTube
+                        Content ID gratuit sans précompte</a>
+                    <a href="/distribution.html" class="seo-pill"
+                        title="Mastering Spatial Audio et Dolby Atmos">Distribution Dolby Atmos & Audio Spatial
+                        offerte</a>
+                    <a href="/litual.html" class="seo-pill"
+                        title="L'intelligence artificielle musicale Litual AI">Conseil
+                        musical par IA avec Litual AI</a>
+                    <a href="/plateformes.html" class="seo-pill" title="Liste des 478 plateformes">Distribution Spotify,
+                        Apple, Deezer, TikTok</a>
+                    <a href="/pays.html" class="seo-pill" title="Couverture de 251 pays">Distribution dans 251 pays à
+                        l'international</a>
+                    <a href="/catalogue/index.html" class="seo-pill" title="Consulter le catalogue musical">Explorer
+                        notre
+                        catalogue musical</a>
+                    <a href="/contact.html" class="seo-pill" title="Prendre contact avec l'équipe">Contacter l'équipe
+                        support</a>
+                    <a href="/premiere.html" class="seo-pill" title="Lancer une avant-première">Organiser une
+                        Première</a>
+                    <a href="/newsletter.html" class="seo-pill" title="Inscrire à la newsletter">S'abonner à la
+                        Newsletter</a>
+                    <a href="/sitemap.html" class="seo-pill" title="Plan complet du site web">Consulter le plan du site
+                        complet</a>
+                </div>
+            </div>
+        </section>
 
     </main>
 

@@ -1,7 +1,8 @@
 const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 const CRASH_TO_EMAIL = "plantage@mm-cp.uk";
 const COOLDOWN_MS = 10 * 60_000;   // un même problème n'est renvoyé qu'après 10 minutes
-const MAX_MAILS_PER_HOUR = 20;     // protège le quota Brevo (partagé avec tes autres e-mails)
+const MIN_GAP_MS = 10 * 60_000;    // 10 minutes minimum entre deux e-mails d'alerte
+const MAX_MAILS_PER_DAY = 20;      // plafond sur 24 h, toutes instances du Worker confondues
 const MAX_PENDING = 50;
 
 const rawError = console.error.bind(console);
@@ -9,7 +10,7 @@ const rawWarn = console.warn.bind(console);
 
 const pending = new Map();   // signature -> { level, message, stack, context, count }
 const lastSent = new Map();  // signature -> date du dernier envoi
-let mailTimes = [];
+let nextTry = 0;
 let deploymentChecked = false;
 
 function escapeHtml(value) {
@@ -89,20 +90,39 @@ async function sendMail(env, subject, bodyHtml) {
     }
 }
 
+// Le plafond est tenu dans D1 : la mémoire du Worker n'est pas partagée entre ses instances.
+async function reserveMailSlot(env, now) {
+    if (!env.DB) return true;
+    try {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS worker_alert_log (sent_at INTEGER NOT NULL)").run();
+        await env.DB.prepare("DELETE FROM worker_alert_log WHERE sent_at <= ?").bind(now - 86400_000).run();
+        // Vérification et réservation en une seule requête : deux instances ne peuvent pas passer ensemble.
+        const result = await env.DB.prepare(
+            "INSERT INTO worker_alert_log (sent_at) SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM worker_alert_log WHERE sent_at > ?2) AND (SELECT COUNT(*) FROM worker_alert_log) < ?3"
+        ).bind(now, now - MIN_GAP_MS, MAX_MAILS_PER_DAY).run();
+        return Boolean(result.meta?.changes);
+    } catch (err) {
+        rawError("Limite d'alertes D1 indisponible :", err);
+        nextTry = now + 3600_000; // D1 en panne : au plus un e-mail par heure et par instance
+        return true;
+    }
+}
+
 async function flush(env) {
     const now = Date.now();
-    mailTimes = mailTimes.filter(time => now - time < 3600_000);
-    if (mailTimes.length >= MAX_MAILS_PER_HOUR) return; // gardé en attente
+    if (now < nextTry) return; // gardé en attente
 
     const ready = [...pending].filter(([key]) => now - (lastSent.get(key) || 0) >= COOLDOWN_MS);
     if (!ready.length) return;
+
+    nextTry = now + 60_000;
+    if (!(await reserveMailSlot(env, now))) return; // gardé en attente
 
     for (const [key] of ready) {
         pending.delete(key);
         lastSent.set(key, now);
     }
     if (lastSent.size > 500) lastSent.clear();
-    mailTimes.push(now);
 
     const blocks = ready.map(([, item]) => `
         <div style="background:#1e1e26;border:1px solid #383846;border-radius:10px;padding:14px;margin-bottom:12px;">
@@ -139,11 +159,11 @@ async function checkDeployment(env) {
     }
 }
 
-// Signale toute réponse en erreur (4xx et 5xx), même sans console.error.
+// Signale les réponses 5xx, même sans console.error. Les 4xx seulement si ALERT_4XX = "1".
 async function recordResponse(request, response, env) {
     const status = response.status;
     if (status < 400) return;
-    if (status < 500 && String(env.ALERT_4XX || "1") === "0") return;
+    if (status < 500 && String(env.ALERT_4XX || "0") !== "1") return;
 
     const url = new URL(request.url);
     let detail = "";
@@ -153,10 +173,8 @@ async function recordResponse(request, response, env) {
         }
     } catch { }
 
-    // Pour les 4xx, l'adresse ne compte pas dans la signature : un robot qui balaie le site = une seule alerte.
-    const signature = status < 500
-        ? `HTTP:${status}:${detail}`
-        : `HTTP:${status}:${url.pathname}:${detail}`;
+    // L'adresse ne compte pas dans la signature : 200 URL différentes avec la même erreur = une seule alerte.
+    const signature = `HTTP:${status}:${detail}`;
 
     record(`HTTP ${status}`, detail || response.statusText || "Réponse en erreur", {
         context: `${request.method} ${request.url} (CF-Ray : ${request.headers.get("cf-ray") || "N/A"})`,

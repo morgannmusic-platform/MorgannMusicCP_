@@ -1806,6 +1806,10 @@ function ensureDatabaseSchema(env) {
 const worker = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // Le domaine API n'a pas de site derrière lui : les scans (.env, .git, etc.) reçoivent un 404 immédiat
+    if (url.hostname === "api.worker.mm-cp.uk" && !/^\/(api|auth)(\/|$)/.test(url.pathname)) {
+      return new Response("Not found", { status: 404 });
+    }
     // Garantit que le schéma D1 est complet avant toute route (publique, auth, admin)
     const isStaticAsset = !url.pathname.startsWith("/api/") &&
       /\.(css|js|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm)$/i.test(url.pathname);
