@@ -293,6 +293,41 @@
             flex-shrink: 0;
         }
 
+        .sender-select {
+            max-width: min(280px, 100%);
+            padding: 8px 12px;
+            border-radius: 50px;
+            border: 1px solid var(--mail-line);
+            background: #ffffff;
+            color: var(--mail-ink);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .sender-select:focus-visible {
+            outline: 2px solid var(--mail-ink);
+            outline-offset: 2px;
+        }
+
+        .bulk-actions-left {
+            flex-wrap: wrap;
+        }
+
+        .group-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            cursor: pointer;
+        }
+
+        .group-title span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         /* ---------- Espace de travail ---------- */
         .mail-workspace {
             display: grid;
@@ -377,12 +412,6 @@
             font-size: 12px;
             font-weight: 800;
             letter-spacing: 0.2px;
-        }
-
-        .address-group-header span:first-child {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
 
         .mail-item {
@@ -925,6 +954,11 @@
                         <input type="checkbox" id="checkbox-select-all" class="mail-checkbox"
                             aria-label="Tout sélectionner">
                         <label for="checkbox-select-all" id="bulk-selection-label">Tout sélectionner</label>
+                        <button type="button" id="btn-select-everything" class="action-btn">Sélectionner tous les
+                            e-mails</button>
+                        <select id="select-by-sender" class="sender-select" aria-label="Sélectionner par expéditeur">
+                            <option value="">Sélectionner par expéditeur…</option>
+                        </select>
                     </div>
                     <div class="bulk-actions-right" id="bulk-actions-buttons" hidden>
                         <button type="button" id="btn-clear-selection" class="action-btn">Désélectionner</button>
@@ -1376,6 +1410,11 @@
             const count = state.selectedIds.size;
             const visibleSelected = filtered.filter((m) => state.selectedIds.has(String(m.id))).length;
 
+            renderSenderSelect();
+            const tout = $("btn-select-everything");
+            tout.disabled = state.emails.length === 0 || count === state.emails.length;
+            tout.textContent = `Sélectionner tous les e-mails (${state.emails.length})`;
+
             selectAll.disabled = filtered.length === 0;
             selectAll.checked = filtered.length > 0 && visibleSelected === filtered.length;
             selectAll.indeterminate = visibleSelected > 0 && visibleSelected < filtered.length;
@@ -1388,6 +1427,36 @@
                 label.textContent = "Tout sélectionner";
                 actions.hidden = true;
             }
+        }
+
+        /* Coche ou décoche une série d'e-mails */
+        function definirSelection(mails, coche) {
+            for (const m of mails) {
+                if (coche) state.selectedIds.add(String(m.id));
+                else state.selectedIds.delete(String(m.id));
+            }
+        }
+
+        function renderSenderSelect() {
+            const select = $("select-by-sender");
+            const counts = new Map();
+            for (const mail of state.emails) {
+                const addr = mail.fromAddress.toLowerCase();
+                if (addr) counts.set(addr, (counts.get(addr) || 0) + 1);
+            }
+
+            const html = `<option value="">Sélectionner par expéditeur…</option>`
+                + Array.from(counts.keys())
+                    .sort((a, b) => a.localeCompare(b))
+                    .map((addr) => `<option value="${escapeHtml(addr)}">${escapeHtml(addr)} (${counts.get(addr)})</option>`)
+                    .join("");
+
+            /* On ne reconstruit que si la liste change, pour ne pas refermer le menu ouvert */
+            if (select.dataset.html !== html) {
+                select.innerHTML = html;
+                select.dataset.html = html;
+            }
+            select.disabled = counts.size === 0;
         }
 
         function syncToolbar() {
@@ -1542,6 +1611,7 @@
             const activeId = document.activeElement && document.activeElement.closest
                 ? document.activeElement.closest(".mail-item")?.dataset.id
                 : null;
+            const activeGroup = document.activeElement?.dataset?.selectGroup;
 
             const groups = getDisplayGroups(filtered);
             const grouped = groups.length > 0 && groups[0].addr !== null;
@@ -1551,10 +1621,15 @@
             for (const group of groups) {
                 if (grouped) {
                     const unreadInGroup = group.items.filter((m) => !m.isRead).length;
+                    const checkedInGroup = group.items.filter((m) => state.selectedIds.has(String(m.id))).length;
                     html += `
                         <div class="address-group">
                             <div class="address-group-header">
-                                <span>📥 ${escapeHtml(group.addr)}</span>
+                                <label class="group-title">
+                                    <input type="checkbox" class="mail-checkbox" data-select-group="${escapeHtml(group.addr)}"
+                                        aria-label="Sélectionner tous les e-mails de ${escapeHtml(group.addr)}" ${checkedInGroup === group.items.length ? "checked" : ""}>
+                                    <span>📥 ${escapeHtml(group.addr)}</span>
+                                </label>
                                 <span>${group.items.length} ${plural(group.items.length, "e-mail", "e-mails")}${unreadInGroup > 0 ? `, ${unreadInGroup} ${plural(unreadInGroup, "non lu", "non lus")}` : ""}</span>
                             </div>
                             ${group.items.map((m) => mailItemHtml(m, false)).join("")}
@@ -1567,6 +1642,14 @@
 
             container.innerHTML = html;
             container.scrollTop = scrollTop;
+
+            /* État « partiellement coché » des groupes (impossible à écrire en HTML) */
+            for (const box of container.querySelectorAll("[data-select-group]")) {
+                const items = groups.find((g) => g.addr === box.dataset.selectGroup)?.items || [];
+                const n = items.filter((m) => state.selectedIds.has(String(m.id))).length;
+                box.indeterminate = n > 0 && n < items.length;
+                if (box.dataset.selectGroup === activeGroup) box.focus({ preventScroll: true });
+            }
 
             if (activeId) {
                 const target = Array.from(container.querySelectorAll(".mail-item")).find((el) => el.dataset.id === activeId);
@@ -1889,9 +1972,13 @@
             const ids = Array.from(state.selectedIds).filter((id) => trouverEmail(id));
             if (!ids.length) return;
 
+            const visibles = new Set(getFilteredEmails().map((m) => String(m.id)));
+            const masques = ids.filter((id) => !visibles.has(id)).length;
+
             const confirme = await confirmDialog({
                 title: `Supprimer ${ids.length} ${plural(ids.length, "e-mail", "e-mails")} ?`,
-                message: "Les e-mails sélectionnés seront supprimés définitivement de la base. Cette action est irréversible.",
+                message: "Les e-mails sélectionnés seront supprimés définitivement de la base. Cette action est irréversible."
+                    + (masques ? ` Attention : ${masques} ${plural(masques, "e-mail sélectionné n'est pas affiché", "e-mails sélectionnés ne sont pas affichés")} à cause des filtres.` : ""),
                 confirmLabel: "Supprimer",
                 danger: true
             });
@@ -2039,12 +2126,22 @@
         });
 
         $("checkbox-select-all").addEventListener("change", (e) => {
-            const filtered = getFilteredEmails();
-            if (e.target.checked) {
-                for (const m of filtered) state.selectedIds.add(String(m.id));
-            } else {
-                for (const m of filtered) state.selectedIds.delete(String(m.id));
-            }
+            definirSelection(getFilteredEmails(), e.target.checked);
+            renderMailList();
+        });
+
+        $("btn-select-everything").addEventListener("click", () => {
+            definirSelection(state.emails, true);
+            renderMailList();
+        });
+
+        $("select-by-sender").addEventListener("change", (e) => {
+            const addr = e.target.value;
+            if (!addr) return;
+            /* La sélection est remplacée : seuls les e-mails de cet expéditeur restent cochés */
+            state.selectedIds.clear();
+            definirSelection(state.emails.filter((m) => m.fromAddress.toLowerCase() === addr), true);
+            e.target.value = "";
             renderMailList();
         });
 
@@ -2058,6 +2155,9 @@
         const listContainer = $("mail-list-container");
 
         listContainer.addEventListener("click", (e) => {
+            /* Clic sur l'en-tête d'un groupe : géré par l'événement "change" */
+            if (e.target.closest(".group-title")) return;
+
             const checkbox = e.target.closest(".mail-checkbox");
             if (checkbox) {
                 e.stopPropagation();
@@ -2067,7 +2167,7 @@
 
                 const itemEl = checkbox.closest(".mail-item");
                 if (itemEl) itemEl.classList.toggle("checked", checkbox.checked);
-                renderSelectionBar();
+                renderMailList();
                 return;
             }
 
@@ -2080,6 +2180,14 @@
             const action = e.target.closest("[data-action]")?.dataset.action;
             if (action === "retry") chargerEmails();
             if (action === "reset-filters") reinitialiserFiltres();
+        });
+
+        listContainer.addEventListener("change", (e) => {
+            const addr = e.target.dataset.selectGroup;
+            if (addr === undefined) return;
+            const groupe = getDisplayGroups(getFilteredEmails()).find((g) => g.addr === addr);
+            if (groupe) definirSelection(groupe.items, e.target.checked);
+            renderMailList();
         });
 
         listContainer.addEventListener("keydown", (e) => {

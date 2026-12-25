@@ -1214,6 +1214,31 @@ async function clearAdminAnalytics(env) {
   }
 }
 
+// Supprime les visites liées à l'IP de la personne qui appelle la route
+async function clearAdminAnalyticsForMyIp(env, request) {
+  try {
+    const ip = extractClientIp(request);
+    if (ip === "UNKNOWN") {
+      return corsJson({ error: "Adresse IP introuvable" }, 400);
+    }
+
+    await ensureAnalyticsTables(env.DB);
+    // Les événements d'abord : ils sont retrouvés grâce aux sessions
+    const [, sessionsResult] = await env.DB.batch([
+      env.DB.prepare(`
+        DELETE FROM analytics_events
+        WHERE session_id IN (SELECT session_id FROM analytics_sessions WHERE ip_address = ?1)
+      `).bind(ip),
+      env.DB.prepare("DELETE FROM analytics_sessions WHERE ip_address = ?1").bind(ip)
+    ]);
+
+    return corsJson({ success: true, ip, deleted: Number(sessionsResult?.meta?.changes || 0) });
+  } catch (err) {
+    console.error("Erreur clearAdminAnalyticsForMyIp:", err);
+    return corsJson({ error: err.message }, 500);
+  }
+}
+
 // ============================================================================
 // CALLBACK YOUTUBE OAUTH
 // ============================================================================
@@ -2105,6 +2130,10 @@ const worker = {
         if (path === "/api/admin/analytics") {
           if (method === "GET") return await getAdminAnalytics(env, url);
           if (method === "DELETE") return await clearAdminAnalytics(env);
+        }
+
+        if (method === "DELETE" && path === "/api/admin/analytics/my-ip") {
+          return await clearAdminAnalyticsForMyIp(env, request);
         }
 
         if (method === "GET" && path === "/api/admin/releases") {

@@ -64,6 +64,28 @@
             padding: 0 38px 0 16px;
         }
 
+        .purge-ip-btn {
+            height: 42px;
+            padding: 0 16px;
+            border: 1px solid rgba(220, 38, 38, .35);
+            border-radius: 50px;
+            background: rgba(255, 255, 255, .72);
+            color: #b91c1c;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .purge-ip-btn:hover {
+            background: #dc2626;
+            color: #fff;
+        }
+
+        .purge-ip-btn:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
         .refresh-btn {
             width: 42px;
             cursor: pointer;
@@ -936,6 +958,10 @@
                         <option value="365">12 derniers mois</option>
                     </select>
                     <button id="refresh-btn" class="refresh-btn" title="Actualiser">↻</button>
+                    <button id="purge-ip-btn" class="purge-ip-btn" type="button"
+                        title="Supprime toutes les visites enregistrées avec votre adresse IP actuelle">
+                        🗑 Effacer mon IP
+                    </button>
                 </div>
             </div>
 
@@ -2008,8 +2034,36 @@
             }, 5000);
         }
 
+        async function purgeMyIp() {
+            const ok = window.confirm("Supprimer définitivement toutes les données de visite liées à votre adresse IP actuelle, sur toutes les périodes ?");
+            if (!ok) return;
+
+            const btn = document.getElementById("purge-ip-btn");
+            const label = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = "Suppression…";
+
+            try {
+                // L'IP est détectée par le Worker, jamais envoyée par le navigateur
+                const remove = api.delete || api.del;
+                if (!remove) throw new Error("api.js n'a pas de méthode DELETE");
+                const result = await remove.call(api, "/api/admin/analytics/my-ip");
+                if (!result?.success) throw new Error(result?.error || "Réponse inattendue du serveur");
+
+                closeDeviceDetailModal();
+                await Promise.all([loadAnalytics(false), loadPeriodSummaries()]);
+                window.alert(`${formatNumber(result.deleted)} visite(s) supprimée(s) pour l'IP ${result.ip}.`);
+            } catch (error) {
+                window.alert(`Suppression impossible : ${error.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = label;
+            }
+        }
+
         injectComponents();
 
+        document.getElementById("purge-ip-btn").addEventListener("click", purgeMyIp);
         document.getElementById("modal-close-btn").addEventListener("click", closeDeviceDetailModal);
         document.getElementById("device-detail-modal").addEventListener("click", (e) => {
             if (e.target.id === "device-detail-modal") closeDeviceDetailModal();
