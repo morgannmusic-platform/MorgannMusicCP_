@@ -48,10 +48,6 @@ html .nav-dropdown.morph {
     transform: none !important; transition: none !important;
 }
 html .nav-dropdown.morph-actif { opacity: 1; visibility: visible; pointer-events: auto; }
-html .nav-dropdown.morph-bouge {
-    backdrop-filter: blur(10px) saturate(130%) !important;
-    -webkit-backdrop-filter: blur(10px) saturate(130%) !important;
-}
 .morph-rose, .morph-label { position: absolute; inset: 0; pointer-events: none; }
 .morph-rose { background: #FC8FB0; }
 .morph-label > * { flex: none; margin: 0 !important; }
@@ -145,7 +141,7 @@ function transformer(selecteur, idMenu, { largeur, ancre, rose: estRose = false 
         // Le menu grandit depuis le bouton, sans sortir de l'écran
         const voulu = ancre === "gauche" ? depart.left
             : ancre === "droite" ? depart.right - w
-            : depart.left + (depart.width - w) / 2;
+                : depart.left + (depart.width - w) / 2;
         const gauche = Math.max(8, Math.min(voulu, window.innerWidth - w - 8));
 
         Object.assign(menu.style, {
@@ -175,7 +171,7 @@ function transformer(selecteur, idMenu, { largeur, ancre, rose: estRose = false 
     }
 
     function finir() {
-        menu.classList.remove("morph-actif", "morph-bouge");
+        menu.classList.remove("morph-actif", "morph-bouge", "morph-pret-retrait");
         annulerRelais();
     }
 
@@ -194,11 +190,14 @@ function transformer(selecteur, idMenu, { largeur, ancre, rose: estRose = false 
         image = null;
         for (const k in s) { s[k].x = s[k].cible; s[k].v = 0; }
         dessiner();
-        menu.classList.remove("morph-bouge");
         // Défilement seulement si le menu dépasse l'écran
         menu.style.overflowY = ouvert && contenu.offsetHeight > s.h.x + 1 ? "auto" : "hidden";
-        if (ouvert) menu.dispatchEvent(new CustomEvent("lg:redessiner", { bubbles: true }));
-        else rendreLeBouton();
+        menu.classList.remove("morph-bouge", "morph-pret-retrait");
+        if (ouvert) {
+            menu.dispatchEvent(new CustomEvent("lg:redessiner", { bubbles: true }));
+        } else {
+            rendreLeBouton();
+        }
     }
 
     function animer(maintenant) {
@@ -259,9 +258,17 @@ function transformer(selecteur, idMenu, { largeur, ancre, rose: estRose = false 
         s.r.cible = etat ? 28 : depart.height / 2;
         s.p.cible = etat ? 1 : 0;
 
+        menu.classList.remove("morph-pret-retrait");
         menu.classList.add("morph-actif", "morph-bouge");
         btn.classList.add("morph-cache");
         dessiner();
+        // Pré-génère le filtre SVG à la taille FINALE dès le tout début de l'ouverture
+        if (etat) {
+            menu.dispatchEvent(new CustomEvent("lg:redessiner", {
+                bubbles: true,
+                detail: { w: s.w.cible, h: s.h.cible, r: s.r.cible }
+            }));
+        }
         lancer();
     }
 
@@ -280,6 +287,7 @@ function transformer(selecteur, idMenu, { largeur, ancre, rose: estRose = false 
     new ResizeObserver(() => {
         if (!ouvert) return;
         s.h.cible = hauteur();
+        menu.classList.remove("morph-pret-retrait");
         menu.classList.add("morph-bouge");
         lancer();
     }).observe(contenu);

@@ -8,9 +8,10 @@
 const SELECTEUR = ".navbar-inner, .responsive-nav, .nav-dropdown, .more-menu, .navbar";
 const REGLAGES = {
     // force = déformation, biseau = largeur de la lentille, flou = lisibilité
-    barre: { force: 60, biseau: 26, flou: 3 },
-    accueil: { force: 55, biseau: 22, flou: 6 },
-    menu: { force: 50, biseau: 24, flou: 7 },
+    barre: { force: 60, biseau: 26, flou: 5 },
+    accueil: { force: 55, biseau: 22, flou: 7 },
+    // Même givre et réfraction que la navbar
+    menu: { force: 60, biseau: 26, flou: 5 },
 };
 
 const NS = "http://www.w3.org/2000/svg";
@@ -23,10 +24,10 @@ let compteur = 0;
 const CSS_VERRE = `
 :root {
     --lg-teinte: rgba(255,255,255,.26);
-    --lg-teinte-menu: rgba(255,250,252,.50);
+    --lg-teinte-menu: rgba(255,255,255,.26);
     --lg-texte: #0b0b0d;
     --lg-halo: 0 0 6px rgba(255,255,255,.95), 0 1px 2px rgba(255,255,255,.9);
---lg-ombre:
+    --lg-ombre:
             inset 1.5px 1.5px 1px -0.5px rgba(255, 255, 255, 1),
             inset -1.5px -1.5px 1px -0.5px rgba(255, 255, 255, 0.85),
             inset 0 0 0 1px rgba(255, 255, 255, 0.35),
@@ -38,7 +39,7 @@ const CSS_VERRE = `
 @media (prefers-color-scheme: dark) {
     :root {
         --lg-teinte: rgba(14,14,18,.34);
-        --lg-teinte-menu: rgba(22,12,18,.56);
+        --lg-teinte-menu: rgba(14,14,18,.34);
         --lg-texte: #ffffff;
         --lg-halo: 0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.7);
         --lg-ombre:
@@ -54,15 +55,18 @@ html .navbar-inner, html .responsive-nav, html .nav-dropdown, html .more-menu {
     background: var(--lg-teinte) !important;
     border: 1px solid transparent !important;
     box-shadow: var(--lg-ombre) !important;
-    -webkit-backdrop-filter: blur(14px) saturate(130%);
-    backdrop-filter: var(--lg-filtre, blur(14px) saturate(130%)) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+    backdrop-filter: var(--lg-filtre, blur(16px) saturate(130%)) !important;
 }
 html .nav-dropdown, html .more-menu { background: var(--lg-teinte-menu) !important; }
-
-/* Navbar d'accueil : design d'origine, seul le fond devient liquide (Chromium) */
-html .navbar[data-lg] {
-    -webkit-backdrop-filter: var(--lg-filtre) !important;
-    backdrop-filter: var(--lg-filtre) !important;
+html .nav-dropdown.morph, html .morph-libre {
+    -webkit-backdrop-filter: blur(5px) saturate(130%);
+    backdrop-filter: var(--lg-filtre, blur(5px) saturate(130%)) !important;
+}
+html .nav-dropdown, html .more-menu { background: var(--lg-teinte-menu) !important; }
+html .nav-dropdown.morph, html .morph-libre {
+    -webkit-backdrop-filter: blur(3px) saturate(130%);
+    backdrop-filter: var(--lg-filtre, blur(3px) saturate(130%)) !important;
 }
 html .navbar[data-lg]:not(.login-page .navbar) {
     background: linear-gradient(180deg,
@@ -143,15 +147,26 @@ function noeud(nom, attributs, parent) {
     return el;
 }
 
-async function dessiner(el) {
-    // Pendant la transformation (ou menu fermé) : rien à recalculer
-    if (el.matches(".morph-bouge, .morph:not(.morph-actif), .morph-libre:not(.morph-actif)")) return;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
+async function dessiner(el, forceRedessin = false, tailleCible = null) {
+    // Menu fermé : rien à recalculer
+    if (el.matches(".morph:not(.morph-actif), .morph-libre:not(.morph-actif)")) return;
+
+    const w = tailleCible?.w || el.offsetWidth;
+    const h = tailleCible?.h || el.offsetHeight;
     if (!w || !h) return;
 
     const r = REGLAGES[el.matches(".navbar") ? "accueil" : el.matches(".nav-dropdown, .more-menu") ? "menu" : "barre"];
-    const rayon = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
+    const rayon = Math.min(tailleCible?.r ?? (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0), w / 2, h / 2);
+    const cleTaille = `${Math.round(w)}x${Math.round(h)}x${Math.round(rayon)}`;
+
+    // Si le filtre correspond déjà exactement à ces dimensions, on ne recalcule pas (évite le flash)
+    if (!forceRedessin && el.dataset.lgTaille === cleTaille && el.dataset.lgFiltre) {
+        if (el.classList.contains("morph-pret-retrait")) {
+            el.classList.remove("morph-bouge", "morph-pret-retrait");
+        }
+        return;
+    }
+
     const biseau = Math.min(r.biseau, Math.min(w, h) * 0.45);
     const force = Math.min(r.force, Math.min(w, h) * 1.3);
 
@@ -167,10 +182,12 @@ async function dessiner(el) {
     el.dataset.lg = id;
     const image = new Image();
     image.src = carte;
-    await image.decode().catch(() => {});
+    await image.decode().catch(() => { });
     if (el.dataset.lg !== id) return; // un calcul plus récent a pris le relais
+
     const ancien = el.dataset.lgFiltre;
     el.dataset.lgFiltre = id;
+    el.dataset.lgTaille = cleTaille;
 
     const zone = { x: 0, y: 0, width: w, height: h };
     const filtre = noeud("filter", {
@@ -188,15 +205,35 @@ async function dessiner(el) {
     }, filtre);
 
     el.style.setProperty("--lg-filtre", `url(#${id})`);
-    if (ancien) document.getElementById(ancien)?.remove();
+
+    // On retire le flou de transition une fois le nouveau filtre SVG appliqué
+    if (el.classList.contains("morph-pret-retrait")) {
+        requestAnimationFrame(() => {
+            el.classList.remove("morph-bouge", "morph-pret-retrait");
+        });
+    }
+
+    if (ancien) {
+        // Laisse une frame au navigateur pour basculer sur le nouveau filtre avant de supprimer l'ancien
+        requestAnimationFrame(() => document.getElementById(ancien)?.remove());
+    }
 }
 
 // ---------- Démarrage ----------
 // Envoyé par les menus une fois leur transformation terminée
-document.addEventListener("lg:redessiner", e => { if (refraction) dessiner(e.target); });
+document.addEventListener("lg:redessiner", e => {
+    const el = e.target;
+    if (refraction) {
+        dessiner(el, true, e.detail);
+    } else {
+        el.classList.remove("morph-bouge", "morph-pret-retrait");
+    }
+});
 
 const tailles = refraction && new ResizeObserver(entrees => {
-    requestAnimationFrame(() => entrees.forEach(e => dessiner(e.target)));
+    requestAnimationFrame(() => entrees.forEach(e => {
+        if (!e.target.matches(".morph-bouge")) dessiner(e.target);
+    }));
 });
 
 export function initLiquidGlassForChromium() {

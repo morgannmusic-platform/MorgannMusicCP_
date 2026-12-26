@@ -191,12 +191,14 @@ async function initNavbarMoreMenu() {
     const mobile = () => window.innerWidth < 768;
 
     transformer(btnMore, menu, {
-        largeur: () => (mobile() ? 56 : 210),
-        // Sur mobile le menu monte depuis le "+", sur ordinateur il se déploie autour
-        placer: (bouton, l, h) => mobile()
-            ? { left: bouton.left + bouton.width / 2 - l / 2, top: bouton.bottom - h }
-            : { left: bouton.left, top: bouton.top - 90 },
-        style: { gap: "6px", padding: "8px 6px" },
+        largeur: () => (mobile() ? Math.min(220, window.innerWidth - 16) : 200),
+        hauteurMax: 230,
+        // Le menu naît du bouton et grandit vers le haut (son bas reste sur celui du bouton)
+        placer: (bouton, l, h) => ({
+            left: mobile() ? bouton.left + bouton.width / 2 - l / 2 : bouton.left,
+            top: bouton.bottom - h,
+        }),
+        style: { gap: "2px", padding: "6px" },
     });
 }
 

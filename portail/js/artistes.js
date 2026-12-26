@@ -1,10 +1,12 @@
 import { auth } from "/assets/js/firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { api } from "/assets/js/api.js";
+import { transformer } from "./morph.js";
 
 let uidConnecte = null;
 let userPlan = "starter";
 let maxArtistsAllowed = 1;
+let nombreArtistes = null; // null tant que la liste n'est pas chargée
 
 onAuthStateChanged(auth, async (user) => {
     if (user) {
@@ -190,6 +192,7 @@ async function chargerArtistes(uid) {
         const artistsList = await api.get(`/api/users/${uid}/artists`);
         const snapshot = Array.isArray(artistsList) ? artistsList : [];
         listContainer.innerHTML = "";
+        nombreArtistes = snapshot.length;
 
         document.getElementById("artist-count").innerText = `(${snapshot.length} / ${maxArtistsAllowed === Infinity ? 'Illimité' : maxArtistsAllowed})`;
 
@@ -216,26 +219,39 @@ async function chargerArtistes(uid) {
     }
 }
 
-window.ouvrirModalAjout = async function () {
-    try {
-        const currentUserId = auth.currentUser ? auth.currentUser.uid : uidConnecte;
-        if (!currentUserId) return;
+// ---------- Le bouton "Ajouter un artiste" se transforme en formulaire ----------
+const voile = document.createElement("div");
+voile.style.cssText = "position:fixed;inset:0;z-index:10009;background:#0006;opacity:0;pointer-events:none;transition:opacity .25s";
+document.body.appendChild(voile);
 
-        const artistsList = await api.get(`/api/users/${currentUserId}/artists`);
-        const count = Array.isArray(artistsList) ? artistsList.length : 0;
+const modale = document.getElementById("artist-modal");
+const carte = modale.querySelector(".modal-content");
+const fond = getComputedStyle(carte);
+const style = { padding: fond.padding };
+modale.style.display = "contents"; // garde les styles CSS, la carte devient libre
+Object.assign(carte.style, { position: "fixed", zIndex: "10010", margin: "0", maxWidth: "none", animation: "none" });
 
-        if (count >= maxArtistsAllowed) {
+const morph = transformer(document.getElementById("btn-ajout-artiste"), carte, {
+    largeur: () => 460,
+    placer: (depart, l, h) => ({ left: (window.innerWidth - l) / 2, top: (window.innerHeight - h) / 2 }),
+    style,
+    suivreResize: true,
+    peutOuvrir() {
+        if (nombreArtistes === null) return false;
+        if (nombreArtistes >= maxArtistsAllowed) {
             alert("Vous avez atteint la limite d'artistes pour votre plan.");
-            return;
+            return false;
         }
-
         document.getElementById("artist-form").reset();
         document.getElementById("litual-results").innerHTML = "";
-        document.getElementById("artist-modal").style.display = "flex";
-    } catch (e) {
-        console.error("Erreur ouverture modal ajout :", e);
-    }
-}
+        return true;
+    },
+    surChange(ouvert) {
+        voile.style.opacity = ouvert ? "1" : "0";
+        voile.style.pointerEvents = ouvert ? "auto" : "none";
+        document.body.style.overflow = ouvert ? "hidden" : "";
+    },
+});
 
 window.soumettreFormulaire = async function (e) {
     e.preventDefault();
@@ -262,7 +278,7 @@ window.soumettreFormulaire = async function (e) {
 }
 
 window.fermerModal = function () {
-    document.getElementById("artist-modal").style.display = "none";
+    morph.basculer(false);
 }
 
 
