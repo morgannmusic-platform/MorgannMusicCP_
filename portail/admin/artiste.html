@@ -293,6 +293,36 @@
             object-fit: cover;
         }
 
+        /* Import d'images */
+        .visual-preview-box {
+            cursor: pointer;
+        }
+
+        .visual-preview-box.drag-over {
+            border-color: #FC8FB0;
+            background: rgba(252, 143, 176, 0.15);
+        }
+
+        .btn-upload {
+            padding: 9px 12px;
+        }
+
+        .btn-upload:disabled,
+        .btn-save-top:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .upload-status {
+            font-size: 12px;
+            color: #555;
+            min-height: 16px;
+        }
+
+        .upload-status.error {
+            color: #b91c1c;
+        }
+
         /* Grille Discographie */
         .items-grid {
             display: grid;
@@ -443,6 +473,11 @@
                                                 title="Ouvrir">↗️</button>
                                         </div>
                                         <div class="visual-preview-box" id="preview-photo">Aperçu photo</div>
+                                        <input type="file" id="file-photo" data-field="photo" data-preview="preview-photo"
+                                            accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                                        <button type="button" class="btn-icon btn-upload"
+                                            onclick="document.getElementById('file-photo').click()">📁 Importer une photo</button>
+                                        <div class="upload-status" id="status-photo" role="status"></div>
                                     </div>
 
                                     <div class="form-group">
@@ -454,6 +489,11 @@
                                                 title="Ouvrir">↗️</button>
                                         </div>
                                         <div class="visual-preview-box" id="preview-logo">Aperçu logo</div>
+                                        <input type="file" id="file-logoUrl" data-field="logoUrl" data-preview="preview-logo"
+                                            accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                                        <button type="button" class="btn-icon btn-upload"
+                                            onclick="document.getElementById('file-logoUrl').click()">📁 Importer un logo</button>
+                                        <div class="upload-status" id="status-logoUrl" role="status"></div>
                                     </div>
 
                                     <div class="form-group">
@@ -465,6 +505,11 @@
                                                 title="Ouvrir">↗️</button>
                                         </div>
                                         <div class="visual-preview-box banner" id="preview-banner">Aperçu bannière</div>
+                                        <input type="file" id="file-bannerUrl" data-field="bannerUrl" data-preview="preview-banner"
+                                            accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+                                        <button type="button" class="btn-icon btn-upload"
+                                            onclick="document.getElementById('file-bannerUrl').click()">📁 Importer une bannière</button>
+                                        <div class="upload-status" id="status-bannerUrl" role="status"></div>
                                     </div>
                                 </div>
                             </div>
@@ -713,6 +758,80 @@
             document.getElementById('preview-banner').innerHTML = bannerUrl ? `<img src="${bannerUrl}" onerror="this.parentElement.textContent='Bannière invalide'">` : 'Aperçu bannière';
         };
 
+        // Import des images (photo, logo, bannière)
+        const API_URL = (api.BASE_URL || "https://api.worker.mm-cp.uk").replace(/\/$/, '');
+        const UPLOAD_TYPES = { photo: 'photo', logoUrl: 'logo', bannerUrl: 'banner' };
+        const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+        const MAX_IMAGE_MO = 10;
+        let importsEnCours = 0;
+
+        async function importerImage(field, file) {
+            if (!file) return;
+            const status = document.getElementById(`status-${field}`);
+            const button = document.getElementById(`file-${field}`).nextElementSibling;
+            const afficher = (texte, erreur = false) => {
+                status.textContent = texte;
+                status.classList.toggle('error', erreur);
+            };
+
+            if (button.disabled) return;
+            if (!IMAGE_TYPES.includes(file.type)) return afficher("Format refusé : choisis un PNG, JPG, WEBP ou GIF.", true);
+            if (file.size > MAX_IMAGE_MO * 1024 * 1024) return afficher(`Image trop lourde : ${MAX_IMAGE_MO} Mo maximum.`, true);
+            if (!auth.currentUser) return afficher("Connecte-toi avant d'importer.", true);
+
+            const saveBtn = document.querySelector('.btn-save-top');
+            button.disabled = true;
+            importsEnCours++;
+            saveBtn.disabled = true;
+            afficher("⏳ Import en cours...");
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                const token = await auth.currentUser.getIdToken();
+                const res = await fetch(`${API_URL}/api/upload/${UPLOAD_TYPES[field]}`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${token}` },
+                    body: formData
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.url) throw new Error(data.error || `code ${res.status}`);
+
+                document.getElementById(field).value = data.url.startsWith('http') ? data.url : `${API_URL}${data.url}`;
+                majApercusVisuels();
+                afficher("✅ Image importée. Clique sur « Enregistrer » pour la garder.");
+            } catch (err) {
+                console.error("Erreur d'import :", err);
+                afficher(`❌ Import impossible : ${err.message || err}`, true);
+            } finally {
+                button.disabled = false;
+                importsEnCours--;
+                saveBtn.disabled = importsEnCours > 0;
+            }
+        }
+
+        // Bouton, clic sur l'aperçu et glisser-déposer
+        document.querySelectorAll('input[type="file"][data-field]').forEach(input => {
+            const { field, preview } = input.dataset;
+            const zone = document.getElementById(preview);
+
+            input.addEventListener('change', () => {
+                importerImage(field, input.files[0]);
+                input.value = '';
+            });
+            zone.addEventListener('click', () => input.click());
+            zone.addEventListener('dragover', e => {
+                e.preventDefault();
+                zone.classList.add('drag-over');
+            });
+            zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+            zone.addEventListener('drop', e => {
+                e.preventDefault();
+                zone.classList.remove('drag-over');
+                importerImage(field, e.dataTransfer.files[0]);
+            });
+        });
+
         async function injecterComposants() {
             try {
                 const resSidebar = await fetch('sidebar.html');
@@ -787,6 +906,7 @@
 
         document.getElementById('artist-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (importsEnCours > 0) return;
             const statusDiv = document.getElementById('save-status');
             statusDiv.style.display = 'inline-block';
             statusDiv.style.color = '#64748b';
