@@ -222,9 +222,8 @@ async function chargerArtistes(uid) {
 // ---------- Le bouton "Ajouter un artiste" se transforme en formulaire ----------
 const voile = document.createElement("div");
 voile.style.cssText = "position:fixed;inset:0;z-index:10009;background:#0006;opacity:0;pointer-events:none;transition:opacity .25s";
-document.body.appendChild(voile);
-
 const modale = document.getElementById("artist-modal");
+modale.appendChild(voile); // même plan que la carte, donc toujours derrière elle
 const carte = modale.querySelector(".modal-content");
 const fond = getComputedStyle(carte);
 const style = { padding: fond.padding };
@@ -235,7 +234,8 @@ const morph = transformer(document.getElementById("btn-ajout-artiste"), carte, {
     largeur: () => 460,
     placer: (depart, l, h) => ({ left: (window.innerWidth - l) / 2, top: (window.innerHeight - h) / 2 }),
     style,
-    suivreResize: true,
+    formulaire: true,
+    hauteurMax: Infinity, // sinon le formulaire est coupé à 240 px
     peutOuvrir() {
         if (nombreArtistes === null) return false;
         if (nombreArtistes >= maxArtistsAllowed) {

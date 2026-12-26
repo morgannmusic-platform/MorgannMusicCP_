@@ -4,55 +4,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Liens & Smartlinks - MM-CP</title>
+    <title>Liens & Smartlinks | Morgann Music CP</title>
     <link rel="stylesheet" href="js/reponsive.css">
     <meta name="theme-color" content="#FFEFF4">
 
     <style>
-        :root {
-            --primary: #FC8FB0;
-            --primary-hover: #e07898;
-            --primary-light: #ffe4ec;
-            --dark: #222222;
-            --bg-glass: rgba(255, 255, 255, 0.855);
-            --border-glass: rgba(189, 189, 189, 0.438);
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --primary: #FC8FB0;
-                --primary-hover: #e07898;
-                --primary-light: #ffe4ec;
-                --dark: #ffffff;
-                --bg-glass: rgba(20, 0, 6, 0.75);
-                --border-glass: rgba(252, 143, 176, 0.25);
-            }
-        }
-
         *,
         *::before,
         *::after {
             box-sizing: border-box;
         }
 
-        body {
-            font-family: 'Segoe UI', sans-serif;
-            color: var(--dark);
-            padding: 20px;
-            padding-top: 3rem;
-            margin: 0;
-        }
-
         @media (prefers-color-scheme: dark) {
             body {
                 background: #2c000d;
+                color: #ffffff;
             }
+        }
+
+        .main-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        #sidebar-container {
+            position: relative;
+            z-index: 100;
         }
 
         .container {
             max-width: 1200px;
             margin: 0 auto;
-            margin-top: 3rem;
         }
 
         .header-title {
@@ -61,98 +43,134 @@
 
         .header-title h1 {
             font-size: 28px;
+            font-weight: 700;
             margin: 0;
-            color: var(--dark);
+            color: var(--h1);
+        }
+
+        .header-title p {
+            color: var(--p);
+            margin-top: 6px;
+            font-size: 14px;
+            line-height: 1.45;
+            margin-bottom: 18px;
         }
 
         @media (prefers-color-scheme: dark) {
             .header-title h1 {
                 color: #ffffff;
             }
-        }
 
-        .header-title p {
-            color: #6b7280;
-            margin-top: 4px;
-            font-size: 14px;
-            line-height: 1.45;
-        }
-
-        @media (prefers-color-scheme: dark) {
             .header-title p {
                 color: #ffccd9;
             }
         }
 
-        .search-box {
-            margin-top: 15px;
-            margin-bottom: 25px;
+        /* ==========================================================================
+           Barre de recherche (identique à sorties.css, sans les selects)
+           ========================================================================== */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 12px;
+            border-radius: 999px;
+            background: var(--card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
         }
 
-        .search-input {
+        .filter-bar:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadover);
+        }
+
+        .filter-input-wrapper {
+            position: relative;
+            flex: 1;
+            min-width: 220px;
+            display: flex;
+            align-items: center;
+        }
+
+        .filter-input-wrapper svg {
+            position: absolute;
+            left: 14px;
+            width: 18px;
+            height: 18px;
+            fill: var(--p);
+            pointer-events: none;
+        }
+
+        .filter-input {
             width: 100%;
-            max-width: 400px;
-            padding: 10px 18px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid var(--primary);
-            border-radius: 50px;
-            color: #222222;
+            padding: 10px 16px 10px 42px;
+            box-sizing: border-box;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--card);
+            box-shadow: var(--shadow);
             font-size: 14px;
+            font-family: inherit;
+            color: var(--p);
             outline: none;
-            transition: all 0.2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
-        @media (prefers-color-scheme: dark) {
-            .search-input {
-                background: rgba(0, 0, 0, 0.4);
-                border: 1px solid var(--border-glass);
-                color: #ffffff;
-            }
-        }
-
-        .search-input:focus {
-            box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.3);
+        .filter-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
         }
 
         .releases-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
             gap: 20px;
         }
 
         .release-card {
-            background-color: var(--bg-glass);
-            backdrop-filter: blur(40px);
-            -webkit-backdrop-filter: blur(40px);
-            border: 1px solid var(--border-glass);
-            border-radius: 24px;
-            padding: 20px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            background-color: var(--card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: var(--border);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
+            padding: 18px;
+            box-shadow: var(--shadow);
             display: flex;
             flex-direction: column;
             gap: 12px;
             min-width: 0;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .release-card {
-                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-            }
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
         }
 
         @media (hover: hover) {
             .release-card:hover {
                 transform: translateY(-4px);
-                box-shadow: 0 15px 30px rgba(0, 0, 0, 0.08);
+                border-color: var(--primary);
+                box-shadow: var(--shadover);
+            }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .release-card {
+                background-color: rgba(0, 0, 0, 0.281) !important;
+                border-color: rgba(255, 255, 255, 0.25) !important;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
             }
         }
 
         .cover-wrapper {
             width: 100%;
             aspect-ratio: 1 / 1;
-            background: #f1f5f9;
-            border-radius: 16px;
+            background: rgba(0, 0, 0, 0.08);
+            border-radius: 22px;
+            corner-shape: var(--corner);
             overflow: hidden;
             display: flex;
             align-items: center;
@@ -163,7 +181,7 @@
 
         @media (prefers-color-scheme: dark) {
             .cover-wrapper {
-                background: rgba(0, 0, 0, 0.3);
+                background: #2C000D;
             }
         }
 
@@ -182,42 +200,39 @@
         }
 
         .card-title {
-            font-size: 18px;
-            font-weight: bold;
-            color: #1f2937;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--h2);
             margin: 0;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+        }
+
+        .card-artist {
+            font-size: 13.5px;
+            color: var(--p);
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-date {
+            font-size: 12px;
+            color: var(--p);
+            opacity: 0.8;
         }
 
         @media (prefers-color-scheme: dark) {
             .card-title {
                 color: #ffffff;
             }
-        }
 
-        .card-artist {
-            font-size: 14px;
-            color: #6b7280;
-            margin: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        @media (prefers-color-scheme: dark) {
             .card-artist {
                 color: #ffccd9;
             }
-        }
 
-        .card-date {
-            font-size: 12px;
-            color: #9ca3af;
-        }
-
-        @media (prefers-color-scheme: dark) {
             .card-date {
                 color: #caa0ad;
             }
@@ -227,25 +242,27 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid #e5e7eb;
-            border-radius: 14px;
-            padding: 8px 12px;
+            background: var(--card);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            border-radius: 999px;
+            padding: 6px 6px 6px 14px;
             margin-top: auto;
             min-width: 0;
+            box-shadow: var(--shadow);
         }
 
         @media (prefers-color-scheme: dark) {
             .link-box {
-                background: rgba(0, 0, 0, 0.3);
-                border: 1px solid var(--border-glass);
+                background: rgba(0, 0, 0, 0.35);
+                border: 1px solid rgba(252, 143, 176, 0.25);
             }
         }
 
         .link-url {
             font-size: 12px;
-            color: #007bff;
-            text-decoration: underline;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -253,23 +270,31 @@
             min-width: 0;
         }
 
-        @media (prefers-color-scheme: dark) {
-            .link-url {
-                color: var(--primary);
-            }
+        .link-url:hover {
+            text-decoration: underline;
         }
 
         .btn-copy {
             background: var(--primary);
-            color: white;
+            color: #ffffff;
             border: none;
-            border-radius: 10px;
-            padding: 6px 12px;
-            font-size: 11px;
-            font-weight: bold;
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
             cursor: pointer;
-            transition: transform 0.1s ease, background 0.2s;
+            transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
             flex-shrink: 0;
+        }
+
+        .btn-copy:hover {
+            background: #e07898;
+            transform: translateY(-1px);
+        }
+
+        .btn-copy:active {
+            transform: scale(0.95);
         }
 
         @media (prefers-color-scheme: dark) {
@@ -278,24 +303,26 @@
             }
         }
 
-        .btn-copy:active {
-            transform: scale(0.95);
-        }
-
         .empty-state {
             grid-column: 1 / -1;
             text-align: center;
             padding: 50px 20px;
-            background: rgba(255, 255, 255, 0.5);
-            border-radius: 24px;
-            color: #6b7280;
-            font-size: 15px;
+            background: var(--card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: var(--border);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
+            color: var(--p);
+            font-size: 14.5px;
+            font-style: italic;
         }
 
         @media (prefers-color-scheme: dark) {
             .empty-state {
-                background: rgba(255, 255, 255, 0.03);
-                border: 1px solid var(--border-glass);
+                background: rgba(255, 255, 255, 0.05);
+                border: 1px solid rgba(252, 143, 176, 0.25);
                 color: #ffccd9;
             }
         }
@@ -304,15 +331,6 @@
            RESPONSIVE TÉLÉPHONE
            =========================== */
         @media (max-width: 768px) {
-            body {
-                padding: 12px;
-                padding-top: 3.5rem;
-            }
-
-            .container {
-                margin-top: 1rem;
-            }
-
             .header-title {
                 margin-bottom: 16px;
             }
@@ -323,17 +341,6 @@
 
             .header-title p {
                 font-size: 13px;
-            }
-
-            .search-box {
-                margin-top: 12px;
-                margin-bottom: 18px;
-            }
-
-            .search-input {
-                max-width: 100%;
-                font-size: 16px;
-                padding: 11px 16px;
             }
 
             .releases-grid {
@@ -349,7 +356,7 @@
                 row-gap: 10px;
                 align-items: center;
                 padding: 14px;
-                border-radius: 20px;
+                border-radius: 22px;
             }
 
             .cover-wrapper {
@@ -357,7 +364,7 @@
                 grid-column: 1 / 2;
                 width: 76px;
                 height: 76px;
-                border-radius: 14px;
+                border-radius: 16px;
             }
 
             .card-info {
@@ -376,8 +383,7 @@
             .link-box {
                 grid-row: 2 / 3;
                 grid-column: 1 / -1;
-                padding: 8px 10px;
-                border-radius: 12px;
+                padding: 6px 6px 6px 12px;
             }
 
             .btn-copy {
@@ -388,7 +394,7 @@
             .empty-state {
                 padding: 32px 16px;
                 font-size: 14px;
-                border-radius: 20px;
+                border-radius: 22px;
             }
         }
     </style>
@@ -403,11 +409,18 @@
     <div class="main-content">
         <div class="container">
             <div class="header-title">
-                <h1>Mes Liens & Smartlinks</h1>
-                <p>Retrouvez l'ensemble des liens de vos sorties disponibles sur les plateformes.</p>
-                <div class="search-box">
-                    <input type="search" id="search-input" class="search-input"
-                        placeholder="Rechercher par titre ou artiste..." oninput="filtrerSorties()">
+                <div class="header-actions">
+                    <h2>Mes liens de sorties</h2>
+                </div>
+                <div class="filter-bar">
+                    <div class="filter-input-wrapper">
+                        <svg viewBox="0 0 24 24">
+                            <path
+                                d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                        </svg>
+                        <input type="text" id="search-input" class="filter-input"
+                            placeholder="Rechercher par titre ou artiste..." oninput="filtrerSorties()">
+                    </div>
                 </div>
             </div>
 
@@ -532,6 +545,7 @@
             }
         });
     </script>
+    <script type="module" src="js/recherche-morph.js"></script>
 </body>
 
 </html>

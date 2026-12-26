@@ -2,7 +2,7 @@
    Footer Morgann Music CP
    Couleurs inchangées (variables ci-dessous).
    Pensé pour accueillir beaucoup de liens :
-   - grille de colonnes automatique (ajoutez une colonne, elle se place seule)
+   - grille de 3 colonnes égales sur ordinateur (avec auto-flow dense)
    - colonnes longues (> 7 liens) : elles s'étalent sur 2 colonnes
    - mobile : colonnes repliables (accordéon)
    - barre de recherche pour retrouver un lien rapidement
@@ -59,10 +59,10 @@
 }
 
 .footer-container {
-    max-width: 1250px;
+    max-width: 1280px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: minmax(240px, 1fr) 3fr;
+    grid-template-columns: minmax(240px, 1fr) 3.2fr;
     gap: 3.5rem;
     align-items: start;
 }
@@ -105,7 +105,12 @@
     margin: 0;
     font-size: 0.85rem;
     line-height: 1.6;
-    opacity: 0.85;
+    opacity: 0.88;
+}
+
+.footer-parent-org a {
+    color: inherit;
+    text-decoration: underline;
 }
 
 .footer-github {
@@ -143,7 +148,7 @@
 
 .footer-search {
     position: relative;
-    max-width: 360px;
+    max-width: 380px;
     margin-bottom: 2rem;
 }
 
@@ -187,8 +192,10 @@
 
 .footer-nav {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 2.5rem 2rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 2.2rem 2.5rem;
+    align-items: start;
 }
 
 .footer-nav-col {
@@ -205,10 +212,10 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 0.7rem;
-    margin-bottom: 0.9rem;
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.8rem;
     border-bottom: 1px solid var(--footer-border);
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -232,20 +239,21 @@
 .footer-col-count {
     font-weight: 500;
     font-size: 0.75rem;
-    opacity: 0.6;
+    opacity: 0.65;
 }
 
 /* ---------- Liens ---------- */
 
 .footer-links li {
     break-inside: avoid;
+    margin-bottom: 0.15rem;
 }
 
 .footer-links a {
     display: inline-block;
-    padding: 0.32rem 0;
+    padding: 0.28rem 0;
     color: var(--footer-text);
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     line-height: 1.35;
     text-decoration: none;
     background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
@@ -268,7 +276,7 @@
     display: none;
 }
 
-/* Colonne longue : 2 colonnes de liens */
+/* Colonne longue : 2 sous-colonnes de liens sur desktop */
 @media (min-width: 769px) {
     .footer-nav-col.is-long {
         grid-column: span 2;
@@ -276,7 +284,7 @@
 
     .footer-nav-col.is-long .footer-links {
         column-count: 2;
-        column-gap: 2rem;
+        column-gap: 1.75rem;
     }
 }
 
@@ -293,7 +301,7 @@
 /* ---------- Barre du bas ---------- */
 
 .footer-bottom {
-    max-width: 1250px;
+    max-width: 1280px;
     margin: 3.5rem auto 0;
     padding-top: 1.75rem;
     border-top: 1px solid var(--footer-border);
@@ -313,7 +321,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
-    opacity: 0.8;
+    opacity: 0.82;
 }
 
 .footer-bottom a {
@@ -369,6 +377,11 @@
         margin-left: auto;
         margin-right: auto;
         max-width: 420px;
+    }
+
+    .footer-nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem;
     }
 }
 
@@ -427,6 +440,7 @@
 /* ---------- Accessibilité ---------- */
 
 @media (prefers-reduced-motion: reduce) {
+
     .main-footer.is-pending,
     .main-footer.is-visible {
         opacity: 1;

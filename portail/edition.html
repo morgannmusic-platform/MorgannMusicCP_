@@ -9,12 +9,6 @@
     <link rel="stylesheet" href="js/reponsive.css">
     <style>
         :root {
-            --primary: #FC8FB0;
-            --primary-hover: #e07898;
-            --primary-light: #ffe4ec;
-            --dark: #222222;
-            --bg-glass: rgba(255, 255, 255, 0.855);
-            --border-glass: rgba(189, 189, 189, 0.438);
             --warning: #fd7e14;
             --danger: #dc3545;
             --success: #28a745;
@@ -22,29 +16,13 @@
 
         @media (prefers-color-scheme: dark) {
             :root {
-                --primary: #FC8FB0;
-                --primary-hover: #e07898;
-                --primary-light: #ffe4ec;
-                --dark: #ffffff;
-                --bg-glass: rgba(0, 0, 0, 0.281);
-                --border-glass: rgba(252, 143, 176, 0.3);
                 --warning: #fd7e14;
                 --danger: #dc3545;
                 --success: #28a745;
-                background-color: rgba(255, 255, 255, 0.281);
-                backdrop-filter: blur(62px);
-                -webkit-backdrop-filter: blur(62px);
-                border: 1px solid rgba(189, 189, 189, 0.438);
-                border-radius: 34px;
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-
             }
         }
 
         body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background: #FFEFF4;
-            color: var(--dark);
             margin: 0;
             padding: 0;
             display: flex;
@@ -61,11 +39,11 @@
 
         .navbar {
             height: 60px;
-            background-color: rgba(255, 255, 255, 0.281);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border-bottom: 1px solid rgba(189, 189, 189, 0.438);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            background-color: var(--card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border-bottom: var(--border);
+            box-shadow: var(--shadow);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -187,9 +165,9 @@
         .sidebar-sub {
             width: 200px;
             display: none;
-            background: var(--bg-glass);
-            border-right: 1px solid var(--primary-light);
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            background: var(--card);
+            border-right: var(--border);
+            box-shadow: var(--shadow);
             flex-direction: column;
             padding: 20px 0;
             box-sizing: border-box;
@@ -206,7 +184,7 @@
             font-weight: 600;
             border-radius: 0 50px 50px 0;
             cursor: pointer;
-            color: #555;
+            color: #000000;
             border-left: 4px solid transparent;
         }
 
@@ -261,12 +239,11 @@
             overflow-y: auto;
             box-sizing: border-box;
             margin: 15px;
-            background-color: rgba(255, 255, 255, 0.281);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
-            border-radius: 34px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            background: var(--card);
+            border: var(--border);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
         }
 
         .section-panel {
@@ -288,9 +265,11 @@
         .console-box {
             margin: 0 15px;
             padding: 12px;
-            background: #ffffff;
-            border: 1px solid #fcc;
+            background: var(--card);
+            border: 1px solid var(--primary);
             border-radius: 20px;
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
             font-size: 12px;
         }
 
@@ -466,19 +445,24 @@
 
         /* Grille horizontale pour le type de sortie */
         .type-grid-horizontal {
-            display: flex;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 12px;
-            overflow-x: auto;
             margin-bottom: 15px;
         }
 
+        @media (max-width: 768px) {
+            .type-grid-horizontal {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
         .type-card {
-            background-color: rgb(232, 232, 232);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid rgba(189, 189, 189, 0.438);
+            background-color: var(--card);
+            border: var(--border);
             border-radius: 20px;
-            box-shadow: 0 0 8px rgba(0, 0, 0, 0.1);
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
             padding: 12px 18px;
             font-weight: bold;
             cursor: pointer;
@@ -490,7 +474,18 @@
             white-space: nowrap;
             flex: 1;
             justify-content: center;
-            color: #333;
+            color: #000000;
+        }
+
+        .type-card:hover {
+            border-color: #FC8FB0;
+            background: #fff0f5;
+        }
+
+        .type-card.selected {
+            border-color: #ffffff;
+            background: #FC8FB0;
+            color: white;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -513,15 +508,44 @@
             }
         }
 
-        .type-card:hover {
-            border-color: #FC8FB0;
-            background: #fff0f5;
+        /* Éléments non modifiables */
+        .is-locked {
+            opacity: 0.45;
+            filter: grayscale(1);
+            user-select: none;
         }
 
-        .type-card.selected {
-            border-color: #ffffff;
-            background: #FC8FB0;
-            color: white;
+        .type-grid-horizontal.is-locked,
+        .form-control:disabled,
+        button:disabled {
+            cursor: not-allowed;
+        }
+
+        .type-grid-horizontal.is-locked .type-card {
+            pointer-events: none;
+            box-shadow: none;
+        }
+
+        .type-grid-horizontal.is-locked .type-card.selected {
+            background: #777;
+            color: #fff;
+        }
+
+        .form-control:disabled {
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+
+        .lock-note {
+            margin: 0 0 10px;
+            font-size: 12px;
+            color: #777;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .lock-note {
+                color: #bbb;
+            }
         }
 
         /* Interrupteurs (Toggle Switch) MMCP */
@@ -2085,6 +2109,13 @@
             return idx !== -1 ? valeur.slice(0, idx).trim() : valeur.trim();
         }
 
+        // Ligne ℗ : le nom de l'artiste remplace un champ vide ou l'ancienne valeur "Morgann Music CP"
+        function prefixeLigneP(valeur) {
+            const clean = extrairePrefixeCopyright(valeur).trim();
+            if (clean && clean !== "Morgann Music CP") return clean;
+            return (document.getElementById("rel-artist")?.value || "").trim() || objetSortie.artistName || "";
+        }
+
         function formaterLigneCopyright(prefixe) {
             const clean = (prefixe || "").trim();
             if (!clean) return "";
@@ -3284,7 +3315,7 @@
                 document.getElementById("date-release").value = objetSortie.releaseDate || "";
 
                 if (objetSortie.copyrightLineC) document.getElementById("line-c").value = extrairePrefixeCopyright(objetSortie.copyrightLineC);
-                if (objetSortie.copyrightLineP) document.getElementById("line-p").value = extrairePrefixeCopyright(objetSortie.copyrightLineP);
+                document.getElementById("line-p").value = prefixeLigneP(objetSortie.copyrightLineP);
                 if (objetSortie.copyrightLineC) document.getElementById("line-c-pro").value = extrairePrefixeCopyright(objetSortie.copyrightLineC);
 
                 document.getElementById("genre-1").value = objetSortie.primaryGenre || listeGenres[0];
@@ -3321,6 +3352,18 @@
             }
         }
 
+        // Grise un bloc, le rend inutilisable (souris et clavier) et explique pourquoi
+        function griserBloc(el, message) {
+            if (!el || el.classList.contains('is-locked')) return;
+            el.classList.add('is-locked');
+            el.inert = true;
+            if (!message) return;
+            const note = document.createElement('p');
+            note.className = 'lock-note';
+            note.textContent = '🔒 ' + message;
+            el.before(note);
+        }
+
         function appliquerVerrouillageStatut(status) {
             const st = (status || "").toLowerCase().trim()
                 .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -3346,12 +3389,17 @@
             const btnEnregistrer = document.getElementById("btn-enregistrer");
             if (btnEnregistrer) btnEnregistrer.style.display = "none";
 
-            document.querySelectorAll('.type-card').forEach(c => c.style.pointerEvents = 'none');
+            const msg = "Non modifiable : cette sortie est déjà livrée ou en ligne.";
+            const grilleTypes = document.getElementById('type-cards-grid');
+            griserBloc(grilleTypes, msg);
+            // inert sur les cartes seulement, pour garder le curseur "interdit" sur la grille
+            grilleTypes.inert = false;
+            grilleTypes.querySelectorAll('.type-card').forEach(c => c.inert = true);
             document.getElementById('rel-type').disabled = true;
 
             document.getElementById('rel-artist').disabled = true;
-            const featActions = document.getElementById('feat-action-buttons');
-            if (featActions) featActions.style.display = 'none';
+            griserBloc(document.getElementById('selected-feats-list'), msg);
+            griserBloc(document.getElementById('feat-action-buttons'));
 
             ['date-release', 'date-original', 'date-preorder', 'time-zone', 'time-exact', 'chk-original-date', 'chk-preorder-date', 'chk-timezone'].forEach(id => {
                 const el = document.getElementById(id);
@@ -3371,7 +3419,7 @@
             });
 
             const trackActions = document.getElementById('track-action-buttons');
-            if (trackActions) trackActions.style.display = 'none';
+            griserBloc(trackActions, "Impossible d'ajouter des pistes : cette sortie est déjà livrée ou en ligne.");
         }
 
         let featCible = 'sortie';            // 'sortie' ou 'piste' : où ajouter le feat choisi
@@ -4177,7 +4225,16 @@
             document.getElementById("chk-lyric-clean").checked = track.lyricType === "Clean";
             document.getElementById("t-edit-sync-platforms").checked = !!track.syncPlatforms;
 
-            document.getElementById("t-edit-track-feats-group").style.display = titreUnique ? "none" : "";
+            const groupeFeats = document.getElementById("t-edit-track-feats-group");
+            groupeFeats.classList.toggle('is-locked', titreUnique);
+            groupeFeats.inert = titreUnique;
+            groupeFeats.querySelector('.lock-note')?.remove();
+            if (titreUnique) {
+                const note = document.createElement('p');
+                note.className = 'lock-note';
+                note.textContent = "🔒 Titre unique : ajoute les feats dans la section Feat de la sortie.";
+                groupeFeats.prepend(note);
+            }
             featsPisteEnEdition = (track.feats || []).map(String);
             mettreAJourVueFeatsPiste();
             chargerArtistesDisponibles().then(() => { mettreAJourVueFeatsPiste(); rafraichirSuggestionsCredits(); }).catch(() => { });
@@ -4384,7 +4441,7 @@
             const isProOrAdmin = ["pro", "label", "white-label", "admin"].includes(userPlan);
             if (isProOrAdmin) {
                 objetSortie.copyrightLineC = formaterLigneCopyright(document.getElementById("line-c-pro").value);
-                objetSortie.copyrightLineP = formaterLigneCopyright(document.getElementById("line-p").value);
+                objetSortie.copyrightLineP = formaterLigneCopyright(prefixeLigneP(document.getElementById("line-p").value));
             } else {
                 const nomArtiste = (document.getElementById("rel-artist")?.value || "").trim() || objetSortie.artistName || "Artiste Principal";
                 objetSortie.copyrightLineC = formaterLigneCopyright(document.getElementById("line-c").value);

@@ -8,37 +8,10 @@
     <link rel="stylesheet" href="js/reponsive.css">
     <meta name="theme-color" content="#FFEFF4">
     <style>
-        :root {
-            --primary: #FC8FB0;
-            --primary-hover: #e07898;
-            --primary-light: #ffe4ec;
-            --dark: #1e293b;
-            --bg-glass: rgba(255, 255, 255, 0.6);
-            --border-glass: #ffffff;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --primary: #FC8FB0;
-                --primary-hover: #e07898;
-                --primary-light: #ffe4ec;
-                --dark: #ffffff;
-                --bg-glass: rgba(20, 0, 6, 0.75);
-                --border-glass: rgba(252, 143, 176, 0.25);
-            }
-        }
-
         *,
         *::before,
         *::after {
             box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            color: var(--dark);
-            margin: 0;
-            padding: 20px;
         }
 
         @media (prefers-color-scheme: dark) {
@@ -48,38 +21,47 @@
             }
         }
 
+        .main-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        #sidebar-container {
+            position: relative;
+            z-index: 100;
+        }
+
         .main-container {
             max-width: 1100px;
-            margin: 80px auto 40px auto;
-            padding: 0 20px;
+            margin: 0 auto 40px auto;
         }
 
         .tabs-bar {
             display: flex;
             gap: 12px;
-            margin-bottom: 30px;
+            margin-bottom: 28px;
             justify-content: center;
             flex-wrap: wrap;
-            margin-top: 5rem;
         }
 
         .tab-btn {
-            background-color: rgba(255, 255, 255, 0.5);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid #ffffff;
-            padding: 12px 24px;
-            border-radius: 30px;
-            font-size: 15px;
+            background-color: var(--card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: var(--border);
+            padding: 11px 22px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-size: 14.5px;
             font-weight: 700;
-            color: #3e2837;
+            color: var(--p);
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-            transition: all 0.2s ease;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
+            gap: 8px;
         }
 
         .tab-btn img {
@@ -88,10 +70,25 @@
             flex-shrink: 0;
         }
 
+        @media (hover: hover) {
+            .tab-btn:hover {
+                border-color: var(--primary);
+                box-shadow: var(--shadover);
+                transform: translateY(-2px);
+            }
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 4px 16px color-mix(in srgb, var(--primary) 40%, transparent);
+        }
+
         @media (prefers-color-scheme: dark) {
             .tab-btn {
                 background-color: rgba(20, 0, 6, 0.75);
-                border: 1px solid var(--border-glass);
+                border: 1px solid rgba(252, 143, 176, 0.25);
                 color: #ffccd9;
             }
 
@@ -99,23 +96,9 @@
                 background-color: rgba(252, 143, 176, 0.2);
                 color: #ffffff;
             }
-        }
 
-        @media (hover: hover) {
-            .tab-btn:hover {
-                background-color: #ffe4ed;
-                transform: translateY(-2px);
-            }
-        }
-
-        .tab-btn.active {
-            background-color: var(--primary);
-            color: #ffffff;
-            box-shadow: 0 4px 16px rgba(252, 143, 176, 0.4);
-        }
-
-        @media (prefers-color-scheme: dark) {
             .tab-btn.active {
+                background-color: var(--primary);
                 color: #2c000d;
             }
         }
@@ -142,25 +125,28 @@
         }
 
         .panel-card {
-            background-color: var(--bg-glass);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--border-glass);
-            border-radius: 34px;
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-            padding: 30px;
-            margin-bottom: 25px;
+            background-color: var(--card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: var(--border);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
+            padding: 28px;
+            margin-bottom: 24px;
         }
 
         @media (prefers-color-scheme: dark) {
             .panel-card {
+                background-color: rgba(0, 0, 0, 0.281) !important;
+                border-color: rgba(255, 255, 255, 0.25) !important;
                 box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
             }
         }
 
         .panel-card h2 {
             margin-top: 0;
-            color: #3e2837;
+            color: var(--h1);
             font-size: 22px;
             font-weight: 800;
         }
@@ -171,17 +157,73 @@
             }
         }
 
-        .project-create-row,
-        .track-add-row {
+        /* ==========================================================================
+           Barre morph "+" Liquid Glass (création tracklist & ajout de piste)
+           ========================================================================== */
+        .tm-boite {
+            position: relative;
+            margin-top: 12px;
+        }
+
+        html .tm-barre {
+            position: relative;
+            display: block;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            border-radius: 50px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.10) 45%, rgba(255, 255, 255, 0.24)) !important;
+            border: 1px solid rgba(255, 255, 255, 0.75) !important;
+            box-shadow: inset 1px 1px 2px rgba(255, 255, 255, 0.9), inset -1px -1px 2px rgba(255, 255, 255, 0.45), 0 8px 24px rgba(216, 124, 152, 0.22) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(160%);
+            backdrop-filter: blur(18px) saturate(160%) !important;
+            transition: transform 0.3s !important;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            html .tm-barre {
+                background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(20, 0, 6, 0.45) 55%, rgba(252, 143, 176, 0.12)) !important;
+                border: 1px solid rgba(255, 255, 255, 0.22) !important;
+                box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.28), 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+            }
+        }
+
+        .tm-dedans {
             display: flex;
-            gap: 10px;
-            margin-top: 15px;
             flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            padding: 12px;
+            box-sizing: border-box;
+        }
+
+        .tm-rond {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            background: none;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+        }
+
+        .tm-rond svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--p);
         }
 
         .track-add-row {
+            display: flex;
+            gap: 10px;
             margin-top: 0;
             margin-bottom: 15px;
+            flex-wrap: wrap;
         }
 
         .project-card-header {
@@ -194,62 +236,201 @@
         }
 
         .project-type-badge {
-            font-size: 13px;
-            font-weight: 600;
-            background: var(--primary-light);
-            color: #d91159;
-            padding: 4px 10px;
-            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            background: color-mix(in srgb, var(--primary) 20%, #ffffff);
+            color: #8c2347;
+            padding: 4px 12px;
+            border-radius: 999px;
             display: inline-block;
             vertical-align: middle;
-            margin-left: 6px;
+            margin-left: 8px;
         }
 
         .btn-delete-project {
-            background: #ef4444;
-            color: white;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 12px;
+            background: #fff1f2;
+            color: #be123c;
+            border: 1px solid #fecdd3;
+            padding: 8px 16px;
+            border-radius: 999px;
             cursor: pointer;
-            font-weight: 600;
+            font-family: inherit;
+            font-weight: 700;
             font-size: 13px;
             flex-shrink: 0;
+            transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .btn-delete-project:hover {
+            background: #e11d48;
+            color: #ffffff;
+            border-color: #e11d48;
         }
 
         input[type="text"],
         input[type="date"],
         select {
-            background: #ffffff;
-            color: #1e293b;
-            border: 1px solid #cbd5e1;
-            padding: 10px 15px;
-            border-radius: 16px;
+            background: var(--card);
+            color: var(--p);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            padding: 10px 16px;
+            border-radius: 999px;
             outline: none;
+            font-family: inherit;
             font-size: 14px;
+            box-shadow: var(--shadow);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="date"]:focus,
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
+        }
+
+        /* Pastilles de verre pour la barre morph et ses selects */
+        html .tm-barre input[type="text"],
+        html .tm-barre .rm-choix {
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.25));
+            border-color: transparent;
+            box-shadow: inset 1px 1px 1px rgba(255, 255, 255, 0.95), inset -1px -1px 1px rgba(255, 255, 255, 0.6), 0 4px 12px #d87c9830;
+        }
+
+        html .tm-barre input[type="text"]:focus,
+        html .tm-barre .rm-choix:focus-visible {
+            border-color: var(--primary);
+        }
+
+        .rm-choix {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--lg-texte, var(--p));
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            border-radius: 999px;
+            padding: 10px 18px;
+            font-family: inherit;
+            font-size: 14px;
+            background: var(--card);
+            box-shadow: var(--shadow);
+        }
+
+        .rm-choix::after {
+            content: "";
+            width: 6px;
+            height: 6px;
+            margin-top: -3px;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+            flex-shrink: 0;
+        }
+
+        .rm-menu {
+            position: fixed;
+            z-index: 10020;
+            box-sizing: border-box;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: contain;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 45%, rgba(255, 255, 255, 0.12)), var(--lg-teinte, var(--card));
+            box-shadow: var(--lg-ombre, var(--shadow));
+            -webkit-backdrop-filter: blur(10px) saturate(180%);
+            backdrop-filter: var(--lg-filtre, blur(10px)) saturate(180%) brightness(1.06);
+        }
+
+        .rm-menu[hidden] {
+            display: none;
+        }
+
+        .rm-liste {
+            box-sizing: border-box;
+            padding: 8px;
+        }
+
+        .rm-label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .rm-label::after {
+            content: "";
+            width: 6px;
+            height: 6px;
+            margin-top: -3px;
+            border: solid currentColor;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+            flex-shrink: 0;
+        }
+
+        .rm-menu button {
+            display: block;
+            width: 100%;
+            padding: 10px 14px;
+            border: 0;
+            border-radius: 20px;
+            background: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 650;
+            text-align: left;
+            color: var(--lg-texte, var(--p));
+            text-shadow: var(--lg-halo, none);
+        }
+
+        .rm-menu button:hover,
+        .rm-menu button[aria-current="true"] {
+            background: #FC8FB0;
+            color: #fff;
+            text-shadow: none;
         }
 
         @media (prefers-color-scheme: dark) {
 
             input[type="text"],
             input[type="date"],
-            select {
+            select,
+            .rm-choix {
                 background: rgba(0, 0, 0, 0.4);
                 color: #ffffff;
-                border: 1px solid var(--border-glass);
+                border: 1px solid rgba(252, 143, 176, 0.25);
             }
         }
 
         .btn-primary {
             background-color: var(--primary);
-            color: white;
+            color: #ffffff;
             border: none;
-            padding: 10px 20px;
-            border-radius: 20px;
+            padding: 10px 22px;
+            border-radius: 999px;
+            font-family: inherit;
             font-weight: 700;
             font-size: 14px;
             cursor: pointer;
-            transition: opacity 0.2s;
+            box-shadow: var(--shadow);
+            transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: #e07898;
+            transform: translateY(-1px);
+            box-shadow: var(--shadover);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.97);
         }
 
         @media (prefers-color-scheme: dark) {
@@ -258,24 +439,90 @@
             }
         }
 
-        .btn-primary:hover {
-            opacity: 0.9;
+        /* ==========================================================================
+           Dropdown Liquid Glass du Calendrier
+           ========================================================================== */
+        .cal-dropdown {
+            z-index: 10010;
+            background: var(--lg-teinte-menu, var(--card)) !important;
+            border: 1px solid transparent !important;
+            box-shadow: var(--lg-ombre, var(--shadow)) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(130%);
+            backdrop-filter: var(--lg-filtre, blur(16px) saturate(130%)) !important;
+        }
+
+        .cal-dropdown-body {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .cal-dropdown-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--lg-texte, var(--h1));
+            text-shadow: var(--lg-halo, none);
+        }
+
+        .cal-dropdown-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .cal-dropdown-field label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--lg-texte, var(--p));
+            opacity: 0.85;
+            text-shadow: var(--lg-halo, none);
+        }
+
+        .cal-dropdown-field input,
+        .cal-dropdown-field select,
+        .cal-dropdown-field .rm-choix {
+            width: 100%;
+        }
+
+        .cal-dropdown-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .btn-cancel-soft {
+            background: rgba(255, 255, 255, 0.35);
+            color: var(--lg-texte, var(--p));
+            border: 1px solid rgba(189, 189, 189, 0.4);
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 13.5px;
+            cursor: pointer;
         }
 
         .tracklist-item {
-            background: rgba(255, 255, 255, 0.8);
-            border: 1px solid #e2e8f0;
-            padding: 15px 20px;
+            background: var(--card);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            padding: 14px 20px;
             border-radius: 20px;
+            corner-shape: var(--corner);
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
             margin-bottom: 10px;
             cursor: grab;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
-            transition: background 0.2s;
-            color: #1e293b;
+            box-shadow: var(--shadow);
+            transition: transform 0.15s ease, border-color 0.2s ease;
+            color: var(--p);
+        }
+
+        .tracklist-item:hover {
+            border-color: var(--primary);
         }
 
         .tracklist-item-title {
@@ -293,12 +540,12 @@
 
         .btn-reorder-mobile {
             display: none;
-            border: 1px solid #cbd5e1;
-            background: rgba(255, 255, 255, 0.7);
-            color: #334155;
-            width: 30px;
-            height: 30px;
-            border-radius: 10px;
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            background: var(--card);
+            color: var(--p);
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
             font-weight: bold;
             cursor: pointer;
             align-items: center;
@@ -308,13 +555,13 @@
         @media (prefers-color-scheme: dark) {
             .tracklist-item {
                 background: rgba(20, 0, 6, 0.6);
-                border: 1px solid var(--border-glass);
+                border: 1px solid rgba(252, 143, 176, 0.25);
                 color: #ffffff;
             }
 
             .btn-reorder-mobile {
                 background: rgba(255, 255, 255, 0.1);
-                border-color: var(--border-glass);
+                border-color: rgba(252, 143, 176, 0.25);
                 color: #ffffff;
             }
         }
@@ -341,7 +588,8 @@
         .cal-day-header {
             text-align: center;
             font-weight: 700;
-            color: #64748b;
+            color: var(--p);
+            opacity: 0.75;
             font-size: 13px;
             padding-bottom: 10px;
         }
@@ -353,21 +601,23 @@
         }
 
         .cal-cell {
-            background: rgba(255, 255, 255, 0.7);
-            border: 1px solid #e2e8f0;
+            background: var(--card);
+            border: 1px solid rgba(189, 189, 189, 0.35);
             min-height: 100px;
-            border-radius: 16px;
+            border-radius: 18px;
+            corner-shape: var(--corner);
             padding: 8px;
             display: flex;
             flex-direction: column;
             gap: 4px;
             position: relative;
+            transition: border-color 0.2s ease;
         }
 
         @media (prefers-color-scheme: dark) {
             .cal-cell {
                 background: rgba(20, 0, 6, 0.6);
-                border: 1px solid var(--border-glass);
+                border: 1px solid rgba(252, 143, 176, 0.25);
             }
         }
 
@@ -378,7 +628,7 @@
         .cal-date-num {
             font-weight: 700;
             font-size: 13px;
-            color: #3e2837;
+            color: var(--h2);
         }
 
         @media (prefers-color-scheme: dark) {
@@ -388,9 +638,9 @@
         }
 
         .cal-event-badge {
-            font-size: 10px;
+            font-size: 10.5px;
             padding: 3px 8px;
-            border-radius: 10px;
+            border-radius: 999px;
             font-weight: 600;
             white-space: nowrap;
             overflow: hidden;
@@ -432,19 +682,18 @@
         #freeboard-canvas {
             width: 100%;
             height: 650px;
-            background: #ffffff;
+            background-color: #ffffff;
             border-radius: 24px;
-            border: 1px solid #e2e8f0;
+            corner-shape: var(--corner);
+            border: 1px solid rgba(189, 189, 189, 0.35);
             position: relative;
             overflow: hidden;
-            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.03);
-            cursor: default;
         }
 
         @media (prefers-color-scheme: dark) {
             #freeboard-canvas {
-                background: rgba(10, 0, 3, 0.8);
-                border: 1px solid var(--border-glass);
+                background-color: rgba(10, 0, 3, 0.8);
+                border-color: rgba(252, 143, 176, 0.25);
             }
         }
 
@@ -471,7 +720,7 @@
             display: flex !important;
             flex-direction: column !important;
             margin-bottom: 0 !important;
-            border-radius: 0 !important;
+            border-radius: 24px !important;
         }
 
         #tab-freeboard.fullscreen-mode #freeboard-canvas {
@@ -488,20 +737,26 @@
         }
 
         .fb-tool-btn {
-            background: white;
-            border: 1px solid #cbd5e1;
-            padding: 8px 14px;
-            border-radius: 14px;
+            background: var(--card);
+            border: 1px solid rgba(189, 189, 189, 0.438);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-family: inherit;
             font-weight: 600;
             font-size: 13px;
             cursor: pointer;
-            color: #334155;
+            color: var(--p);
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .fb-tool-btn:hover {
+            border-color: var(--primary);
         }
 
         @media (prefers-color-scheme: dark) {
             .fb-tool-btn {
                 background: rgba(255, 255, 255, 0.1);
-                border: 1px solid var(--border-glass);
+                border: 1px solid rgba(252, 143, 176, 0.25);
                 color: #ffffff;
             }
 
@@ -511,57 +766,7 @@
             }
         }
 
-        .fb-tool-btn:hover {
-            background: #f1f5f9;
-            border-color: var(--primary);
-        }
 
-        .fb-element {
-            position: absolute;
-            background: #fffbeb;
-            border: 1px solid #fcd34d;
-            padding: 12px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-            min-width: 150px;
-            cursor: move;
-            user-select: none;
-            color: #1e293b;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .fb-element {
-                background: rgba(40, 20, 30, 0.9);
-                border: 1px solid var(--border-glass);
-                color: #ffffff;
-            }
-        }
-
-        .fb-element.postit {
-            background: #fef08a;
-            border-color: #fde047;
-            color: #1e293b;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .fb-element.postit {
-                background: rgba(80, 60, 20, 0.9);
-                border-color: rgba(252, 143, 176, 0.4);
-                color: #ffffff;
-            }
-        }
-
-        .fb-element.image-box {
-            background: transparent;
-            border: none;
-            box-shadow: none;
-        }
-
-        .fb-element img {
-            max-width: 200px;
-            border-radius: 8px;
-            pointer-events: none;
-        }
 
         .mobile-restricted {
             display: none;
@@ -570,57 +775,32 @@
             align-items: center;
             text-align: center;
             padding: 40px 20px;
-            background: var(--bg-glass);
-            border-radius: 34px;
-            border: 1px solid var(--border-glass);
+            background: var(--card);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
+            border: var(--border);
+            box-shadow: var(--shadow);
         }
 
         .mobile-restricted h2 {
-            color: #3e2837;
+            color: var(--h1);
             margin-bottom: 10px;
+        }
+
+        .mobile-restricted p {
+            color: var(--p);
+            font-size: 15px;
         }
 
         @media (prefers-color-scheme: dark) {
             .mobile-restricted h2 {
                 color: #ffffff;
             }
-        }
 
-        .mobile-restricted p {
-            color: #64748b;
-            font-size: 15px;
-        }
-
-        @media (prefers-color-scheme: dark) {
             .mobile-restricted p {
                 color: #ffccd9;
-            }
-        }
-
-        .popup-content {
-            background: white;
-            padding: 30px;
-            border-radius: 24px;
-            width: 90%;
-            max-width: 400px;
-            position: relative;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            .popup-content {
-                background: var(--bg-glass);
-                backdrop-filter: blur(40px);
-                -webkit-backdrop-filter: blur(40px);
-                color: #ffffff;
-                border: 1px solid var(--border-glass);
-            }
-
-            .popup-content h3 {
-                color: #ffffff !important;
-            }
-
-            .popup-content label {
-                color: #ffccd9 !important;
             }
         }
 
@@ -628,17 +808,11 @@
            RESPONSIVE TÉLÉPHONE
            =========================== */
         @media (max-width: 768px) {
-            body {
-                padding: 12px;
-            }
-
             .main-container {
-                margin: 3.4rem auto 24px auto;
-                padding: 0;
+                margin: 0 auto 24px auto;
             }
 
             .tabs-bar {
-                margin-top: 0.6rem;
                 margin-bottom: 18px;
                 display: grid;
                 grid-template-columns: 1fr;
@@ -661,7 +835,7 @@
                 font-size: 18px;
             }
 
-            .project-create-row,
+            .tm-dedans,
             .track-add-row {
                 flex-direction: column;
                 align-items: stretch;
@@ -670,14 +844,15 @@
 
             input[type="text"],
             input[type="date"],
-            select {
+            select,
+            .rm-choix {
                 width: 100%;
                 min-width: 100% !important;
                 font-size: 16px;
-                padding: 11px 14px;
+                padding: 11px 16px;
             }
 
-            .project-create-row .btn-primary,
+            .tm-dedans .btn-primary,
             .track-add-row .btn-primary {
                 width: 100%;
                 padding: 12px 16px;
@@ -747,14 +922,15 @@
             <div id="tab-tracklist" class="tab-content active">
                 <div class="panel-card">
                     <h2>Créer un nouvel Album ou EP en préparation</h2>
-                    <div class="project-create-row">
+                    <div class="tm-barre" id="tracklist-create-bar">
                         <input type="text" id="new-project-title" placeholder="Nom de l'album ou EP"
                             style="flex: 1; min-width: 200px;">
-                        <select id="new-project-type">
+                        <select id="new-project-type" class="morph-select">
                             <option value="Album">Album</option>
                             <option value="EP">EP</option>
                         </select>
-                        <button class="btn-primary" onclick="creerProjetTracklist()">Créer le projet</button>
+                        <button type="button" class="btn-primary" onclick="creerProjetTracklist()">Créer le
+                            projet</button>
                     </div>
                 </div>
 
@@ -769,7 +945,7 @@
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                             <button class="btn-primary" onclick="changerMois(-1)">Précédent</button>
                             <button class="btn-primary" onclick="changerMois(1)">Suivant</button>
-                            <button class="btn-primary" onclick="ouvrirModalEvenement()" style="background:#10b981;">+
+                            <button type="button" class="btn-primary" id="btn-cal-add" style="background:#10b981;">+
                                 Ajouter</button>
                         </div>
                     </div>
@@ -796,26 +972,35 @@
                 <div class="desktop-only-feature panel-card">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-                        <h2 style="margin:0;">Tableau Blanc Infini (FreeBoard)</h2>
+                        <h2 style="margin:0;">Tableau blanc</h2>
                         <button class="btn-primary" id="btn-fullscreen-fb" onclick="toggleFreeBoardFullscreen()"
                             style="background:#6366f1;">⛶ Plein écran</button>
                     </div>
-                    <div class="fb-toolbar">
-                        <button class="fb-tool-btn" onclick="fbAjouterPostIt()">📝 Post-it</button>
-                        <button class="fb-tool-btn" onclick="fbAjouterTexte()">✍️ Texte</button>
-                        <button class="fb-tool-btn" onclick="fbAjouterImage()">🖼️ Image</button>
-                        <div style="height: 20px; width: 1px; background: #cbd5e1; margin: 0 5px;"></div>
-                        <button class="fb-tool-btn" style="font-weight: bold;"
-                            onclick="fbAppliquerStyle('bold')">Gras</button>
-                        <button class="fb-tool-btn" style="font-style: italic;"
-                            onclick="fbAppliquerStyle('italic')">Italique</button>
-                        <button class="fb-tool-btn" onclick="fbAppliquerStyle('h1')">Titre</button>
-                        <button class="fb-tool-btn" onclick="fbAppliquerStyle('h2')">Sous-titre</button>
+                    <div class="fbx-barre">
+                        <button type="button" class="fb-tool-btn" data-outil="choisir">Sélection</button>
+                        <button type="button" class="fb-tool-btn" data-outil="main">Main</button>
+                        <button type="button" class="fb-tool-btn" data-outil="stylo">Stylo</button>
+                        <button type="button" class="fb-tool-btn" data-outil="gomme">Gomme</button>
+                        <span class="fbx-sep"></span>
+                        <button type="button" class="fb-tool-btn" data-action="postit">Post-it</button>
+                        <button type="button" class="fb-tool-btn" data-action="texte">Texte</button>
+                        <button type="button" class="fb-tool-btn" data-action="image">Image</button>
+                        <input type="color" class="fbx-couleur" value="#e8457a" aria-label="Couleur du stylo ou du post-it">
+                        <span class="fbx-sep"></span>
+                        <button type="button" class="fb-tool-btn" data-action="gras" aria-label="Gras" title="Gras">G</button>
+                        <button type="button" class="fb-tool-btn" data-action="italique" aria-label="Italique" title="Italique">I</button>
+                        <button type="button" class="fb-tool-btn" data-action="titre">Titre</button>
+                        <button type="button" class="fb-tool-btn" data-action="soustitre">Sous-titre</button>
+                        <span class="fbx-sep"></span>
+                        <button type="button" class="fb-tool-btn" data-action="annuler" aria-label="Annuler" title="Annuler">↶</button>
+                        <button type="button" class="fb-tool-btn" data-action="retablir" aria-label="Rétablir" title="Rétablir">↷</button>
+                        <button type="button" class="fb-tool-btn" data-action="supprimer">Supprimer</button>
+                        <span class="fbx-sep"></span>
+                        <button type="button" class="fb-tool-btn" data-action="moins" aria-label="Dézoomer" title="Dézoomer">−</button>
+                        <button type="button" class="fb-tool-btn" data-action="centrer" aria-label="Recentrer" title="Recentrer">100 %</button>
+                        <button type="button" class="fb-tool-btn" data-action="plus" aria-label="Zoomer" title="Zoomer">+</button>
                     </div>
-                    <div id="freeboard-canvas" ondragover="event.preventDefault()">
-                        <p style="color: #94a3b8; text-align: center; margin-top: 300px; pointer-events: none;">Glisse,
-                            écris et organise tes idées librement ici.</p>
-                    </div>
+                    <div id="freeboard-canvas"></div>
                 </div>
                 <div class="mobile-restricted">
                     <h2>Accès restreint sur mobile</h2>
@@ -823,38 +1008,12 @@
                 </div>
             </div>
         </div>
-
-        <div id="cal-modal" class="popup-overlay"
-            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.4); backdrop-filter:blur(6px); justify-content:center; align-items:center; z-index:9999;">
-            <div class="popup-content">
-                <button onclick="fermerModalEvenement()"
-                    style="position:absolute; top:15px; right:15px; border:none; background:var(--primary); color:white; width:28px; height:28px; border-radius:50%; cursor:pointer; font-weight:bold;">✕</button>
-                <h3 id="modal-cal-title" style="margin-top:0; color:#3e2837;">Ajouter un événement</h3>
-                <div class="form-group" style="margin-bottom:12px;">
-                    <label style="font-size:12px; font-weight:700; color:#64748b;">Titre</label>
-                    <input type="text" id="ev-title" placeholder="Nom de l'événement"
-                        style="width:100%; margin-top:4px;">
-                </div>
-                <div class="form-group" style="margin-bottom:12px;">
-                    <label style="font-size:12px; font-weight:700; color:#64748b;">Date</label>
-                    <input type="date" id="ev-date" style="width:100%; margin-top:4px;">
-                </div>
-                <div class="form-group" style="margin-bottom:20px;">
-                    <label style="font-size:12px; font-weight:700; color:#64748b;">Type</label>
-                    <select id="ev-type" style="width:100%; margin-top:4px;">
-                        <option value="Sortie">Sortie</option>
-                        <option value="Concert">Concert</option>
-                        <option value="Répétition">Répétition</option>
-                        <option value="Anniversaire">Anniversaire sortie</option>
-                    </select>
-                </div>
-                <button class="btn-primary" onclick="sauvegarderEvenement()" style="width:100%;">Enregistrer</button>
-            </div>
-        </div>
     </div>
 
     <script type="module">
         import { auth } from "/assets/js/firebase.js";
+        import { transformer } from "/portail/js/morph.js";
+        import { initFreeboard } from "/portail/js/freeboard.js";
         import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
         import { api } from "/assets/js/api.js";
 
@@ -864,8 +1023,651 @@
         let currentMonth = new Date().getMonth();
         let calendarEvents = [];
         let editingEventId = null;
-        let freeboardItems = [];
 
+        /* =====================================================================
+           1. MENU MORPH POUR LES <select>
+           ===================================================================== */
+        let menuSelectActif = null;
+        const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const boite2 = (left, top, width, height, rayon) => ({
+            left: `${left}px`,
+            top: `${top}px`,
+            width: `${width}px`,
+            height: `${height}px`,
+            borderRadius: `${rayon}px`,
+        });
+        const arreter = menu => menu.getAnimations({ subtree: true }).forEach(a => a.cancel());
+
+        function habillerLabel(bouton, menu) {
+            const label = menu.querySelector(".rm-label");
+            const st = getComputedStyle(bouton);
+            const rb = bouton.getBoundingClientRect();
+            label.textContent = bouton.textContent;
+            Object.assign(label.style, {
+                boxSizing: "border-box",
+                font: st.font,
+                letterSpacing: st.letterSpacing,
+                color: st.color,
+                textShadow: st.textShadow,
+                textAlign: st.textAlign,
+                justifyContent: st.justifyContent,
+                alignItems: st.alignItems,
+                gap: st.gap,
+                padding: st.padding,
+                borderStyle: "solid",
+                borderColor: "transparent",
+                borderTopWidth: st.borderTopWidth,
+                borderRightWidth: st.borderRightWidth,
+                borderBottomWidth: st.borderBottomWidth,
+                borderLeftWidth: st.borderLeftWidth,
+                top: "0px",
+                left: "0px",
+                width: `${rb.width}px`,
+                height: `${rb.height}px`,
+            });
+            return label;
+        }
+
+        function nettoyerMenuSelect(bouton, menu) {
+            arreter(menu);
+            menu.hidden = true;
+            menu.scrollTop = 0;
+            Object.assign(menu.style, {
+                left: "",
+                top: "",
+                width: "",
+                height: "",
+                borderRadius: "",
+                overflowY: "",
+                pointerEvents: "",
+                opacity: "",
+            });
+            const liste = menu.querySelector(".rm-liste");
+            const label = menu.querySelector(".rm-label");
+            if (liste) {
+                liste.style.width = "";
+                liste.style.opacity = "";
+                liste.style.transform = "";
+            }
+            if (label) {
+                label.style.opacity = "";
+                label.style.top = "";
+            }
+            if (bouton) {
+                bouton.style.visibility = "";
+                bouton.style.opacity = "";
+            }
+        }
+
+        function fermerSelectMenu(net = false) {
+            if (!menuSelectActif) return;
+            const { bouton, menu } = menuSelectActif;
+            menuSelectActif = null;
+            const token = (menu._morphToken = (menu._morphToken || 0) + 1);
+            bouton.setAttribute("aria-expanded", "false");
+            menu.style.pointerEvents = "none";
+
+            const r = bouton.getBoundingClientRect();
+            if (net || reduit() || !bouton.isConnected || (r.width === 0 && r.height === 0)) {
+                return nettoyerMenuSelect(bouton, menu);
+            }
+
+            const liste = menu.querySelector(".rm-liste");
+            const label = menu.querySelector(".rm-label");
+            const csMenu = getComputedStyle(menu);
+            const de = menu.getBoundingClientRect();
+            const rayon = parseFloat(csMenu.borderTopLeftRadius) || 0;
+            const opMenu = parseFloat(csMenu.opacity);
+            const opListe = parseFloat(getComputedStyle(liste).opacity);
+            const opLabel = parseFloat(getComputedStyle(label).opacity);
+            const scrollTop = menu.scrollTop;
+
+            arreter(menu);
+
+            menu.style.overflowY = "hidden";
+            menu.scrollTop = 0;
+            if (scrollTop > 0) {
+                liste.style.transform = `translateY(${-scrollTop}px)`;
+            }
+
+            habillerLabel(bouton, menu);
+
+            const fin = boite2(r.left, r.top, r.width, r.height, r.height / 2);
+
+            liste.animate(
+                [{ opacity: Number.isNaN(opListe) ? 1 : opListe }, { opacity: 0 }],
+                { duration: 110, fill: "forwards" }
+            );
+            label.animate(
+                [{ opacity: Number.isNaN(opLabel) ? 0 : opLabel }, { opacity: 1 }],
+                { duration: 150, delay: 60, fill: "forwards" }
+            );
+
+            const animBoite = menu.animate(
+                [boite2(de.left, de.top, de.width, de.height, rayon), fin],
+                { duration: 250, easing: "cubic-bezier(.3, .8, .3, 1)", fill: "forwards" }
+            );
+
+            animBoite.onfinish = () => {
+                if (menu._morphToken !== token || menuSelectActif?.menu === menu) return;
+                // Le menu est aligné au pixel près sur le bouton :
+                // on réaffiche le vrai bouton dessous et on fond le menu verre vers 0.
+                bouton.style.visibility = "";
+                bouton.style.opacity = "1";
+                const fonduFinal = menu.animate(
+                    [{ opacity: Number.isNaN(opMenu) ? 1 : opMenu }, { opacity: 0 }],
+                    { duration: 110, easing: "ease-out", fill: "forwards" }
+                );
+                fonduFinal.onfinish = () => {
+                    if (menu._morphToken !== token || menuSelectActif?.menu === menu) return;
+                    nettoyerMenuSelect(bouton, menu);
+                };
+            };
+        }
+
+        function ouvrirSelectMenu(bouton, menu) {
+            if (menuSelectActif?.menu === menu) return;
+            fermerSelectMenu(true);
+            const etaitVisible = !menu.hidden;
+            const liste = menu.querySelector(".rm-liste");
+            const label = menu.querySelector(".rm-label");
+            const csListe = etaitVisible ? getComputedStyle(liste) : null;
+            const csLabel = etaitVisible ? getComputedStyle(label) : null;
+            const opMenuDe = etaitVisible ? parseFloat(getComputedStyle(menu).opacity) : 1;
+            const deActuel = etaitVisible ? menu.getBoundingClientRect() : null;
+            const rayonActuel = etaitVisible ? (parseFloat(getComputedStyle(menu).borderTopLeftRadius) || 0) : null;
+
+            const token = (menu._morphToken = (menu._morphToken || 0) + 1);
+            arreter(menu);
+            menu.style.opacity = "";
+
+            const r = bouton.getBoundingClientRect();
+            const l = Math.min(Math.max(200, r.width), innerWidth - 16);
+            menu.hidden = false;
+            menu.style.pointerEvents = "";
+            liste.style.width = `${l}px`;
+            liste.style.transform = "";
+            const h = Math.min(liste.offsetHeight, innerHeight - 16);
+            const left = Math.max(8, Math.min(r.left + (r.width - l) / 2, innerWidth - l - 8));
+            const top = Math.max(8, Math.min(r.top, innerHeight - h - 8));
+            menuSelectActif = { bouton, menu, dx: left - r.left, dy: top - r.top };
+            bouton.setAttribute("aria-expanded", "true");
+            habillerLabel(bouton, menu);
+            bouton.style.visibility = "hidden";
+            bouton.style.opacity = "";
+            menu.scrollTop = 0;
+            const fin = boite2(left, top, l, h, 26);
+            Object.assign(menu.style, fin, { overflowY: "hidden" });
+            menu.dispatchEvent(new CustomEvent("lg:redessiner", { bubbles: true, detail: { w: l, h, r: 26 } }));
+            const ouvert = () => {
+                if (menu._morphToken !== token || menuSelectActif?.menu !== menu) return;
+                menu.style.overflowY = "auto";
+                liste.style.opacity = "1";
+                label.style.opacity = "0";
+                arreter(menu);
+            };
+            if (reduit()) return ouvert();
+            liste.style.opacity = "";
+            label.style.opacity = "";
+            const opLabelDe = csLabel ? parseFloat(csLabel.opacity) : 1;
+            const opListeDe = csListe ? parseFloat(csListe.opacity) : 0;
+            const debut = deActuel
+                ? boite2(deActuel.left, deActuel.top, deActuel.width, deActuel.height, rayonActuel)
+                : boite2(r.left, r.top, r.width, r.height, r.height / 2);
+
+            if (!Number.isNaN(opMenuDe) && opMenuDe < 0.99) {
+                menu.animate(
+                    [{ opacity: opMenuDe }, { opacity: 1 }],
+                    { duration: 140, easing: "ease-out" }
+                );
+            }
+            label.animate(
+                [{ opacity: Number.isNaN(opLabelDe) ? 1 : opLabelDe }, { opacity: 0 }],
+                { duration: 140, fill: "forwards" }
+            );
+            liste.animate(
+                [{ opacity: Number.isNaN(opListeDe) ? 0 : opListeDe }, { opacity: 1 }],
+                { duration: 220, delay: 100, fill: "both" }
+            );
+            menu.animate([debut, fin],
+                { duration: 420, easing: "cubic-bezier(.3, 1.3, .5, 1)" }).onfinish = ouvert;
+        }
+
+        function transformerSelect(select) {
+            if (!select || select.dataset.morphReady) return null;
+            select.dataset.morphReady = "1";
+            const bouton = document.createElement("button");
+            bouton.type = "button";
+            bouton.className = "rm-choix";
+            bouton.textContent = select.selectedOptions[0]?.text || "";
+            bouton.setAttribute("aria-expanded", "false");
+            select.style.display = "none";
+            select.after(bouton);
+
+            const menu = document.createElement("div");
+            menu.className = "rm-menu";
+            menu.hidden = true;
+            const liste = document.createElement("div");
+            liste.className = "rm-liste";
+            const label = document.createElement("span");
+            label.className = "rm-label";
+            label.setAttribute("aria-hidden", "true");
+            menu.append(liste, label);
+
+            for (const option of select.options) {
+                const choix = document.createElement("button");
+                choix.type = "button";
+                choix.textContent = option.text;
+                choix.setAttribute("aria-current", String(option.selected));
+                choix.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    select.value = option.value;
+                    bouton.textContent = option.text;
+                    menu.querySelectorAll(".rm-liste button").forEach(b => b.setAttribute("aria-current", String(b === choix)));
+                    select.dispatchEvent(new Event("change"));
+                    fermerSelectMenu();
+                });
+                liste.append(choix);
+            }
+            document.body.append(menu);
+
+            select.addEventListener("change", () => {
+                const opt = select.selectedOptions[0];
+                if (opt) {
+                    bouton.textContent = opt.text;
+                    menu.querySelectorAll(".rm-liste button").forEach((b, i) => {
+                        b.setAttribute("aria-current", String(select.options[i]?.value === select.value));
+                    });
+                }
+            });
+
+            bouton.addEventListener("click", (e) => {
+                e.stopPropagation();
+                menuSelectActif?.menu === menu ? fermerSelectMenu() : ouvrirSelectMenu(bouton, menu);
+            });
+            return { bouton, menu };
+        }
+
+        document.addEventListener("click", e => {
+            if (menuSelectActif && !e.target.closest(".rm-menu, .rm-choix")) fermerSelectMenu();
+        });
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape" && menuSelectActif) {
+                e.stopImmediatePropagation();
+                fermerSelectMenu();
+            }
+        }, true);
+        window.addEventListener("scroll", (e) => {
+            if (!menuSelectActif) return;
+            if (e?.target === menuSelectActif.menu || (e?.target instanceof Node && menuSelectActif.menu.contains(e.target))) return;
+            const { bouton, menu, dx, dy } = menuSelectActif;
+            const r = bouton.getBoundingClientRect();
+            if (r.top < 0 || r.bottom > innerHeight) return fermerSelectMenu();
+            menu.style.left = `${r.left + dx}px`;
+            menu.style.top = `${r.top + dy}px`;
+        }, { passive: true, capture: true });
+
+        /* =====================================================================
+           2. BARRE MORPH "+" LIQUID GLASS RÉUTILISABLE (ressorts)
+           ===================================================================== */
+        function initialiserBarreMorph(barre, { ariaLabel = "Ouvrir", inputSelector = "input[type='text']", estVide }) {
+            if (!barre || barre.dataset.morphInit) return null;
+            barre.dataset.morphInit = "1";
+
+            const T = 46;
+            const boite = document.createElement("div");
+            boite.className = "tm-boite";
+            barre.before(boite);
+            boite.append(barre);
+
+            const dedans = document.createElement("div");
+            dedans.className = "tm-dedans";
+            dedans.append(...barre.childNodes);
+
+            const rond = document.createElement("button");
+            rond.type = "button";
+            rond.className = "tm-rond";
+            rond.setAttribute("aria-label", ariaLabel);
+            rond.setAttribute("aria-expanded", "false");
+            rond.innerHTML = `<svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>`;
+            barre.append(dedans, rond);
+
+            const ressort = (k) => ({ x: 0, v: 0, c: 0, k });
+            const s = { w: ressort(300), h: ressort(190) };
+            let ouvert = false, anime = false, image, avant;
+
+            const verre = () => barre.dispatchEvent(new CustomEvent("lg:redessiner", { bubbles: true }));
+
+            function dessiner() {
+                const W = boite.offsetWidth;
+                dedans.style.width = `${W - 2}px`;
+                const H = dedans.offsetHeight + 2;
+                const pw = s.w.x, ph = Math.max(0, s.h.x);
+                const h = T + (H - T) * ph;
+                Object.assign(barre.style, {
+                    width: `${T + (W - T) * pw}px`,
+                    height: `${h}px`,
+                    borderRadius: `${T / 2 + (50 - T / 2) * Math.max(0, Math.min(1, pw))}px`,
+                    overflow: "hidden",
+                });
+                boite.style.height = `${h}px`;
+                const p = Math.max(0, Math.min(1, pw));
+                dedans.style.opacity = Math.max(0, (p - 0.3) / 0.7);
+                rond.style.opacity = Math.max(0, 1 - p * 2.5);
+            }
+
+            function terminer() {
+                anime = false;
+                s.w.x = s.w.c; s.h.x = s.h.c;
+                s.w.v = s.h.v = 0;
+                dessiner();
+                if (ouvert) {
+                    barre.style.removeProperty("width");
+                    barre.style.removeProperty("height");
+                    barre.style.removeProperty("overflow");
+                    barre.style.borderRadius = "50px";
+                    dedans.style.width = dedans.style.opacity = boite.style.height = "";
+                } else {
+                    dedans.style.visibility = "hidden";
+                }
+                verre();
+            }
+
+            function animer(t) {
+                const dt = Math.max(0, Math.min((t - avant) / 1000, 0.032)) / 4;
+                avant = t;
+                let repos = true;
+                for (const a of Object.values(s)) {
+                    const frein = 2 * Math.sqrt(a.k) * (ouvert ? 0.72 : 1);
+                    for (let i = 0; i < 4; i++) {
+                        a.v += (a.k * (a.c - a.x) - frein * a.v) * dt;
+                        a.x += a.v * dt;
+                    }
+                    if (Math.abs(a.c - a.x) > 0.003 || Math.abs(a.v) > 0.03) repos = false;
+                }
+                if (repos) return terminer();
+                dessiner();
+                image = requestAnimationFrame(animer);
+            }
+
+            function basculer(etat) {
+                if (etat === ouvert) return;
+                ouvert = etat;
+                anime = true;
+                if (!etat && menuSelectActif && barre.contains(menuSelectActif.bouton)) {
+                    fermerSelectMenu(true);
+                }
+                rond.setAttribute("aria-expanded", String(etat));
+                rond.style.pointerEvents = etat ? "none" : "";
+                rond.tabIndex = etat ? -1 : 0;
+                dedans.style.visibility = "";
+                s.w.c = s.h.c = etat ? 1 : 0;
+                cancelAnimationFrame(image);
+                if (etat) barre.querySelector(inputSelector)?.focus({ preventScroll: true });
+                if (reduit()) return terminer();
+                dessiner();
+                avant = performance.now();
+                image = requestAnimationFrame(animer);
+            }
+
+            rond.addEventListener("click", e => { e.stopPropagation(); basculer(true); });
+            let appuiInterne = false;
+            const dansBarre = el => barre.contains(el) || !!el.closest(".rm-menu");
+            document.addEventListener("pointerdown", e => {
+                appuiInterne = dansBarre(e.target) || !!barre.querySelector('[aria-expanded="true"].rm-choix');
+            }, true);
+            document.addEventListener("click", e => {
+                const interne = dansBarre(e.target) || (e.detail > 0 && appuiInterne);
+                if (!interne && estVide()) basculer(false);
+            });
+            document.addEventListener("keydown", e => {
+                if (e.key === "Escape" && ouvert && estVide() && !barre.querySelector('[aria-expanded="true"].rm-choix')) {
+                    basculer(false);
+                    rond.focus();
+                }
+            });
+            window.addEventListener("resize", () => {
+                if (anime) return;
+                if (!ouvert) dessiner();
+                else verre();
+            });
+            terminer();
+            return { basculer };
+        }
+
+        const morphCreateTrack = initialiserBarreMorph(document.getElementById("tracklist-create-bar"), {
+            ariaLabel: "Créer un projet",
+            inputSelector: "#new-project-title",
+            estVide: () => !document.getElementById("new-project-title").value.trim()
+        });
+        transformerSelect(document.getElementById("new-project-type"));
+
+        /* =====================================================================
+                   3. DROPDOWN LIQUID GLASS DU CALENDRIER (vrai morph.js)
+                   ===================================================================== */
+        let calMorphActif = null;
+        let calMorphEnFermeture = null;
+
+        function construireContenuDropdownCal(titre, ev = null, dateDefault = '') {
+            const wrap = document.createElement("div");
+            wrap.className = "cal-dropdown";
+            wrap.innerHTML = `
+                <div class="cal-dropdown-body">
+                    <h3 class="cal-dropdown-title">${titre}</h3>
+                    <div class="cal-dropdown-field">
+                        <label>Titre</label>
+                        <input type="text" class="cal-dd-title" placeholder="Nom de l'événement" value="${ev ? ev.title.replace(/"/g, '&quot;') : ''}">
+                    </div>
+                    <div class="cal-dropdown-field">
+                        <label>Date</label>
+                        <input type="date" class="cal-dd-date" value="${ev ? ev.date : (dateDefault || new Date().toISOString().split('T')[0])}">
+                    </div>
+                    <div class="cal-dropdown-field">
+                        <label>Type</label>
+                        <select class="cal-dd-type">
+                            <option value="Sortie" ${(!ev || ev.type === 'Sortie') ? 'selected' : ''}>Sortie</option>
+                            <option value="Concert" ${ev?.type === 'Concert' ? 'selected' : ''}>Concert</option>
+                            <option value="Répétition" ${ev?.type === 'Répétition' ? 'selected' : ''}>Répétition</option>
+                            <option value="Anniversaire" ${ev?.type === 'Anniversaire' ? 'selected' : ''}>Anniversaire sortie</option>
+                        </select>
+                    </div>
+                    <div class="cal-dropdown-actions">
+                        <button type="button" class="btn-primary cal-dd-save" style="flex:1;">Enregistrer</button>
+                        <button type="button" class="btn-cancel-soft cal-dd-cancel">Annuler</button>
+                    </div>
+                </div>
+            `;
+            return wrap;
+        }
+
+        function nettoyerCalEntry(entry) {
+            if (!entry || entry.detruit) return;
+            entry.detruit = true;
+            clearTimeout(entry.focusTimer);
+            clearTimeout(entry.destroyTimer);
+            if (entry.rafId) cancelAnimationFrame(entry.rafId);
+            if (calMorphActif === entry) calMorphActif = null;
+            if (calMorphEnFermeture === entry) calMorphEnFermeture = null;
+            if (menuSelectActif && entry.menu?.contains(menuSelectActif.bouton)) {
+                fermerSelectMenu(true);
+            }
+            try {
+                entry.instance?.detruire();
+            } catch (err) {
+                console.warn("Erreur destruction morph calendrier:", err);
+            }
+            entry.selectRef?.menu?.remove();
+            entry.menu?.remove();
+        }
+
+        function programmerDestructionCal(entry) {
+            if (!entry || entry.detruit || entry.attenteFin) return;
+            entry.attenteFin = true;
+            entry.fermetureTs = performance.now();
+            if (calMorphActif === entry) calMorphActif = null;
+            calMorphEnFermeture = entry;
+            clearTimeout(entry.focusTimer);
+
+            if (!entry.ancreEl?.isConnected || !entry.menu?.isConnected || entry.ancreEl.getClientRects().length === 0) {
+                return nettoyerCalEntry(entry);
+            }
+
+            const verifier = () => {
+                if (entry.detruit) return;
+                const ecoule = performance.now() - entry.fermetureTs;
+                const animsEnCours =
+                    entry.menu.getAnimations({ subtree: true }).length > 0 ||
+                    entry.ancreEl.getAnimations().length > 0;
+                const stMenu = getComputedStyle(entry.menu);
+                const estMasque =
+                    entry.menu.hidden || stMenu.display === "none" || stMenu.visibility === "hidden";
+                const ancreDetachee =
+                    !entry.ancreEl.isConnected || entry.ancreEl.getClientRects().length === 0;
+
+                if (ancreDetachee || (ecoule >= 60 && estMasque && !animsEnCours) || ecoule >= 1200) {
+                    return nettoyerCalEntry(entry);
+                }
+                entry.rafId = requestAnimationFrame(verifier);
+            };
+            entry.rafId = requestAnimationFrame(() => {
+                entry.rafId = requestAnimationFrame(verifier);
+            });
+            entry.destroyTimer = setTimeout(() => nettoyerCalEntry(entry), 1250);
+        }
+
+        function fermerCalDropdown(immediat = false) {
+            if (menuSelectActif && (
+                calMorphActif?.menu?.contains(menuSelectActif.bouton) ||
+                calMorphEnFermeture?.menu?.contains(menuSelectActif.bouton)
+            )) {
+                fermerSelectMenu(true);
+            }
+            if (immediat) {
+                if (calMorphEnFermeture) nettoyerCalEntry(calMorphEnFermeture);
+                if (calMorphActif) nettoyerCalEntry(calMorphActif);
+                return;
+            }
+            if (!calMorphActif) return;
+            const entry = calMorphActif;
+            if (entry.fermetureDemandee) return;
+            entry.fermetureDemandee = true;
+            clearTimeout(entry.focusTimer);
+            calMorphActif = null;
+            calMorphEnFermeture = entry;
+            entry.instance.basculer(false);
+            programmerDestructionCal(entry);
+        }
+
+        function ouvrirCalDropdownDepuis(ancreEl, { dateDefault = '', ev = null } = {}) {
+            if (calMorphActif?.ancreEl === ancreEl) {
+                fermerCalDropdown();
+                return;
+            }
+            if (calMorphEnFermeture?.ancreEl === ancreEl && performance.now() - calMorphEnFermeture.fermetureTs < 350) {
+                return;
+            }
+            if (calMorphActif) {
+                fermerCalDropdown();
+            }
+            if (calMorphEnFermeture?.ancreEl === ancreEl) {
+                nettoyerCalEntry(calMorphEnFermeture);
+            }
+
+            editingEventId = ev ? ev.id : null;
+            const titre = ev ? "Modifier l'événement" : "Ajouter un événement";
+            const menu = construireContenuDropdownCal(titre, ev, dateDefault);
+
+            // IMPORTANT : avec formulaire: true, morph.js laisse le menu dans le DOM
+            // où on le place. On l'ajoute donc dans <body> AVANT d'appeler transformer().
+            document.body.appendChild(menu);
+
+            const selectType = menu.querySelector(".cal-dd-type");
+            const selectRef = transformerSelect(selectType);
+
+            const entry = {
+                ancreEl,
+                menu,
+                selectRef,
+                instance: null,
+                detruit: false,
+                attenteFin: false,
+                fermetureDemandee: false,
+                fermetureTs: 0,
+                focusTimer: null,
+                destroyTimer: null,
+                rafId: null,
+            };
+
+            const instance = transformer(ancreEl, menu, {
+                largeur: () => 295,
+                hauteurMax: 400,
+                rayon: 28,
+                formulaire: true,
+                placer: (depart, l, h) => ({
+                    left: depart.left + (depart.width - l) / 2,
+                    top: depart.bottom + 8 + h > window.innerHeight ? depart.top - h - 8 : depart.bottom + 8
+                }),
+                surChange: (ouvert) => {
+                    if (!ouvert) {
+                        if (menuSelectActif && menu.contains(menuSelectActif.bouton)) {
+                            fermerSelectMenu(true);
+                        }
+                        entry.fermetureDemandee = true;
+                        programmerDestructionCal(entry);
+                    }
+                }
+            });
+
+            entry.instance = instance;
+            calMorphActif = entry;
+
+            menu.querySelector(".cal-dd-cancel").addEventListener("click", (e) => {
+                e.stopPropagation();
+                fermerCalDropdown();
+            });
+
+            menu.querySelector(".cal-dd-save").addEventListener("click", async (e) => {
+                e.stopPropagation();
+                const title = menu.querySelector(".cal-dd-title").value.trim();
+                const date = menu.querySelector(".cal-dd-date").value;
+                const type = selectType.value;
+                if (!title || !date) return alert("Remplis tous les champs.");
+
+                let events = await getUserToolData('events');
+                if (editingEventId) {
+                    events = events.map(x => x.id === editingEventId ? { ...x, title, date, type } : x);
+                } else {
+                    events.push({ id: `ev_${Date.now()}`, title, date, type });
+                }
+                await saveUserToolData('events', events);
+                const dansGrille = Boolean(ancreEl.closest('#calendar-days-grid'));
+                fermerCalDropdown();
+                // La grille n'est redessinée qu'une fois l'animation terminée
+                if (dansGrille) await new Promise(r => setTimeout(r, 600));
+                await chargerEvenementsCalendrier();
+            });
+
+            // Ouvre le morph depuis le bouton / la case
+            instance.basculer(true);
+            entry.focusTimer = setTimeout(() => {
+                if (!entry.detruit && !entry.fermetureDemandee) {
+                    menu.querySelector(".cal-dd-title")?.focus({ preventScroll: true });
+                }
+            }, 180);
+        }
+
+        // Bouton "+ Ajouter" du calendrier : se transforme en le dropdown
+        document.getElementById("btn-cal-add")?.addEventListener("click", function (e) {
+            e.stopPropagation();
+            if (calMorphActif?.ancreEl === this || calMorphEnFermeture?.ancreEl === this) {
+                e.stopImmediatePropagation();
+            }
+            ouvrirCalDropdownDepuis(this);
+        });
+
+        /* =====================================================================
+           LOGIQUE EXISTANTE (Tracklist, Calendrier, FreeBoard)
+           ===================================================================== */
         async function getUserToolData(key) {
             if (!currentUserUid) return [];
             try {
@@ -888,6 +1690,8 @@
         }
 
         window.switchTab = function (tabId, event) {
+            fermerSelectMenu(true);
+            fermerCalDropdown(true);
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(`tab-${tabId}`).classList.add('active');
@@ -929,6 +1733,7 @@
             projets.push({ id: Date.now(), titre, type, pistes: [] });
             await saveUserToolData('tracklists', projets);
             document.getElementById('new-project-title').value = '';
+            morphCreateTrack?.basculer(false);
             await chargerProjetsTracklist();
         };
 
@@ -936,6 +1741,9 @@
             const container = document.getElementById('projects-container');
             const projets = await getUserToolData('tracklists');
             if (!container) return;
+            if (menuSelectActif && container.contains(menuSelectActif.bouton)) {
+                fermerSelectMenu(true);
+            }
             if (projets.length === 0) {
                 container.innerHTML = `<div class="panel-card"><p style="color:#64748b; font-style:italic; margin:0;">Aucun projet d'album ou EP en préparation.</p></div>`;
                 return;
@@ -947,9 +1755,9 @@
                         <h2 style="margin:0;">${p.titre} <span class="project-type-badge">${p.type}</span></h2>
                         <button class="btn-delete-project" onclick="supprimerProjet(${p.id})">Supprimer</button>
                     </div>
-                    <div class="track-add-row">
-                        <input type="text" id="track-input-${p.id}" placeholder="Nom de la nouvelle piste" style="flex:1;">
-                        <button class="btn-primary" onclick="ajouterPiste(${p.id})">Ajouter la piste</button>
+                    <div class="tm-barre track-morph-bar" data-projet-id="${p.id}" style="margin-bottom: 15px;">
+                        <input type="text" id="track-input-${p.id}" placeholder="Nom de la nouvelle piste" style="flex:1; min-width: 180px;">
+                        <button type="button" class="btn-primary" onclick="ajouterPiste(${p.id})">Ajouter la piste</button>
                     </div>
                     <div id="tracks-list-${p.id}">
                         ${Array.isArray(p.pistes) && p.pistes.length === 0 ? '<p style="color:#94a3b8; font-size:13px; font-style:italic;">Aucune piste pour le moment.</p>' :
@@ -966,6 +1774,14 @@
                     </div>
                 </div>
             `).join('');
+
+            container.querySelectorAll('.track-morph-bar').forEach(barre => {
+                initialiserBarreMorph(barre, {
+                    ariaLabel: "Ajouter une piste",
+                    inputSelector: "input[type='text']",
+                    estVide: () => !barre.querySelector("input[type='text']").value.trim()
+                });
+            });
         }
 
         window.supprimerProjet = async function (id) {
@@ -1058,6 +1874,7 @@
         }
 
         window.changerMois = function (dir) {
+            fermerCalDropdown(true);
             currentMonth += dir;
             if (currentMonth > 11) { currentMonth = 0; currentYear++; }
             if (currentMonth < 0) { currentMonth = 11; currentYear--; }
@@ -1065,6 +1882,10 @@
         };
 
         function renderCalendar() {
+            if (calMorphActif?.ancreEl?.closest('#calendar-days-grid') ||
+                calMorphEnFermeture?.ancreEl?.closest('#calendar-days-grid')) {
+                fermerCalDropdown(true);
+            }
             const months = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
             document.getElementById('cal-month-year').innerText = `${months[currentMonth]} ${currentYear}`;
 
@@ -1084,14 +1905,21 @@
 
                 const cell = document.createElement('div');
                 cell.className = 'cal-cell';
-                cell.oncontextmenu = (e) => { e.preventDefault(); ouvrirModalEvenement(dateStr); };
+                cell.oncontextmenu = (e) => {
+                    e.preventDefault();
+                    ouvrirCalDropdownDepuis(cell, { dateDefault: dateStr });
+                };
                 cell.innerHTML = `<span class="cal-date-num">${day}</span>`;
 
                 dayEvents.forEach(ev => {
                     const badge = document.createElement('div');
                     badge.className = `cal-event-badge type-${ev.type.split(' ')[0]}`;
                     badge.innerText = ev.title;
-                    badge.onclick = (e) => { e.stopPropagation(); editerOuSupprimerEvenement(ev); };
+                    badge.onclick = (e) => {
+                        e.stopPropagation();
+                        if (ev.releaseId) return alert("Ceci est une sortie officielle synchronisée (gérable depuis l'onglet Sorties).");
+                        ouvrirCalDropdownDepuis(badge, { ev });
+                    };
                     badge.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); supprimerEvenement(ev.id); };
                     cell.appendChild(badge);
                 });
@@ -1099,49 +1927,6 @@
                 grid.appendChild(cell);
             }
         }
-
-        window.ouvrirModalEvenement = function (dateDefault = '') {
-            editingEventId = null;
-            document.getElementById('modal-cal-title').innerText = "Ajouter un événement";
-            document.getElementById('ev-title').value = '';
-            document.getElementById('ev-date').value = dateDefault || new Date().toISOString().split('T')[0];
-            document.getElementById('cal-modal').style.display = 'flex';
-        };
-
-        window.fermerModalEvenement = function () {
-            document.getElementById('cal-modal').style.display = 'none';
-        };
-
-        window.sauvegarderEvenement = async function () {
-            const title = document.getElementById('ev-title').value.trim();
-            const date = document.getElementById('ev-date').value;
-            const type = document.getElementById('ev-type').value;
-            if (!title || !date) return alert("Remplis tous les champs.");
-
-            let events = await getUserToolData('events');
-            if (editingEventId) {
-                events = events.map(e => e.id === editingEventId ? { ...e, title, date, type } : e);
-            } else {
-                events.push({ id: `ev_${Date.now()}`, title, date, type });
-            }
-            await saveUserToolData('events', events);
-            fermerModalEvenement();
-            await chargerEvenementsCalendrier();
-        };
-
-        window.editerOuSupprimerEvenement = function (ev) {
-            if (ev.releaseId) return alert("Ceci est une sortie officielle synchronisée (gérable depuis l'onglet Sorties).");
-            if (confirm(`Modifier ou supprimer "${ev.title}" ?\nOK pour modifier, Annuler pour supprimer.`)) {
-                editingEventId = ev.id;
-                document.getElementById('modal-cal-title').innerText = "Modifier l'événement";
-                document.getElementById('ev-title').value = ev.title;
-                document.getElementById('ev-date').value = ev.date;
-                document.getElementById('ev-type').value = ev.type;
-                document.getElementById('cal-modal').style.display = 'flex';
-            } else {
-                supprimerEvenement(ev.id);
-            }
-        };
 
         window.supprimerEvenement = async function (id) {
             if (confirm("Supprimer cet événement ?")) {
@@ -1152,111 +1937,11 @@
             }
         };
 
-        async function chargerFreeboard() {
-            const canvas = document.getElementById('freeboard-canvas');
-            if (!canvas) return;
-            freeboardItems = await getUserToolData('freeboard');
-            renderFreeboard();
-        }
-
-        function renderFreeboard() {
-            const canvas = document.getElementById('freeboard-canvas');
-            if (!canvas) return;
-            canvas.querySelectorAll('.fb-element').forEach(el => el.remove());
-
-            freeboardItems.forEach(item => {
-                const el = document.createElement('div');
-                el.className = `fb-element ${item.type === 'postit' ? 'postit' : ''} ${item.type === 'image' ? 'image-box' : ''}`;
-                el.style.left = `${item.x ?? 50}px`;
-                el.style.top = `${item.y ?? 50}px`;
-
-                if (item.type === 'image') {
-                    el.innerHTML = `<img src="${item.url}" alt="Board Image">`;
-                } else {
-                    el.contentEditable = "true";
-                    el.innerText = item.text || '';
-                }
-
-                el.onmousedown = function (e) {
-                    activeSelection = el;
-                    let shiftX = e.clientX - el.getBoundingClientRect().left;
-                    let shiftY = e.clientY - el.getBoundingClientRect().top;
-
-                    function moveAt(pageX, pageY) {
-                        let rect = canvas.getBoundingClientRect();
-                        el.style.left = pageX - rect.left - shiftX + 'px';
-                        el.style.top = pageY - rect.top - shiftY + 'px';
-                        const data = freeboardItems.find(entry => entry.id === item.id);
-                        if (data) {
-                            data.x = Number.parseFloat(el.style.left);
-                            data.y = Number.parseFloat(el.style.top);
-                            saveUserToolData('freeboard', freeboardItems).catch(() => { });
-                        }
-                    }
-
-                    function onMouseMove(event) {
-                        moveAt(event.pageX, event.pageY);
-                    }
-
-                    document.addEventListener('mousemove', onMouseMove);
-                    document.onmouseup = function () {
-                        document.removeEventListener('mousemove', onMouseMove);
-                        document.onmouseup = null;
-                    };
-                };
-
-                el.onkeyup = () => {
-                    const data = freeboardItems.find(entry => entry.id === item.id);
-                    if (data) {
-                        data.text = el.innerText;
-                        saveUserToolData('freeboard', freeboardItems).catch(() => { });
-                    }
-                };
-
-                canvas.appendChild(el);
-            });
-        }
-
-        let activeSelection = null;
-
-        async function persistFreeboardState() {
-            if (!currentUserUid) return;
-            await saveUserToolData('freeboard', freeboardItems);
-        }
-
-        window.fbAjouterPostIt = async function () {
-            freeboardItems.push({ id: `postit_${Date.now()}`, type: 'postit', text: 'Nouveau Post-it', x: 50, y: 50 });
-            await persistFreeboardState();
-            renderFreeboard();
-        };
-        window.fbAjouterTexte = async function () {
-            freeboardItems.push({ id: `text_${Date.now()}`, type: 'text', text: 'Titre ou description', x: 80, y: 80 });
-            await persistFreeboardState();
-            renderFreeboard();
-        };
-        window.fbAjouterImage = async function () {
-            const url = prompt("URL de l'image :");
-            if (url) {
-                freeboardItems.push({ id: `image_${Date.now()}`, type: 'image', url, x: 100, y: 100 });
-                await persistFreeboardState();
-                renderFreeboard();
-            }
-        };
-
-        window.fbAppliquerStyle = function (command) {
-            if (!activeSelection || activeSelection.classList.contains('image-box')) return;
-            const selection = window.getSelection();
-            if (!selection.rangeCount) return;
-
-            const span = document.createElement('span');
-            if (command === 'bold') span.style.fontWeight = 'bold';
-            if (command === 'italic') span.style.fontStyle = 'italic';
-            if (command === 'h1') { span.style.fontSize = '22px'; span.style.fontWeight = 'bold'; }
-            if (command === 'h2') { span.style.fontSize = '18px'; span.style.fontWeight = 'bold'; }
-
-            span.appendChild(selection.getRangeAt(0).extractContents());
-            selection.getRangeAt(0).insertNode(span);
-        };
+        const tableau = initFreeboard({
+            lire: async () => currentUserUid ? api.get(`/api/users/${currentUserUid}/freeboard`) : [],
+            ecrire: items => saveUserToolData('freeboard', items),
+        });
+        const chargerFreeboard = () => tableau.charger();
     </script>
 </body>
 

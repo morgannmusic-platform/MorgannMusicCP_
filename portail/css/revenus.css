@@ -1,48 +1,31 @@
-:root {
-    --primary: #FC8FB0;
-    --primary-hover: #e07898;
-    --primary-light: #ffe4ec;
-    --dark: #222222;
-    --bg-glass: rgba(255, 255, 255, 0.855);
-    --border-glass: rgba(189, 189, 189, 0.438);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --primary: #FC8FB0;
-        --primary-hover: #e07898;
-        --primary-light: #ffe4ec;
-        --dark: #ffffff;
-        --bg-glass: rgba(20, 0, 6, 0.75);
-        --border-glass: rgba(252, 143, 176, 0.25);
-    }
-}
-
 *,
 *::before,
 *::after {
     box-sizing: border-box;
 }
 
-body {
-    font-family: 'Segoe UI', sans-serif;
-    color: var(--dark);
-    margin: 4rem 0 0 0;
-    padding: 20px;
-}
+
 
 @media (prefers-color-scheme: dark) {
     body {
         background: #2c000d;
         color: #ffffff;
     }
-
-    .client-card {
-        background-color: rgba(0, 0, 0, 0.281) !important;
-        border-color: white !important;
-    }
 }
 
+.main-content {
+    position: relative;
+    z-index: 1;
+}
+
+#sidebar-container {
+    position: relative;
+    z-index: 100;
+}
+
+/* ==========================================================================
+   2. STRUCTURE / LAYOUT
+   ========================================================================== */
 .layout-table {
     display: table;
     width: 100%;
@@ -68,19 +51,89 @@ body {
     margin-bottom: 20px;
 }
 
-.client-card {
-    background-color: rgba(255, 255, 255, 0.281);
-    backdrop-filter: blur(62px);
-    -webkit-backdrop-filter: blur(62px);
-    border: 1px solid rgba(189, 189, 189, 0.438);
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    padding: 24px;
+/* ==========================================================================
+   3. MESSAGE D'INFORMATION (DÉLAI 3 À 6 MOIS)
+   ========================================================================== */
+.info-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
     margin-bottom: 20px;
+    border-radius: var(--radius);
+    corner-shape: var(--corner);
+    background-color: var(--card);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border: var(--border);
+    box-shadow: var(--shadow);
+    color: var(--p);
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+.info-notice strong {
+    color: var(--h2);
+}
+
+.info-notice-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(252, 143, 176, 0.18);
+    flex-shrink: 0;
+}
+
+.info-notice-icon img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+@media (prefers-color-scheme: dark) {
+    .info-notice {
+        background-color: rgba(252, 143, 176, 0.14);
+        border: 1px solid var(--border-glass);
+        border-left: 4px solid var(--primary);
+        color: #ffccd9;
+    }
+
+    .info-notice strong {
+        color: #ffffff;
+    }
+
+    .info-notice-icon img {
+        filter: invert(1);
+    }
+}
+
+/* ==========================================================================
+   4. CARTES PRINCIPALES (GRAPHIQUE & TABLEAU)
+   ========================================================================== */
+.client-card {
+    background-color: var(--card);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border: var(--border);
+    border-radius: var(--radius);
+    corner-shape: var(--corner);
+    box-shadow: var(--shadow);
+    padding: 26px;
+    margin-bottom: 20px;
+    transition: box-shadow 0.25s ease;
+}
+
+.client-card:hover {
+    box-shadow: var(--shadover);
 }
 
 @media (prefers-color-scheme: dark) {
     .client-card {
+        background-color: rgba(0, 0, 0, 0.281) !important;
+        border-color: rgba(255, 255, 255, 0.25) !important;
         box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
     }
 }
@@ -89,24 +142,80 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #482732;
-    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(72, 39, 50, 0.2);
+    padding-bottom: 12px;
     margin-bottom: 20px;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
+}
+
+.card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--h1);
+    margin: 0;
+}
+
+.card-title-section {
+    border-bottom: 1px solid rgba(72, 39, 50, 0.2);
+    padding-bottom: 12px;
+    margin-bottom: 20px;
 }
 
 @media (prefers-color-scheme: dark) {
-    .card-header-actions {
+
+    .card-header-actions,
+    .card-title-section {
         border-bottom: 1px solid var(--border-glass);
+    }
+
+    .card-title {
+        color: #ffffff;
     }
 }
 
 .header-controls {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 14px;
     flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   5. BOUTON DE RETRAIT & SÉLECTEUR D'ANNÉE
+   ========================================================================== */
+.btn-withdraw {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--primary);
+    color: #ffffff;
+    text-decoration: none;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+    transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.btn-withdraw:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadover);
+}
+
+.btn-withdraw:active {
+    transform: translateY(0);
+}
+
+@media (prefers-color-scheme: dark) {
+    .btn-withdraw {
+        color: #2c000d !important;
+    }
 }
 
 .year-filter {
@@ -117,120 +226,56 @@ body {
 
 .year-label {
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 700;
+    color: var(--h2);
     white-space: nowrap;
 }
 
-.card-title {
-    font-size: 18px;
-    font-weight: 700;
-    color: var(--dark);
-    margin: 0;
-}
-
-.card-title-section {
-    border-bottom: 1px solid #482732;
-    padding-bottom: 10px;
-    margin-bottom: 20px;
-}
-
-@media (prefers-color-scheme: dark) {
-    .card-title {
-        color: #ffffff;
-    }
-
-    .card-title-section {
-        border-bottom: 1px solid var(--border-glass);
-    }
-}
-
-/* Message d'information sur les délais de versement */
-.info-notice {
-    background-color: #ffceda;
-    border: 2px solid #FC8FB0;
-    color: #482732;
-    padding: 12px 16px;
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    font-size: 13px;
-    line-height: 1.45;
-    margin-bottom: 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.info-notice-icon {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-}
-
-.info-notice-icon img {
-    width: 20px;
-    height: 20px;
-}
-
-@media (prefers-color-scheme: dark) {
-    .info-notice {
-        background-color: rgba(252, 143, 176, 0.15);
-        color: #ffccd9;
-        border: 1px solid var(--border-glass);
-        border-left: 4px solid var(--primary);
-    }
-}
-
-/* Bouton de retrait */
-.btn-withdraw {
-    background: var(--primary);
-    color: #ffffff;
-    text-decoration: none;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-size: 13px;
-    font-weight: 700;
-    transition: background 0.2s, transform 0.1s;
-    display: inline-block;
-    text-align: center;
-}
-
-@media (prefers-color-scheme: dark) {
-    .btn-withdraw {
-        color: #2c000d;
-    }
-}
-
-.btn-withdraw:hover {
-    background: var(--primary-hover);
-    transform: translateY(-1px);
-}
-
-/* Selecteur d'année stylisé */
 .year-select {
-    background: #ffffff;
-    border: 1px solid var(--primary);
-    color: #333;
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 14px;
+    background: var(--card);
+    border: 1px solid var(--border-glass);
+    color: var(--p);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13.5px;
     font-weight: 600;
+    box-shadow: var(--shadow);
     outline: none;
     cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.year-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.year-select option {
+    background: var(--bg-color, #ffffff);
+    color: var(--text-main, #000000);
 }
 
 @media (prefers-color-scheme: dark) {
+    .year-label {
+        color: #ffccd9;
+    }
+
     .year-select {
         background: rgba(0, 0, 0, 0.4);
         border: 1px solid var(--border-glass);
         color: #ffffff;
     }
+
+    .year-select option {
+        background: #200009;
+        color: #ffffff;
+    }
 }
 
-.year-select:focus {
-    box-shadow: 0 0 5px rgba(252, 143, 176, 0.5);
-}
-
-/* Conteneur de graphique */
+/* ==========================================================================
+   6. GRAPHIQUE CHART.JS
+   ========================================================================== */
 .chart-container {
     position: relative;
     height: 300px;
@@ -238,12 +283,15 @@ body {
     margin-bottom: 10px;
 }
 
-/* Tableau des finances */
+/* ==========================================================================
+   7. TABLEAU DES FINANCES
+   ========================================================================== */
 .table-responsive {
     width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     border-radius: 20px;
+    scrollbar-width: thin;
 }
 
 table {
@@ -256,7 +304,62 @@ th,
 td {
     padding: 14px 16px;
     text-align: left;
-    border-bottom: 1px solid #553342;
+    border-bottom: 1px solid rgba(85, 51, 66, 0.18);
+    transition: background 0.2s ease;
+}
+
+th {
+    background: var(--primary);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+th:first-child {
+    border-top-left-radius: 18px;
+}
+
+th:last-child {
+    border-top-right-radius: 18px;
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+tbody tr:hover {
+    background: rgba(252, 143, 176, 0.14);
+}
+
+.table-loading {
+    color: #64748b;
+    font-style: italic;
+    text-align: center;
+    padding: 28px 16px !important;
+}
+
+.text-green {
+    color: var(--primary);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+tr:hover .text-green {
+    color: #553342;
+}
+
+/* Montants négatifs (Retraits) */
+.text-red {
+    color: #d32f2f;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+tr:hover .text-red {
+    color: #b71c1c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -266,85 +369,35 @@ td {
         border-bottom: 1px solid var(--border-glass);
         color: #ffffff;
     }
-}
 
-th {
-    background: var(--primary);
-    color: #ffffff;
-    font-weight: 600;
-    font-size: 11px;
-    text-transform: uppercase;
-}
-
-th:first-child {
-    border-top-left-radius: 20px;
-}
-
-th:last-child {
-    border-top-right-radius: 20px;
-}
-
-@media (prefers-color-scheme: dark) {
     th {
         color: #2c000d;
     }
-}
 
-.table-loading {
-    color: #94a3b8;
-    text-align: center;
-}
-
-tr:hover {
-    background: #ffbed2;
-}
-
-@media (prefers-color-scheme: dark) {
-    tr:hover {
+    tbody tr:hover {
         background: rgba(252, 143, 176, 0.1);
     }
-}
 
-tr:hover .text-green {
-    color: #553342;
-}
+    .table-loading {
+        color: rgba(255, 255, 255, 0.62);
+    }
 
-@media (prefers-color-scheme: dark) {
     tr:hover .text-green {
         color: #ffccd9;
     }
-}
 
-.text-green {
-    color: var(--primary);
-    font-weight: 700;
-}
-
-/* Ajout de la classe CSS pour les montants négatifs (Retraits) */
-.text-red {
-    color: #d32f2f;
-    font-weight: 700;
-}
-
-@media (prefers-color-scheme: dark) {
     .text-red {
         color: #f87171;
     }
-}
 
-tr:hover .text-red {
-    color: #b71c1c;
-}
-
-@media (prefers-color-scheme: dark) {
     tr:hover .text-red {
         color: #fca5a5;
     }
 }
 
-/* ===========================
-   RESPONSIVE TÉLÉPHONE
-   =========================== */
+/* ==========================================================================
+   8. RESPONSIVE TÉLÉPHONE
+   ========================================================================== */
 @media (max-width: 768px) {
     body {
         margin-top: 3.5rem;

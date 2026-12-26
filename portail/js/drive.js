@@ -105,7 +105,7 @@ document.getElementById('modal-confirm-btn').onclick = async function () {
 function afficherToast(message) {
     const container = document.getElementById('toast-container');
     const toast = document.createElement('div');
-    toast.className = 'toast';
+    toast.className = 'toast popup-content';
     toast.innerText = message;
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
@@ -212,7 +212,7 @@ function renderFinder() {
     const paginatedItems = filteredItems.slice(startIndex, endIndex);
 
     if (paginatedItems.length === 0) {
-        tbody.innerHTML = `<tr style="cursor:default;"><td colspan="5" style="text-align:center; color:var(--text-muted); padding:40px;">Aucun élément trouvé</td></tr>`;
+        tbody.innerHTML = `<tr style="cursor:default;"><td colspan="5" style="text-align:center; color:var(--p, rgba(255, 255, 255, 0.65)); padding:40px;">Aucun élément trouvé</td></tr>`;
     } else {
         tbody.innerHTML = paginatedItems.map(item => {
             let icon = '<img src="/assets/img/icon/image-1.svg" alt="" style="width:22px;height:22px">';

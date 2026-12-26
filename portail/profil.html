@@ -10,14 +10,9 @@
 
     <style>
         :root {
-            --primary: #FC8FB0;
             --primary-hover: #f96490;
             --bg-color: #ffffff;
-            --text-main: #333333;
-            --text-muted: #666666;
             --text-label: #999999;
-            --card-bg: rgba(232, 232, 232, 0.349);
-            --border-glass: rgba(189, 189, 189, 0.438);
             --banner-bg: #cbd5e1;
             --avatar-border: #ffffff;
             --popup-bg: rgba(255, 255, 255, 0.92);
@@ -30,14 +25,9 @@
 
         @media (prefers-color-scheme: dark) {
             :root {
-                --primary: #FC8FB0;
                 --primary-hover: #ff7da4;
                 --bg-color: #2c000d;
-                --text-main: #ffffff;
-                --text-muted: #ffccd9;
                 --text-label: #caa0ad;
-                --card-bg: rgba(20, 0, 6, 0.75);
-                --border-glass: rgba(252, 143, 176, 0.25);
                 --banner-bg: rgba(0, 0, 0, 0.4);
                 --avatar-border: #2c000d;
                 --popup-bg: rgba(20, 0, 6, 0.92);
@@ -57,7 +47,7 @@
 
         body {
             font-family: 'Segoe UI', sans-serif;
-            color: var(--text-main);
+            color: var(--h1, white);
             margin: 4.6rem 0 0 0;
             padding: 20px;
             transition: background 0.3s ease, color 0.3s ease;
@@ -70,11 +60,11 @@
 
         .profile-header-card {
             position: relative;
-            background-color: var(--card-bg);
+            background-color: var(--card);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--border-glass);
-            border-radius: 34px;
+            border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
+            border-radius: var(--radius, 34px);
             box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
             overflow: hidden;
             margin-bottom: 24px;
@@ -135,7 +125,7 @@
             overflow: hidden;
             border: 3px solid var(--avatar-border);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-            background: var(--card-bg);
+            background: var(--card);
             flex-shrink: 0;
             display: flex;
             align-items: center;
@@ -158,15 +148,15 @@
             font-size: 28px;
             font-weight: bold;
             margin: 0;
-            color: var(--text-main);
+            color: var(--h1, white);
             word-break: break-word;
         }
 
         .info-section {
-            background-color: var(--card-bg);
+            background-color: var(--card);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--border-glass);
+            border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
             border-radius: 34px;
             box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
             padding: 30px;
@@ -174,7 +164,7 @@
         }
 
         .info-section h2 {
-            color: var(--text-main);
+            color: var(--h1, white);
             margin-top: 0;
         }
 
@@ -201,7 +191,7 @@
         .meta-value {
             font-size: 14px;
             font-weight: 600;
-            color: var(--text-main);
+            color: var(--h1, white);
             word-break: break-word;
         }
 
@@ -220,8 +210,6 @@
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.2s;
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
         }
 
         .popup-overlay.show {
@@ -233,7 +221,7 @@
             background-color: var(--popup-bg);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--border-glass);
+            border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
             border-radius: 34px;
             box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
             padding: 30px;
@@ -243,24 +231,24 @@
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
             position: relative;
-            color: var(--text-main);
+            color: var(--h1, white);
         }
 
         .popup-content h2 {
-            color: var(--text-main);
+            color: var(--h1, white);
             padding-right: 36px;
         }
 
         .popup-content p {
-            color: var(--text-muted);
+            color: var(--p, rgba(255, 255, 255, 0.65));
         }
 
         .popup-close {
             position: absolute;
             top: 20px;
             right: 20px;
-            background-color: var(--primary);
-            border: 1px solid var(--border-glass);
+            background-color: var(--primary, #FC8FB0);
+            border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
             width: 32px;
             height: 32px;
             border-radius: 50%;
@@ -318,7 +306,7 @@
 
         .form-group select option {
             background: var(--bg-color);
-            color: var(--text-main);
+            color: var(--h1, white);
         }
 
         .btmodif {
@@ -329,7 +317,7 @@
             font-weight: bold;
             font-size: 14px;
             text-decoration: none;
-            background: var(--primary);
+            background: var(--primary, #FC8FB0);
             color: white;
             display: inline-flex;
             align-items: center;
@@ -347,19 +335,19 @@
             margin-bottom: 8px;
             cursor: pointer;
             background-color: var(--select-item-bg);
-            border: 1px solid var(--border-glass);
+            border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
             border-radius: 20px;
             transition: all 0.2s ease;
             font-weight: bold;
             display: flex;
             align-items: center;
             gap: 15px;
-            color: var(--text-main);
+            color: var(--h1, white);
         }
 
         .artist-select-item:hover {
             background: var(--select-item-hover);
-            border-color: var(--primary);
+            border-color: var(--primary, #FC8FB0);
         }
 
         .artist-select-item img {
@@ -385,9 +373,9 @@
             gap: 8px;
             padding: 12px 10px;
             border-radius: 18px;
-            border: 1px solid var(--border-glass);
+            border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
             background: var(--select-item-bg);
-            color: var(--text-main);
+            color: var(--h1, white);
             cursor: pointer;
             font-weight: 600;
             font-size: 12px;
@@ -405,7 +393,7 @@
             }
 
             .profile-header-card {
-                border-radius: 26px;
+                border-radius: var(--radius, 34px);
                 margin-bottom: 16px;
             }
 
@@ -502,7 +490,28 @@
                 gap: 10px;
             }
         }
-    </style>
+    
+/* ===== Styles reponsive.css sur les blocs et les champs ===== */
+html body .profile-header-card, html body .info-section, html body .artist-select-item, html body .drive-media-item {
+    background-color: var(--card);
+    border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
+    border-radius: var(--radius, 34px);
+    box-shadow: var(--shadow, 0 4px 20px rgba(0, 0, 0, 0.35));
+}
+html body input[type="text"], html body input[type="email"], html body input[type="url"], html body input[type="number"], html body input[type="date"], html body input[type="time"], html body input[type="search"], html body input[type="password"], html body input:not([type]), html body select, html body textarea {
+    background-color: var(--card);
+    border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
+    border-radius: var(--radius, 34px);
+    box-shadow: var(--shadow, 0 4px 20px rgba(0, 0, 0, 0.35));
+    color: var(--h1, white);
+}
+html body textarea { border-radius: 22px; }
+html body :is(input, select, textarea):focus-visible { outline: 2px solid var(--primary, #FC8FB0); }
+html body select option { background: Canvas; color: CanvasText; }
+
+/* Forme des coins de reponsive.css */
+html body .profile-header-card, html body .info-section, html body .artist-select-item, html body .drive-media-item, html body .popup-content, html body input:not([type="checkbox"], [type="radio"], [type="range"]), html body select, html body textarea { corner-shape: var(--corner, superellipse(1.5)); }
+</style>
 </head>
 
 <body>
@@ -529,7 +538,7 @@
                     </div>
                     <div class="artist-details-header">
                         <h1 id="artist-name" class="artist-name">Chargement...</h1>
-                        <div id="artist-genre-sub" style="color:var(--text-muted); margin-top: 5px; font-weight: 600;">-
+                        <div id="artist-genre-sub" style="color:var(--p, rgba(255, 255, 255, 0.65)); margin-top: 5px; font-weight: 600;">-
                         </div>
                     </div>
                 </div>
@@ -934,7 +943,7 @@
                     }
 
                     const grid = document.getElementById("artist-metadata");
-                    const logoFormatted = logoUrl ? `<a href="${logoUrl.startsWith("http") ? logoUrl : api.fileUrl(logoUrl)}" target="_blank" style="color:var(--primary);">Voir le logo</a>` : '-';
+                    const logoFormatted = logoUrl ? `<a href="${logoUrl.startsWith("http") ? logoUrl : api.fileUrl(logoUrl)}" target="_blank" style="color:var(--primary, #FC8FB0);">Voir le logo</a>` : '-';
                     const fields = [
                         { l: "Date de Naissance / Création", v: artist.birthdate },
                         { l: "Ville de Naissance / Origine", v: artist.birthplace },
@@ -1032,6 +1041,7 @@
             }
         });
     </script>
+    <script type="module" src="js/liquid-glass.js"></script>
 </body>
 
 </html>

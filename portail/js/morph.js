@@ -22,7 +22,8 @@ html .morph-libre a.morph-vise .icon { filter: brightness(100) invert(1) !import
 html .morph-source { visibility: hidden !important; }
 `;
 
-export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28, tiroir = false, hauteurMax = 240 }) {
+export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28, tiroir = false, hauteurMax = 240,
+    formulaire = false, peutOuvrir = () => true, surChange = () => { } }) {
     if (!document.getElementById("morph-libre-css")) {
         const feuille = document.createElement("style");
         feuille.id = "morph-libre-css";
@@ -42,7 +43,8 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     menu.append(defile, copie);
     menu.classList.add("morph-libre");
     // Directement dans <body> : aucun parent ne peut fausser la position "fixed"
-    document.body.appendChild(menu);
+    // Un formulaire reste à sa place pour garder ses styles CSS
+    if (!formulaire) document.body.appendChild(menu);
     btn.setAttribute("aria-expanded", "false");
 
     // [valeur, vitesse, cible, raideur, frein]
@@ -64,12 +66,10 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     function dessiner() {
         const p = borne(s.p.x);
         const w = Math.max(20, s.w.x), h = Math.max(20, s.h.x);
-        const a = Math.abs(etire);
         // s.y suit le BORD BAS : le menu reste ancré au bouton pendant qu'il grandit
-        const bas = s.y.x + (etire < 0 ? a * 0.5 : 0);
         Object.assign(menu.style, {
-            left: `${s.x.x + a * 0.15}px`, top: `${bas - h - a * 0.5}px`, right: "auto", bottom: "auto",
-            width: `${w - a * 0.3}px`, height: `${h + a * 0.5}px`,
+            left: `${s.x.x}px`, top: `${s.y.x - h}px`, right: "auto", bottom: "auto",
+            width: `${w}px`, height: `${h}px`,
             borderRadius: `${Math.max(0, Math.min(s.r.x, w / 2, h / 2))}px`,
         });
         copie.style.opacity = borne(1 - p * 2.5);
@@ -77,7 +77,7 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         const t = borne((p - 0.3) / 0.7);
         dedans.style.opacity = t;
         dedans.style.filter = t < 1 ? `blur(${(1 - t) * 8}px)` : "none";
-        dedans.style.transform = `translateY(${-etire * 0.6}px) scale(${0.8 + 0.2 * t})`;
+        dedans.style.transform = `translateY(${-etire}px) scale(${0.8 + 0.2 * t})`;
     }
 
     let relais = null; // fondu entre le menu refermé et le vrai bouton
@@ -133,6 +133,8 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         }
         if (repos) return terminer();
         dessiner();
+        // Comme la navbar : le fondu vers le vrai bouton commence avant la fin des ressorts
+        if (!ouvert && s.p.x < 0.08 && ["x", "y", "w", "h"].every(k => Math.abs(s[k].c - s[k].x) < 3)) rendreLeBouton();
         image = requestAnimationFrame(animer);
     }
 
@@ -143,7 +145,7 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
             cible = { left: window.innerWidth - l, top: 0, h: window.innerHeight };
         } else if (ouvert) {
             const maxDispo = Math.min(hauteurMax, window.innerHeight - 16);
-            const h = Math.min(dedans.offsetHeight, maxDispo);
+            const h = Math.max(depart.height, Math.min(dedans.offsetHeight, maxDispo));
             cible = { ...placer(depart, l, h), h };
             cible.left = Math.max(8, Math.min(cible.left, window.innerWidth - l - 8));
             cible.top = Math.max(8, Math.min(cible.top, window.innerHeight - h - 8));
@@ -168,6 +170,7 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     function basculer(etat) {
         if (etat === ouvert) return;
         ouvert = etat;
+        surChange(etat);
         btn.setAttribute("aria-expanded", String(etat));
         annulerRelais();
         arreterRebond();
@@ -178,8 +181,12 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         // Fermeture sans rebond ; l'ouverture garde l'effet "goutte"
         for (const a of Object.values(s)) {
             a.freinOuverture ??= a.frein;
-            a.frein = etat ? a.freinOuverture : 2 * Math.sqrt(a.raideur);
+            a.raideurOuverture ??= a.raideur;
+            a.raideur = a.raideurOuverture;
         }
+        // À la fermeture, position et taille avancent ensemble : plus de dépassement vers le haut
+        if (!etat) { s.y.raideur = s.h.raideur; s.x.raideur = s.w.raideur; }
+        for (const a of Object.values(s)) a.frein = etat ? a.freinOuverture : 2 * Math.sqrt(a.raideur);
 
         if (!menu.classList.contains("morph-actif")) {
             depart = btn.getBoundingClientRect();
@@ -194,6 +201,7 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
             clone.className = btn.className;
             clone.innerHTML = btn.innerHTML;
             clone.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+            clone.style.cssText = btn.style.cssText; // garde la couleur du bouton (vert)
             clone.style.boxSizing = "border-box";
             clone.style.width = `${depart.width}px`;
             clone.style.height = `${depart.height}px`;
@@ -219,13 +227,15 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         lancer();
     }
 
-    /* ---------- Rebond élastique en bout de défilement ---------- */
-    let tire = 0, vitesse = 0, boucle = null, attente = 0, dernierY = null;
+    /* ---------- Rebond élastique simple en bout de défilement ---------- */
+    let tire = 0, vitesse = 0, boucle = null, attente = 0, dernierY = null, bloqueJusqua = 0;
 
     function arreterRebond() {
         cancelAnimationFrame(boucle);
+        boucle = null;
         clearTimeout(attente);
         tire = etire = vitesse = 0;
+        bloqueJusqua = 0;
     }
 
     function tirer(delta) {
@@ -234,11 +244,12 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         const enBas = defile.scrollTop + defile.clientHeight >= defile.scrollHeight - 1;
         if (!tire && !(delta < 0 && enHaut) && !(delta > 0 && enBas)) return false;
         cancelAnimationFrame(boucle);
+        boucle = null;
         const avantTire = tire || etire;
         tire += delta;
         if (avantTire && Math.sign(tire) !== Math.sign(avantTire)) tire = 0;
-        // Résistance progressive, comme sur iOS (48 px maximum)
-        etire = Math.sign(tire) * 48 * (1 - 1 / (1 + Math.abs(tire) * 0.55 / 48));
+        // Résistance progressive (20 px maximum, uniquement sur la liste)
+        etire = Math.sign(tire) * 20 * (1 - 1 / (1 + Math.abs(tire) * 0.35 / 20));
         vitesse = 0;
         dessiner();
         return true;
@@ -247,56 +258,51 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     function relacher() {
         tire = 0;
         dernierY = null;
+        clearTimeout(attente);
+        if (Math.abs(etire) < 0.3) {
+            etire = vitesse = 0;
+            dessiner();
+            return;
+        }
+        bloqueJusqua = performance.now() + 260;
         cancelAnimationFrame(boucle);
         let t0 = performance.now();
         const pas = t => {
             const dt = Math.max(0, Math.min((t - t0) / 1000, 0.032)) / 4;
             t0 = t;
             for (let i = 0; i < 4; i++) {
-                vitesse += (-320 * etire - 20 * vitesse) * dt;
+                // Ressort rapide à amortissement critique (retour sec et fluide façon iOS)
+                vitesse += (-520 * etire - 45 * vitesse) * dt;
                 etire += vitesse * dt;
             }
-            const fini = Math.abs(etire) < 0.3 && Math.abs(vitesse) < 3;
-            if (fini) etire = vitesse = 0;
+            const fini = Math.abs(etire) < 0.25 && Math.abs(vitesse) < 2;
+            if (fini) {
+                etire = vitesse = 0;
+                boucle = null;
+            }
             dessiner();
             if (!fini) boucle = requestAnimationFrame(pas);
         };
         boucle = requestAnimationFrame(pas);
     }
 
-    // Après qu'on lève les doigts, le trackpad continue d'envoyer un "élan" qui décroît
-    let dernierD = 0, dernierT = 0, baisses = 0, elan = false, rebondi = false;
-
     defile.addEventListener("wheel", e => {
         const d = e.deltaY * (e.deltaMode ? 16 : 1) * 0.6;
-        const force = Math.abs(d), avantF = Math.abs(dernierD);
-        const nouveau = e.timeStamp - dernierT > 150 || d * dernierD < 0 || force > avantF * 1.5 + 4;
-        if (nouveau) { elan = rebondi = false; baisses = 0; }
-        else if (force < avantF) baisses++;
-        else if (force > avantF) baisses = 0;
-        dernierD = d;
-        dernierT = e.timeStamp;
+        const enHaut = defile.scrollTop <= 0;
+        const enBas = defile.scrollTop + defile.clientHeight >= defile.scrollHeight - 1;
+        const auBout = (d > 0 && enBas) || (d < 0 && enHaut);
 
-        if (elan) {
-            const auBout = d > 0 ? defile.scrollTop + defile.clientHeight >= defile.scrollHeight - 1 : defile.scrollTop <= 0;
-            if (!auBout) return;
-            e.preventDefault();
-            // L'élan arrive en bout de liste : un seul petit rebond
-            if (!rebondi) {
-                rebondi = true;
-                vitesse = Math.sign(d) * Math.min(force * 20, 500);
-                relacher();
-            }
+        if (!auBout) {
+            bloqueJusqua = 0;
             return;
         }
-        if (!tirer(d)) return;
         e.preventDefault();
-        clearTimeout(attente);
-        if (baisses >= 3) {
-            elan = rebondi = true;
-            relacher();
-        } else {
-            attente = setTimeout(relacher, 80);
+        // Pendant le retour à 0 (ou juste après), on ignore les restes d'élan du trackpad
+        if (performance.now() < bloqueJusqua) return;
+
+        if (tirer(d)) {
+            clearTimeout(attente);
+            attente = setTimeout(relacher, 35);
         }
     }, { passive: false, signal: ecoute.signal });
     defile.addEventListener("touchstart", e => { dernierY = e.touches[0].clientY; tire = 0; }, options);
@@ -314,7 +320,13 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     defile.addEventListener("touchcancel", relacher, options);
 
     /* ---------- Rester appuyé puis glisser vers un lien ---------- */
-    let geste = null, ignorerClic = false;
+    let geste = null, ignorerClic = false, timerIgnorer = null;
+
+    function bloquerClicTemporairement() {
+        ignorerClic = true;
+        clearTimeout(timerIgnorer);
+        timerIgnorer = setTimeout(() => { ignorerClic = false; }, 250);
+    }
 
     function viserLien(lien) {
         if (lien === geste.lien) return;
@@ -352,18 +364,20 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         lien?.classList.remove("morph-vise");
         geste = null;
         if (!actif && !depuisBouton) return; // simple tap : comportement normal
-        if (!annule) lien?.click();
+        if (!annule && lien) lien.click();
         // Le clic que le navigateur envoie juste après ne doit pas refermer le menu
-        ignorerClic = true;
-        setTimeout(() => { ignorerClic = false; }, 60);
+        bloquerClicTemporairement();
     }
 
     function appuyer(e, depuisBouton) {
         if (e.button !== 0 || !e.isPrimary) return;
         geste = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, depuisBouton, bouge: false, actif: false, lien: null };
         if (depuisBouton) {
-            basculer(true);
-            activer();
+            if (ouvert || peutOuvrir()) {
+                basculer(true);
+                activer();
+                bloquerClicTemporairement();
+            }
         } else if (e.pointerType !== "mouse") {
             geste.minuteur = setTimeout(() => { geste.bouge = true; activer(); }, 220);
         }
@@ -381,30 +395,44 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     }, options);
     window.addEventListener("pointerup", () => lacher(false), options);
     window.addEventListener("pointercancel", () => lacher(true), options);
-    menu.addEventListener("pointerdown", e => appuyer(e, false), options);
-    menu.addEventListener("dragstart", e => e.preventDefault(), options);
-    menu.addEventListener("contextmenu", e => e.preventDefault(), options);
+    if (!formulaire) {
+        menu.addEventListener("pointerdown", e => appuyer(e, false), options);
+        menu.addEventListener("dragstart", e => e.preventDefault(), options);
+        menu.addEventListener("contextmenu", e => e.preventDefault(), options);
+    }
 
     const fermerNet = () => { if (menu.classList.contains("morph-actif")) { basculer(false); terminer(); finir(); } };
 
     if (!tiroir) {
-        btn.style.touchAction = "none";
-        btn.style.userSelect = btn.style.webkitUserSelect = "none";
-        btn.addEventListener("pointerdown", e => appuyer(e, true), options);
-        btn.addEventListener("click", e => { e.stopPropagation(); basculer(true); }, options);
+        if (!formulaire) {
+            btn.style.touchAction = "none";
+            btn.style.userSelect = btn.style.webkitUserSelect = "none";
+            btn.addEventListener("pointerdown", e => appuyer(e, true), options);
+        }
+        btn.addEventListener("click", e => {
+            e.stopPropagation();
+            if (ignorerClic) return;
+            if (ouvert) basculer(false);
+            else if (peutOuvrir()) basculer(true);
+        }, options);
         document.addEventListener("click", e => {
-            if (!ignorerClic && !menu.contains(e.target)) basculer(false);
+            if (!ignorerClic && !menu.contains(e.target) && !btn.contains(e.target)) {
+                basculer(false);
+            }
         }, options);
     }
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !tiroir) basculer(false); }, options);
-    window.addEventListener("resize", fermerNet, options);
+    // Le clavier du téléphone redimensionne la page : un formulaire reste ouvert
+    window.addEventListener("resize", formulaire
+        ? () => { if (ouvert) { dedans.style.width = `${Math.min(largeur(), window.innerWidth - 16)}px`; viser(); terminer(); } }
+        : fermerNet, options);
 
     // Des liens peuvent apparaître après coup : on ne relance que si la hauteur cible change vraiment
     let derniereHauteur = 0;
     const taille = new ResizeObserver(() => {
         if (!ouvert) return;
         const nouvelleH = Math.min(dedans.offsetHeight, Math.min(hauteurMax, window.innerHeight - 16));
-        if (Math.abs(nouvelleH - derniereHauteur) < 2) return;
+        if (Math.abs(nouvelleH - derniereHauteur) < 8) return;
         derniereHauteur = nouvelleH;
         viser();
         lancer();
@@ -415,6 +443,7 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         basculer,
         detruire() {
             cancelAnimationFrame(image);
+            clearTimeout(timerIgnorer);
             arreterRebond();
             ecoute.abort();
             taille.disconnect();

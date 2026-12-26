@@ -239,12 +239,20 @@ function injecterStructureSelonPlan() {
         if (wlOnlyFields) wlOnlyFields.style.display = "block";
     }
 
-    allowedDeliveries.forEach(del => {
+    allowedDeliveries.forEach((del, i) => {
         deliveryContainer.innerHTML += `
-            <label><input type="checkbox" class="delivery-cb" value="${del}"> ${del}</label>
+            <div class="delivery-toggle-row">
+                <label class="delivery-toggle-label" for="delivery-${i}">${del}</label>
+                <label class="switch">
+                    <input type="checkbox" role="switch" id="delivery-${i}" class="delivery-cb" value="${del}">
+                    <span class="slider"></span>
+                </label>
+            </div>
         `;
     });
 }
+
+
 
 async function chargerDetailsArtiste(uid, id) {
     try {
@@ -440,3 +448,9 @@ window.soumettreFormulaire = async function (e) {
         alert("Erreur lors de la sauvegarde.");
     }
 };
+
+const btnRtr = document.getElementById("btn-rtr")
+
+btnRtr.addEventListener('click', () => {
+    window.location.href = "artistes.html"
+})

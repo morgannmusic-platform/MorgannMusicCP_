@@ -8,79 +8,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="js/reponsive.css">
     <style>
-        :root {
-            --primary: #FC8FB0;
-            --primary-hover: #f96490;
-            --bg-color: #FC8FB0;
-            --modal-bg: rgba(232, 232, 232, 0.349);
-            --modal-border: rgba(189, 189, 189, 0.438);
-            --text-main: #222;
-            --text-label: #555;
-            --card-bg: rgb(232, 232, 232);
-            --card-hover-bg: #fff0f5;
-            --input-bg: #ffffff;
-            --input-border: #FC8FB0;
-            --input-text: #222222;
-            --btn-secondary-bg: #a1717f;
-            --btn-secondary-hover: #aa5a68;
-            --btn-disabled-bg: #b39da5;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --primary: #FC8FB0;
-                --primary-hover: #ff7da4;
-                --bg-color: #2c000d;
-                --modal-bg: rgba(20, 0, 6, 0.75);
-                --modal-border: rgba(252, 143, 176, 0.25);
-                --text-main: #ffffff;
-                --text-label: #ffccd9;
-                --card-bg: rgba(0, 0, 0, 0.4);
-                --card-hover-bg: rgba(252, 143, 176, 0.15);
-                --input-bg: rgba(0, 0, 0, 0.4);
-                --input-border: rgba(252, 143, 176, 0.3);
-                --input-text: #ffffff;
-                --btn-secondary-bg: #5c3541;
-                --btn-secondary-hover: #734352;
-                --btn-disabled-bg: #4a2833;
-            }
-        }
-
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: var(--bg-color);
-            margin: 0;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            transition: background 0.3s ease;
+            box-sizing: border-box;
         }
 
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+
+        .dashboard-container {
+            max-width: 1100px;
             display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
+            flex-direction: column;
+            gap: 2rem;
         }
+
+
 
         .modal-content {
-            background-color: var(--modal-bg);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--modal-border);
+            background-color: var(--card);
+            border: var(--border);
             border-radius: 54px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            corner-shape: superellipse(1.8);
+            box-shadow: var(--shadow);
 
             width: 100%;
             padding: 35px 55px;
             max-width: 500px;
+            margin: 0 auto;
             text-align: center;
             box-sizing: border-box;
         }
@@ -108,23 +60,23 @@
         }
 
         .type-card {
-            background-color: var(--card-bg);
-            backdrop-filter: blur(62px);
-            -webkit-backdrop-filter: blur(62px);
-            border: 1px solid var(--modal-border);
-            border-radius: 24px;
-            box-shadow: 0 0 12px rgba(0, 0, 0, 0.173);
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            corner-shape: var(--corner);
             padding: 20px;
             font-weight: bold;
             cursor: pointer;
             transition: all 0.2s ease;
             font-size: 16px;
-            color: var(--text-main);
+            color: var(--h1);
         }
 
         .type-card:hover {
             border-color: var(--primary);
-            background: var(--card-hover-bg);
+            background: var(--backgrover);
+            box-shadow: var(--shadover);
         }
 
         .type-card.selected {
@@ -171,101 +123,141 @@
             font-size: 16px;
             cursor: pointer;
             background: var(--primary);
-            border: 1px solid #ffffff;
+            border: 1.5px solid var(--primary-border);
             color: white;
-            transition: background 0.2s;
+            transition: all 0.2s;
         }
 
         .btn:hover {
-            background: var(--primary-hover);
+            background: var(--primary);
+            box-shadow: var(--shadover);
         }
 
         .btn:disabled {
-            background: var(--btn-disabled-bg);
+            background: var(--card);
             border-color: transparent;
+            box-shadow: var(--shadow);
             cursor: not-allowed;
+            color: black;
         }
 
         .btn-secondary {
-            background: var(--btn-secondary-bg);
+            background: var(--card);
             margin-top: 10px;
+            border: 1.5px solid black;
+            color: black;
         }
 
         .btn-secondary:hover {
             background: var(--btn-secondary-hover);
         }
+
+        /* Centrage vertical sous la navbar (3.8rem) et le padding du body */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100vh - 3.8rem - 40px);
+            min-height: calc(100dvh - 3.8rem - 40px);
+        }
+
+        .main-content>.dashboard-container {
+            flex: 1;
+            justify-content: center;
+        }
+
+        @media (min-width: 768px) {
+            .main-content {
+                padding-bottom: 20px;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .main-content {
+                min-height: calc(100vh - 3.8rem - 24px);
+                min-height: calc(100dvh - 3.8rem - 24px);
+            }
+        }
     </style>
 </head>
 
 <body>
+    <div id="navbar-container"></div>
+    <script type="module" src="js/navbar.js"></script>
+    <div id="sidebar-container"></div>
+    <script src="js/sidebar.js"></script>
 
-    <div class="modal-overlay">
-        <div class="modal-content">
 
-            <div id="step-1" class="step active">
-                <h2>Quel est le format de cette sortie ?</h2>
-                <div class="type-grid">
-                    <div class="type-card" onclick="selectionnerType('Album', this)">
-                        <div data-v-2b873b6e="" class="ir__type-icon"><svg width="22" height="22" viewBox="0 0 24 24"
-                                fill="none">
-                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"></circle>
-                                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"></circle>
-                                <path d="M12 2a10 10 0 0 1 7.07 2.93" stroke="currentColor" stroke-width="2"
-                                    stroke-linecap="round" opacity=".4"></path>
-                            </svg></div>Album
+    <div class="main-content">
+        <div class="dashboard-container">
+            <div class="modal-content">
+
+                <div id="step-1" class="step active">
+                    <h2>Quel est le format de cette sortie ?</h2>
+                    <div class="type-grid">
+                        <div class="type-card" onclick="selectionnerType('Album', this)">
+                            <div data-v-2b873b6e="" class="ir__type-icon"><svg width="22" height="22"
+                                    viewBox="0 0 24 24" fill="none">
+                                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"></circle>
+                                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"></circle>
+                                    <path d="M12 2a10 10 0 0 1 7.07 2.93" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" opacity=".4"></path>
+                                </svg></div>Album
+                        </div>
+                        <div class="type-card" onclick="selectionnerType('EP', this)">
+                            <div data-v-2b873b6e="" class="ir__type-icon"><svg width="22" height="22"
+                                    viewBox="0 0 24 24" fill="none">
+                                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"></circle>
+                                    <circle cx="12" cy="12" r="4" fill="currentColor" opacity=".25"></circle>
+                                    <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+                                </svg></div>EP
+                        </div>
+                        <div class="type-card" onclick="selectionnerType('Single', this)">
+                            <div data-v-2b873b6e="" class="ir__type-icon"><svg width="22" height="22"
+                                    viewBox="0 0 24 24" fill="none">
+                                    <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round"></path>
+                                    <circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="2"></circle>
+                                </svg></div>Single
+                        </div>
+                        <div class="type-card" onclick="selectionnerType('Compilation', this)">
+                            <div data-v-2b873b6e="" class="ir__type-icon"><svg width="22" height="22"
+                                    viewBox="0 0 24 24" fill="none">
+                                    <rect x="3" y="7" width="14" height="14" rx="2" stroke="currentColor"
+                                        stroke-width="2">
+                                    </rect>
+                                    <path d="M7 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"
+                                        stroke="currentColor" stroke-width="2"></path>
+                                </svg></div>Compilation
+                        </div>
                     </div>
-                    <div class="type-card" onclick="selectionnerType('EP', this)">
-                        <div data-v-2b873b6e="" class="ir__type-icon"><svg width="22" height="22" viewBox="0 0 24 24"
-                                fill="none">
-                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"></circle>
-                                <circle cx="12" cy="12" r="4" fill="currentColor" opacity=".25"></circle>
-                                <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
-                            </svg></div>EP
-                    </div>
-                    <div class="type-card" onclick="selectionnerType('Single', this)">
-                        <div data-v-2b873b6e="" class="ir__type-icon"><svg width="22" height="22" viewBox="0 0 24 24"
-                                fill="none">
-                                <path d="M9 18V5l12-2v13" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round"></path>
-                                <circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="2"></circle>
-                            </svg></div>Single
-                    </div>
-                    <div class="type-card" onclick="selectionnerType('Compilation', this)">
-                        <div data-v-2b873b6e="" class="ir__type-icon"><svg width="22" height="22" viewBox="0 0 24 24"
-                                fill="none">
-                                <rect x="3" y="7" width="14" height="14" rx="2" stroke="currentColor" stroke-width="2">
-                                </rect>
-                                <path d="M7 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2" stroke="currentColor"
-                                    stroke-width="2"></path>
-                            </svg></div>Compilation
-                    </div>
+                    <button id="btn-next-1" class="btn" onclick="passerEtape(2)" disabled>Suivant</button>
                 </div>
-                <button id="btn-next-1" class="btn" onclick="passerEtape(2)" disabled>Suivant</button>
-            </div>
 
-            <div id="step-2" class="step">
-                <h2>Quel est le titre de la sortie ?</h2>
-                <div class="form-group">
-                    <label for="release-title">Titre du projet</label>
-                    <input type="text" id="release-title" class="form-control" placeholder="Ex: My Beautiful World"
-                        oninput="validerEtape2()">
+                <div id="step-2" class="step">
+                    <h2>Quel est le titre de la sortie ?</h2>
+                    <div class="form-group">
+                        <label for="release-title">Titre du projet</label>
+                        <input type="text" id="release-title" class="form-control" placeholder="Ex: My Beautiful World"
+                            oninput="validerEtape2()">
+                    </div>
+                    <button id="btn-next-2" class="btn" onclick="passerEtape(3)" disabled>Suivant</button>
+                    <button class="btn btn-secondary" onclick="passerEtape(1)">Retour</button>
                 </div>
-                <button id="btn-next-2" class="btn" onclick="passerEtape(3)" disabled>Suivant</button>
-                <button class="btn btn-secondary" onclick="passerEtape(1)">Retour</button>
-            </div>
 
-            <div id="step-3" class="step">
-                <h2>Qui est l'artiste principal ?</h2>
-                <div class="form-group">
-                    <label for="release-artist">Sélectionner un artiste</label>
-                    <select id="release-artist" class="form-control" onchange="validerEtape3()">
-                        <option value="">-- Charger les artistes... --</option>
-                    </select>
+                <div id="step-3" class="step">
+                    <h2>Qui est l'artiste principal ?</h2>
+                    <div class="form-group">
+                        <label for="release-artist">Sélectionner un artiste</label>
+                        <select id="release-artist" class="form-control" onchange="validerEtape3()">
+                            <option value="">-- Charger les artistes... --</option>
+                        </select>
+                    </div>
+                    <button id="btn-submit" class="btn" onclick="creerNouvelleSortie()" disabled>Créer la
+                        sortie</button>
+                    <button class="btn btn-secondary" onclick="passerEtape(2)">Retour</button>
                 </div>
-                <button id="btn-submit" class="btn" onclick="creerNouvelleSortie()" disabled>Créer la sortie</button>
-                <button class="btn btn-secondary" onclick="passerEtape(2)">Retour</button>
-            </div>
 
+            </div>
         </div>
     </div>
 
@@ -352,7 +344,9 @@
                     donneesSortie.exactTime = editorData.releaseTime || fullData.releaseTime || "";
                     donneesSortie.labelName = editorData.labelName || fullData.labelName || "Morgann Music CP";
                     donneesSortie.copyrightLineC = editorData.lineCopyright || fullData.lineCopyright || artisteSelectionne;
-                    donneesSortie.copyrightLineP = editorData.linePhonogram || fullData.linePhonogram || "Morgann Music CP";
+                    const ligneP = (editorData.linePhonogram || fullData.linePhonogram || "").trim();
+                    // Sans ligne ℗ personnalisée, c'est le nom de l'artiste
+                    donneesSortie.copyrightLineP = (!ligneP || ligneP === "Morgann Music CP") ? artisteSelectionne : ligneP;
 
                     donneesSortie.writers = editorData.writers || fullData.writers || [];
                     donneesSortie.credits = editorData.credits || fullData.credits || [];

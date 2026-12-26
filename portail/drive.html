@@ -84,7 +84,7 @@
 
     <!-- Infos fichier -->
     <div class="modal-overlay" id="modal-file-info">
-        <div class="modal-box modal-form">
+        <div class="modal-box modal-form popup-content">
             <div class="modal-header">
                 <span>Informations du fichier</span>
                 <button class="modal-close" onclick="closeModal('modal-file-info')">&times;</button>
@@ -102,7 +102,7 @@
 
     <!-- Création / renommage -->
     <div class="modal-overlay" id="modal-folder-form">
-        <div class="modal-box modal-form">
+        <div class="modal-box modal-form popup-content">
             <div class="modal-header">
                 <span id="folder-modal-title">Créer un dossier</span>
                 <button class="modal-close" onclick="closeModal('modal-folder-form')">&times;</button>
@@ -133,7 +133,7 @@
 
     <!-- Confirmation -->
     <div id="confirm-modal" class="modal-overlay">
-        <div class="modal-box">
+        <div class="modal-box popup-content">
             <div class="modal-title" id="modal-title">Confirmation</div>
             <div class="modal-desc" id="modal-desc">Voulez-vous vraiment effectuer cette action ?</div>
             <div class="modal-actions">
@@ -146,7 +146,9 @@
     <!-- Notifications -->
     <div id="toast-container" class="toast-container"></div>
 
+    <script type="module" src="js/liquid-glass.js"></script>
     <script type="module" src="js/drive.js"></script>
+    <script type="module" src="js/recherche-morph.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const currentPath = window.location.pathname.split("/").pop();

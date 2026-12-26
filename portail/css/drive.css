@@ -1,20 +1,7 @@
 :root {
-    --primary: #FC8FB0;
     --primary-hover: #f96490;
-    --bg-color: #ffffff;
     --text-main: #000000;
-    --text-muted: #64748b;
     --text-label: #888888;
-    --filter-bg: rgba(232, 232, 232, 0.4);
-    --filter-border: rgba(255, 255, 255, 0.7);
-    --input-bg: rgb(255, 255, 255);
-    --input-border: rgb(194, 194, 194);
-    --input-text: #333;
-    --card-bg: rgba(255, 255, 255, 0.85);
-    --card-border: rgba(255, 255, 255, 0.9);
-    --modal-bg: #ffffff;
-    --modal-title: #0f172a;
-    --modal-desc: #64748b;
     --page-btn-bg: #ffffff;
     --page-btn-border: #FC8FB0;
     --page-btn-color: #FC8FB0;
@@ -28,22 +15,9 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --primary: #FC8FB0;
         --primary-hover: #ff7da4;
-        --bg-color: #2c000d;
         --text-main: #ffffff;
-        --text-muted: rgba(255, 255, 255, 0.542);
         --text-label: #caa0ad;
-        --filter-bg: rgba(0, 0, 0, 0.281);
-        --filter-border: rgb(255, 255, 255);
-        --input-bg: rgba(0, 0, 0, 0.4);
-        --input-border: rgba(252, 143, 176, 0.3);
-        --input-text: #ffffff;
-        --card-bg: rgba(0, 0, 0, 0.281);
-        --card-border: rgb(255, 255, 255);
-        --modal-bg: rgba(20, 0, 6, 0.92);
-        --modal-title: #ffffff;
-        --modal-desc: #ffccd9;
         --page-btn-bg: #200009;
         --page-btn-border: #4b222e;
         --page-btn-color: #FC8FB0;
@@ -63,11 +37,7 @@
 }
 
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    color: var(--text-main);
-    margin: 0;
-    padding: 20px;
-    margin-top: 3.8rem;
+    color: var(--h1, white);
     transition: background 0.3s ease, color 0.3s ease;
 }
 
@@ -86,7 +56,7 @@ body {
 }
 
 .header-actions h2 {
-    color: var(--text-main);
+    color: var(--h2, white);
     margin: 0;
 }
 
@@ -102,12 +72,13 @@ body {
     gap: 15px;
     margin-bottom: 25px;
     flex-wrap: wrap;
-    background-color: rgba(255, 255, 255, 0.281);
-    backdrop-filter: blur(62px);
-    -webkit-backdrop-filter: blur(62px);
-    border: 1px solid rgba(189, 189, 189, 0.438);
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    background-color: var(--card);
+    backdrop-filter: var(--blur, blur(62px));
+    -webkit-backdrop-filter: var(--blur, blur(62px));
+    border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
+    border-radius: var(--radius, 34px);
+    corner-shape: var(--corner, superellipse(1.5));
+    box-shadow: var(--shadow, 0 4px 20px rgba(0, 0, 0, 0.35));
     padding: 12px;
     align-items: center;
     transition: all 0.3s;
@@ -116,7 +87,7 @@ body {
 @media (hover: hover) {
     .filter-bar:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        box-shadow: var(--shadover, 0 4px 39px rgba(0, 0, 0, 0.45));
     }
 }
 
@@ -141,15 +112,16 @@ body {
 .form-input {
     width: 100%;
     padding: 10px 16px 10px 42px;
-    background-color: rgba(255, 255, 255, 0.281);
-    backdrop-filter: blur(62px);
-    -webkit-backdrop-filter: blur(62px);
-    border: 1px solid rgba(189, 189, 189, 0.438);
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    background-color: var(--card);
+    backdrop-filter: var(--blur, blur(62px));
+    -webkit-backdrop-filter: var(--blur, blur(62px));
+    border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
+    border-radius: var(--radius, 34px);
+    corner-shape: var(--corner, superellipse(1.5));
+    box-shadow: var(--shadow, 0 4px 20px rgba(0, 0, 0, 0.35));
     font-size: 14px;
     outline: none;
-    color: var(--input-text);
+    color: var(--p, rgba(255, 255, 255, 0.65));
     font-family: inherit;
 }
 
@@ -159,7 +131,7 @@ body {
 
 .filter-input:focus,
 .form-input:focus {
-    border-color: var(--primary);
+    border-color: var(--primary, #FC8FB0);
     box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.2);
 }
 
@@ -187,7 +159,7 @@ body {
 }
 
 .btn-primary {
-    background: var(--primary);
+    background: var(--primary, #FC8FB0);
     color: white;
 }
 
@@ -198,7 +170,7 @@ body {
 .btn-success {
     background: #E8FDC4;
     color: #d85c80;
-    border: 1px solid var(--primary);
+    border: 1px solid var(--primary, #FC8FB0);
 }
 
 .btn-secondary {
@@ -216,12 +188,13 @@ body {
 }
 
 .finder-box {
-    background-color: rgba(255, 255, 255, 0.281);
-    backdrop-filter: blur(62px);
-    -webkit-backdrop-filter: blur(62px);
-    border: 1px solid rgba(189, 189, 189, 0.438);
-    border-radius: 34px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    background-color: var(--card);
+    backdrop-filter: var(--blur, blur(62px));
+    -webkit-backdrop-filter: var(--blur, blur(62px));
+    border: var(--border, 1.5px solid rgba(255, 255, 255, 0.35));
+    border-radius: var(--radius, 34px);
+    corner-shape: var(--corner, superellipse(1.5));
+    box-shadow: var(--shadow, 0 4px 20px rgba(0, 0, 0, 0.35));
     overflow: hidden;
     transition: all 0.3s ease;
 }
@@ -229,7 +202,7 @@ body {
 .finder-breadcrumb {
     padding: 18px 26px 14px;
     font-size: 16px;
-    color: var(--text-muted);
+    color: var(--p, rgba(255, 255, 255, 0.65));
     border-bottom: 1px solid var(--row-border);
     white-space: nowrap;
     overflow-x: auto;
@@ -252,7 +225,7 @@ body {
 .finder-table {
     width: 100%;
     border-collapse: collapse;
-    color: var(--text-main);
+    color: var(--h1, white);
 }
 
 .finder-table th,
@@ -287,7 +260,7 @@ body {
 }
 
 .finder-table tbody tr:hover {
-    background: var(--row-hover);
+    background: var(--backgrover, rgba(255, 255, 255, 0.06)) linear-gradient(var(--row-hover), var(--row-hover));
 }
 
 .item-name-cell {
@@ -358,13 +331,13 @@ body {
 .finder-row.drop-target,
 .breadcrumb-item.drop-target {
     background: rgba(252, 143, 176, 0.35);
-    outline: 2px dashed var(--primary);
+    outline: 2px dashed var(--primary, #FC8FB0);
     outline-offset: -2px;
     border-radius: 8px;
 }
 
 .finder-box.drop-active {
-    outline: 3px dashed var(--primary);
+    outline: 3px dashed var(--primary, #FC8FB0);
     outline-offset: -3px;
     background: rgba(252, 143, 176, 0.12);
 }
@@ -375,7 +348,7 @@ body {
     align-items: center;
     gap: 12px;
     padding: 16px 26px;
-    color: var(--text-muted);
+    color: var(--p, rgba(255, 255, 255, 0.65));
     font-size: 14px;
     flex-wrap: wrap;
 }
@@ -400,9 +373,9 @@ body {
 }
 
 .page-btn:hover:not(:disabled) {
-    background: var(--primary);
+    background: var(--primary, #FC8FB0);
     color: white;
-    border-color: var(--primary);
+    border-color: var(--primary, #FC8FB0);
 }
 
 .page-btn:disabled {
@@ -413,9 +386,9 @@ body {
 }
 
 .page-btn.active {
-    background: var(--primary);
+    background: var(--primary, #FC8FB0);
     color: white;
-    border-color: var(--primary);
+    border-color: var(--primary, #FC8FB0);
 }
 
 .modal-overlay {
@@ -424,9 +397,7 @@ body {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: rgba(0, 0, 0, 0.22);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -443,19 +414,14 @@ body {
 }
 
 .modal-box {
-    background: var(--modal-bg);
-    backdrop-filter: blur(62px);
-    -webkit-backdrop-filter: blur(62px);
-    border: 1px solid var(--card-border);
     padding: 24px;
-    border-radius: 24px;
+    border-radius: var(--radius, 34px);
     max-width: 400px;
     width: 100%;
     max-height: 88dvh;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     text-align: center;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
     transform: scale(0.9);
     transition: transform 0.2s ease;
 }
@@ -472,13 +438,13 @@ body {
 .modal-title {
     font-size: 18px;
     font-weight: bold;
-    color: var(--modal-title);
+    color: var(--h1, white);
     margin-bottom: 10px;
 }
 
 .modal-desc {
     font-size: 14px;
-    color: var(--modal-desc);
+    color: var(--p, rgba(255, 255, 255, 0.65));
     margin-bottom: 20px;
     line-height: 1.5;
     word-break: break-word;
@@ -496,7 +462,7 @@ body {
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 16px;
-    color: var(--modal-title);
+    color: var(--h1, white);
     font-size: 18px;
     font-weight: bold;
 }
@@ -507,7 +473,7 @@ body {
     font-size: 1.8rem;
     line-height: 1;
     cursor: pointer;
-    color: var(--text-muted);
+    color: var(--p, rgba(255, 255, 255, 0.65));
     padding: 0 4px;
 }
 
@@ -543,7 +509,7 @@ body {
     align-items: center;
     border-bottom: 1px solid var(--row-border);
     padding: 12px 0;
-    color: var(--text-main);
+    color: var(--h1, white);
 }
 
 .modal-info-label {
@@ -591,7 +557,7 @@ body {
 }
 
 .color-dot.selected {
-    border-color: var(--text-main);
+    border-color: var(--h1, white);
     transform: scale(1.15);
 }
 
@@ -606,12 +572,11 @@ body {
 }
 
 .toast {
-    background: #0f172a;
-    color: white;
+    color: var(--lg-texte, var(--h1, white));
     padding: 12px 20px;
-    border-radius: 12px;
+    border-radius: 22px;
+    font-weight: 600;
     font-size: 14px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
     animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s forwards;
 }
 
@@ -666,11 +631,6 @@ body {
 }
 
 @media (max-width: 768px) {
-    body {
-        padding: 12px;
-        margin-top: 3.4rem;
-    }
-
     .header-actions {
         flex-direction: column;
         align-items: stretch;
@@ -809,4 +769,30 @@ body {
         text-align: center;
         font-size: 13px;
     }
+}
+
+/* ===== Liquid Glass : lisibilité sur le verre ===== */
+.modal-box.popup-content,
+.toast.popup-content {
+    text-shadow: var(--lg-halo);
+}
+
+.modal-box .btn,
+.modal-box .form-input {
+    text-shadow: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    html .modal-box.popup-content,
+    html .toast.popup-content {
+        background: Canvas !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+}
+
+/* Barre de recherche repliable (recherche-morph.js) : arrondi identique à Sorties */
+html .filter-bar.rm-barre {
+    border-radius: 50px;
+    corner-shape: round;
 }

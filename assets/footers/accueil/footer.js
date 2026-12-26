@@ -7,9 +7,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const footerPath = "/assets/footers/accueil/footer.html";
-    const LONG_COLUMN_THRESHOLD = 7; // au-delà, la colonne passe sur 2 colonnes de liens
+    const LONG_COLUMN_THRESHOLD = 7; // au-delà, la colonne passe sur 2 sous-colonnes de liens
 
-    fetch(footerPath)
+    fetch(`${footerPath}?v=${Date.now()}`, { cache: "no-store" })
         .then((response) => {
             if (!response.ok) {
                 throw new Error(`Erreur ${response.status}: Impossible de charger ${footerPath}`);
@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const links = col.querySelectorAll(".footer-links li");
             const summary = col.querySelector("summary");
 
-            // Colonne longue => 2 colonnes de liens sur desktop
+            // Colonne longue => 2 sous-colonnes de liens sur desktop
             if (links.length > LONG_COLUMN_THRESHOLD) {
                 col.classList.add("is-long");
             }

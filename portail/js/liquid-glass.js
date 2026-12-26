@@ -5,14 +5,20 @@
    ===================================================================== */
 
 // ---------- Réglages ----------
-const SELECTEUR = ".navbar-inner, .responsive-nav, .nav-dropdown, .more-menu, .navbar";
+const SELECTEUR = ".navbar-inner, .responsive-nav, .nav-dropdown, .more-menu, .navbar, .popup-content";
 const REGLAGES = {
     // force = déformation, biseau = largeur de la lentille, flou = lisibilité
-    barre: { force: 60, biseau: 26, flou: 5 },
-    accueil: { force: 55, biseau: 22, flou: 7 },
+    barre: { force: 60, biseau: 34, flou: 5 },
+    accueil: { force: 55, biseau: 30, flou: 7 },
     // Même givre et réfraction que la navbar
-    menu: { force: 60, biseau: 26, flou: 5 },
+    menu: { force: 60, biseau: 34, flou: 5 },
 };
+
+// Déformation : 1 = discrète, 1.6 = marquée, au-delà de 2 les petites rayures reviennent
+const INTENSITE = 1.6;
+// Reflets de couleur au bas des barres
+const BARRES = ".navbar-inner, .responsive-nav, .navbar:not(.login-page .navbar)";
+const HAUTEUR_REFLET = 10;
 
 const NS = "http://www.w3.org/2000/svg";
 // Safari et Chrome sur iOS ("CriOS") ne gèrent pas url() dans backdrop-filter
@@ -51,17 +57,12 @@ const CSS_VERRE = `
             0 3px 8px rgba(0,0,0,.35);
     }
 }
-html .navbar-inner, html .responsive-nav, html .nav-dropdown, html .more-menu {
+html .navbar-inner, html .responsive-nav, html .nav-dropdown, html .more-menu, html .popup-content {
     background: var(--lg-teinte) !important;
     border: 1px solid transparent !important;
     box-shadow: var(--lg-ombre) !important;
     -webkit-backdrop-filter: blur(16px) saturate(130%);
     backdrop-filter: var(--lg-filtre, blur(16px) saturate(130%)) !important;
-}
-html .nav-dropdown, html .more-menu { background: var(--lg-teinte-menu) !important; }
-html .nav-dropdown.morph, html .morph-libre {
-    -webkit-backdrop-filter: blur(5px) saturate(130%);
-    backdrop-filter: var(--lg-filtre, blur(5px) saturate(130%)) !important;
 }
 html .nav-dropdown, html .more-menu { background: var(--lg-teinte-menu) !important; }
 html .nav-dropdown.morph, html .morph-libre {
@@ -73,6 +74,18 @@ html .navbar[data-lg]:not(.login-page .navbar) {
         color-mix(in srgb, var(--bg-nb) 80%, transparent),
         color-mix(in srgb, var(--bg-nb) 35%, transparent));
 }
+
+/* Reflets : couleurs de ce qui se trouve juste sous la barre */
+.lg-reflet {
+    position: fixed; pointer-events: none; z-index: 10000;
+    opacity: .6;
+    -webkit-mask-image: var(--lg-zones), linear-gradient(180deg, transparent, #000 50%, transparent 50%);
+    -webkit-mask-composite: source-in;
+    mask-image: var(--lg-zones), linear-gradient(180deg, transparent, #000 50%, transparent 50%);
+    mask-composite: intersect;
+}
+body:has(.morph-actif) .lg-reflet { display: none; }
+@media (prefers-reduced-transparency: reduce) { .lg-reflet { display: none; } }
 
 /* Lisibilité */
 html .nav-dropdown a:not(:hover), html .responsive-nav a:not(:hover):not(.active),
@@ -151,13 +164,13 @@ async function dessiner(el, forceRedessin = false, tailleCible = null) {
     // Menu fermé : rien à recalculer
     if (el.matches(".morph:not(.morph-actif), .morph-libre:not(.morph-actif)")) return;
 
-    const w = tailleCible?.w || el.offsetWidth;
-    const h = tailleCible?.h || el.offsetHeight;
+    const w = Math.round(tailleCible?.w || el.offsetWidth);
+    const h = Math.round(tailleCible?.h || el.offsetHeight);
     if (!w || !h) return;
 
     const r = REGLAGES[el.matches(".navbar") ? "accueil" : el.matches(".nav-dropdown, .more-menu") ? "menu" : "barre"];
     const rayon = Math.min(tailleCible?.r ?? (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0), w / 2, h / 2);
-    const cleTaille = `${Math.round(w)}x${Math.round(h)}x${Math.round(rayon)}`;
+    const cleTaille = `${w}x${h}x${Math.round(rayon)}`;
 
     // Si le filtre correspond déjà exactement à ces dimensions, on ne recalcule pas (évite le flash)
     if (!forceRedessin && el.dataset.lgTaille === cleTaille && el.dataset.lgFiltre) {
@@ -167,8 +180,9 @@ async function dessiner(el, forceRedessin = false, tailleCible = null) {
         return;
     }
 
-    const biseau = Math.min(r.biseau, Math.min(w, h) * 0.45);
-    const force = Math.min(r.force, Math.min(w, h) * 1.3);
+    const biseau = Math.min(r.biseau, Math.min(w, h) * 0.48);
+    // Au-delà de la largeur du biseau, l'image se replie sur elle-même (petites rayures)
+    const force = Math.min(r.force, biseau * INTENSITE);
 
     let svg = document.getElementById("mm-liquid-svg");
     if (!svg) {
@@ -201,8 +215,10 @@ async function dessiner(el, forceRedessin = false, tailleCible = null) {
 
     noeud("feDisplacementMap", {
         in: "flou", in2: "carte", scale: force,
-        xChannelSelector: "R", yChannelSelector: "G",
+        xChannelSelector: "R", yChannelSelector: "G", result: "deforme",
     }, filtre);
+    // Lisse les marches d'escalier laissées par la déformation
+    noeud("feGaussianBlur", { in: "deforme", stdDeviation: 0.8, edgeMode: "duplicate" }, filtre);
 
     el.style.setProperty("--lg-filtre", `url(#${id})`);
 
@@ -219,6 +235,96 @@ async function dessiner(el, forceRedessin = false, tailleCible = null) {
     }
 }
 
+// ---------- Reflets ----------
+// Le calque dépasse sous la barre : il "voit" ce qui est dessous et le remonte sur le bord
+const reflets = new Map();
+
+// Un "objet" = image, vidéo, ou fond nettement coloré (pas le fond de page ni le texte)
+function estColore(el) {
+    if (el.matches("img, video, canvas")) return true;
+    const st = getComputedStyle(el);
+    if (st.backgroundImage.includes("url(")) return true;
+    const [r, g, b, a = 1] = (st.backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
+    return a > 0.4 && Math.max(r, g, b) - Math.min(r, g, b) > 60;
+}
+
+// Portions horizontales (en px dans le calque) où un objet passe juste sous la barre
+function zonesColorees(barre, gauche, largeur, y) {
+    const zones = [];
+    for (let x = gauche + 4; x < gauche + largeur; x += 16) {
+        const objet = document.elementsFromPoint(x, y).find(el =>
+            !barre.contains(el) && !el.contains(barre) && el !== document.body && el !== document.documentElement && estColore(el));
+        if (!objet) continue;
+        const o = objet.getBoundingClientRect();
+        const debut = Math.max(0, o.left - gauche), fin = Math.min(largeur, o.right - gauche);
+        const derniere = zones[zones.length - 1];
+        if (derniere && debut <= derniere[1] + 24) derniere[1] = Math.max(derniere[1], fin);
+        else zones.push([debut, fin]);
+    }
+    return zones;
+}
+
+function placerReflets() {
+    for (const [barre, calque] of reflets) {
+        if (!barre.isConnected) {
+            calque.remove();
+            document.getElementById(calque.dataset.filtre)?.remove();
+            reflets.delete(barre);
+            continue;
+        }
+        const b = barre.getBoundingClientRect();
+        const marge = Math.min(parseFloat(getComputedStyle(barre).borderBottomLeftRadius) || 0, b.height / 2) * 0.5;
+        const w = Math.round(b.width - marge * 2), H = HAUTEUR_REFLET;
+        const zones = w > 0 && b.height ? zonesColorees(barre, b.left + marge, w, b.bottom + 5) : [];
+        // Rien de coloré dessous : aucun reflet
+        calque.style.display = zones.length ? "" : "none";
+        if (!zones.length) continue;
+        calque.style.setProperty("--lg-zones", `linear-gradient(90deg, transparent, ${zones.map(([d, f]) =>
+            `transparent ${d}px, #000 ${d + 14}px, #000 ${f - 14}px, transparent ${f}px`).join(", ")}, transparent)`);
+        Object.assign(calque.style, {
+            left: `${b.left + marge}px`, top: `${b.bottom - H}px`, width: `${w}px`, height: `${H * 2}px`,
+        });
+        if (calque.dataset.largeur === String(w)) continue;
+        calque.dataset.largeur = w;
+
+        let svg = document.getElementById("mm-reflet-svg");
+        if (!svg) {
+            svg = noeud("svg", { id: "mm-reflet-svg", width: 0, height: 0, "aria-hidden": "true" }, document.body);
+            svg.style.position = "absolute";
+        }
+        document.getElementById(calque.dataset.filtre)?.remove();
+        const id = `mm-reflet-${++compteur}`;
+        calque.dataset.filtre = id;
+        const zone = { x: 0, y: 0, width: w, height: H * 2 };
+        const filtre = noeud("filter", { id, ...zone, filterUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" }, svg);
+        noeud("feOffset", { in: "SourceGraphic", dy: -H }, filtre);
+        noeud("feGaussianBlur", { stdDeviation: 5, edgeMode: "duplicate" }, filtre);
+        noeud("feColorMatrix", { type: "saturate", values: 1.15 }, filtre);
+        calque.style.backdropFilter = `url(#${id})`;
+    }
+}
+
+function ajouterReflets() {
+    document.querySelectorAll(BARRES).forEach(barre => {
+        // .navbar qui contient .navbar-inner : un seul reflet, sur la barre visible
+        if (reflets.has(barre) || barre.querySelector(".navbar-inner")) return;
+        const calque = document.createElement("div");
+        calque.className = "lg-reflet";
+        calque.setAttribute("aria-hidden", "true");
+        document.body.appendChild(calque);
+        reflets.set(barre, calque);
+        tailles.observe(barre, { box: "border-box" });
+        requestAnimationFrame(placerReflets);
+    });
+}
+let prevu = 0;
+function prevoirReflets() {
+    prevu ||= requestAnimationFrame(() => { prevu = 0; placerReflets(); });
+}
+window.addEventListener("scroll", prevoirReflets, { passive: true, capture: true });
+window.addEventListener("resize", prevoirReflets);
+document.addEventListener("load", prevoirReflets, true); // images chargées après coup
+
 // ---------- Démarrage ----------
 // Envoyé par les menus une fois leur transformation terminée
 document.addEventListener("lg:redessiner", e => {
@@ -234,6 +340,7 @@ const tailles = refraction && new ResizeObserver(entrees => {
     requestAnimationFrame(() => entrees.forEach(e => {
         if (!e.target.matches(".morph-bouge")) dessiner(e.target);
     }));
+    requestAnimationFrame(placerReflets);
 });
 
 export function initLiquidGlassForChromium() {
@@ -250,13 +357,24 @@ export function initLiquidGlassForChromium() {
         suivis.add(el);
         tailles.observe(el, { box: "border-box" });
     });
+    ajouterReflets();
+    prevoirReflets();
 }
 
 // La navbar et la sidebar arrivent par fetch : on surveille leur arrivée
+// en ignorant les nœuds SVG / reflets ajoutés par liquid-glass lui-même (évite les boucles)
 function demarrer() {
     initLiquidGlassForChromium();
-    new MutationObserver(initLiquidGlassForChromium)
-        .observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(mutations => {
+        const pertinent = mutations.some(m =>
+            [...m.addedNodes].some(n =>
+                n.nodeType === 1 &&
+                !n.matches?.("svg, filter, feImage, feGaussianBlur, feDisplacementMap, feOffset, feColorMatrix, .lg-reflet") &&
+                (n.matches?.(SELECTEUR) || n.querySelector?.(SELECTEUR))
+            )
+        );
+        if (pertinent) initLiquidGlassForChromium();
+    }).observe(document.body, { childList: true, subtree: true });
 }
 
 if (document.body) demarrer();
