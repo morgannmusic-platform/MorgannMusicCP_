@@ -1,0 +1,226 @@
+/* =====================================================================
+   LIQUID GLASS : navbar, sidebar et menus
+   Chromium (Chrome, Edge, Brave, Opera) : vraie réfraction (sans franges de couleur).
+   Safari / Firefox : verre givré avec les mêmes reflets.
+   ===================================================================== */
+
+// ---------- Réglages ----------
+const SELECTEUR = ".navbar-inner, .responsive-nav, .nav-dropdown, .more-menu, .navbar";
+const REGLAGES = {
+    // force = déformation, biseau = largeur de la lentille, flou = lisibilité
+    barre: { force: 60, biseau: 26, flou: 3 },
+    accueil: { force: 55, biseau: 22, flou: 6 },
+    menu: { force: 50, biseau: 24, flou: 7 },
+};
+
+const NS = "http://www.w3.org/2000/svg";
+// Safari et Chrome sur iOS ("CriOS") ne gèrent pas url() dans backdrop-filter
+const refraction = /Chrome\//.test(navigator.userAgent);
+const suivis = new Set();
+let compteur = 0;
+
+// ---------- Style (suit le mode clair / sombre en direct) ----------
+const CSS_VERRE = `
+:root {
+    --lg-teinte: rgba(255,255,255,.26);
+    --lg-teinte-menu: rgba(255,250,252,.50);
+    --lg-texte: #0b0b0d;
+    --lg-halo: 0 0 6px rgba(255,255,255,.95), 0 1px 2px rgba(255,255,255,.9);
+--lg-ombre:
+            inset 1.5px 1.5px 1px -0.5px rgba(255, 255, 255, 1),
+            inset -1.5px -1.5px 1px -0.5px rgba(255, 255, 255, 0.85),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+            inset 0 0 18px rgba(255, 255, 255, 0.40),
+            0 0 0 0.5px rgba(216, 124, 152, 0.18),
+            0 14px 36px #d87c9847,
+            0 3px 8px #d87c973b;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --lg-teinte: rgba(14,14,18,.34);
+        --lg-teinte-menu: rgba(22,12,18,.56);
+        --lg-texte: #ffffff;
+        --lg-halo: 0 1px 3px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.7);
+        --lg-ombre:
+            inset 1.5px 1.5px 1px -0.5px rgba(255,255,255,.65),
+            inset -1.5px -1.5px 1px -0.5px rgba(255,255,255,.40),
+            inset 0 0 0 1px rgba(255,255,255,.10),
+            inset 0 0 18px rgba(255,255,255,.10),
+            0 14px 36px rgba(0,0,0,.55),
+            0 3px 8px rgba(0,0,0,.35);
+    }
+}
+html .navbar-inner, html .responsive-nav, html .nav-dropdown, html .more-menu {
+    background: var(--lg-teinte) !important;
+    border: 1px solid transparent !important;
+    box-shadow: var(--lg-ombre) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: var(--lg-filtre, blur(14px) saturate(130%)) !important;
+}
+html .nav-dropdown, html .more-menu { background: var(--lg-teinte-menu) !important; }
+
+/* Navbar d'accueil : design d'origine, seul le fond devient liquide (Chromium) */
+html .navbar[data-lg] {
+    -webkit-backdrop-filter: var(--lg-filtre) !important;
+    backdrop-filter: var(--lg-filtre) !important;
+}
+html .navbar[data-lg]:not(.login-page .navbar) {
+    background: linear-gradient(180deg,
+        color-mix(in srgb, var(--bg-nb) 80%, transparent),
+        color-mix(in srgb, var(--bg-nb) 35%, transparent));
+}
+
+/* Lisibilité */
+html .nav-dropdown a:not(:hover), html .responsive-nav a:not(:hover):not(.active),
+html .notif-title, html .notif-body, html .dropdown-header, html .notif-item-empty,
+html .sidebar-footer, html .sidebar-footer a, html .site-version {
+    color: var(--lg-texte) !important;
+    text-shadow: var(--lg-halo);
+}
+html .nav-dropdown a, html .responsive-nav a { font-weight: 650; }
+html .notif-body { opacity: .82; }
+html .dropdown-btn-logout:not(:hover) { color: #c2185b !important; text-shadow: var(--lg-halo); }
+@media (prefers-color-scheme: dark) {
+    html .dropdown-btn-logout:not(:hover) { color: #ff9dbd !important; }
+}
+
+/* Accessibilité : "réduire la transparence" */
+@media (prefers-reduced-transparency: reduce) {
+    html .navbar-inner, html .responsive-nav, html .nav-dropdown, html .more-menu {
+        background: Canvas !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+    }
+}`;
+
+// ---------- Carte de déplacement (lentille aux coins arrondis) ----------
+function creerCarte(w, h, rayon, biseau) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    const img = ctx.createImageData(w, h);
+
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const px = x + 0.5 - w / 2;
+            const py = y + 0.5 - h / 2;
+            const qx = Math.abs(px) - (w / 2 - rayon);
+            const qy = Math.abs(py) - (h / 2 - rayon);
+
+            // Distance au bord et direction perpendiculaire au bord
+            let dist, nx = 0, ny = 0;
+            if (qx > 0 && qy > 0) {
+                const l = Math.hypot(qx, qy);
+                dist = rayon - l;
+                nx = qx / l;
+                ny = qy / l;
+            } else {
+                dist = rayon - Math.max(qx, qy);
+                if (qx > qy) nx = 1; else ny = 1;
+            }
+
+            // Fort au bord, nul au centre
+            const t = Math.max(0, Math.min(1, 1 - dist / biseau));
+            const m = Math.pow(t, 2);
+
+            const i = (y * w + x) * 4;
+            img.data[i] = 128 - Math.sign(px) * nx * m * 127;
+            img.data[i + 1] = 128 - Math.sign(py) * ny * m * 127;
+            img.data[i + 2] = 128;
+            img.data[i + 3] = 255;
+        }
+    }
+    ctx.putImageData(img, 0, 0);
+    return canvas.toDataURL();
+}
+
+// ---------- Filtre SVG ----------
+function noeud(nom, attributs, parent) {
+    const el = document.createElementNS(NS, nom);
+    for (const [cle, valeur] of Object.entries(attributs)) el.setAttribute(cle, valeur);
+    parent.appendChild(el);
+    return el;
+}
+
+async function dessiner(el) {
+    // Pendant la transformation (ou menu fermé) : rien à recalculer
+    if (el.matches(".morph-bouge, .morph:not(.morph-actif), .morph-libre:not(.morph-actif)")) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (!w || !h) return;
+
+    const r = REGLAGES[el.matches(".navbar") ? "accueil" : el.matches(".nav-dropdown, .more-menu") ? "menu" : "barre"];
+    const rayon = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
+    const biseau = Math.min(r.biseau, Math.min(w, h) * 0.45);
+    const force = Math.min(r.force, Math.min(w, h) * 1.3);
+
+    let svg = document.getElementById("mm-liquid-svg");
+    if (!svg) {
+        svg = noeud("svg", { id: "mm-liquid-svg", width: 0, height: 0, "aria-hidden": "true" }, document.body);
+        svg.style.position = "absolute";
+    }
+
+    // La carte est chargée AVANT de remplacer l'ancien filtre (sinon : flash)
+    const carte = creerCarte(w, h, rayon, biseau);
+    const id = `mm-liquid-${++compteur}`;
+    el.dataset.lg = id;
+    const image = new Image();
+    image.src = carte;
+    await image.decode().catch(() => {});
+    if (el.dataset.lg !== id) return; // un calcul plus récent a pris le relais
+    const ancien = el.dataset.lgFiltre;
+    el.dataset.lgFiltre = id;
+
+    const zone = { x: 0, y: 0, width: w, height: h };
+    const filtre = noeud("filter", {
+        id, ...zone,
+        filterUnits: "userSpaceOnUse",
+        "color-interpolation-filters": "sRGB",
+    }, svg);
+
+    noeud("feImage", { ...zone, href: carte, preserveAspectRatio: "none", result: "carte" }, filtre);
+    noeud("feGaussianBlur", { in: "SourceGraphic", stdDeviation: r.flou, edgeMode: "duplicate", result: "flou" }, filtre);
+
+    noeud("feDisplacementMap", {
+        in: "flou", in2: "carte", scale: force,
+        xChannelSelector: "R", yChannelSelector: "G",
+    }, filtre);
+
+    el.style.setProperty("--lg-filtre", `url(#${id})`);
+    if (ancien) document.getElementById(ancien)?.remove();
+}
+
+// ---------- Démarrage ----------
+// Envoyé par les menus une fois leur transformation terminée
+document.addEventListener("lg:redessiner", e => { if (refraction) dessiner(e.target); });
+
+const tailles = refraction && new ResizeObserver(entrees => {
+    requestAnimationFrame(() => entrees.forEach(e => dessiner(e.target)));
+});
+
+export function initLiquidGlassForChromium() {
+    if (!document.getElementById("mm-liquid-css")) {
+        const style = document.createElement("style");
+        style.id = "mm-liquid-css";
+        style.textContent = CSS_VERRE;
+        document.head.appendChild(style);
+    }
+    if (!refraction) return;
+
+    document.querySelectorAll(SELECTEUR).forEach(el => {
+        if (suivis.has(el)) return;
+        suivis.add(el);
+        tailles.observe(el, { box: "border-box" });
+    });
+}
+
+// La navbar et la sidebar arrivent par fetch : on surveille leur arrivée
+function demarrer() {
+    initLiquidGlassForChromium();
+    new MutationObserver(initLiquidGlassForChromium)
+        .observe(document.body, { childList: true, subtree: true });
+}
+
+if (document.body) demarrer();
+else document.addEventListener("DOMContentLoaded", demarrer);

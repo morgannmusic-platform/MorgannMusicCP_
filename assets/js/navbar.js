@@ -1,6 +1,8 @@
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { auth } from "/assets/js/firebase.js";
 import { api } from "/assets/js/api.js";
+import "/portail/js/liquid-glass.js";
+import { transformer } from "/portail/js/morph.js";
 
 document.addEventListener("DOMContentLoaded", () => {
     const navbarContainer = document.getElementById("navbar");
@@ -110,85 +112,45 @@ document.addEventListener("DOMContentLoaded", () => {
                 }, navbarContainer);
             };
 
-            // --- GESTION DU MENU MOBILE (TIMELINE ANTI-SPAM) ---
+            // --- MENU MOBILE (le hamburger se transforme en panneau) ---
             let isMobileOpen = false;
+
+            // Sous la navbar, pour que le hamburger devenu croix reste cliquable
+            navbarContainer.appendChild(mobileMenu);
+            mobileMenu.style.zIndex = "3050";
+            mobileMenuOverlay.style.transition = "opacity .35s ease";
+
+            const morphMobile = menuToggle && transformer(menuToggle, mobileMenu, {
+                largeur: () => Math.min(320, window.innerWidth * 0.75),
+                style: { padding: "60px 20px 20px" },
+                tiroir: true,
+            });
 
             const openMobileMenu = () => {
                 if (isMobileOpen) return;
                 isMobileOpen = true;
                 menuToggle?.classList.add("is-active");
-
-                if (!canAnimate) {
-                    mobileMenuOverlay.style.display = "block";
-                    mobileMenuOverlay.style.opacity = "1";
-                    mobileMenu.style.transform = "translateX(0)";
-                    return;
-                }
-
-                const items = mobileMenu.querySelectorAll("a, .profile-wrap");
-
-                gsap.killTweensOf([mobileMenuOverlay, mobileMenu, items]);
-                gsap.set(mobileMenuOverlay, { display: "block" });
-
-                const tl = gsap.timeline({ defaults: { overwrite: "auto" } });
-                tl.to(mobileMenuOverlay, {
-                    opacity: 1,
-                    duration: 0.45,
-                    ease: "power2.out"
-                }, 0)
-                    .to(mobileMenu, {
-                        x: "0%",
-                        duration: 0.75,
-                        ease: "expo.out"
-                    }, 0)
-                    .fromTo(
-                        items,
-                        { x: 30, opacity: 0 },
-                        {
-                            x: 0,
-                            opacity: 1,
-                            duration: 0.55,
-                            stagger: 0.06,
-                            ease: "power3.out"
-                        },
-                        0.18
-                    );
+                mobileMenuOverlay.style.display = "block";
+                requestAnimationFrame(() => {
+                    if (isMobileOpen) mobileMenuOverlay.style.opacity = "1";
+                });
+                morphMobile?.basculer(true);
             };
 
             const closeMobileMenu = () => {
                 if (!isMobileOpen) return;
                 isMobileOpen = false;
                 menuToggle?.classList.remove("is-active");
-
-                if (!canAnimate) {
-                    mobileMenuOverlay.style.display = "none";
-                    mobileMenu.style.transform = "translateX(100%)";
-                    return;
-                }
-
-                const items = mobileMenu.querySelectorAll("a, .profile-wrap");
-                gsap.killTweensOf([mobileMenuOverlay, mobileMenu, items]);
-
-                const tl = gsap.timeline({ defaults: { overwrite: "auto" } });
-                tl.to(items, {
-                    x: 20,
-                    opacity: 0,
-                    duration: 0.25,
-                    stagger: 0.03,
-                    ease: "power2.in"
-                }, 0)
-                    .to(mobileMenu, {
-                        x: "100%",
-                        duration: 0.55,
-                        ease: "power4.inOut"
-                    }, 0.08)
-                    .to(mobileMenuOverlay, {
-                        opacity: 0,
-                        duration: 0.4,
-                        ease: "power2.inOut",
-                        onComplete: () => gsap.set(mobileMenuOverlay, { display: "none" })
-                    }, 0.08);
+                mobileMenuOverlay.style.opacity = "0";
+                setTimeout(() => {
+                    if (!isMobileOpen) mobileMenuOverlay.style.display = "none";
+                }, 350);
+                morphMobile?.basculer(false);
             };
+
+            window.addEventListener("resize", () => {
+                if (window.innerWidth > 768) closeMobileMenu();
+            });
 
             const attachMobileMenuLinkListeners = () => {
                 mobileMenu.querySelectorAll("a, button").forEach((link) => {
@@ -196,52 +158,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             };
 
-            // --- ANIMATION DROPDOWN PROFIL ---
-            const animateProfileMenu = (menu, open) => {
-                if (!menu) return;
-                if (!canAnimate) {
-                    menu.classList.toggle("open", open);
-                    return;
-                }
-
-                gsap.killTweensOf(menu);
-
-                if (open) {
-                    menu.classList.add("open");
-                    gsap.fromTo(
-                        menu,
-                        {
-                            opacity: 0,
-                            scale: 0.88,
-                            y: -14,
-                            transformOrigin: "top right"
-                        },
-                        {
-                            opacity: 1,
-                            scale: 1,
-                            y: 0,
-                            duration: 0.45,
-                            ease: "expo.out"
-                        }
-                    );
-                } else {
-                    gsap.to(menu, {
-                        opacity: 0,
-                        scale: 0.9,
-                        y: -10,
-                        transformOrigin: "top right",
-                        duration: 0.25,
-                        ease: "power3.in",
-                        onComplete: () => {
-                            menu.classList.remove("open");
-                            gsap.set(menu, { clearProps: "all" });
-                        }
-                    });
-                }
+            // --- MENU PROFIL (le bouton se transforme en menu) ---
+            let morphProfil = null;
+            const retirerMorphProfil = () => {
+                morphProfil?.detruire();
+                morphProfil = null;
             };
 
             // --- RENDU AUTH ---
             const renderDisconnected = () => {
+                retirerMorphProfil();
                 clearUserCache();
                 const authHtml = `
                     <a class="auth-link" href="/login.html">Se connecter</a>
@@ -292,6 +218,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
                 `;
 
+                retirerMorphProfil();
                 navAuth.innerHTML = profileHtml;
                 mobileAuthLinksDiv.innerHTML = mobileProfileHtml;
 
@@ -299,20 +226,18 @@ document.addEventListener("DOMContentLoaded", () => {
                     const profileButton = container.querySelector("#profile-button");
                     const profileMenu = container.querySelector("#profile-menu");
                     const logoutButton = container.querySelector("#logout-button");
-                    let menuOpen = false;
 
-                    profileButton?.addEventListener("click", (e) => {
-                        e.stopPropagation();
-                        menuOpen = !menuOpen;
-                        animateProfileMenu(profileMenu, menuOpen);
-                    });
-
-                    document.addEventListener("click", (event) => {
-                        if (menuOpen && !container.contains(event.target)) {
-                            menuOpen = false;
-                            animateProfileMenu(profileMenu, false);
-                        }
-                    });
+                    if (profileButton && profileMenu) {
+                        // Sorti de .navbar pour que le verre floute bien la page
+                        navbarContainer.appendChild(profileMenu);
+                        profileMenu.style.zIndex = "3200"; // au-dessus de la navbar
+                        morphProfil = transformer(profileButton, profileMenu, {
+                            largeur: () => 230,
+                            placer: (bouton, l) => ({ left: bouton.right - l, top: bouton.top }),
+                            style: { padding: "0.45rem" },
+                            rayon: 16,
+                        });
+                    }
 
                     logoutButton?.addEventListener("click", async () => {
                         clearUserCache();

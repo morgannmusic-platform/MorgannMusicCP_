@@ -19,9 +19,19 @@ document.addEventListener("DOMContentLoaded", () => {
             initSiteVersion();
             updateUserFeaturesAccess();
             initSubscriptionPopup();
+            applySidebarLiquidGlass();
         })
         .catch(error => console.error("Détails de l'erreur sidebar :", error));
 });
+
+async function applySidebarLiquidGlass() {
+    try {
+        const { initLiquidGlassForChromium } = await import("/portail/js/liquid-glass.js");
+        if (initLiquidGlassForChromium) initLiquidGlassForChromium();
+    } catch (e) {
+        // Ignore si liquid-glass.js est absent
+    }
+}
 
 async function initSubscriptionPopup() {
     try {
@@ -52,14 +62,12 @@ async function updateUserFeaturesAccess() {
             try {
                 const profile = await api.get(`/api/users/${user.uid}`);
 
-                // Gestion de l'accès au Drive
                 const rawPlan = String(profile?.planName || profile?.plan_name || "starter").trim().toLowerCase();
                 const hasDriveAccess = ["pro", "future legende", "future légende", "future-legende"].includes(rawPlan);
                 driveLinks.forEach(link => {
                     link.style.display = hasDriveAccess ? "flex" : "none";
                 });
 
-                // Gestion du blocage Litual AI
                 const isLitualBlocked = Boolean(
                     profile?.blockLitualAI === true ||
                     profile?.blockLitualAI === 1 ||
@@ -71,13 +79,12 @@ async function updateUserFeaturesAccess() {
 
                 litualLinks.forEach(link => {
                     if (isLitualBlocked) {
-                        link.remove(); // Supprime complètement le lien du DOM s'il est bloqué
+                        link.remove();
                     } else {
                         link.style.display = "flex";
                     }
                 });
 
-                // Redirection de sécurité si l'utilisateur tente d'accéder directement à litual.html par l'URL
                 if (isLitualBlocked && window.location.pathname.includes("litual.html")) {
                     window.location.href = "/portail/index.html";
                 }
@@ -117,7 +124,7 @@ async function checkAccompagnementAccess() {
                 localStorage.setItem("user_role", userRole);
             }
         } catch (error) {
-            // Silencieux pour ne pas polluer la console
+            // Silencieux
         }
     }
 
@@ -171,90 +178,25 @@ function activerLienSidebar() {
 
     const btnMore = document.getElementById("btn-more");
     if (btnMore) {
-        if (isMoreChildActive) {
-            btnMore.classList.add("active");
-        } else {
-            btnMore.classList.remove("active");
-        }
+        btnMore.classList.toggle("active", isMoreChildActive);
     }
 }
 
-function initNavbarMoreMenu() {
-    const moreWrapper = document.querySelector(".more-dropdown-wrapper");
+async function initNavbarMoreMenu() {
     const btnMore = document.getElementById("btn-more");
     const menu = document.getElementById("more-links-menu");
-    const nav = btnMore ? btnMore.closest(".responsive-nav") : null;
+    if (!btnMore || !menu) return;
 
-    if (!btnMore || !moreWrapper || !menu || !nav) return;
+    const { transformer } = await import("/portail/js/morph.js");
+    const mobile = () => window.innerWidth < 768;
 
-    const margin = 16;
-    const MENU_GAP_DESKTOP = 24;        // espace entre la sidebar et le dropdown (desktop)
-    const MENU_MAX_H_DESKTOP = 300;     // hauteur max du dropdown (desktop) -> au-delà, ça défile
-    const MENU_OFFSET_Y_DESKTOP = -90;  // remonte le menu (négatif = plus haut)
-
-    const syncMenuPosition = () => {
-        const btnRect = btnMore.getBoundingClientRect();
-        const vh = window.innerHeight;
-        const vw = window.innerWidth;
-
-        const navRect = nav.getBoundingClientRect();
-        const originX = navRect.left + nav.clientLeft;
-        const originY = navRect.top + nav.clientTop;
-        const originBottom = originY + nav.clientHeight;
-
-        if (vw >= 768) {
-            const menuWidth = 190;
-            const left = Math.min(btnRect.right + MENU_GAP_DESKTOP, vw - menuWidth - margin);
-            const maxH = Math.max(120, Math.min(MENU_MAX_H_DESKTOP, vh - margin * 2));
-
-            menu.style.maxHeight = `${maxH}px`;
-
-            const naturalH = Math.min(menu.scrollHeight, maxH);
-            const desiredTop = btnRect.top + MENU_OFFSET_Y_DESKTOP;
-            const top = Math.max(margin, Math.min(desiredTop, vh - naturalH - margin));
-
-            menu.style.left = `${left - originX}px`;
-            menu.style.top = `${top - originY}px`;
-            menu.style.bottom = "auto";
-        } else {
-            const menuWidth = 56;
-            const left = Math.max(
-                margin,
-                Math.min(btnRect.left + btnRect.width / 2 - menuWidth / 2, vw - menuWidth - margin)
-            );
-            const maxH = Math.max(120, btnRect.top - 10 - margin);
-            const bottomViewport = btnRect.top - 10;
-
-            menu.style.left = `${left - originX}px`;
-            menu.style.top = "auto";
-            menu.style.bottom = `${originBottom - bottomViewport}px`;
-            menu.style.maxHeight = `${maxH}px`;
-        }
-    };
-
-    btnMore.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        const willOpen = !moreWrapper.classList.contains("open");
-        moreWrapper.classList.toggle("open", willOpen);
-        if (willOpen) {
-            syncMenuPosition();
-        }
-    });
-
-    const onViewportChange = () => {
-        if (moreWrapper.classList.contains("open")) {
-            syncMenuPosition();
-        }
-    };
-
-    window.addEventListener("resize", onViewportChange);
-
-    document.addEventListener("click", (e) => {
-        if (!e.target.closest(".more-dropdown-wrapper")) {
-            moreWrapper.classList.remove("open");
-        }
+    transformer(btnMore, menu, {
+        largeur: () => (mobile() ? 56 : 210),
+        // Sur mobile le menu monte depuis le "+", sur ordinateur il se déploie autour
+        placer: (bouton, l, h) => mobile()
+            ? { left: bouton.left + bouton.width / 2 - l / 2, top: bouton.bottom - h }
+            : { left: bouton.left, top: bouton.top - 90 },
+        style: { gap: "6px", padding: "8px 6px" },
     });
 }
 
