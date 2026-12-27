@@ -1223,7 +1223,7 @@ async function getAdminAnalytics(env, url) {
         FROM analytics_sessions
         WHERE started_at >= ?
         ORDER BY ended_at DESC
-        LIMIT 60
+        LIMIT 500
       `).bind(sinceIso).all()
     ]);
 
@@ -1231,14 +1231,14 @@ async function getAdminAnalytics(env, url) {
     let journeys = [];
 
     if (recentSessions.length > 0) {
-      const sessionIds = recentSessions.map(s => s.session_id);
-      const placeholders = sessionIds.map(() => "?").join(",");
       const { results: eventRows = [] } = await env.DB.prepare(`
         SELECT session_id, step_order, page_path, duration_seconds, created_at
         FROM analytics_events
-        WHERE session_id IN (${placeholders})
+        WHERE session_id IN (
+          SELECT session_id FROM analytics_sessions WHERE started_at >= ?1 ORDER BY ended_at DESC LIMIT 500
+        )
         ORDER BY step_order ASC, id ASC
-      `).bind(...sessionIds).all();
+      `).bind(sinceIso).all();
 
       const stepsBySession = new Map();
       for (const ev of eventRows) {
