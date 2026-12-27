@@ -18,12 +18,11 @@
             --text: #171717;
             --muted: #6b7280;
             --surface: rgba(255, 255, 255, 0.72);
-            --surface-strong: rgba(255, 255, 255, 0.92);
-            --border: rgba(189, 189, 189, 0.38);
+            --surface-strong: rgba(255, 255, 255, 0.94);
+            --border: rgba(189, 189, 189, 0.36);
             --radius-lg: 30px;
-            --radius-md: 20px;
             --radius-pill: 999px;
-            --shadow: 0 10px 30px rgba(131, 33, 77, 0.06);
+            --shadow: 0 10px 28px rgba(131, 33, 77, 0.06);
         }
 
         body {
@@ -31,24 +30,23 @@
             color: var(--text);
         }
 
+        /* On laisse admin.css gérer .admin-wrapper, .sidebar-container, .navbar-container et .main-container */
         .main-container {
-            max-width: 1480px;
-            margin: 0 auto;
-            padding: 0 24px 64px;
+            min-width: 0;
+            padding-bottom: 56px;
         }
 
-        /* Header */
         .analytics-header {
             display: flex;
             align-items: flex-end;
             justify-content: space-between;
             gap: 24px;
-            margin: 44px 0 32px;
+            margin: 36px 0 32px;
         }
 
         .analytics-header h1 {
             color: var(--text);
-            font-size: 28px;
+            font-size: 27px;
             font-weight: 800;
             letter-spacing: -0.02em;
         }
@@ -56,7 +54,7 @@
         .analytics-header p {
             color: var(--muted);
             margin-top: 8px;
-            font-size: 14px;
+            font-size: 13.5px;
             line-height: 1.5;
         }
 
@@ -71,23 +69,23 @@
         .refresh-btn,
         .live-toggle-btn,
         .filter-toggle-btn {
-            height: 44px;
+            height: 42px;
             border: 1px solid var(--border);
             border-radius: var(--radius-pill);
             background: var(--surface-strong);
             color: #333;
             font-weight: 700;
-            font-size: 13px;
-            transition: all 0.2s ease;
+            font-size: 12.5px;
+            transition: all 0.18s ease;
         }
 
         .period-select {
-            padding: 0 38px 0 18px;
+            padding: 0 36px 0 16px;
             cursor: pointer;
         }
 
         .filter-toggle-btn {
-            padding: 0 18px;
+            padding: 0 16px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -106,7 +104,7 @@
             color: #fff;
             font-size: 11px;
             font-weight: 800;
-            padding: 2px 8px;
+            padding: 2px 7px;
             border-radius: var(--radius-pill);
             display: none;
         }
@@ -116,16 +114,16 @@
         }
 
         .purge-ip-btn {
-            height: 44px;
-            padding: 0 18px;
+            height: 42px;
+            padding: 0 16px;
             border: 1px solid rgba(220, 38, 38, 0.3);
             border-radius: var(--radius-pill);
             background: var(--surface-strong);
             color: #b91c1c;
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 700;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: all 0.18s ease;
         }
 
         .purge-ip-btn:hover {
@@ -135,12 +133,12 @@
         }
 
         .purge-ip-btn:disabled {
-            opacity: .6;
+            opacity: 0.6;
             cursor: wait;
         }
 
         .refresh-btn {
-            width: 44px;
+            width: 42px;
             cursor: pointer;
             font-size: 18px;
             display: grid;
@@ -153,7 +151,7 @@
         }
 
         .live-toggle-btn {
-            padding: 0 18px;
+            padding: 0 16px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
@@ -190,43 +188,38 @@
             }
         }
 
-        /* Section spacing */
         .section-block {
-            margin-bottom: 36px;
+            margin-bottom: 34px;
         }
 
         .section-title {
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.09em;
             color: var(--rose-dark);
             margin: 0 0 14px 6px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
 
-        /* KPI Grid */
         .analytics-grid {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 20px;
+            gap: 18px;
         }
 
         .metric-card,
         .glass-card {
             background: var(--surface);
-            backdrop-filter: blur(40px);
-            -webkit-backdrop-filter: blur(40px);
+            backdrop-filter: blur(36px);
+            -webkit-backdrop-filter: blur(36px);
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow);
         }
 
         .metric-card {
-            padding: 24px;
-            min-height: 140px;
+            padding: 22px;
+            min-height: 136px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -245,7 +238,7 @@
 
         .metric-value {
             color: var(--text);
-            font-size: 32px;
+            font-size: 31px;
             font-weight: 800;
             line-height: 1.05;
             margin: 14px 0 8px;
@@ -254,26 +247,25 @@
 
         .metric-note {
             color: #7c495c;
-            font-size: 12.5px;
-            font-weight: 500;
+            font-size: 12px;
         }
 
-        /* Organized Filter Panel */
+        /* Panneau filtres repliable */
         .filter-panel {
-            background: rgba(255, 255, 255, 0.86);
-            backdrop-filter: blur(36px);
-            -webkit-backdrop-filter: blur(36px);
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
             border: 1px solid rgba(252, 143, 176, 0.35);
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow);
-            padding: 24px 28px;
-            margin-bottom: 32px;
+            padding: 22px 26px;
+            margin-bottom: 30px;
             display: none;
         }
 
         .filter-panel.open {
             display: block;
-            animation: fadeSlideDown 0.2s ease;
+            animation: fadeSlideDown 0.18s ease;
         }
 
         @keyframes fadeSlideDown {
@@ -294,13 +286,12 @@
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 12px;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
 
         .filter-panel-head h2 {
             font-size: 16px;
             font-weight: 800;
-            color: var(--text);
         }
 
         .filter-hint {
@@ -310,10 +301,10 @@
 
         .filter-toolbar {
             display: grid;
-            grid-template-columns: minmax(220px, 1.8fr) auto auto auto auto;
-            gap: 12px;
+            grid-template-columns: minmax(200px, 1.8fr) auto auto auto;
+            gap: 10px;
             align-items: center;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
         }
 
         .filter-input {
@@ -329,7 +320,6 @@
 
         .filter-input:focus {
             border-color: var(--rose);
-            box-shadow: 0 0 0 3px rgba(252, 143, 176, 0.18);
         }
 
         .filter-num-label {
@@ -339,14 +329,14 @@
             font-size: 12px;
             font-weight: 700;
             color: #4b5563;
-            background: rgba(255, 239, 244, 0.65);
+            background: rgba(255, 239, 244, 0.7);
             padding: 4px 12px;
             border-radius: var(--radius-pill);
             border: 1px solid rgba(252, 143, 176, 0.25);
         }
 
         .filter-num-label input {
-            width: 58px;
+            width: 56px;
             height: 30px;
             border: 1px solid var(--border);
             border-radius: 10px;
@@ -377,7 +367,6 @@
             font-size: 12.5px;
             font-weight: 800;
             color: var(--rose-dark);
-            text-align: right;
             white-space: nowrap;
         }
 
@@ -385,7 +374,7 @@
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
 
         .active-filters-bar:empty {
@@ -414,31 +403,24 @@
             color: #9f1239;
         }
 
-        /* Category tabs inside filter panel */
         .filter-tabs {
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
             margin-bottom: 14px;
-            border-bottom: 1px solid rgba(189, 189, 189, 0.25);
+            border-bottom: 1px solid rgba(189, 189, 189, 0.24);
             padding-bottom: 12px;
         }
 
         .filter-tab-btn {
             border: 1px solid transparent;
-            background: rgba(244, 244, 245, 0.85);
+            background: rgba(244, 244, 245, 0.9);
             color: #4b5563;
             font-size: 12px;
             font-weight: 700;
-            padding: 7px 15px;
+            padding: 7px 14px;
             border-radius: var(--radius-pill);
             cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .filter-tab-btn:hover {
-            background: rgba(252, 143, 176, 0.18);
-            color: var(--rose-dark);
         }
 
         .filter-tab-btn.active {
@@ -448,8 +430,8 @@
 
         .filter-tab-pane {
             display: none;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 14px;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 12px;
         }
 
         .filter-tab-pane.active {
@@ -457,14 +439,14 @@
         }
 
         .filter-group-card {
-            background: rgba(255, 255, 255, 0.9);
+            background: #fff;
             border: 1px solid rgba(189, 189, 189, 0.28);
             border-radius: 18px;
             padding: 12px 14px;
         }
 
         .filter-group-title {
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 800;
             color: #7c495c;
             text-transform: uppercase;
@@ -472,16 +454,14 @@
             margin-bottom: 8px;
             display: flex;
             justify-content: space-between;
-            align-items: center;
         }
 
         .filter-chips-wrap {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            max-height: 132px;
+            max-height: 126px;
             overflow-y: auto;
-            padding-right: 2px;
         }
 
         .filter-chip {
@@ -493,12 +473,6 @@
             padding: 4px 10px;
             border-radius: var(--radius-pill);
             cursor: pointer;
-            transition: all 0.12s ease;
-        }
-
-        .filter-chip:hover {
-            border-color: var(--rose);
-            background: #fff;
         }
 
         .filter-chip.state-1 {
@@ -515,21 +489,20 @@
             font-weight: 700;
         }
 
-        /* Layout rows */
         .analytics-row {
             display: grid;
-            grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.55fr);
-            gap: 24px;
+            grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.55fr);
+            gap: 22px;
         }
 
         .analytics-row-even {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 24px;
+            gap: 22px;
         }
 
         .glass-card {
-            padding: 28px;
+            padding: 26px;
             min-width: 0;
         }
 
@@ -537,13 +510,13 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
-            margin-bottom: 22px;
+            gap: 12px;
+            margin-bottom: 20px;
         }
 
         .card-head h2 {
             color: var(--text);
-            font-size: 17px;
+            font-size: 16.5px;
             font-weight: 800;
         }
 
@@ -565,10 +538,9 @@
             color: var(--rose-dark);
             font-size: 11.5px;
             font-weight: 800;
-            padding: 6px 14px;
+            padding: 6px 13px;
             border-radius: var(--radius-pill);
             cursor: pointer;
-            transition: all 0.15s ease;
         }
 
         .mini-pill-btn:hover {
@@ -577,12 +549,12 @@
         }
 
         .chart-wrap {
-            height: 310px;
+            height: 305px;
             position: relative;
         }
 
         .world-map-box {
-            height: 340px;
+            height: 335px;
             width: 100%;
             border-radius: 22px;
             background: rgba(255, 255, 255, 0.65);
@@ -618,7 +590,7 @@
             align-items: center;
             justify-content: flex-end;
             gap: 8px;
-            margin-top: 14px;
+            margin-top: 12px;
             font-size: 11.5px;
             font-weight: 700;
             color: var(--muted);
@@ -630,7 +602,7 @@
         }
 
         .map-legend-scale i {
-            width: 20px;
+            width: 18px;
             height: 7px;
             border-radius: 4px;
             display: block;
@@ -639,10 +611,10 @@
         .country-map {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 12px;
-            max-height: 365px;
+            gap: 11px;
+            max-height: 360px;
             overflow: auto;
-            padding-right: 6px;
+            padding-right: 4px;
         }
 
         .country-item {
@@ -650,12 +622,12 @@
             grid-template-columns: 38px minmax(0, 1fr) auto;
             align-items: center;
             gap: 12px;
-            padding: 12px 14px;
+            padding: 11px 13px;
             border-radius: 18px;
             background: rgba(255, 255, 255, 0.72);
             border: 1px solid transparent;
             cursor: pointer;
-            transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+            transition: transform 0.15s ease, border-color 0.15s ease;
         }
 
         .country-item:hover,
@@ -679,7 +651,7 @@
 
         .country-name {
             color: var(--text);
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 800;
             white-space: nowrap;
             overflow: hidden;
@@ -689,14 +661,14 @@
         .country-sub {
             color: var(--muted);
             font-size: 11.5px;
-            margin-top: 3px;
+            margin-top: 2px;
         }
 
         .country-bar {
             height: 5px;
             border-radius: var(--radius-pill);
             background: rgba(252, 143, 176, 0.18);
-            margin-top: 7px;
+            margin-top: 6px;
             overflow: hidden;
         }
 
@@ -709,7 +681,7 @@
 
         .country-count {
             color: #7c495c;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 800;
             text-align: right;
         }
@@ -718,14 +690,14 @@
         .common-paths-list {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 11px;
         }
 
         .flow-step-card,
         .common-path-item {
-            padding: 14px 16px;
+            padding: 13px 15px;
             border-radius: 20px;
-            background: rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.74);
             border: 1px solid rgba(189, 189, 189, 0.24);
         }
 
@@ -733,7 +705,7 @@
             display: grid;
             grid-template-columns: 34px minmax(0, 1fr) auto;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
         }
 
         .flow-step-badge {
@@ -754,7 +726,7 @@
 
         .flow-step-path {
             color: var(--text);
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 800;
             white-space: nowrap;
             overflow: hidden;
@@ -763,7 +735,7 @@
 
         .flow-step-meta {
             color: var(--muted);
-            font-size: 12px;
+            font-size: 11.5px;
             margin-top: 3px;
         }
 
@@ -781,12 +753,12 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 10px;
+            gap: 10px;
+            margin-bottom: 9px;
         }
 
         .common-path-stats {
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 800;
             color: var(--rose-dark);
         }
@@ -804,9 +776,9 @@
             color: var(--text);
             font-size: 11.5px;
             font-weight: 700;
-            padding: 4px 10px;
+            padding: 3px 10px;
             border-radius: var(--radius-pill);
-            max-width: 190px;
+            max-width: 180px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -820,33 +792,26 @@
 
         .realtime-feed {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 14px;
         }
 
         .realtime-card {
-            background: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.84);
             border: 1px solid rgba(252, 143, 176, 0.32);
             border-radius: 22px;
-            padding: 16px 18px;
+            padding: 15px 17px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        .realtime-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(252, 143, 176, 0.2);
+            gap: 7px;
         }
 
         .realtime-card-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 800;
-            color: var(--text);
         }
 
         .realtime-badge {
@@ -859,7 +824,7 @@
         }
 
         .realtime-detail {
-            font-size: 12px;
+            font-size: 11.5px;
             color: var(--muted);
             white-space: nowrap;
             overflow: hidden;
@@ -869,17 +834,17 @@
         .ip-group-list {
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            max-height: 360px;
+            gap: 11px;
+            max-height: 350px;
             overflow: auto;
-            padding-right: 6px;
+            padding-right: 4px;
         }
 
         .ip-group-card {
             background: rgba(255, 255, 255, 0.78);
-            border: 1px solid rgba(189, 189, 189, 0.26);
+            border: 1px solid rgba(189, 189, 189, 0.25);
             border-radius: 20px;
-            padding: 14px 16px;
+            padding: 13px 15px;
         }
 
         .ip-group-header {
@@ -896,22 +861,22 @@
             font-weight: 700;
             color: var(--text);
             background: rgba(252, 143, 176, 0.16);
-            padding: 4px 10px;
+            padding: 3px 9px;
             border-radius: 8px;
         }
 
         .device-tags {
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            margin-top: 10px;
+            gap: 7px;
+            margin-top: 9px;
         }
 
         .device-row-btn {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 10px;
             width: 100%;
             text-align: left;
             background: #fff;
@@ -919,27 +884,25 @@
             color: var(--text);
             font-size: 12px;
             font-weight: 700;
-            padding: 10px 14px;
+            padding: 9px 13px;
             border-radius: 14px;
             cursor: pointer;
-            transition: all 0.16s ease;
         }
 
         .device-row-btn:hover {
             border-color: var(--rose);
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(252, 143, 176, 0.22);
         }
 
         .device-row-meta {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 800;
             color: var(--rose-dark);
             background: rgba(252, 143, 176, 0.14);
-            padding: 4px 10px;
+            padding: 3px 9px;
             border-radius: var(--radius-pill);
             white-space: nowrap;
         }
@@ -947,22 +910,22 @@
         .period-grid {
             display: grid;
             grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 16px;
+            gap: 14px;
         }
 
         .period-card {
             border-radius: 22px;
             background: rgba(255, 255, 255, 0.78);
             border: 1px solid rgba(189, 189, 189, 0.25);
-            padding: 18px 20px;
+            padding: 17px 18px;
         }
 
         .period-card strong {
             display: block;
             color: var(--text);
-            font-size: 24px;
+            font-size: 23px;
             font-weight: 800;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
         }
 
         .period-card span {
@@ -971,7 +934,6 @@
             font-weight: 700;
         }
 
-        /* Tables */
         .table-wrap {
             overflow: auto;
         }
@@ -984,10 +946,10 @@
         th,
         td {
             text-align: left;
-            padding: 15px 14px;
+            padding: 14px 12px;
             border-bottom: 1px solid rgba(189, 189, 189, 0.22);
             color: #3f3f46;
-            font-size: 13px;
+            font-size: 12.5px;
             vertical-align: middle;
         }
 
@@ -1006,7 +968,7 @@
         }
 
         tbody tr.clickable-row:hover {
-            background: rgba(255, 255, 255, 0.7);
+            background: rgba(255, 255, 255, 0.68);
         }
 
         .page-dot {
@@ -1015,17 +977,17 @@
             height: 8px;
             border-radius: 50%;
             background: var(--rose);
-            margin-right: 10px;
+            margin-right: 9px;
         }
 
         .empty-state {
             color: var(--muted);
             text-align: center;
-            padding: 36px 14px;
+            padding: 32px 12px;
             font-size: 13px;
         }
 
-        /* Pop-up Modal Détails IP & Appareil */
+        /* Modal */
         .mm-modal-overlay {
             position: fixed;
             inset: 0;
@@ -1045,7 +1007,7 @@
 
         .mm-modal-card {
             width: 100%;
-            max-width: 800px;
+            max-width: 790px;
             max-height: 88vh;
             background: rgba(255, 246, 249, 0.96);
             backdrop-filter: blur(40px);
@@ -1056,23 +1018,10 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes modalPop {
-            from {
-                opacity: 0;
-                transform: scale(0.96) translateY(10px);
-            }
-
-            to {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-            }
         }
 
         .mm-modal-header {
-            padding: 22px 28px;
+            padding: 20px 26px;
             border-bottom: 1px solid rgba(252, 143, 176, 0.25);
             display: flex;
             align-items: flex-start;
@@ -1082,15 +1031,14 @@
         }
 
         .mm-modal-title {
-            font-size: 18px;
+            font-size: 17.5px;
             font-weight: 800;
-            color: var(--text);
         }
 
         .mm-modal-subtitle {
-            font-size: 12.5px;
+            font-size: 12px;
             color: var(--muted);
-            margin-top: 6px;
+            margin-top: 5px;
             display: flex;
             flex-wrap: wrap;
             gap: 8px;
@@ -1098,13 +1046,12 @@
         }
 
         .mm-modal-close {
-            width: 36px;
-            height: 36px;
+            width: 35px;
+            height: 35px;
             border-radius: 50%;
             border: 1px solid var(--border);
             background: #fff;
-            color: var(--text);
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 800;
             cursor: pointer;
             flex-shrink: 0;
@@ -1120,41 +1067,40 @@
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 12px;
-            padding: 18px 28px 0;
+            padding: 16px 26px 0;
         }
 
         .mm-modal-stat {
             background: #fff;
             border: 1px solid rgba(252, 143, 176, 0.3);
             border-radius: 18px;
-            padding: 14px 16px;
+            padding: 13px 15px;
         }
 
         .mm-modal-stat strong {
             display: block;
-            font-size: 20px;
-            color: var(--text);
+            font-size: 19px;
         }
 
         .mm-modal-stat span {
-            font-size: 11.5px;
+            font-size: 11px;
             color: var(--muted);
             font-weight: 700;
         }
 
         .mm-modal-body {
-            padding: 20px 28px 28px;
+            padding: 18px 26px 26px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 14px;
         }
 
         .session-block {
             background: #fff;
             border: 1px solid rgba(189, 189, 189, 0.32);
             border-radius: 22px;
-            padding: 16px 18px;
+            padding: 15px 17px;
         }
 
         .session-block-head {
@@ -1163,27 +1109,26 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
-            margin-bottom: 12px;
-            padding-bottom: 10px;
+            margin-bottom: 10px;
+            padding-bottom: 9px;
             border-bottom: 1px dashed rgba(189, 189, 189, 0.35);
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 800;
-            color: var(--text);
         }
 
         .session-steps-list {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 7px;
         }
 
         .session-step-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            font-size: 12.5px;
-            padding: 8px 12px;
+            gap: 10px;
+            font-size: 12px;
+            padding: 7px 11px;
             border-radius: 12px;
             background: rgba(255, 239, 244, 0.55);
         }
@@ -1191,13 +1136,13 @@
         .session-step-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 9px;
             min-width: 0;
         }
 
         .session-step-num {
-            width: 24px;
-            height: 24px;
+            width: 23px;
+            height: 23px;
             border-radius: 50%;
             background: var(--rose);
             color: #fff;
@@ -1210,13 +1155,11 @@
 
         .session-step-url {
             font-weight: 700;
-            color: var(--text);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
 
-        /* Responsive */
         @media (max-width: 1280px) {
             .analytics-grid {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1224,10 +1167,6 @@
 
             .filter-toolbar {
                 grid-template-columns: 1fr 1fr;
-            }
-
-            .filter-count {
-                text-align: left;
             }
         }
 
@@ -1243,20 +1182,13 @@
         }
 
         @media (max-width: 768px) {
-            .main-container {
-                padding: 0 16px 48px;
-            }
-
             .analytics-header {
                 align-items: flex-start;
                 flex-direction: column;
-                margin-top: 24px;
+                margin-top: 20px;
             }
 
-            .analytics-grid {
-                grid-template-columns: 1fr 1fr;
-            }
-
+            .analytics-grid,
             .period-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -1269,10 +1201,7 @@
                 flex: 1;
             }
 
-            .filter-toolbar {
-                grid-template-columns: 1fr;
-            }
-
+            .filter-toolbar,
             .mm-modal-summary {
                 grid-template-columns: 1fr;
             }
@@ -1322,7 +1251,6 @@
                 </div>
             </div>
 
-            <!-- Panneau de filtres rangé et repliable -->
             <section id="filter-panel" class="filter-panel" aria-label="Filtres analytics">
                 <div class="filter-panel-head">
                     <div>
@@ -1332,25 +1260,18 @@
                     </div>
                     <strong id="f-count" class="filter-count" aria-live="polite">—</strong>
                 </div>
-
                 <div class="filter-toolbar">
                     <input id="f-text" class="filter-input" type="search"
                         placeholder="Rechercher (IP, ville, modèle, page…)" aria-label="Recherche">
-                    <label class="filter-num-label">Durée min. (s)
-                        <input id="f-duration" type="number" min="0">
-                    </label>
-                    <label class="filter-num-label">Pages min.
-                        <input id="f-pages" type="number" min="0">
-                    </label>
+                    <label class="filter-num-label">Durée min. (s) <input id="f-duration" type="number" min="0"></label>
+                    <label class="filter-num-label">Pages min. <input id="f-pages" type="number" min="0"></label>
                     <button type="button" id="f-reset" class="filter-reset-btn">Tout réinitialiser</button>
                 </div>
-
                 <div id="active-filters-bar" class="active-filters-bar"></div>
                 <div id="f-tabs" class="filter-tabs" role="tablist"></div>
                 <div id="f-groups"></div>
             </section>
 
-            <!-- 1. Vue d'ensemble -->
             <section class="section-block">
                 <div class="section-title">Vue d'ensemble</div>
                 <div class="analytics-grid">
@@ -1382,7 +1303,6 @@
                 </div>
             </section>
 
-            <!-- 2. Temps réel -->
             <section class="section-block">
                 <article class="glass-card">
                     <div class="card-head">
@@ -1395,7 +1315,6 @@
                 </article>
             </section>
 
-            <!-- 3. Géographie -->
             <section class="section-block">
                 <div class="section-title">Géolocalisation</div>
                 <div class="analytics-row">
@@ -1431,7 +1350,6 @@
                 </div>
             </section>
 
-            <!-- 4. Appareils & IP -->
             <section class="section-block">
                 <div class="section-title">Appareils & adresses IP</div>
                 <div class="analytics-row-even">
@@ -1452,17 +1370,16 @@
                             <h2>Modèles d'appareils détectés</h2>
                             <span id="devices-total-label">Modèles exacts</span>
                         </div>
-                        <div class="chart-wrap" style="height:380px;">
+                        <div class="chart-wrap" style="height:375px;">
                             <canvas id="devices-chart"></canvas>
                         </div>
                     </article>
                 </div>
             </section>
 
-            <!-- 5. Parcours & audience -->
             <section class="section-block">
                 <div class="section-title">Parcours & évolution</div>
-                <div class="analytics-row-even" style="margin-bottom:24px;">
+                <div class="analytics-row-even" style="margin-bottom:22px;">
                     <article class="glass-card">
                         <div class="card-head">
                             <h2>Parcours moyen d’un visiteur</h2>
@@ -1499,7 +1416,6 @@
                 </div>
             </section>
 
-            <!-- 6. Résumé par période -->
             <section class="section-block">
                 <article class="glass-card">
                     <div class="card-head">
@@ -1511,10 +1427,9 @@
                 </article>
             </section>
 
-            <!-- 7. Tableaux détaillés -->
             <section class="section-block">
                 <div class="section-title">Journaux détaillés</div>
-                <article class="glass-card" style="margin-bottom:24px;">
+                <article class="glass-card" style="margin-bottom:22px;">
                     <div class="card-head">
                         <h2>Appareils regroupés par IP & parcours</h2>
                         <span>Cliquer sur une ligne pour le détail complet</span>
@@ -1569,7 +1484,6 @@
         </main>
     </div>
 
-    <!-- Pop-up détaillé des visites d'un appareil lié à une IP -->
     <div id="device-detail-modal" class="mm-modal-overlay" role="dialog" aria-modal="true"
         aria-labelledby="modal-device-title">
         <div class="mm-modal-card">
@@ -1581,23 +1495,15 @@
                 <button type="button" id="modal-close-btn" class="mm-modal-close" aria-label="Fermer">✕</button>
             </div>
             <div class="mm-modal-summary">
-                <div class="mm-modal-stat">
-                    <strong id="modal-stat-sessions">0</strong>
-                    <span>Visites (sessions)</span>
+                <div class="mm-modal-stat"><strong id="modal-stat-sessions">0</strong><span>Visites (sessions)</span>
                 </div>
-                <div class="mm-modal-stat">
-                    <strong id="modal-stat-pages">0</strong>
-                    <span>Pages consultées</span>
-                </div>
-                <div class="mm-modal-stat">
-                    <strong id="modal-stat-duration">0s</strong>
-                    <span>Temps cumulé sur le site</span>
-                </div>
+                <div class="mm-modal-stat"><strong id="modal-stat-pages">0</strong><span>Pages consultées</span></div>
+                <div class="mm-modal-stat"><strong id="modal-stat-duration">0s</strong><span>Temps cumulé sur le
+                        site</span></div>
             </div>
             <div id="modal-sessions-body" class="mm-modal-body"></div>
         </div>
     </div>
-
     <script type="module">
         import { auth } from "/assets/js/firebase.js";
         import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
