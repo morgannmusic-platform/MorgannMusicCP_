@@ -1,6 +1,6 @@
 (() => {
     const TRACK_ENDPOINT = "https://api.worker.mm-cp.uk/api/stats";
-    const CONSENT_KEY = "mm_analytics_consent_v2";
+    const CONSENT_KEY = "mm_analytics_consent_v3";
     const GITHUB_URL = "https://github.com/MorgannMusic";
     const PRIVACY_URL = "/politique-confidentialite.html";
     const CLARITY_ID = "zy3al1pjx8";
@@ -52,76 +52,77 @@
         })(window, document, "clarity", "script", CLARITY_ID);
     }
 
+    // Aucune devinette : un modèle n'est affiché que si l'appareil le donne lui-même.
     async function detectExactDevice() {
         const ua = navigator.userAgent || "";
-        let model = "";
-        let os = "";
+        const nav = navigator;
+        let hints = {};
+        try {
+            hints = await nav.userAgentData.getHighEntropyValues(
+                ["model", "platform", "platformVersion", "architecture", "bitness", "fullVersionList"]);
+        } catch { }
 
-        if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === "function") {
-            try {
-                const hints = await navigator.userAgentData.getHighEntropyValues([
-                    "model",
-                    "platform",
-                    "platformVersion",
-                    "architecture"
-                ]);
-                if (hints.model) model = hints.model.trim();
-                if (hints.platform) {
-                    const majorVer = hints.platformVersion ? String(hints.platformVersion).split(".")[0] : "";
-                    os = majorVer ? `${hints.platform} ${majorVer}` : hints.platform;
-                }
-            } catch { }
+        let gpu = "";
+        try {
+            const gl = document.createElement("canvas").getContext("webgl");
+            const ext = gl.getExtension("WEBGL_debug_renderer_info");
+            gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+        } catch { }
+
+        const isIpad = /iPad/.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1);
+        let type = "Ordinateur", model = "", os = "";
+
+        if (/iPhone/.test(ua)) { type = "Téléphone"; model = "iPhone (modèle masqué par Apple)"; }
+        else if (isIpad) { type = "Tablette"; model = "iPad (modèle masqué par Apple)"; }
+        else if (/Android/.test(ua)) {
+            type = /Mobile/.test(ua) ? "Téléphone" : "Tablette";
+            const m = ua.match(/Android [\d.]+; ([^;)]+?)(?: Build\/|\))/);
+            const code = (hints.model || (m && m[1] !== "K" ? m[1] : "") || "").trim();
+            model = code || "Android (modèle non communiqué)";
         }
+        else if (/Macintosh/.test(ua)) model = "Mac (modèle masqué par Apple)";
+        else if (/CrOS/.test(ua)) model = "Chromebook (modèle non communiqué)";
+        else if (/Windows/.test(ua)) model = "PC (modèle non communiqué)";
+        else if (/Linux/.test(ua)) model = "PC Linux (modèle non communiqué)";
+        else model = "Modèle non communiqué";
 
-        if (!model) {
-            if (/iPhone/.test(ua)) {
-                const w = Math.min(window.screen.width, window.screen.height);
-                const h = Math.max(window.screen.width, window.screen.height);
-                const dpr = window.devicePixelRatio || 1;
-                const key = `${w}x${h}@${dpr}`;
-                const iphoneMap = {
-                    "375x667@2": "iPhone SE / 8",
-                    "414x736@3": "iPhone 8 Plus",
-                    "375x812@3": "iPhone X / XS / 11 Pro / 12 mini / 13 mini",
-                    "414x896@2": "iPhone XR / 11",
-                    "414x896@3": "iPhone XS Max / 11 Pro Max",
-                    "390x844@3": "iPhone 12 / 12 Pro / 13 / 13 Pro / 14",
-                    "428x926@3": "iPhone 12 Pro Max / 13 Pro Max / 14 Plus",
-                    "393x852@3": "iPhone 14 Pro / 15 / 15 Pro / 16",
-                    "430x932@3": "iPhone 14 Pro Max / 15 Plus / 15 Pro Max / 16 Plus",
-                    "402x874@3": "iPhone 16 Pro",
-                    "440x956@3": "iPhone 16 Pro Max"
-                };
-                model = iphoneMap[key] || "Apple iPhone";
-            } else if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
-                model = "Apple iPad";
-            } else if (/Macintosh|Mac OS X/.test(ua)) {
-                model = "Apple Mac";
-            } else if (/Android/.test(ua)) {
-                const androidMatch = ua.match(/Android\s[\d.]+;\s([^;)]+?)(?:\sBuild\/|\))/i);
-                model = androidMatch && androidMatch[1] ? androidMatch[1].trim() : "Appareil Android";
-            } else if (/Windows NT 10\.0/.test(ua)) {
-                model = "PC Windows 10/11";
-            } else if (/Windows/.test(ua)) {
-                model = "PC Windows";
-            } else if (/CrOS/.test(ua)) {
-                model = "Chromebook";
-            } else if (/Linux/.test(ua)) {
-                model = "PC Linux";
-            } else {
-                model = "Navigateur Web";
-            }
-        }
+        const major = Number(String(hints.platformVersion || "").split(".")[0]);
+        if (/iPhone|iPad/.test(ua) || isIpad) {
+            const v = ua.match(/Version\/([\d.]+)/) || ua.match(/OS (\d+[_\d]*)/);
+            os = `${isIpad ? "iPadOS" : "iOS"} ${v ? v[1].replace(/_/g, ".") : ""}`.trim();
+        } else if (hints.platform === "Windows") os = major >= 13 ? "Windows 11" : "Windows 10 ou antérieur";
+        else if (hints.platform) os = `${hints.platform} ${hints.platformVersion || ""}`.trim();
+        else os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "";
 
-        const browser = /Edg\//.test(ua) ? "Edge"
-            : /OPR\/|Opera/.test(ua) ? "Opera"
-                : /Chrome\//.test(ua) ? "Chrome"
-                    : /Safari\//.test(ua) && !/Chrome\//.test(ua) ? "Safari"
-                        : /Firefox\//.test(ua) ? "Firefox"
-                            : "";
+        const found = ua.match(/(EdgA?|EdgiOS|OPR|SamsungBrowser|CriOS|FxiOS|Firefox|Chrome)\/([\d.]+)/) || ua.match(/(Version)\/([\d.]+).*Safari/);
+        const names = { Edg: "Edge", EdgA: "Edge", EdgiOS: "Edge", OPR: "Opera", SamsungBrowser: "Samsung Internet", CriOS: "Chrome", FxiOS: "Firefox", Version: "Safari" };
+        const browser = found ? (names[found[1]] || found[1]) : "";
+        const full = (hints.fullVersionList || []).find(b => !/Not.A.Brand|Chromium/i.test(b.brand));
+        const inApp = (ua.match(/Instagram|FBAN|FBAV|TikTok|Snapchat|LinkedInApp|Twitter/) || [""])[0];
 
-        const parts = [model, os, browser].filter(Boolean);
-        return parts.join(" · ").slice(0, 120);
+        const conn = nav.connection || {};
+        const details = {
+            "Type": type,
+            "Modèle": model,
+            "Système": os,
+            "Navigateur": `${browser} ${full ? full.version : found ? found[2] : ""}`.trim(),
+            "Application": inApp,
+            "Puce graphique": gpu,
+            "Processeur": [hints.architecture, hints.bitness && `${hints.bitness} bits`, nav.hardwareConcurrency && `${nav.hardwareConcurrency} cœurs`].filter(Boolean).join(", "),
+            "Mémoire (indicative)": nav.deviceMemory ? `${nav.deviceMemory} Go` : "",
+            "Écran": `${screen.width}×${screen.height} @${window.devicePixelRatio || 1}x`,
+            "Fenêtre": `${window.innerWidth}×${window.innerHeight}`,
+            "Tactile": nav.maxTouchPoints ? "Oui" : "Non",
+            "Thème": matchMedia("(prefers-color-scheme: dark)").matches ? "Sombre" : "Clair",
+            "Langues": (nav.languages || [nav.language]).join(", "),
+            "Fuseau horaire": Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+            "Connexion": [conn.effectiveType, conn.downlink && `${conn.downlink} Mb/s`].filter(Boolean).join(", "),
+            "Provenance": document.referrer ? document.referrer.split("?")[0] : "Accès direct",
+            "Campagne": new URLSearchParams(location.search).get("utm_source") || ""
+        };
+
+        return { label: [model, os, browser].filter(Boolean).join(" · ").slice(0, 120), details };
     }
 
     function injectConsentStyles() {
@@ -349,7 +350,7 @@
             <div class="mm-consent-pill">🔒 Confidentialité & Transparence</div>
             <h3 class="mm-consent-title">Vos choix pour améliorer Morgann Music CP</h3>
             <p class="mm-consent-desc">
-                Nous utilisons nos propres <strong>statistiques internes anonymes</strong> (sans revente ni pub) et, si vous l'acceptez, <strong>Microsoft Clarity</strong> pour comprendre comment le site est utilisé. Votre choix est conservé 6 mois.
+                Nous utilisons nos propres <strong>statistiques internes</strong> (sans revente ni pub) et, si vous l'acceptez, <strong>Microsoft Clarity</strong> pour comprendre comment le site est utilisé. Votre choix est conservé 6 mois.
             </p>
             <div class="mm-consent-links">
                 <a class="mm-consent-link" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">
@@ -369,8 +370,8 @@
                 </div>
                 <div class="mm-consent-option-row">
                     <div>
-                        Statistiques internes anonymes (recommandé)
-                        <small>100 % maison, zéro revente, zéro pub : pages vues, modèle d'appareil et ville approx.</small>
+                        Statistiques internes
+                        <small>100 % maison, zéro revente, zéro pub : pages vues, adresse IP, ville, appareil, écran, navigateur, langue et provenance.</small>
                     </div>
                     <input type="checkbox" id="mm-opt-internal" class="mm-consent-switch" ${current.internal ? "checked" : ""}>
                 </div>
@@ -459,7 +460,7 @@
         }
         sessionStorage.setItem("mm_last_page", pagePath);
 
-        const deviceModel = await detectExactDevice();
+        const { label: deviceModel, details } = await detectExactDevice();
         const startTime = Date.now();
         let finalSent = false;
 
@@ -470,6 +471,7 @@
                 stepOrder,
                 durationSeconds,
                 deviceModel,
+                details,
                 isReload: Boolean(isReload && isFinal === false),
                 updateOnly: Boolean(isReload)
             });

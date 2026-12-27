@@ -856,6 +856,81 @@ function logAlterError(sql, err) {
   if (!/duplicate column/i.test(String(err?.message || err))) console.error("Migration D1 échouée :", sql, err);
 }
 
+// [motif, entreprise, rôle] : d'après le User-Agent déclaré par le robot
+const BOT_RULES = [
+  [/ClaudeBot|anthropic-ai/i, "Anthropic", "Entraînement IA"],
+  [/Claude-User/i, "Anthropic", "Demande d'un utilisateur"],
+  [/Claude-SearchBot/i, "Anthropic", "Recherche IA"],
+  [/GPTBot/i, "OpenAI", "Entraînement IA"],
+  [/ChatGPT-User/i, "OpenAI", "Demande d'un utilisateur"],
+  [/OAI-SearchBot/i, "OpenAI", "Recherche IA"],
+  [/Google-InspectionTool|Googlebot|AdsBot-Google|Mediapartners-Google|GoogleOther|Storebot-Google|APIs-Google|FeedFetcher-Google/i, "Google", "Recherche / services"],
+  [/Chrome-Lighthouse/i, "Google", "Test de performance"],
+  [/bingbot|BingPreview/i, "Microsoft", "Recherche"],
+  [/Perplexity-User|PerplexityBot/i, "Perplexity", "IA / recherche"],
+  [/meta-externalagent|meta-externalfetcher|facebookexternalhit|facebookcatalog/i, "Meta", "IA / aperçu de lien"],
+  [/WhatsApp\//i, "Meta (WhatsApp)", "Aperçu de lien"],
+  [/Applebot/i, "Apple", "Recherche"],
+  [/Amazonbot/i, "Amazon", "Exploration"],
+  [/Bytespider|TikTokSpider/i, "ByteDance", "Exploration"],
+  [/CCBot/i, "Common Crawl", "Archive web"],
+  [/MistralAI/i, "Mistral", "IA"],
+  [/DuckDuckBot|DuckAssistBot/i, "DuckDuckGo", "Recherche"],
+  [/YandexBot/i, "Yandex", "Recherche"],
+  [/Baiduspider/i, "Baidu", "Recherche"],
+  [/Twitterbot/i, "X", "Aperçu de lien"],
+  [/Discordbot/i, "Discord", "Aperçu de lien"],
+  [/TelegramBot/i, "Telegram", "Aperçu de lien"],
+  [/LinkedInBot/i, "LinkedIn", "Aperçu de lien"],
+  [/Slackbot/i, "Slack", "Aperçu de lien"],
+  [/Pinterestbot/i, "Pinterest", "Exploration"],
+  [/AhrefsBot|SemrushBot|MJ12bot|DotBot/i, "Outil SEO", "Analyse SEO"],
+  [/bot\b|bot\/|crawler|spider|scraper|headless|curl\/|wget|python-requests|axios|node-fetch/i, "Autre robot", "Inconnu"]
+];
+
+function classifyBot(request) {
+  const ua = request.headers.get("User-Agent") || "";
+  const rule = BOT_RULES.find(([re]) => re.test(ua));
+  const verified = request.cf?.verifiedBotCategory || "";
+  if (!rule && !verified) return null;
+  return {
+    company: rule ? rule[1] : "Autre robot",
+    name: (rule && ua.match(rule[0])?.[0]) || verified || "Robot",
+    purpose: rule ? rule[2] : verified,
+    ua: ua.slice(0, 300),
+    verified
+  };
+}
+
+async function logBotVisit(env, request, bot, page) {
+  try {
+    if (!env.DB) return;
+    await ensureAnalyticsTables(env.DB);
+    await env.DB.prepare(`INSERT INTO analytics_bots
+      (company, bot_name, purpose, verified, page_path, ip_address, country, network, user_agent, created_at)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`)
+      .bind(bot.company, bot.name, bot.purpose, bot.verified, String(page).slice(0, 512), extractClientIp(request),
+        String(request.cf?.country || "UNKNOWN"), String(request.cf?.asOrganization || ""), bot.ua, new Date().toISOString())
+      .run();
+  } catch (err) {
+    console.error("Erreur log robot:", err);
+  }
+}
+
+// Durées annoncées dans la politique de confidentialité : statistiques 25 mois, robots 12 mois
+async function purgeOldAnalytics(db) {
+  const before = (months) => { const d = new Date(); d.setMonth(d.getMonth() - months); return d.toISOString(); };
+  try {
+    await db.batch([
+      db.prepare("DELETE FROM analytics_events WHERE created_at < ?1").bind(before(25)),
+      db.prepare("DELETE FROM analytics_sessions WHERE started_at < ?1").bind(before(25)),
+      db.prepare("DELETE FROM analytics_bots WHERE created_at < ?1").bind(before(12))
+    ]);
+  } catch (err) {
+    console.error("Erreur purge analytics:", err);
+  }
+}
+
 let analyticsTablesChecked = false;
 async function ensureAnalyticsTables(db) {
   if (analyticsTablesChecked || !db) return;
@@ -885,6 +960,12 @@ async function ensureAnalyticsTables(db) {
           created_at TEXT NOT NULL
         )
       `),
+      db.prepare(`
+        CREATE TABLE IF NOT EXISTS analytics_bots (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, company TEXT, bot_name TEXT, purpose TEXT, verified TEXT,
+          page_path TEXT, ip_address TEXT, country TEXT, network TEXT, user_agent TEXT, created_at TEXT NOT NULL
+        )
+      `),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_events_session ON analytics_events(session_id)`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_started ON analytics_sessions(started_at)`),
       db.prepare(`CREATE INDEX IF NOT EXISTS idx_analytics_sessions_ended ON analytics_sessions(ended_at)`),
@@ -895,7 +976,8 @@ async function ensureAnalyticsTables(db) {
       "ALTER TABLE analytics_sessions ADD COLUMN entry_page TEXT",
       "ALTER TABLE analytics_sessions ADD COLUMN ip_address TEXT",
       "ALTER TABLE analytics_sessions ADD COLUMN city TEXT",
-      "ALTER TABLE analytics_sessions ADD COLUMN device_model TEXT"
+      "ALTER TABLE analytics_sessions ADD COLUMN device_model TEXT",
+      "ALTER TABLE analytics_sessions ADD COLUMN details TEXT"
     ];
     for (const sql of alterStatements) {
       try {
@@ -908,6 +990,7 @@ async function ensureAnalyticsTables(db) {
     } catch { }
 
     analyticsTablesChecked = true;
+    await purgeOldAnalytics(db);
   } catch (err) {
     console.error("Erreur initialisation tables analytics:", err);
   }
@@ -947,6 +1030,12 @@ async function handlePublicTrackVisit(env, request) {
 
     if (!sessionId || !pagePath) {
       return corsJson({ error: "sessionId et pagePath requis" }, 400);
+    }
+
+    const bot = classifyBot(request);
+    if (bot) {
+      await logBotVisit(env, request, bot, pagePath);
+      return new Response(null, { status: 204, headers: corsHeaders() });
     }
 
     const stepOrder = Math.max(1, Math.min(500, Math.round(Number(payload.stepOrder ?? payload.step_order) || 1)));
@@ -1024,6 +1113,16 @@ async function handlePublicTrackVisit(env, request) {
           VALUES (?1, ?2, ?3, ?4, ?5)
         `).bind(sessionId, pagePath, stepOrder, durationSeconds, now)
       );
+    }
+
+    if (payload.details && typeof payload.details === "object") {
+      const details = Object.fromEntries(Object.entries(payload.details).slice(0, 24)
+        .map(([k, v]) => [String(k).slice(0, 40), String(v ?? "").slice(0, 200)]));
+      details["Région"] = String(request.cf?.region || "");
+      details["Code postal (approx. IP)"] = String(request.cf?.postalCode || "");
+      details["Opérateur / réseau"] = String(request.cf?.asOrganization || "");
+      statements.push(env.DB.prepare("UPDATE analytics_sessions SET details = ?1 WHERE session_id = ?2")
+        .bind(JSON.stringify(details), sessionId));
     }
 
     await env.DB.batch(statements);
@@ -1115,6 +1214,7 @@ async function getAdminAnalytics(env, url) {
           city,
           country,
           device_model,
+          details,
           started_at,
           ended_at,
           page_count,
@@ -1161,6 +1261,7 @@ async function getAdminAnalytics(env, url) {
           city: s.city && s.city !== "UNKNOWN" ? s.city : "",
           country: s.country || "UNKNOWN",
           deviceModel: s.device_model || "Non détecté",
+          details: safeJsonParse(s.details, null),
           startedAt: s.started_at,
           endedAt: s.ended_at,
           pageCount: s.page_count,
@@ -1182,7 +1283,15 @@ async function getAdminAnalytics(env, url) {
         : []
     }));
 
+    const { results: botRows = [] } = await env.DB.prepare(`
+      SELECT company, bot_name, purpose, COUNT(*) AS hits, COUNT(DISTINCT page_path) AS pages,
+        MAX(NULLIF(verified, '')) AS verified, MAX(network) AS network, MAX(created_at) AS last_seen
+      FROM analytics_bots WHERE created_at >= ?
+      GROUP BY company, bot_name, purpose ORDER BY company, hits DESC LIMIT 200
+    `).bind(sinceIso).all();
+
     return corsJson({
+      bots: botRows,
       periodDays: days,
       summary: {
         totalSessions: Number(totalsRes?.total_sessions || 0),
@@ -1205,7 +1314,8 @@ async function clearAdminAnalytics(env) {
     await ensureAnalyticsTables(env.DB);
     await env.DB.batch([
       env.DB.prepare("DELETE FROM analytics_events"),
-      env.DB.prepare("DELETE FROM analytics_sessions")
+      env.DB.prepare("DELETE FROM analytics_sessions"),
+      env.DB.prepare("DELETE FROM analytics_bots")
     ]);
     return corsJson({ success: true });
   } catch (err) {
@@ -1861,6 +1971,12 @@ const worker = {
           "Access-Control-Max-Age": "86400",
         },
       });
+    }
+
+    // Les robots n'exécutent généralement pas le JavaScript : on les compte ici
+    if (method === "GET" && !isStaticAsset && !url.pathname.startsWith("/api/")) {
+      const bot = classifyBot(request);
+      if (bot) ctx.waitUntil(logBotVisit(env, request, bot, hostname + url.pathname));
     }
 
     if (method === "GET" && path === "/auth/youtube/callback") {

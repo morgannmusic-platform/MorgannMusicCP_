@@ -1129,6 +1129,15 @@
                     </table>
                 </div>
             </article>
+            <article class="panel" style="margin-top:1rem; background:#fff; border-radius:24px; padding:1.2rem; color:#3f3f46;">
+                <h2>Robots, par entreprise</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Entreprise</th><th>Robot</th><th>Rôle</th><th>Passages / Pages</th><th>Vérifié par Cloudflare</th><th>Dernier passage</th></tr></thead>
+                        <tbody id="bots-body"><tr><td colspan="6" class="empty-state">Chargement…</td></tr></tbody>
+                    </table>
+                </div>
+            </article>
         </main>
     </div>
 
@@ -1298,6 +1307,7 @@
                 }
 
                 const profile = profiles.get(key);
+                if (!profile.details && j.details) profile.details = j.details;
                 if (!profile.city && j.city && j.city !== "UNKNOWN") {
                     profile.city = j.city;
                 }
@@ -1943,6 +1953,24 @@
             ).join("");
         }
 
+        function renderDeviceDetails(details) {
+            if (!details) return "";
+            const rows = Object.entries(details).filter(([, v]) => v)
+                .map(([k, v]) => `<div><b>${escapeHtml(k)}</b> : ${escapeHtml(v)}</div>`).join("");
+            return `<details onclick="event.stopPropagation()" style="font-size:.75rem;max-width:280px;white-space:normal"><summary>Tout voir</summary>${rows}</details>`;
+        }
+
+        function renderBots(bots) {
+            document.getElementById("bots-body").innerHTML = bots.length ? bots.map(b => `<tr>
+                <td><strong>${escapeHtml(b.company)}</strong></td>
+                <td>${escapeHtml(b.bot_name)}</td>
+                <td>${escapeHtml(b.purpose || "")}</td>
+                <td>${formatNumber(b.hits)} / ${formatNumber(b.pages)}</td>
+                <td>${b.verified ? escapeHtml(b.verified) : "Non (déclaré seulement)"}</td>
+                <td>${escapeHtml(new Date(b.last_seen).toLocaleString("fr-FR"))}</td>
+            </tr>`).join("") : '<tr><td colspan="6" class="empty-state">Aucun robot sur la période</td></tr>';
+        }
+
         function renderGroupedDeviceTable(profiles) {
             const body = document.getElementById("journeys-body");
             const sortedProfiles = [...profiles.values()].sort(
@@ -1966,7 +1994,7 @@
                 return `<tr class="clickable-row" data-profile-key="${escapeHtml(profile.key)}">
                     <td><span class="page-dot"></span>${escapeHtml(locationText)}</td>
                     <td><span class="ip-address-tag">${escapeHtml(profile.ip)}</span></td>
-                    <td><strong>${escapeHtml(profile.device)}</strong></td>
+                    <td><strong>${escapeHtml(profile.device)}</strong>${renderDeviceDetails(profile.details)}</td>
                     <td><div class="path-trail">${trail}</div></td>
                     <td><strong>${formatNumber(profile.sessions.length)} visite${profile.sessions.length > 1 ? "s" : ""}</strong> · ${formatNumber(profile.totalPages)} p.</td>
                     <td><strong>${formatDuration(profile.totalDurationSeconds)}</strong></td>
@@ -1988,6 +2016,7 @@
                 const totalPageViews = Number(data?.summary?.totalPageViews || 0);
                 const journeys = data?.recentJourneys || [];
                 const pages = data?.pages || [];
+                renderBots(data?.bots || []);
 
                 const profiles = buildIpDeviceRegistry(journeys);
 
