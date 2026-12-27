@@ -1,7 +1,7 @@
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { auth } from "/assets/js/firebase.js";
 import { api } from "/assets/js/api.js";
-import "/portail/js/liquid-glass.js";
+import { initLiquidGlassForChromium } from "/portail/js/liquid-glass.js";
 import { transformer } from "/portail/js/morph.js";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -13,8 +13,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const navbarPath = "/assets/navbars/accueil/navbar.html";
-
-    // --- GESTION DU CACHE LOCALSTORAGE ---
     const CACHE_KEY = "mm_user_cache";
 
     const saveUserCache = (data) => {
@@ -38,6 +36,10 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.removeItem(CACHE_KEY);
     };
 
+    const syncLiquidGlass = () => {
+        requestAnimationFrame(() => initLiquidGlassForChromium());
+    };
+
     fetch(navbarPath)
         .then((response) => {
             if (!response.ok) {
@@ -58,11 +60,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!navAuth) return;
 
+            navbarEl?.setAttribute("data-lg", "accueil");
+            mobileMenu?.classList.add("popup-content");
+
             const hasGsap = typeof gsap !== "undefined";
             const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             const canAnimate = hasGsap && !reducedMotion;
 
-            // Création des conteneurs mobiles
             const mobileNavLinksContainer = document.createElement("div");
             mobileNavLinksContainer.className = "mobile-nav-links";
             if (desktopNavLinks) mobileNavLinksContainer.innerHTML = desktopNavLinks.innerHTML;
@@ -72,7 +76,6 @@ document.addEventListener("DOMContentLoaded", () => {
             mobileAuthLinksDiv.className = "mobile-auth-links";
             mobileMenu.appendChild(mobileAuthLinksDiv);
 
-            // --- ANIMATION D'ENTRÉE NAVBAR ---
             const animateNavbar = () => {
                 if (!canAnimate) {
                     if (navbarEl) navbarEl.style.opacity = "1";
@@ -89,6 +92,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             gsap.set([navbarEl, ".nav-item", ".nav-logo", ".nav-auth"], {
                                 clearProps: "transform"
                             });
+                            syncLiquidGlass();
                         }
                     });
 
@@ -112,10 +116,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 }, navbarContainer);
             };
 
-            // --- MENU MOBILE (le hamburger se transforme en panneau) ---
             let isMobileOpen = false;
 
-            // Sous la navbar, pour que le hamburger devenu croix reste cliquable
             navbarContainer.appendChild(mobileMenu);
             mobileMenu.style.zIndex = "3050";
             mobileMenuOverlay.style.transition = "opacity .35s ease";
@@ -135,6 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (isMobileOpen) mobileMenuOverlay.style.opacity = "1";
                 });
                 morphMobile?.basculer(true);
+                syncLiquidGlass();
             };
 
             const closeMobileMenu = () => {
@@ -158,14 +161,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             };
 
-            // --- MENU PROFIL (le bouton se transforme en menu) ---
             let morphProfil = null;
             const retirerMorphProfil = () => {
                 morphProfil?.detruire();
                 morphProfil = null;
             };
 
-            // --- RENDU AUTH ---
             const renderDisconnected = () => {
                 retirerMorphProfil();
                 clearUserCache();
@@ -176,6 +177,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 navAuth.innerHTML = authHtml;
                 mobileAuthLinksDiv.innerHTML = authHtml;
                 attachMobileMenuLinkListeners();
+                syncLiquidGlass();
             };
 
             const renderConnected = (user, isAdmin, customPhotoURL, planName) => {
@@ -196,7 +198,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         <button class="profile-button" id="profile-button" aria-label="Ouvrir le menu profil">
                             <img src="${photo}" alt="Photo de profil">
                         </button>
-                        <div class="profile-menu" id="profile-menu">
+                        <div class="profile-menu popup-content" id="profile-menu">
                             <a href="${portalHref}">${portalText}</a>
                             <a href="/account.html">Espace compte</a>
                             ${adminItem}
@@ -228,9 +230,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     const logoutButton = container.querySelector("#logout-button");
 
                     if (profileButton && profileMenu) {
-                        // Sorti de .navbar pour que le verre floute bien la page
                         navbarContainer.appendChild(profileMenu);
-                        profileMenu.style.zIndex = "3200"; // au-dessus de la navbar
+                        profileMenu.style.zIndex = "3200";
                         morphProfil = transformer(profileButton, profileMenu, {
                             largeur: () => 230,
                             placer: (bouton, l) => ({ left: bouton.right - l, top: bouton.top }),
@@ -255,15 +256,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 setupProfileMenu(navAuth);
                 attachMobileMenuLinkListeners();
+                syncLiquidGlass();
             };
 
-            // Chargement immédiat depuis le cache localStorage
             const cachedUser = getUserCache();
             if (cachedUser) {
                 renderConnected(cachedUser.user, cachedUser.isAdmin, cachedUser.customPhotoURL, cachedUser.planName);
+            } else {
+                renderDisconnected();
             }
 
-            // Events menu mobile
             menuToggle?.addEventListener("click", () => {
                 if (isMobileOpen) closeMobileMenu();
                 else openMobileMenu();
@@ -273,7 +275,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (e.target === mobileMenuOverlay) closeMobileMenu();
             });
 
-            // Micro-interaction logo
             if (logo && canAnimate) {
                 logo.addEventListener("mouseenter", () => {
                     gsap.to(logo, { scale: 1.08, duration: 0.45, ease: "expo.out", overwrite: "auto" });
@@ -283,7 +284,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             }
 
-            // Vérification Firebase en arrière-plan
             onAuthStateChanged(auth, async (user) => {
                 if (!user) {
                     renderDisconnected();
@@ -316,6 +316,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 renderConnected(userDataToCache.user, isAdmin, customPhotoURL, planName);
             });
 
+            syncLiquidGlass();
             animateNavbar();
         })
         .catch((error) => console.error("Erreur Navbar:", error));

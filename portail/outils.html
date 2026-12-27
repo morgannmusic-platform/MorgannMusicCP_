@@ -33,7 +33,7 @@
 
         .main-container {
             max-width: 1100px;
-            margin: 0 auto 40px auto;
+            margin: 40px auto 40px auto;
         }
 
         .tabs-bar {
@@ -122,6 +122,32 @@
                 opacity: 1;
                 transform: translateY(0);
             }
+        }
+
+        /* Animation liquide d'apparition pour une nouvelle tracklist ou piste */
+        @keyframes liquidPopIn {
+            0% {
+                opacity: 0;
+                transform: translateY(-10px) scale(0.92);
+                filter: blur(8px);
+            }
+
+            60% {
+                opacity: 1;
+                transform: translateY(2px) scale(1.015);
+                filter: blur(0px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+                filter: blur(0px);
+            }
+        }
+
+        .liquid-enter {
+            animation: liquidPopIn 0.55s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+            transform-origin: top center;
         }
 
         .panel-card {
@@ -440,15 +466,66 @@
         }
 
         /* ==========================================================================
-           Dropdown Liquid Glass du Calendrier
+           Dropdown Liquid Glass du Calendrier (exactement même logique que navbar.js)
            ========================================================================== */
-        .cal-dropdown {
+        html .cal-dropdown.morph {
+            position: fixed;
+            padding: 0;
+            overflow: hidden;
+            corner-shape: round;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: none !important;
+            transition: none !important;
             z-index: 10010;
             background: var(--lg-teinte-menu, var(--card)) !important;
             border: 1px solid transparent !important;
             box-shadow: var(--lg-ombre, var(--shadow)) !important;
-            -webkit-backdrop-filter: blur(16px) saturate(130%);
-            backdrop-filter: var(--lg-filtre, blur(16px) saturate(130%)) !important;
+            -webkit-backdrop-filter: blur(3px) saturate(130%);
+            backdrop-filter: var(--lg-filtre, blur(3px) saturate(130%)) !important;
+        }
+
+        html .cal-dropdown.morph-actif {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .cal-morph-label {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: .3em;
+            color: #fff;
+            font-weight: 700;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .cal-morph-fond {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border-radius: inherit;
+        }
+
+        .cal-morph-label>* {
+            flex: none;
+            margin: 0 !important;
+        }
+
+        .cal-morph-contenu {
+            position: absolute;
+            top: 0;
+            box-sizing: border-box;
+        }
+
+        html .cal-morph-cache {
+            visibility: hidden;
         }
 
         .cal-dropdown-body {
@@ -914,7 +991,7 @@
                 <button class="tab-btn" onclick="switchTab('calendar', event)"><img
                         src="/assets/img/icon/Calendar-Mark--Streamline-Flex.svg" alt=""> Calendrier &amp;
                     Sorties</button>
-                <button class="tab-btn" onclick="switchTab('freeboard', event)"><img
+                <button type="button" class="tab-btn" onclick="switchTab('freeboard', event)"><img
                         src="/assets/img/icon/Pen-Tool--Streamline-Flex.svg" alt=""> FreeBoard</button>
             </div>
 
@@ -985,20 +1062,28 @@
                         <button type="button" class="fb-tool-btn" data-action="postit">Post-it</button>
                         <button type="button" class="fb-tool-btn" data-action="texte">Texte</button>
                         <button type="button" class="fb-tool-btn" data-action="image">Image</button>
-                        <input type="color" class="fbx-couleur" value="#e8457a" aria-label="Couleur du stylo ou du post-it">
+                        <input type="color" class="fbx-couleur" value="#e8457a"
+                            aria-label="Couleur du stylo ou du post-it">
                         <span class="fbx-sep"></span>
-                        <button type="button" class="fb-tool-btn" data-action="gras" aria-label="Gras" title="Gras">G</button>
-                        <button type="button" class="fb-tool-btn" data-action="italique" aria-label="Italique" title="Italique">I</button>
+                        <button type="button" class="fb-tool-btn" data-action="gras" aria-label="Gras"
+                            title="Gras">G</button>
+                        <button type="button" class="fb-tool-btn" data-action="italique" aria-label="Italique"
+                            title="Italique">I</button>
                         <button type="button" class="fb-tool-btn" data-action="titre">Titre</button>
                         <button type="button" class="fb-tool-btn" data-action="soustitre">Sous-titre</button>
                         <span class="fbx-sep"></span>
-                        <button type="button" class="fb-tool-btn" data-action="annuler" aria-label="Annuler" title="Annuler">↶</button>
-                        <button type="button" class="fb-tool-btn" data-action="retablir" aria-label="Rétablir" title="Rétablir">↷</button>
+                        <button type="button" class="fb-tool-btn" data-action="annuler" aria-label="Annuler"
+                            title="Annuler">↶</button>
+                        <button type="button" class="fb-tool-btn" data-action="retablir" aria-label="Rétablir"
+                            title="Rétablir">↷</button>
                         <button type="button" class="fb-tool-btn" data-action="supprimer">Supprimer</button>
                         <span class="fbx-sep"></span>
-                        <button type="button" class="fb-tool-btn" data-action="moins" aria-label="Dézoomer" title="Dézoomer">−</button>
-                        <button type="button" class="fb-tool-btn" data-action="centrer" aria-label="Recentrer" title="Recentrer">100 %</button>
-                        <button type="button" class="fb-tool-btn" data-action="plus" aria-label="Zoomer" title="Zoomer">+</button>
+                        <button type="button" class="fb-tool-btn" data-action="moins" aria-label="Dézoomer"
+                            title="Dézoomer">−</button>
+                        <button type="button" class="fb-tool-btn" data-action="centrer" aria-label="Recentrer"
+                            title="Recentrer">100 %</button>
+                        <button type="button" class="fb-tool-btn" data-action="plus" aria-label="Zoomer"
+                            title="Zoomer">+</button>
                     </div>
                     <div id="freeboard-canvas"></div>
                 </div>
@@ -1012,7 +1097,6 @@
 
     <script type="module">
         import { auth } from "/assets/js/firebase.js";
-        import { transformer } from "/portail/js/morph.js";
         import { initFreeboard } from "/portail/js/freeboard.js";
         import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
         import { api } from "/assets/js/api.js";
@@ -1150,8 +1234,6 @@
 
             animBoite.onfinish = () => {
                 if (menu._morphToken !== token || menuSelectActif?.menu === menu) return;
-                // Le menu est aligné au pixel près sur le bouton :
-                // on réaffiche le vrai bouton dessous et on fond le menu verre vers 0.
                 bouton.style.visibility = "";
                 bouton.style.opacity = "1";
                 const fonduFinal = menu.animate(
@@ -1443,14 +1525,14 @@
         transformerSelect(document.getElementById("new-project-type"));
 
         /* =====================================================================
-                   3. DROPDOWN LIQUID GLASS DU CALENDRIER (vrai morph.js)
-                   ===================================================================== */
+           3. DROPDOWN LIQUID GLASS DU CALENDRIER
+              (EXACTEMENT LA MÊME TECHNIQUE QUE navbar.js)
+           ===================================================================== */
         let calMorphActif = null;
-        let calMorphEnFermeture = null;
 
         function construireContenuDropdownCal(titre, ev = null, dateDefault = '') {
             const wrap = document.createElement("div");
-            wrap.className = "cal-dropdown";
+            wrap.className = "cal-dropdown morph";
             wrap.innerHTML = `
                 <div class="cal-dropdown-body">
                     <h3 class="cal-dropdown-title">${titre}</h3>
@@ -1480,82 +1562,17 @@
             return wrap;
         }
 
-        function nettoyerCalEntry(entry) {
-            if (!entry || entry.detruit) return;
-            entry.detruit = true;
-            clearTimeout(entry.focusTimer);
-            clearTimeout(entry.destroyTimer);
-            if (entry.rafId) cancelAnimationFrame(entry.rafId);
-            if (calMorphActif === entry) calMorphActif = null;
-            if (calMorphEnFermeture === entry) calMorphEnFermeture = null;
-            if (menuSelectActif && entry.menu?.contains(menuSelectActif.bouton)) {
-                fermerSelectMenu(true);
-            }
-            try {
-                entry.instance?.detruire();
-            } catch (err) {
-                console.warn("Erreur destruction morph calendrier:", err);
-            }
-            entry.selectRef?.menu?.remove();
-            entry.menu?.remove();
-        }
-
-        function programmerDestructionCal(entry) {
-            if (!entry || entry.detruit || entry.attenteFin) return;
-            entry.attenteFin = true;
-            entry.fermetureTs = performance.now();
-            if (calMorphActif === entry) calMorphActif = null;
-            calMorphEnFermeture = entry;
-            clearTimeout(entry.focusTimer);
-
-            if (!entry.ancreEl?.isConnected || !entry.menu?.isConnected || entry.ancreEl.getClientRects().length === 0) {
-                return nettoyerCalEntry(entry);
-            }
-
-            const verifier = () => {
-                if (entry.detruit) return;
-                const ecoule = performance.now() - entry.fermetureTs;
-                const animsEnCours =
-                    entry.menu.getAnimations({ subtree: true }).length > 0 ||
-                    entry.ancreEl.getAnimations().length > 0;
-                const stMenu = getComputedStyle(entry.menu);
-                const estMasque =
-                    entry.menu.hidden || stMenu.display === "none" || stMenu.visibility === "hidden";
-                const ancreDetachee =
-                    !entry.ancreEl.isConnected || entry.ancreEl.getClientRects().length === 0;
-
-                if (ancreDetachee || (ecoule >= 60 && estMasque && !animsEnCours) || ecoule >= 1200) {
-                    return nettoyerCalEntry(entry);
-                }
-                entry.rafId = requestAnimationFrame(verifier);
-            };
-            entry.rafId = requestAnimationFrame(() => {
-                entry.rafId = requestAnimationFrame(verifier);
-            });
-            entry.destroyTimer = setTimeout(() => nettoyerCalEntry(entry), 1250);
-        }
-
         function fermerCalDropdown(immediat = false) {
-            if (menuSelectActif && (
-                calMorphActif?.menu?.contains(menuSelectActif.bouton) ||
-                calMorphEnFermeture?.menu?.contains(menuSelectActif.bouton)
-            )) {
+            if (menuSelectActif && calMorphActif?.menu?.contains(menuSelectActif.bouton)) {
                 fermerSelectMenu(true);
-            }
-            if (immediat) {
-                if (calMorphEnFermeture) nettoyerCalEntry(calMorphEnFermeture);
-                if (calMorphActif) nettoyerCalEntry(calMorphActif);
-                return;
             }
             if (!calMorphActif) return;
             const entry = calMorphActif;
-            if (entry.fermetureDemandee) return;
-            entry.fermetureDemandee = true;
-            clearTimeout(entry.focusTimer);
-            calMorphActif = null;
-            calMorphEnFermeture = entry;
-            entry.instance.basculer(false);
-            programmerDestructionCal(entry);
+            if (immediat) {
+                entry.fermerNet();
+            } else {
+                entry.basculer(false);
+            }
         }
 
         function ouvrirCalDropdownDepuis(ancreEl, { dateDefault = '', ev = null } = {}) {
@@ -1563,67 +1580,245 @@
                 fermerCalDropdown();
                 return;
             }
-            if (calMorphEnFermeture?.ancreEl === ancreEl && performance.now() - calMorphEnFermeture.fermetureTs < 350) {
-                return;
-            }
             if (calMorphActif) {
                 fermerCalDropdown();
-            }
-            if (calMorphEnFermeture?.ancreEl === ancreEl) {
-                nettoyerCalEntry(calMorphEnFermeture);
             }
 
             editingEventId = ev ? ev.id : null;
             const titre = ev ? "Modifier l'événement" : "Ajouter un événement";
             const menu = construireContenuDropdownCal(titre, ev, dateDefault);
-
-            // IMPORTANT : avec formulaire: true, morph.js laisse le menu dans le DOM
-            // où on le place. On l'ajoute donc dans <body> AVANT d'appeler transformer().
             document.body.appendChild(menu);
 
             const selectType = menu.querySelector(".cal-dd-type");
             const selectRef = transformerSelect(selectType);
 
-            const entry = {
-                ancreEl,
-                menu,
-                selectRef,
-                instance: null,
-                detruit: false,
-                attenteFin: false,
-                fermetureDemandee: false,
-                fermetureTs: 0,
-                focusTimer: null,
-                destroyTimer: null,
-                rafId: null,
+            const creer = classe => Object.assign(document.createElement("div"), { className: classe });
+            const contenu = creer("cal-morph-contenu");
+            contenu.append(...menu.childNodes);
+            const fond = creer("cal-morph-fond");
+            const estBoutonVert = ancreEl.id === "btn-cal-add" || (ancreEl.tagName === "BUTTON" && getComputedStyle(ancreEl).backgroundColor !== "rgba(0, 0, 0, 0)");
+            if (estBoutonVert) {
+                fond.style.background = getComputedStyle(ancreEl).backgroundColor;
+                menu.append(fond);
+            }
+            const label = creer("cal-morph-label");
+            menu.append(contenu, label);
+
+            const largeur = 295;
+            const ancre = "centre";
+
+            function copierBouton() {
+                if (ancreEl.tagName === "BUTTON") {
+                    label.innerHTML = ancreEl.innerHTML;
+                    const st = getComputedStyle(ancreEl);
+                    Object.assign(label.style, { font: st.font, color: st.color, gap: st.gap, letterSpacing: st.letterSpacing });
+                    return;
+                }
+                const copie = ancreEl.cloneNode(true);
+                copie.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+                copie.removeAttribute("tabindex");
+                copie.setAttribute("aria-hidden", "true");
+                Object.assign(copie.style, { width: `${depart.width}px`, height: `${depart.height}px` });
+                label.replaceChildren(copie);
+            }
+
+            // Mêmes ressorts que navbar.js
+            const ressort = (raideur, frein) => ({ x: 0, v: 0, cible: 0, raideur, frein });
+            const s = {
+                w: ressort(340, 23),
+                h: ressort(210, 19),
+                r: ressort(150, 22),
+                p: ressort(230, 30),
+            };
+            let ouvert = false;
+            let image = null;
+            let avant = 0;
+            let depart;
+            let departRadius = 0;
+            let relais = null;
+            let detruit = false;
+
+            const borne = v => Math.max(0, Math.min(1, v));
+
+            function dessiner() {
+                const p = borne(s.p.x);
+                const w = Math.max(20, s.w.x);
+                const h = Math.max(20, s.h.x);
+                const voulu = ancre === "gauche" ? depart.left
+                    : ancre === "droite" ? depart.right - w
+                        : depart.left + (depart.width - w) / 2;
+                const gauche = Math.max(8, Math.min(voulu, window.innerWidth - w - 8));
+
+                Object.assign(menu.style, {
+                    top: `${depart.top}px`,
+                    left: `${gauche}px`,
+                    right: "auto",
+                    width: `${w}px`,
+                    height: `${h}px`,
+                    borderRadius: `${Math.max(0, Math.min(s.r.x, w / 2, h / 2))}px`,
+                });
+                if (estBoutonVert) fond.style.opacity = 1 - p;
+                label.style.opacity = borne(1 - p * 2.5);
+                label.style.filter = `blur(${p * 8}px)`;
+                const texte = borne((p - 0.3) / 0.7);
+                contenu.style.opacity = texte;
+                contenu.style.filter = texte < 1 ? `blur(${(1 - texte) * 8}px)` : "none";
+                contenu.style.transform = `scale(${0.8 + 0.2 * texte})`;
+            }
+
+            function annulerRelais() {
+                relais?.cancel();
+                relais = null;
+                menu.style.removeProperty("backdrop-filter");
+                menu.style.removeProperty("-webkit-backdrop-filter");
+            }
+
+            function nettoyerDOM() {
+                if (detruit) return;
+                detruit = true;
+                cancelAnimationFrame(image);
+                image = null;
+                if (calMorphActif?.menu === menu) calMorphActif = null;
+                ancreEl.classList.remove("cal-morph-cache");
+                if (menuSelectActif && menu.contains(menuSelectActif.bouton)) {
+                    fermerSelectMenu(true);
+                }
+                selectRef?.menu?.remove();
+                menu.remove();
+            }
+
+            function finir() {
+                menu.classList.remove("morph-actif", "morph-bouge", "morph-pret-retrait");
+                annulerRelais();
+                if (!ouvert) nettoyerDOM();
+            }
+
+            function rendreLeBouton() {
+                if (relais || !menu.classList.contains("morph-actif")) return;
+                menu.style.setProperty("backdrop-filter", "none", "important");
+                menu.style.setProperty("-webkit-backdrop-filter", "none", "important");
+                ancreEl.classList.remove("cal-morph-cache");
+                relais = menu.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-out", fill: "forwards" });
+                relais.onfinish = finir;
+            }
+
+            function hauteur() {
+                return Math.min(contenu.offsetHeight, window.innerHeight - depart.top - 8);
+            }
+
+            function terminer() {
+                cancelAnimationFrame(image);
+                image = null;
+                for (const k in s) { s[k].x = s[k].cible; s[k].v = 0; }
+                dessiner();
+                menu.style.overflowY = ouvert && contenu.offsetHeight > s.h.x + 1 ? "auto" : "hidden";
+                menu.classList.remove("morph-bouge", "morph-pret-retrait");
+                if (ouvert) {
+                    menu.dispatchEvent(new CustomEvent("lg:redessiner", { bubbles: true }));
+                } else {
+                    rendreLeBouton();
+                }
+            }
+
+            function animer(maintenant) {
+                const ecoule = Math.min((maintenant - avant) / 1000, 0.032);
+                avant = maintenant;
+                let repos = true;
+
+                for (const k in s) {
+                    const a = s[k];
+                    for (let i = 0; i < 4; i++) {
+                        const dt = ecoule / 4;
+                        a.v += (a.raideur * (a.cible - a.x) - a.frein * a.v) * dt;
+                        a.x += a.v * dt;
+                    }
+                    const seuil = k === "p" ? 0.005 : 0.4;
+                    if (Math.abs(a.cible - a.x) > seuil || Math.abs(a.v) > seuil * 10) repos = false;
+                }
+
+                if (repos) return terminer();
+                dessiner();
+                if (!ouvert && s.p.x < 0.08 && Math.abs(s.w.x - s.w.cible) < 3 && Math.abs(s.h.x - s.h.cible) < 3) rendreLeBouton();
+                image = requestAnimationFrame(animer);
+            }
+
+            function lancer() {
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return terminer();
+                cancelAnimationFrame(image);
+                avant = performance.now();
+                image = requestAnimationFrame(animer);
+            }
+
+            function basculer(etat) {
+                if (etat === ouvert || detruit) return;
+                ouvert = etat;
+                ancreEl.setAttribute("aria-expanded", String(etat));
+                annulerRelais();
+                menu.style.pointerEvents = etat ? "" : "none";
+                for (const a of Object.values(s)) {
+                    a.freinOuverture ??= a.frein;
+                    a.frein = etat ? a.freinOuverture : 2 * Math.sqrt(a.raideur);
+                }
+
+                if (!menu.classList.contains("morph-actif")) {
+                    depart = ancreEl.getBoundingClientRect();
+                    const csAncre = getComputedStyle(ancreEl);
+                    departRadius = Math.min(parseFloat(csAncre.borderTopLeftRadius) || 0, depart.width / 2, depart.height / 2);
+                    s.w.x = depart.width;
+                    s.h.x = depart.height;
+                    s.r.x = departRadius;
+                    s.p.x = 0;
+                    copierBouton();
+                }
+                const l = Math.min(largeur, window.innerWidth - 16);
+                Object.assign(contenu.style, {
+                    width: `${l}px`,
+                    left: ancre === "gauche" ? "0" : ancre === "centre" ? `calc(50% - ${l / 2}px)` : "auto",
+                    right: ancre === "droite" ? "0" : "auto",
+                    transformOrigin: ancre === "gauche" ? "top left" : ancre === "droite" ? "top right" : "top center",
+                });
+                menu.style.zIndex = etat ? "10012" : "10011";
+                menu.style.overflowY = "hidden";
+                menu.scrollTop = 0;
+                s.w.cible = etat ? l : depart.width;
+                s.h.cible = etat ? hauteur() : depart.height;
+                s.r.cible = etat ? 28 : departRadius;
+                s.p.cible = etat ? 1 : 0;
+
+                menu.classList.remove("morph-pret-retrait");
+                menu.classList.add("morph-actif", "morph-bouge");
+                ancreEl.classList.add("cal-morph-cache");
+                dessiner();
+                if (etat) {
+                    menu.dispatchEvent(new CustomEvent("lg:redessiner", {
+                        bubbles: true,
+                        detail: { w: s.w.cible, h: s.h.cible, r: s.r.cible }
+                    }));
+                } else if (calMorphActif?.menu === menu) {
+                    calMorphActif = null;
+                }
+                lancer();
+            }
+
+            const fermerNet = () => {
+                ouvert = false;
+                finir();
             };
 
-            const instance = transformer(ancreEl, menu, {
-                largeur: () => 295,
-                hauteurMax: 400,
-                rayon: 28,
-                formulaire: true,
-                placer: (depart, l, h) => ({
-                    left: depart.left + (depart.width - l) / 2,
-                    top: depart.bottom + 8 + h > window.innerHeight ? depart.top - h - 8 : depart.bottom + 8
-                }),
-                surChange: (ouvert) => {
-                    if (!ouvert) {
-                        if (menuSelectActif && menu.contains(menuSelectActif.bouton)) {
-                            fermerSelectMenu(true);
-                        }
-                        entry.fermetureDemandee = true;
-                        programmerDestructionCal(entry);
-                    }
+            const onResize = () => {
+                if (menu.classList.contains("morph-actif")) fermerNet();
+            };
+            const onKeydown = e => {
+                if (e.key === "Escape" && ouvert && !menuSelectActif) {
+                    basculer(false);
                 }
-            });
-
-            entry.instance = instance;
-            calMorphActif = entry;
+            };
+            window.addEventListener("resize", onResize, { once: true });
+            document.addEventListener("keydown", onKeydown);
 
             menu.querySelector(".cal-dd-cancel").addEventListener("click", (e) => {
                 e.stopPropagation();
-                fermerCalDropdown();
+                basculer(false);
             });
 
             menu.querySelector(".cal-dd-save").addEventListener("click", async (e) => {
@@ -1641,27 +1836,30 @@
                 }
                 await saveUserToolData('events', events);
                 const dansGrille = Boolean(ancreEl.closest('#calendar-days-grid'));
-                fermerCalDropdown();
-                // La grille n'est redessinée qu'une fois l'animation terminée
-                if (dansGrille) await new Promise(r => setTimeout(r, 600));
+                basculer(false);
+                if (dansGrille) await new Promise(r => setTimeout(r, 450));
                 await chargerEvenementsCalendrier();
             });
 
-            // Ouvre le morph depuis le bouton / la case
-            instance.basculer(true);
-            entry.focusTimer = setTimeout(() => {
-                if (!entry.detruit && !entry.fermetureDemandee) {
+            calMorphActif = { ancreEl, menu, basculer, fermerNet };
+            basculer(true);
+            setTimeout(() => {
+                if (!detruit && ouvert) {
                     menu.querySelector(".cal-dd-title")?.focus({ preventScroll: true });
                 }
             }, 180);
         }
 
-        // Bouton "+ Ajouter" du calendrier : se transforme en le dropdown
+        // Fermeture au clic extérieur (comme navbar.js)
+        window.addEventListener("click", e => {
+            if (calMorphActif && !e.target.closest(".cal-dropdown, .rm-menu")) {
+                fermerCalDropdown();
+            }
+        });
+
+        // Bouton "+ Ajouter" du calendrier
         document.getElementById("btn-cal-add")?.addEventListener("click", function (e) {
             e.stopPropagation();
-            if (calMorphActif?.ancreEl === this || calMorphEnFermeture?.ancreEl === this) {
-                e.stopImmediatePropagation();
-            }
             ouvrirCalDropdownDepuis(this);
         });
 
@@ -1729,15 +1927,17 @@
             const type = document.getElementById('new-project-type').value;
             if (!titre) return alert("Veuillez entrer un nom de projet.");
 
+            const id = Date.now();
             const projets = await getUserToolData('tracklists');
-            projets.push({ id: Date.now(), titre, type, pistes: [] });
+            projets.push({ id, titre, type, pistes: [] });
             await saveUserToolData('tracklists', projets);
             document.getElementById('new-project-title').value = '';
+            // Ferme la barre morph avec son animation à ressorts
             morphCreateTrack?.basculer(false);
-            await chargerProjetsTracklist();
+            await chargerProjetsTracklist({ newProjectId: id });
         };
 
-        async function chargerProjetsTracklist() {
+        async function chargerProjetsTracklist({ newProjectId = null, newTrack = null } = {}) {
             const container = document.getElementById('projects-container');
             const projets = await getUserToolData('tracklists');
             if (!container) return;
@@ -1750,7 +1950,7 @@
             }
 
             container.innerHTML = projets.map(p => `
-                <div class="panel-card">
+                <div class="panel-card${p.id === newProjectId ? ' liquid-enter' : ''}">
                     <div class="project-card-header">
                         <h2 style="margin:0;">${p.titre} <span class="project-type-badge">${p.type}</span></h2>
                         <button class="btn-delete-project" onclick="supprimerProjet(${p.id})">Supprimer</button>
@@ -1762,7 +1962,7 @@
                     <div id="tracks-list-${p.id}">
                         ${Array.isArray(p.pistes) && p.pistes.length === 0 ? '<p style="color:#94a3b8; font-size:13px; font-style:italic;">Aucune piste pour le moment.</p>' :
                     (Array.isArray(p.pistes) ? p.pistes : []).map((t, idx) => `
-                            <div class="tracklist-item" draggable="true" ondragstart="dragStart(event, ${p.id},${idx})" ondragover="event.preventDefault()" ondrop="dropTrack(event, ${p.id},${idx})">
+                            <div class="tracklist-item${newTrack && newTrack.projetId === p.id && newTrack.idx === idx ? ' liquid-enter' : ''}" draggable="true" ondragstart="dragStart(event, ${p.id},${idx})" ondragover="event.preventDefault()" ondrop="dropTrack(event, ${p.id},${idx})">
                                 <span class="tracklist-item-title"><b>${idx + 1}.</b> ${t}</span>
                                 <div class="tracklist-item-actions">
                                     <button type="button" class="btn-reorder-mobile" onclick="deplacerPiste(${p.id},${idx},-1)" ${idx === 0 ? 'disabled style="opacity:0.35;"' : ''} aria-label="Monter">↑</button>
@@ -1776,11 +1976,15 @@
             `).join('');
 
             container.querySelectorAll('.track-morph-bar').forEach(barre => {
-                initialiserBarreMorph(barre, {
+                const instance = initialiserBarreMorph(barre, {
                     ariaLabel: "Ajouter une piste",
                     inputSelector: "input[type='text']",
                     estVide: () => !barre.querySelector("input[type='text']").value.trim()
                 });
+                barre._morphInstance = instance;
+                if (barre.parentElement?.classList.contains('tm-boite')) {
+                    barre.parentElement.style.marginBottom = '15px';
+                }
             });
         }
 
@@ -1796,13 +2000,21 @@
             const nomPiste = input.value.trim();
             if (!nomPiste) return;
 
+            const barre = document.querySelector(`.track-morph-bar[data-projet-id="${projetId}"]`);
             const projets = await getUserToolData('tracklists');
             const p = projets.find(x => x.id === projetId);
             if (p) {
                 if (!Array.isArray(p.pistes)) p.pistes = [];
                 p.pistes.push(nomPiste);
+                const newIdx = p.pistes.length - 1;
                 await saveUserToolData('tracklists', projets);
-                await chargerProjetsTracklist();
+                input.value = '';
+                // Ferme la barre morph avec son animation avant de rafraîchir la carte
+                if (barre?._morphInstance) {
+                    barre._morphInstance.basculer(false);
+                    await new Promise(r => setTimeout(r, 320));
+                }
+                await chargerProjetsTracklist({ newTrack: { projetId, idx: newIdx } });
             }
         };
 
@@ -1882,8 +2094,7 @@
         };
 
         function renderCalendar() {
-            if (calMorphActif?.ancreEl?.closest('#calendar-days-grid') ||
-                calMorphEnFermeture?.ancreEl?.closest('#calendar-days-grid')) {
+            if (calMorphActif?.ancreEl?.closest('#calendar-days-grid')) {
                 fermerCalDropdown(true);
             }
             const months = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];

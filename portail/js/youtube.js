@@ -1,7 +1,7 @@
 import { auth } from "/assets/js/firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 import { api } from "/assets/js/api.js";
-import { transformer } from "./js/morph.js";
+import { transformer } from "./morph.js";
 
 const WORKER_URL = "https://api.worker.mm-cp.uk";
 const PAGE_SIZE = 8;

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Support | Morgann Music CP</title>
+    <title>Support utilisateur | Morgann Music CP</title>
     <link rel="stylesheet" href="/portail/js/reponsive.css">
     <meta name="theme-color" content="#FC8FB0">
 
@@ -12,86 +12,12 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
     <style>
-        :root {
-            --primary: #FC8FB0;
-            --primary-hover: #d01159;
-            --bg-color: #ffffff;
-            --text-main: #333333;
-            --text-muted: #64748b;
-            --card-bg: rgba(255, 255, 255, 0.7);
-            --card-border: #ffffff;
-            --card-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-            --title-color: #3e2837;
-            --item-bg: #ffffff;
-            --item-border: #e2e8f0;
-            --item-title: #1e293b;
-            --popup-bg: #ffffff;
-            --popup-border: rgba(189, 189, 189, 0.438);
-            --input-bg: #ffffff;
-            --input-border: #cbd5e1;
-            --input-text: #1e293b;
-            --btn-cancel-bg: #e2e8f0;
-            --btn-cancel-text: #64748b;
-            --chat-history-bg: #f8fafc;
-            --chat-history-border: #e2e8f0;
-            --bubble-admin-bg: #ffffff;
-            --bubble-admin-border: #cbd5e1;
-            --bubble-admin-text: #1e293b;
-            --bubble-user-bg: #fce7f0;
-            --bubble-user-text: #3e2837;
-            --notice-bg: #f1f5f9;
-            --notice-text: #64748b;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --primary: #FC8FB0;
-                --primary-hover: #ff7da4;
-                --bg-color: #2c000d;
-                --text-main: #ffffff;
-                --text-muted: #ffccd9;
-                --card-bg: rgba(20, 0, 6, 0.75);
-                --card-border: rgba(252, 143, 176, 0.25);
-                --card-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-                --title-color: #ffffff;
-                --item-bg: rgba(0, 0, 0, 0.4);
-                --item-border: rgba(252, 143, 176, 0.3);
-                --item-title: #ffffff;
-                --popup-bg: rgba(20, 0, 6, 0.95);
-                --popup-border: rgba(252, 143, 176, 0.3);
-                --input-bg: rgba(0, 0, 0, 0.4);
-                --input-border: rgba(252, 143, 176, 0.3);
-                --input-text: #ffffff;
-                --btn-cancel-bg: #5c3541;
-                --btn-cancel-text: #ffccd9;
-                --chat-history-bg: rgba(0, 0, 0, 0.4);
-                --chat-history-border: rgba(252, 143, 176, 0.3);
-                --bubble-admin-bg: rgba(0, 0, 0, 0.5);
-                --bubble-admin-border: rgba(252, 143, 176, 0.3);
-                --bubble-admin-text: #ffffff;
-                --bubble-user-bg: rgba(252, 143, 176, 0.25);
-                --bubble-user-text: #ffffff;
-                --notice-bg: rgba(0, 0, 0, 0.4);
-                --notice-text: #ffccd9;
-            }
-        }
-
         body {
-            font-family: 'Segoe UI', sans-serif;
-            color: var(--text-main);
-            background: var(--bg-color);
-            margin: 4rem 0 0 0;
-            padding: 20px;
-            transition: background 0.3s ease, color 0.3s ease;
+            box-sizing: border-box;
         }
+
 
         .welcome-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--card-border);
-            border-radius: 34px;
-            box-shadow: var(--card-shadow);
             padding: 30px;
             margin: 20px 0px;
             box-sizing: border-box;
@@ -100,31 +26,30 @@
         .welcome-card h1 {
             font-size: 32px;
             font-weight: 800;
-            color: var(--primary);
+            color: var(--h1);
             margin: 0 0 10px 0;
         }
 
         .welcome-card p {
             font-size: 16px;
-            color: var(--text-muted);
+            color: var(--p);
             margin: 0;
         }
 
         /* Section Mes Tickets */
         .my-tickets-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--card-border);
-            border-radius: 34px;
-            box-shadow: var(--card-shadow);
+            background: var(--card);
+            border: var(--border);
+            border-radius: var(--radius);
+            corner-shape: var(--corner);
+            box-shadow: var(--shadow);
             padding: 25px;
             margin-bottom: 30px;
         }
 
         .my-tickets-card h2 {
             font-size: 20px;
-            color: var(--title-color);
+            color: var(--h2);
             margin-top: 0;
             margin-bottom: 15px;
         }
@@ -139,17 +64,20 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: var(--item-bg);
-            padding: 14px 20px;
-            border-radius: 16px;
-            border: 1px solid var(--item-border);
+            background: var(--card);
+            padding: 20px;
+            border-radius: 14px;
+            corner-shape: var(--corner);
+            border: 1px solid var(--border);
             cursor: pointer;
             transition: all 0.2s;
+            box-shadow: var(--shadow);
         }
 
         .ticket-item:hover {
             border-color: var(--primary);
             transform: translateY(-2px);
+            box-shadow: var(--shadover);
         }
 
         .ticket-info {
@@ -160,14 +88,14 @@
 
         .ticket-title {
             font-weight: 600;
-            color: var(--item-title);
+            color: var(--h2);
             font-size: 15px;
             text-transform: capitalize;
         }
 
         .ticket-date {
             font-size: 12px;
-            color: var(--text-muted);
+            color: var(--p);
         }
 
         .status-badge {
@@ -202,12 +130,12 @@
         }
 
         .support-card {
-            background: var(--card-bg);
+            background: var(--card);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid var(--card-border);
+            border: 1px solid var(--border);
             border-radius: 24px;
-            box-shadow: var(--card-shadow);
+            box-shadow: var(--shadow);
             padding: 24px;
             display: flex;
             flex-direction: column;
@@ -228,22 +156,33 @@
         }
 
         .support-icon {
-            font-size: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            flex-shrink: 0;
             background: rgba(252, 143, 176, 0.15);
-            padding: 10px;
+            color: var(--primary);
             border-radius: 16px;
+        }
+
+        .support-icon svg {
+            width: 24px;
+            height: 24px;
+            display: block;
         }
 
         .support-card h3 {
             font-size: 17px;
             font-weight: 700;
-            color: var(--title-color);
+            color: var(--h2);
             margin: 0;
         }
 
         .support-card p {
             font-size: 14px;
-            color: var(--text-muted);
+            color: var(--p);
             margin-bottom: 16px;
             flex-grow: 1;
             line-height: 1.4;
@@ -252,7 +191,7 @@
         .article-links {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 6px;
             margin-bottom: 16px;
             font-size: 13px;
         }
@@ -261,6 +200,15 @@
             color: var(--primary);
             text-decoration: none;
             font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .article-links a svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
         }
 
         .article-links a:hover {
@@ -281,7 +229,7 @@
         }
 
         .btn-support:hover {
-            background-color: var(--primary-hover);
+            background-color: var(--primary);
         }
 
         /* --- POPUP & WIZARD MODALE --- */
@@ -308,24 +256,24 @@
         }
 
         .popup-content {
-            background: var(--popup-bg);
+            background: var(--card);
             backdrop-filter: blur(62px);
             -webkit-backdrop-filter: blur(62px);
             padding: 30px;
             border-radius: 34px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            box-shadow: var(--shadow);
             max-width: 600px;
             width: 90%;
             box-sizing: border-box;
-            border: 1px solid var(--popup-border);
+            border: 1px solid var(--border);
             max-height: 90vh;
             overflow-y: auto;
-            color: var(--text-main);
+            color: var(--h2);
         }
 
         .popup-content h2 {
             margin-top: 0;
-            color: var(--title-color);
+            color: var(--h2);
             font-size: 22px;
             margin-bottom: 10px;
         }
@@ -349,25 +297,25 @@
         .form-group label {
             font-size: 14px;
             font-weight: 600;
-            color: var(--text-main);
+            color: var(--h1);
         }
 
         .form-group input,
         .form-group select,
         .form-group textarea {
             padding: 10px 14px;
-            border: 1px solid var(--input-border);
+            border: var(--border);
             border-radius: 12px;
             font-size: 14px;
             font-family: inherit;
             outline: none;
-            background: var(--input-bg);
-            color: var(--input-text);
+            background: var(--card);
+            color: var(--p);
         }
 
         .form-group select option {
-            background: var(--bg-color);
-            color: var(--text-main);
+            background: var(--card);
+            color: var(--p);
         }
 
         .form-group textarea {
@@ -381,10 +329,10 @@
             gap: 8px;
             max-height: 150px;
             overflow-y: auto;
-            border: 1px solid var(--input-border);
+            border: var(--border);
             padding: 10px;
             border-radius: 12px;
-            background: var(--input-bg);
+            background: var(--card);
         }
 
         .platform-checkbox-item {
@@ -392,7 +340,7 @@
             align-items: center;
             gap: 8px;
             font-size: 13px;
-            color: var(--text-main);
+            color: var(--h2);
         }
 
         .popup-actions {
@@ -403,8 +351,8 @@
         }
 
         .btn-cancel {
-            background-color: var(--btn-cancel-bg);
-            color: var(--btn-cancel-text);
+            background-color: red;
+            color: white;
             border: none;
             padding: 10px 18px;
             border-radius: 30px;
@@ -414,7 +362,7 @@
         }
 
         .btn-cancel:hover {
-            background-color: var(--primary-hover);
+            background-color: rgb(178, 1, 1);
             color: white;
         }
 
@@ -432,7 +380,7 @@
 
         .btn-next:hover,
         .btn-submit:hover {
-            background-color: var(--primary-hover);
+            background-color: var(--primary);
         }
 
         /* --- STYLE POUR DISCUSSION / TICKET ACTIF --- */
@@ -444,8 +392,8 @@
         }
 
         .messages-history {
-            background: var(--chat-history-bg);
-            border: 1px solid var(--chat-history-border);
+            background: var(--card);
+            border: var(--border);
             border-radius: 14px;
             padding: 15px;
             max-height: 250px;
@@ -463,23 +411,23 @@
         }
 
         .message-bubble.user {
-            background: var(--bubble-user-bg);
-            color: var(--bubble-user-text);
+            background: var(--primary);
+            color: white;
             align-self: flex-end;
             border-bottom-right-radius: 2px;
         }
 
         .message-bubble.admin {
-            background: var(--bubble-admin-bg);
-            border: 1px solid var(--bubble-admin-border);
-            color: var(--bubble-admin-text);
+            background: var(--primary);
+            border: 1px solid var(--primary-border);
+            color: white;
             align-self: flex-start;
             border-bottom-left-radius: 2px;
         }
 
         .message-meta {
             font-size: 10px;
-            color: var(--text-muted);
+            color: var(--p);
             margin-bottom: 4px;
             display: block;
         }
@@ -532,12 +480,12 @@
         .reply-input {
             flex-grow: 1;
             padding: 10px 14px;
-            border: 1px solid var(--input-border);
+            border: var(--border);
             border-radius: 20px;
             font-size: 13px;
             outline: none;
-            background: var(--input-bg);
-            color: var(--input-text);
+            background: var(--card);
+            color: var(--p);
         }
 
         .reply-input:focus {
@@ -557,14 +505,14 @@
         }
 
         .btn-send-reply:hover {
-            background-color: var(--primary-hover);
+            background-color: var(--primary);
         }
 
         .ticket-closed-notice {
             text-align: center;
             font-size: 13px;
-            color: var(--notice-text);
-            background: var(--notice-bg);
+            color: var(--p);
+            background: var(--card);
             padding: 10px;
             border-radius: 12px;
             margin-top: 10px;
@@ -625,15 +573,18 @@
         let userTicketsCache = [];
         let activeTicketView = null;
 
-        const platformsListRaw = `7Digital,ACRCloud,Alibaba,AliGenie,Amazon Music,Anghami,AGEDI,Akazoo,Apple Music,ITunes,AMI Entertainment,Audible Magic - Fulfillment360,Audible Magic - Rights360,Audiomack,Ambients App,AWA,Boomplay,Beatsource,BMAT,Claro Música,ClickNClear,Deezer,Dubset,DISCO,Google Play,Curve,PEX Attribution Engine,Gaana,Gracenote,FLO,Hungama,IHeart,IMI Mobile,Jaxsta,JioSaavn,Discogs,JOOX,Kanjian,KDigital Media,KKBOX,LINE Music,Mixcloud,Medianet,MoodAgent,MusicToday,MELON,NetEase Cloud Music,Pandora,Peloton,PEX,Play Network,Pretzel Rocks,Qobuz,Qub Musique,Rebelation,Rockbot,Roxi,Resso,Rhapsody,Napster,Rakuten,Shazam,Rakuten Music,Slacker Radio,Snapchat,Spinlet,Soundtrack Your Brand,Sirius XM,Soundtrack By Twitch,Twitch,Spotify,Tencent,Tidal,Styngr,Tesla Music,TouchTunes,Jazzed,MyMelo,Fan Label,Soundhound,Soundmouse,Kuaishou,Supernatural,Grandpad,Traxsource,Triller,TikTok,Trackdrip,United Media Agency (UMA),Yandex,VEVO,YouTube Music,Zvooq,VL Group,EMusic,Beat.no,Clone Digital,Music Reports,Mythical Games,JPay,Broadtime,Keefe Group,ViaPath,Turnkey Corrections,Adaptr,Artie,Oga Dance (MoveWorld),DanceFight,Lickd,Pinterest,Samsung Music,Hyundaicard Music,Melon Kt,Olleh+Genie,Mnet,Soribada,Bugs!,Dalkom,Kakao,Cyworld,Daum,Monkey3,Iguplus,Acer,Artistxite,Audiojungle,B612,China Unicom,Wo Music,Bilibili,Bleep,CCA,CDON,Celcom,Changba,Chunghwa Mobile,Coolvox,CTS Eventim AG,Dance All Day,DiGi,Digitally Imported,Douban Music,Douyin,Dragonfly FM,Echo,ExLibris,FETnet,Findspire,Flipagram,FNAC,Forest Incentives,Friday Music (Omusic),FUHU,Gismart,Global Radio,Hardstyle.com,High Res Audio,Himalayan FM,HMV,Hmv PLAY (Soliton),HTC One,Huawei Music,Huawei Music - Hi Res,Huawei South Africa,Huawei Middle Eeast,Iam+ Dial,IFeng,Jeou Tai,Jinli Music,Kanjian Music,Koala FM,Kobo,Kuyin Ringtone,La Musica,Last FM,Lenovo Music,Lenovo Sound,Lequ Music,Lizhi FM,Love Music (China Telecom),Mach By Mariposa,Maxis,Me2u Music,Media Markt,Medion,Mi Tracks,Migu Music (China Mobile),Mixette,Mixpixie,Mixup Digital,Moi Mir,MOOV,MQA,MusicQubed,MyMusic,Naver,NMusic,Odnoklassniki,Onkyo,Open Live,Overmax,Pledge,Pono,Prodigium,Infogo,Psonar,Pubbles,Pulselocker,QNX CAR,Raku,ROK Mobile,Sainsburys,Saturn,Stellar,TDC,T Star,Qianqian Music,TaiHua,Taiwan Mobile,TDC/TDC Mobile,Technics Tracks,The Overflow,TingTing FM,Triplay,Tunewiki,Tuzhan,U-Mobile,Ucmba,Vibe,VUE,Walkgame,Wasu TV,Weibo Music,Weltbild DE,We Sing,WEYV,Xiaomi Music,Xiaoying,Xiumi,Xiutang,Yiqixiu,FriDay,Alibaba Group,Migu Music,Netease Music,Kugou,Kuwo,QQ Music,Love Music,China Telecom,HUAWEI Hi-Res,24-7 Entertainment,Huawei Global Radio,Orange France,Tigo,Deutsche Telekom Austria And Netherlands,Swisscom,Fastweb,Belgacom,Tango,Ex Libris,Vibo Telecom,Huawei Middle East,HighResAudio,Line Music (JP),TIM Music,Kuack Media,Boomplay Music,Bugs Music,Naver Vibe,Slacker,Sunrise,Rhino,Bucher.de,Lissen,Mobilcom-Debitel,MePlaylist,CCI Distribution,Tonspion,Sonos,TELE2,Vodafone,3.DK,Bose,In8 Mobile,GHH Commerce,QNX CAR™,Music Worx,SberZvuk,Astro,T-Mobile,Spanish Broadcasting System,Turntable.fm,Tradebit,ShopTo,Senzari,RBS,NatWest,Gravity Mobile,DoubleTwist,Clip Interactive,Pure Music,Cyberlink,Huawei Ringtone,VIVO Hi-Res,KTV,Toutiao,Ooopic,Yunting,Yesoul,CIG,Kids+,CoSleep&Heartide,Wondershare,Tingxi,VCG,58pic,Qianku,Daily Yoga,Hidooro,Mangguofm,Kelakela,Jinshan,Gaoding,DOOLUU,Duitang,Dajiang,Bijian,Baotu,Babytree,AiyinsitanFM,Epub360,P.R.O. Agency,Litup,Lrts,Keep,Xiaohongshu,Audio Stock,Trebel,NEC,My Melo,Momople,Genie Music,WeSing,Tencent Video,Sohu Video,Sina Video,MGTV,Xplore Music Stores,PPTV,Youku&Tudou,IQiyi & PPS,RabbitPre,5sing,China Airlines,Jetstar,MOO,Nile Air,Qantas,Stardtb,UC,Viper HIFI,Babubabu,Rainbow Music,Duanku,Fliggy,Haitu,Hema,Huoshan,Viamaker,Whales,Juhuasuan,Ku FM,Kuwo Boom,Kuwo Juxing,Kuwo KTV,Kuwo Tingshu,QQ FM,Qingting,Virgin Australia,Kugou Sing,Kugou KTV,Kugou Ringtone,Kugou Live,Kugouzhibobanlv,Top Music,Meitu,Taobao,Tmall,Weishi,WeChat,Xigua Video,Intime,Intoo,Alipay,AirAsia,AirAsiaX,Air Vanuatu,Beijing Eye,Puxin,SUPERMONKEY,Alibaba Cloud Computing Co. Ltd.`;
+        const platformsListRaw = `7Digital,ACRCloud,Alibaba,AliGenie,Amazon Music,Anghami,AGEDI,Akazoo,Apple Music,ITunes,AMI Entertainment,Audible Magic - Fulfillment360,Audible Magic - Rights360,Audiomack,Ambients App,AWA,Boomplay,Beatsource,BMAT,Claro Música,ClickNClear,Deezer,Dubset,DISCO,Google Play,Curve,PEX Attribution Engine,Gaana,Gracenote,FLO,Hungama,IHeart,IMI Mobile,Jaxsta,JioSaavn,Discogs,JOOX,Kanjian,KDigital Media,KKBOX,LINE Music,Mixcloud,Medianet,MoodAgent,MusicToday,MELON,NetEase Cloud Music,Pandora,Peloton,PEX,Play Network,Pretzel Rocks,Qobuz,Qub Musique,Rebelation,Rockbot,Roxi,Resso,Rhapsody,Napster,Rakuten,Shazam,Rakuten Music,Slacker Radio,Snapchat,Spinlet,Soundtrack Your Brand,Sirius XM,Soundtrack By Twitch,Twitch,Spotify,Tencent,Tidal,Styngr,Tesla Music,TouchTunes,Jazzed,MyMelo,Fan Label,Soundhound,Soundmouse,Kuaishou,Supernatural,Grandpad,Traxsource,Triller,TikTok,Trackdrip,United Media Agency (UMA),Yandex,VEVO,YouTube Music,Zvooq,VL Group,EMusic,Beat.no,Clone Digital,Music Reports,Mythical Games,JPay,Broadtime,Keefe Group,ViaPath,Turnkey Corrections,Adaptr,Artie,Oga Dance (MoveWorld),DanceFight,Lickd,Pinterest,Samsung Music,Hyundaicard Music,Melon Kt,Olleh+Genie,Mnet,Soribada,Bugs!,Dalkom,Kakao,Cyworld,Daum,Monkey3,Iguplus,Acer,Artistxite,Audiojungle,B612,China Unicom,Wo Music,Bilibili,Bleep,CCA,CDON,Celcom,Changba,Chunghwa Mobile,Coolvox,CTS Eventim AG,Dance All Day,DiGi,Digitally Imported,Douban Music,Douyin,Dragonfly FM,Echo,ExLibris,FETnet,Findspire,Flipagram,FNAC,Forest Incentives,Friday Music (Omusic),FUHU,Gismart,Global Radio,Hardstyle.com,High Res Audio,Himalayan FM,HMV,Hmv PLAY (Soliton),HTC One,Huawei Music,Huawei Music - Hi Res,Huawei South Africa,Huawei Middle Eeast,Iam+ Dial,IFeng,Jeou Tai,Jinli Music,Kanjian Music,Koala FM,Kobo,Kuyin Ringtone,La Musica,Last FM,Lenovo Music,Lenovo Sound,Lequ Music,Lizhi FM,Love Music (China Telecom),Mach By Mariposa,Maxis,Me2u Music,Media Markt,Medion,Mi Tracks,Migu Music (China Mobile),Mixette,Mixpixie,Mixup Digital,Moi Mir,MOOV,MQA,MusicQubed,MyMusic,Naver,NMusic,Odnoklassniki,Onkyo,Open Live,Overmax,Pledge,Pono,Prodigium,Infogo,Psonar,Pubbles,Pulselocker,QNX CAR,Raku,ROK Mobile,Sainsburys,Saturn,Stellar,TDC,T Star,Qianqian Music,TaiHua,Taiwan Mobile,TDC/TDC Mobile,Technics Tracks,The Overflow,TingTing FM,Triplay,Tunewiki,Tuzhan,U-Mobile,Ucmba,Vibe,VUE,Walkgame,Wasu TV,Weibo Music,Weltbild DE,We Sing,WEYV,Xiaomi Music,Xiaoying,Xiumi,Xiutang,Yiqixiu,FriDay,Alibaba Group,Migu Music,Netease Music,Kugou,Kuwo,QQ Music,Love Music,China Telecom,HUAWEI Hi-Res,24-7 Entertainment,Huawei Global Radio,Orange France,Tigo,Deutsche Telekom Austria And Netherlands,Swisscom,Fastweb,Belgacom,Tango,Ex Libris,Vibo Telecom,Huawei Middle East,HighResAudio,Line Music (JP),TIM Music,Kuack Media,Boomplay Music,Bugs Music,Naver Vibe,Slacker,Sunrise,Rhino,Bucher.de,Lissen,Mobilcom-Debitel,MePlaylist,CCI Distribution,Tonspion,Sonos,TELE2,Vodafone,3.DK,Bose,In8 Mobile,GHH Commerce,QNX CAR™,Music Worx,SberZvuk,Astro,T-Mobile,Spanish Broadcasting System,Turntable.fm,Tradebit,ShopTo,Senzari,RBS,NatWest,Gravity Mobile,DoubleTwist,Clip Interactive,Pure Music,Cyberlink,Huawei Ringtone,VIVO Hi-Res,KTV,Toutiao,Ooopic,Yunting,Yesoul,CIG,Kids+,CoSleep&Heartide,Wondershare,Tingxi,VCG,58pic,Qianku,Daily Yoga,Hidooro,Mangguofm,Kelakela,Jinshan,Gaoding,DOOLUU,Duitang,Dajiang,Bijian,Baotu,Babytree,AiyinsitanFM,Epub360,P.R.O. Agency,Litup,Lrts,Keep,Xiaohongshu,Audio Stock,Trebel,NEC,My Melo,Momople,Genie Music,WeSing,Tencent Video,Sohu Video,Sina Video,MGTV,Xplore Music Stores,PPTV,Youku&Tudou,IQiyi & PPS,RabbitPre,5sing,China Airlines,Jetstar,MOO,Nile Air,Qantas,Stardtb,UC,Viper HIFI,Babubabu,Rainbow Music,Duanku,Fliggy,Hema,Huoshan,Viamaker,Whales,Juhuasuan,Ku FM,Kuwo Boom,Kuwo Juxing,Kuwo KTV,Kuwo Tingshu,QQ FM,Qingting,Virgin Australia,Kugou Sing,Kugou KTV,Kugou Ringtone,Kugou Live,Kugouzhibobanlv,Top Music,Meitu,Taobao,Tmall,Weishi,WeChat,Xigua Video,Intime,Intoo,Alipay,AirAsia,AirAsiaX,Air Vanuatu,Beijing Eye,Puxin,SUPERMONKEY,Alibaba Cloud Computing Co. Ltd.`;
         availablePlatforms = platformsListRaw.split(',').map(p => p.trim()).filter(Boolean);
+
+        // Icônes SVG style Streamline Flex Solid (formes pleines, coins arrondis, découpes en négatif)
+        const docIcon = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 2a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V8.414a3 3 0 0 0-.879-2.121l-3.414-3.414A3 3 0 0 0 14.586 2H6zm2 8a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1zm0 4a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1zm0 4a1 1 0 0 1 1-1h3a1 1 0 1 1 0 2H9a1 1 0 0 1-1-1z"/></svg>`;
 
         const sectionsConfig = [
             {
                 id: "facturation",
                 title: "Facturation et abonnements",
                 desc: "Questions sur tes paiements, abonnements Stripe ou factures.",
-                icon: "💳",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M2 8.5A3.5 3.5 0 0 1 5.5 5h13A3.5 3.5 0 0 1 22 8.5v7a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 15.5v-7zM4.5 9a.5.5 0 0 0-.5.5v1a.5.5 0 0 0 .5.5h15a.5.5 0 0 0 .5-.5v-1a.5.5 0 0 0-.5-.5h-15zM7 14a1 1 0 1 0 0 2h3a1 1 0 1 0 0-2H7z"/></svg>`,
                 articles: [
                     { title: "Gérer ma facturation", url: "https://support.mm-cp.uk/facturation/gerer-ma-facturation" },
                     { title: "Comprendre les abonnements", url: "https://support.mm-cp.uk/facturation/comprendre-les-abonnements" }
@@ -651,7 +602,7 @@
                 id: "versement",
                 title: "Problèmes de versement",
                 desc: "Difficultés relatives au paiement de tes royalties.",
-                icon: "💸",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M5 5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H5zm7 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zm-6.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm13 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>`,
                 articles: [{ title: "Guide des versements", url: "https://support.mm-cp.uk/mes-revenus/gerer-mes-versements" }],
                 steps: [
                     {
@@ -666,7 +617,7 @@
                 id: "soundcloud",
                 title: "Fusion de comptes SoundCloud",
                 desc: "Demande de liaison ou de fusion de profils SoundCloud.",
-                icon: "☁️",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 18.5a4.5 4.5 0 0 1-.82-8.926A6.5 6.5 0 0 1 18.2 10.6a3.998 3.998 0 0 1-.7 7.9h-11z"/></svg>`,
                 articles: [{ title: "Aide SoundCloud", url: "https://help.soundcloud.com/hc/fr" }],
                 steps: [
                     {
@@ -682,7 +633,7 @@
                 id: "youtube-officielle",
                 title: "Demandes de chaîne d'artiste officielle YouTube",
                 desc: "Obtention du badge de note musicale sur YouTube.",
-                icon: "▶️",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 4a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4V8a4 4 0 0 0-4-4H6zm4.2 5.2a1 1 0 0 1 1.5-.86l4.6 2.8a1 1 0 0 1 0 1.72l-4.6 2.8a1 1 0 0 1-1.5-.86V9.2z"/></svg>`,
                 articles: [{ title: "Chaîne officielle YouTube (OAC)", url: "https://support.mm-cp.uk/profil-d-artiste-sur-les-plateformes/youtube-oac" }],
                 steps: [
                     {
@@ -698,7 +649,7 @@
                 id: "youtube-reassociation",
                 title: "Réassociation YouTube",
                 desc: "Lier ou replacer ton catalogue sur une autre chaîne YouTube.",
-                icon: "🔄",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4a8 8 0 0 1 6.76 3.72l1.02-1.02A1 1 0 0 1 21.5 7.4v4.1a1 1 0 0 1-1 1h-4.1a1 1 0 0 1-.7-1.7l1.33-1.33A5.5 5.5 0 0 0 6.8 10.2a1.25 1.25 0 1 1-2.36-.84A8 8 0 0 1 12 4zm7.56 9.64a1.25 1.25 0 0 1 .84 1.55A8 8 0 0 1 5.24 16.28l-1.02 1.02A1 1 0 0 1 2.5 16.6v-4.1a1 1 0 0 1 1-1h4.1a1 1 0 0 1 .7 1.7l-1.33 1.33A5.5 5.5 0 0 0 17.2 13.8a1.25 1.25 0 0 1 1.56-.16z"/></svg>`,
                 articles: [{ title: "Réassocier son catalogue YT", url: "https://support.mm-cp.uk/profil-d-artiste-sur-les-plateformes/youtube-oac" }],
                 steps: [
                     {
@@ -715,7 +666,7 @@
                 id: "renvoi",
                 title: "Renvoi de contenu",
                 desc: "Demander le renvoi d'une sortie sur les plateformes.",
-                icon: "🚀",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M20.66 3.34a1.5 1.5 0 0 0-1.56-.36L4.2 8.2a1.5 1.5 0 0 0-.1 2.8l5.62 2.4 2.4 5.62a1.5 1.5 0 0 0 2.8-.1l5.22-14.9a1.5 1.5 0 0 0-.48-1.68z"/></svg>`,
                 articles: [{ title: "Redistribution de contenu", url: "https://support.mm-cp.uk/distribution/redistribution-de-contenu" }],
                 steps: [
                     {
@@ -731,7 +682,7 @@
                 id: "technique",
                 title: "Problèmes techniques",
                 desc: "Bugs rencontrés sur le portail ou sur la distribution.",
-                icon: "🛠️",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.15-3.15a5.5 5.5 0 0 1-7.05 7.05l-6.6 6.6a2.12 2.12 0 1 1-3-3l6.6-6.6a5.5 5.5 0 0 1 7.05-7.05L14.7 6.3z"/></svg>`,
                 articles: [{ title: "Résolution des bugs", url: "https://support.mm-cp.uk/bugs-et-incidents/probleme-technique" }],
                 steps: [
                     {
@@ -747,7 +698,7 @@
                 id: "tiktok",
                 title: "Association manuelle de son sur TikTok",
                 desc: "Lier ta musique à la bibliothèque officielle TikTok.",
-                icon: "🎵",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.5 3.25a1.25 1.25 0 0 0-1.56-.21l-8 2.2A1.25 1.25 0 0 0 9 6.45v8.12a3.5 3.5 0 1 0 2.5 3.35V9.1l6-1.65v5.12a3.5 3.5 0 1 0 2.5 3.35V4.45a1.25 1.25 0 0 0-.5-1.2z"/></svg>`,
                 articles: [{ title: "TikTok Music Publishing", url: "https://support.mm-cp.uk/mes-revenus/tiktok-manual-sound-match" }],
                 steps: [
                     {
@@ -764,7 +715,7 @@
                 id: "instagram-facebook",
                 title: "Association de titres sur Instagram et Facebook",
                 desc: "Gérer l'apparition des musiques dans les stories/reels.",
-                icon: "📸",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8.5 4a2.5 2.5 0 0 0-2.1 1.15L5.5 6.5H4a2.5 2.5 0 0 0-2.5 2.5v8.5A2.5 2.5 0 0 0 4 20h16a2.5 2.5 0 0 0 2.5-2.5V9A2.5 2.5 0 0 0 20 6.5h-1.5l-.9-1.35A2.5 2.5 0 0 0 15.5 4h-7zm3.5 5.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5z"/></svg>`,
                 articles: [{ title: "Meta Music Association", url: "https://support.mm-cp.uk/mes-revenus/association-de-titres-sur-instagram-et-facebook" }],
                 steps: [
                     {
@@ -781,7 +732,7 @@
                 id: "contenu",
                 title: "Association de contenu",
                 desc: "Problèmes d'attribution de release ou Content ID.",
-                icon: "🗂️",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.5 5A2.5 2.5 0 0 0 2 7.5v9A2.5 2.5 0 0 0 4.5 19h15a2.5 2.5 0 0 0 2.5-2.5v-7A2.5 2.5 0 0 0 19.5 7H11.5L9.9 5.4A2 2 0 0 0 8.5 5h-4z"/></svg>`,
                 articles: [{ title: "Gestion Content ID", url: "https://support.mm-cp.uk/mes-revenus/gestion-content-id" }],
                 steps: [
                     {
@@ -807,7 +758,7 @@
                 id: "redevances",
                 title: "Redevances",
                 desc: "Questions sur les rapports de ventes et calculs de gains.",
-                icon: "📊",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 13a2 2 0 0 1 2-2h1.5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5zm6.5-7a2 2 0 0 1 2-2H14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-1.5a2 2 0 0 1-2-2V6zm6.5 4a2 2 0 0 1 2-2h1.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H19a2 2 0 0 1-2-2v-8z"/></svg>`,
                 articles: [{ title: "Rapports de redevances", url: "https://support.mm-cp.uk/mes-revenus/rapport-des-redevances" }],
                 steps: [
                     {
@@ -823,7 +774,7 @@
                 id: "preuves",
                 title: "Preuves requises",
                 desc: "Fournir des documents ou licences demandés par la modération.",
-                icon: "🛡️",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12.68 2.26a1.5 1.5 0 0 0-1.36 0l-6.5 3.1A1.5 1.5 0 0 0 4 6.72V12c0 4.86 3.23 8.9 7.5 10a1.5 1.5 0 0 0 1 0C16.77 20.9 20 16.86 20 12V6.72a1.5 1.5 0 0 0-.82-1.36l-6.5-3.1zm2.53 8.45a1 1 0 0 0-1.42-1.42L11 12.09l-1.29-1.3a1 1 0 0 0-1.42 1.42l2 2a1 1 0 0 0 1.42 0l3.5-3.5z"/></svg>`,
                 articles: [{ title: "Licences et Validations", url: "https://support.mm-cp.uk/distribution/preuves-requises" }],
                 steps: [
                     {
@@ -839,7 +790,7 @@
                 id: "copyright",
                 title: "Violation du droit d'auteur",
                 desc: "Signaler un litige ou un problème de claim copyright.",
-                icon: "⚠️",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 4.02a2 2 0 0 1 3.46 0l7.4 12.82A2 2 0 0 1 19.4 19.8H4.6a2 2 0 0 1-1.73-2.96l7.4-12.82zM12 8.5a1 1 0 0 1 1 1v3.25a1 1 0 1 1-2 0V9.5a1 1 0 0 1 1-1zm0 7a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg>`,
                 articles: [{ title: "Politique Copyright", url: "https://support.mm-cp.uk/distribution/violation-du-droit-d-auteur" }],
                 steps: [
                     {
@@ -855,7 +806,7 @@
                 id: "apple-music",
                 title: "Majuscules dans les titres sur Apple Music",
                 desc: "Demande de correction de casse (majuscules/minuscules).",
-                icon: "🍏",
+                icon: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg>`,
                 articles: [{ title: "Guide de style Apple Music", url: "https://support.mm-cp.uk/distribution/majuscules-dans-les-titres-sur-apple-music" }],
                 steps: [
                     {
@@ -1059,7 +1010,7 @@
                 let articlesHtml = "";
                 if (sec.articles && sec.articles.length > 0) {
                     articlesHtml = `<div class="article-links">` +
-                        sec.articles.map(art => `<a href="${art.url}" target="_blank">📄 ${art.title}</a>`).join("") +
+                        sec.articles.map(art => `<a href="${art.url}" target="_blank">${docIcon}<span>${art.title}</span></a>`).join("") +
                         `</div>`;
                 }
 

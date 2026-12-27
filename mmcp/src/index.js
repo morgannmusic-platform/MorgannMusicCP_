@@ -7159,6 +7159,20 @@ async function createMessage(env, request, ctx) {
 
     if (!message) return corsJson({ error: "Message vide" }, 400);
 
+    // Vérification Turnstile (active dès que le secret est configuré)
+    if (env.TURNSTILE_SECRET_KEY) {
+      const form = new FormData();
+      form.append("secret", env.TURNSTILE_SECRET_KEY);
+      form.append("response", String(data.turnstileToken || ""));
+      form.append("remoteip", request.headers.get("CF-Connecting-IP") || "");
+      const check = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        body: form
+      });
+      const outcome = await check.json();
+      if (!outcome.success) return corsJson({ error: "Vérification anti-robot échouée" }, 403);
+    }
+
     const now = new Date().toISOString();
     const res = await env.DB.prepare(`
       INSERT INTO messages (name, email, subject, message, created_at)

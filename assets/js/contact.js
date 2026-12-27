@@ -12,6 +12,14 @@ if (contactForm) {
 
         if (!email || !message) return;
 
+        // Jeton ajouté par le widget Turnstile dans le formulaire
+        const turnstileToken = new FormData(contactForm).get("cf-turnstile-response");
+        if (!turnstileToken) {
+            formStatus.style.color = "#f87171";
+            formStatus.textContent = "Veuillez valider la vérification anti-robot.";
+            return;
+        }
+
         submitBtn.disabled = true;
         submitBtn.textContent = "Envoi en cours...";
         formStatus.style.color = "var(--text-secondary, #64748b)";
@@ -20,7 +28,8 @@ if (contactForm) {
         try {
             await api.post("/api/messages", {
                 email: email,
-                message: message
+                message: message,
+                turnstileToken: turnstileToken
             });
 
             formStatus.style.color = "#4ade80";
@@ -31,6 +40,8 @@ if (contactForm) {
             formStatus.style.color = "#f87171";
             formStatus.textContent = "Une erreur est survenue. Veuillez réessayer.";
         } finally {
+            // Un jeton ne sert qu'une fois : on en demande un nouveau
+            window.turnstile?.reset();
             submitBtn.disabled = false;
             submitBtn.textContent = "Envoyer le message";
         }

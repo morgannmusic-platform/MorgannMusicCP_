@@ -8,8 +8,9 @@
 const SELECTEUR = ".navbar-inner, .responsive-nav, .nav-dropdown, .more-menu, .navbar, .popup-content";
 const REGLAGES = {
     // force = déformation, biseau = largeur de la lentille, flou = lisibilité
-    barre: { force: 60, biseau: 34, flou: 5 },
-    accueil: { force: 55, biseau: 30, flou: 7 },
+    // intensite ≤ courbe : l'image ne se replie jamais (pas de rayures)
+    barre: { force: 60, biseau: 34, flou: 2, intensite: 1.25, courbe: 1.5 },
+    accueil: { force: 55, biseau: 30, flou: 2 },
     // Même givre et réfraction que la navbar
     menu: { force: 60, biseau: 34, flou: 5 },
 };
@@ -17,7 +18,7 @@ const REGLAGES = {
 // Déformation : 1 = discrète, 1.6 = marquée, au-delà de 2 les petites rayures reviennent
 const INTENSITE = 1.6;
 // Reflets de couleur au bas des barres
-const BARRES = ".navbar-inner, .responsive-nav, .navbar:not(.login-page .navbar)";
+const BARRES = ".navbar-inner, .responsive-nav";
 const HAUTEUR_REFLET = 10;
 
 const NS = "http://www.w3.org/2000/svg";
@@ -65,6 +66,11 @@ html .navbar-inner, html .responsive-nav, html .nav-dropdown, html .more-menu, h
     backdrop-filter: var(--lg-filtre, blur(16px) saturate(130%)) !important;
 }
 html .nav-dropdown, html .more-menu { background: var(--lg-teinte-menu) !important; }
+/* Barre du portail moins floue (Safari / Firefox compris) */
+html .navbar-inner {
+    -webkit-backdrop-filter: blur(9px) saturate(130%);
+    backdrop-filter: var(--lg-filtre, blur(9px) saturate(130%)) !important;
+}
 html .nav-dropdown.morph, html .morph-libre {
     -webkit-backdrop-filter: blur(3px) saturate(130%);
     backdrop-filter: var(--lg-filtre, blur(3px) saturate(130%)) !important;
@@ -111,7 +117,7 @@ html .dropdown-btn-logout:not(:hover) { color: #c2185b !important; text-shadow: 
 }`;
 
 // ---------- Carte de déplacement (lentille aux coins arrondis) ----------
-function creerCarte(w, h, rayon, biseau) {
+function creerCarte(w, h, rayon, biseau, courbe = 2) {
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
@@ -139,7 +145,7 @@ function creerCarte(w, h, rayon, biseau) {
 
             // Fort au bord, nul au centre
             const t = Math.max(0, Math.min(1, 1 - dist / biseau));
-            const m = Math.pow(t, 2);
+            const m = Math.pow(t, courbe);
 
             const i = (y * w + x) * 4;
             img.data[i] = 128 - Math.sign(px) * nx * m * 127;
@@ -182,7 +188,7 @@ async function dessiner(el, forceRedessin = false, tailleCible = null) {
 
     const biseau = Math.min(r.biseau, Math.min(w, h) * 0.48);
     // Au-delà de la largeur du biseau, l'image se replie sur elle-même (petites rayures)
-    const force = Math.min(r.force, biseau * INTENSITE);
+    const force = Math.min(r.force, biseau * (r.intensite ?? INTENSITE));
 
     let svg = document.getElementById("mm-liquid-svg");
     if (!svg) {
@@ -191,7 +197,7 @@ async function dessiner(el, forceRedessin = false, tailleCible = null) {
     }
 
     // La carte est chargée AVANT de remplacer l'ancien filtre (sinon : flash)
-    const carte = creerCarte(w, h, rayon, biseau);
+    const carte = creerCarte(w, h, rayon, biseau, r.courbe);
     const id = `mm-liquid-${++compteur}`;
     el.dataset.lg = id;
     const image = new Image();

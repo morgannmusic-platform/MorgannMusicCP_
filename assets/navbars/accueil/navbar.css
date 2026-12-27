@@ -1,8 +1,12 @@
 :root {
     --bg-nb: rgb(252, 143, 176);
-    --bg-nb-tl: rgba(252, 143, 176, 0.474);
+    --bg-nb-tl: rgba(252, 143, 176, 0.333);
+    --bg-nb-tl2: rgba(252, 143, 176, 0.825);
+
 
     --text-nb: #eaffc6;
+
+
 }
 
 @media (prefers-color-scheme: dark) {
@@ -12,6 +16,27 @@
 
         --text-nb: rgb(252, 143, 176);
     }
+
+
+}
+
+html .navbar[data-lg]:not(.login-page .navbar) {
+    background:
+        linear-gradient(180deg, var(--bg-nb), var(--bg-nb-tl))
+}
+
+/* Liquid Glass : uniquement le fond, sans reflet ni ombre */
+html .navbar[data-lg] {
+    -webkit-backdrop-filter: blur(6px) saturate(130%);
+    backdrop-filter: var(--lg-filtre, blur(6px) saturate(130%)) !important;
+}
+
+html #profile-menu.popup-content,
+html #mobile-menu.popup-content {
+    background: linear-gradient(180deg, var(--bg-nb), var(--bg-nb-tl2)) !important;
+    box-shadow: none !important;
+    box-shadow: 0 4px 20px #d87c988f;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .navbar {
@@ -21,8 +46,6 @@
     width: 100%;
     height: 60px;
     background: linear-gradient(180deg, var(--bg-nb), var(--bg-nb-tl));
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -71,19 +94,14 @@
     gap: 30px;
 }
 
-
-
 @media (max-width: 768px) {
     #desktop-nav-links {
         display: none;
     }
 }
 
-/* Supprime ou commente .nav-links a:hover */
-
 .nav-item {
     display: inline-block;
-    /* Requis pour que transform fonctionne */
     font-size: 13px;
     text-decoration: none;
     color: var(--text-nb);
@@ -169,18 +187,26 @@
     opacity: 0.86;
 }
 
-.profile-wrap {
-    position: relative;
-}
 
 .mobile-menu .profile-wrap {
     width: 100%;
     margin-bottom: 10px;
 }
 
+.profile-wrap {
+    position: relative;
+}
+
+.nav-auth .profile-wrap {
+    display: flex;
+    align-items: center;
+}
+
 .profile-button {
-    width: 34px;
-    height: 34px;
+    width: 35px;
+    height: 35px;
+    flex-shrink: 0;
+    box-sizing: border-box;
     border: 1px solid var(--text-nb);
     border-radius: 999px;
     overflow: hidden;
@@ -196,19 +222,17 @@
     display: block;
 }
 
+/* Laisse liquid-glass.js gérer le fond et le backdrop-filter du menu profil */
 .profile-menu {
     position: absolute;
     top: calc(100% + 9px);
     right: 0;
     min-width: 220px;
-    background: var(--bg-nb);
     border: 1px solid rgba(255, 255, 255, 0.22);
     border-radius: 16px;
     padding: 0.45rem;
     display: none;
     flex-direction: column;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     z-index: 2000;
 }
 
@@ -260,6 +284,8 @@
         padding: 0.4rem 0.75rem;
         font-size: 11px;
     }
+
+
 }
 
 .menu-toggle {
@@ -325,6 +351,7 @@
     opacity: 0;
 }
 
+/* Laisse liquid-glass.js gérer le fond et le backdrop-filter du tiroir mobile */
 .mobile-menu {
     position: absolute;
     top: 0;
@@ -332,7 +359,6 @@
     width: 75%;
     max-width: 320px;
     height: 100%;
-    background-color: var(--bg-nb);
     display: flex;
     flex-direction: column;
     padding: 60px 20px 20px;
@@ -386,4 +412,6 @@
         margin-left: auto;
         margin-right: 5px;
     }
+
+
 }
