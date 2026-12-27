@@ -8,10 +8,12 @@ html .morph-libre {
 }
 html .morph-libre.morph-actif { opacity: 1; visibility: visible; pointer-events: auto; }
 /* Le défilement est à l'intérieur : la copie du bouton ne bouge donc jamais */
-.morph-defile { position: absolute; inset: 0; overflow: hidden; overscroll-behavior: none; border-radius: inherit; }
-.morph-defile::-webkit-scrollbar { width: 5px; }
-.morph-defile::-webkit-scrollbar-thumb { background: rgba(128,128,128,.35); border-radius: 999px; }
-.morph-defile::-webkit-scrollbar-track { background: transparent; margin: 14px 0; }
+.morph-defile { position: absolute; inset: 0; overflow: hidden; overscroll-behavior: none; border-radius: inherit; scrollbar-width: none; }
+/* Scrollbar native masquée : le défilement reste possible mais ne décale jamais le contenu */
+.morph-defile::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* Curseur surcalque : discret, par-dessus les liens (qui restent visibles en dessous) */
+.morph-piste { position: absolute; top: 6px; bottom: 6px; right: 4px; width: 4px; pointer-events: none; opacity: 0; }
+.morph-piste-thumb { position: absolute; left: 0; right: 0; top: 0; border-radius: 999px; background: rgba(128,128,128,.35); }
 .morph-dedans { position: relative; top: 0; box-sizing: border-box; display: flex; flex-direction: column; }
 .morph-bouton { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .morph-bouton > * { flex: none; margin: 0 !important; }
@@ -40,7 +42,13 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     const defile = document.createElement("div");
     defile.className = "morph-defile";
     defile.append(dedans);
-    menu.append(defile, copie);
+    // Curseur de défilement surcalque (le natif est masqué : aucun décalage du contenu)
+    const piste = document.createElement("div");
+    piste.className = "morph-piste";
+    const curseur = document.createElement("div");
+    curseur.className = "morph-piste-thumb";
+    piste.append(curseur);
+    menu.append(defile, copie, piste);
     menu.classList.add("morph-libre");
     // Directement dans <body> : aucun parent ne peut fausser la position "fixed"
     // Un formulaire reste à sa place pour garder ses styles CSS
@@ -57,6 +65,7 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     const ecoute = new AbortController();
     const options = { signal: ecoute.signal };
     let ouvert = false, image = null, avant = 0, depart;
+    let peutDefiler = false;
 
     const borne = v => Math.max(0, Math.min(1, v));
 
@@ -75,9 +84,11 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         copie.style.opacity = borne(1 - p * 2.5);
         copie.style.filter = `blur(${p * 8}px)`;
         const t = borne((p - 0.3) / 0.7);
+        // Pas de blur animé sur le contenu (coûteux à chaque frame) : fondu + échelle suffisent
         dedans.style.opacity = t;
-        dedans.style.filter = t < 1 ? `blur(${(1 - t) * 8}px)` : "none";
         dedans.style.transform = `translateY(${-etire}px) scale(${0.8 + 0.2 * t})`;
+        // Le curseur se forme avec le menu (même fondu que le contenu)
+        piste.style.opacity = peutDefiler ? t : 0;
     }
 
     let relais = null; // fondu entre le menu refermé et le vrai bouton
@@ -110,7 +121,9 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         for (const a of Object.values(s)) { a.x = a.c; a.v = 0; }
         dessiner();
         const limiteH = ouvert ? Math.min(hauteurMax, window.innerHeight - 16) : s.h.x;
-        defile.style.overflowY = ouvert && dedans.offsetHeight > limiteH + 1 ? "auto" : "hidden";
+        peutDefiler = ouvert && dedans.offsetHeight > limiteH + 1;
+        defile.style.overflowY = peutDefiler ? "auto" : "hidden";
+        majCurseur();
         menu.classList.remove("morph-bouge", "morph-pret-retrait");
         if (ouvert) {
             menu.dispatchEvent(new CustomEvent("lg:redessiner", { bubbles: true }));
@@ -213,6 +226,12 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         const l = Math.min(largeur(), window.innerWidth - 16);
         dedans.style.width = `${l}px`;
         dedans.style.left = "0";
+        // Synchronise la hauteur connue du ResizeObserver : évite de relancer
+        // l'animation au premier redimensionnement qui suit l'ouverture
+        derniereHauteur = Math.min(dedans.offsetHeight, Math.min(hauteurMax, window.innerHeight - 16));
+        // Géométrie seule (indépendante de l'état) : le curseur fond avec le menu, à l'ouverture comme à la fermeture
+        peutDefiler = dedans.offsetHeight > Math.min(hauteurMax, window.innerHeight - 16) + 1;
+        majCurseur();
         viser();
         menu.classList.add("morph-actif");
         if (!tiroir) btn.classList.add("morph-source");
@@ -318,6 +337,20 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
     }, { passive: false, signal: ecoute.signal });
     defile.addEventListener("touchend", relacher, options);
     defile.addEventListener("touchcancel", relacher, options);
+
+    /* ---------- Curseur de défilement surcalque ---------- */
+    function majCurseur() {
+        if (!peutDefiler) return;
+        const vue = defile.clientHeight;
+        const total = defile.scrollHeight;
+        const pisteH = piste.clientHeight;
+        if (vue <= 0 || pisteH <= 0 || total <= vue) return;
+        const h = Math.min(pisteH, Math.max(20, pisteH * (vue / total)));
+        const top = (defile.scrollTop / (total - vue)) * (pisteH - h);
+        curseur.style.height = `${h}px`;
+        curseur.style.transform = `translateY(${top}px)`;
+    }
+    defile.addEventListener("scroll", majCurseur, { passive: true, signal: ecoute.signal });
 
     /* ---------- Rester appuyé puis glisser vers un lien ---------- */
     let geste = null, ignorerClic = false, timerIgnorer = null;
@@ -434,6 +467,8 @@ export function transformer(btn, menu, { largeur, placer, style = {}, rayon = 28
         const nouvelleH = Math.min(dedans.offsetHeight, Math.min(hauteurMax, window.innerHeight - 16));
         if (Math.abs(nouvelleH - derniereHauteur) < 8) return;
         derniereHauteur = nouvelleH;
+        peutDefiler = dedans.offsetHeight > Math.min(hauteurMax, window.innerHeight - 16) + 1;
+        majCurseur();
         viser();
         lancer();
     });

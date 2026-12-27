@@ -1597,14 +1597,6 @@ async function renderAvisPage(request, env) {
     return originResponse;
   }
 
-  const seen = new Set();
-  reviews = reviews.filter(r => {
-    const key = String(r.artist_name).trim().toLowerCase();
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-
   const count = reviews.length;
   const average = count
     ? reviews.reduce((sum, r) => sum + Math.min(5, Math.max(0, Number(r.rating) || 0)), 0) / count
@@ -1811,7 +1803,10 @@ const DB_SCHEMA = {
     }
   },
   reviews: {
-    cols: { user_uid: T, artist_name: T, rating: I0, comment: T, created_at: T, updated_at: T }
+    cols: { user_uid: T, artist_name: T, rating: I0, comment: T, category: T, title: T, request_id: I, artist_id: I, created_at: T, updated_at: T }
+  },
+  review_requests: {
+    cols: { user_uid: T, category: T, status: T, created_at: T, done_at: T }
   },
   app_versions: {
     cols: { version: T, title: T, description: T, type: T, created_at: T }
@@ -2167,6 +2162,18 @@ const worker = {
             redirectUri: env.YOUTUBE_REDIRECT_URI || "https://api.worker.mm-cp.uk/auth/youtube/callback"
           });
         }
+        if (path === "/api/config/auth") {
+          const isEnabled = (val) => val !== "0" && String(val || "").toLowerCase() !== "false";
+          return corsJson({
+            authDomain: env.FIREBASE_AUTH_DOMAIN || "auth.mm-cp.uk",
+            providers: {
+              google: isEnabled(env.AUTH_PROVIDER_GOOGLE),
+              microsoft: isEnabled(env.AUTH_PROVIDER_MICROSOFT),
+              github: isEnabled(env.AUTH_PROVIDER_GITHUB),
+              facebook: isEnabled(env.AUTH_PROVIDER_FACEBOOK)
+            }
+          });
+        }
         if (path.match(/^\/api\/artists\/(.+)$/)) {
           const param = decodeURIComponent(path.split("/").pop());
           const artist = await env.DB.prepare(
@@ -2375,6 +2382,11 @@ const worker = {
           if (method === "DELETE") return await deleteStorageItem(env, itemId);
         }
 
+        if (path === "/api/admin/review-requests") {
+          if (method === "GET") return await listReviewRequests(env);
+          if (method === "POST") return await createReviewRequests(env, request, ctx);
+        }
+
         // ROUTES ADMIN MESSAGES DIRECTS
         if (path === "/api/admin/direct-messages") {
           if (method === "GET") return await getAdminDirectMessages(env);
@@ -2477,6 +2489,11 @@ const worker = {
       if (ticketUpdateMatch) {
         const ticketId = ticketUpdateMatch[1];
         if (method === "PUT" || method === "PATCH") return await updateTicketStatus(env, ticketId, request, ctx, userId, isAdminUser);
+      }
+
+      if (method === "GET" && path === "/api/review-requests") {
+        if (!userId) return corsJson({ error: "Connexion requise" }, 401);
+        return await listReviewRequests(env, userId);
       }
 
       if (method === "POST" && path === "/api/reviews") {
@@ -2671,6 +2688,19 @@ const worker = {
 
       if (method === "GET" && path === "/api/me") {
         return await getMe(env, userId);
+      }
+
+      if (path === "/api/me") {
+        const totpEnabled = Boolean(user.totpEnabled || user.totp_enabled);
+        const totpVerified = Boolean(authContext?.totpVerified);
+        const totpRequired = totpEnabled && !totpVerified;
+
+        return corsJson({
+          user,
+          totpEnabled,
+          totpVerified,
+          totpRequired
+        });
       }
 
       const userDocumentsMatch = path.match(/^\/api\/users\/([^/]+)\/documents(\/([^/]+))?$/);
@@ -4191,7 +4221,9 @@ async function sendNotification(env, ctx, uid, title, message, type = "info", li
       };
 
       const emailPromise = sendBrevoEmail(env, emailPayload);
-      if (!scheduleBackgroundTask(ctx, emailPromise)) {
+      if (options.onMail) {
+        options.onMail(await emailPromise);
+      } else if (!scheduleBackgroundTask(ctx, emailPromise)) {
         await emailPromise;
       }
     }
@@ -6510,32 +6542,58 @@ async function recordUserPlay(env, uid, request) {
   }
 }
 
+const REVIEW_CATEGORIES = ['Support', 'Distribution', 'Paiements & royalties', 'Portail artiste', 'Smartlinks', 'Litual AI', 'Accompagnement label', 'Communication', 'Promotion', 'Outils & Drive', 'Green & BlackList', 'Abonnement & tarifs', 'Avis général'];
+
+async function createReviewRequests(env, request, ctx) {
+  const { userUid, category } = await readRequestJson(request);
+  if (!userUid || !REVIEW_CATEGORIES.includes(category)) return corsJson({ error: "Destinataire ou catégorie invalide" }, 400);
+  const uids = userUid === "all"
+    ? ((await env.DB.prepare("SELECT uid FROM users").all()).results || []).map(u => u.uid)
+    : [userUid];
+  let sent = 0, mails = 0;
+  for (const uid of uids) {
+    const pending = await env.DB.prepare("SELECT id FROM review_requests WHERE user_uid = ? AND category = ? AND status = 'demandé'").bind(uid, category).first();
+    // Demande déjà en attente : on renvoie la notif et le mail en rappel, sans doublon en base.
+    const res = pending ? null : await env.DB.prepare("INSERT INTO review_requests (user_uid, category, status, created_at) VALUES (?, ?, 'demandé', ?)")
+      .bind(uid, category, new Date().toISOString()).run();
+    await sendNotification(env, ctx, uid, `Votre avis : ${category}`,
+      "Donnez-nous votre avis sincère. Il n'est pas là pour nous faire plaisir.",
+      "review_request", `/portail/avis.html?request=${pending ? pending.id : res.meta.last_row_id}`,
+      { onMail: ok => { if (ok) mails++; } });
+    sent++;
+  }
+  return corsJson({ success: true, sent, mails });
+}
+
+async function listReviewRequests(env, uid = null) {
+  const sql = `SELECT q.id, q.category, q.status, q.created_at, q.done_at, u.email, r.title, r.rating, r.comment, r.artist_name
+    FROM review_requests q LEFT JOIN users u ON u.uid = q.user_uid LEFT JOIN reviews r ON r.request_id = q.id
+    ${uid ? "WHERE q.user_uid = ?" : ""} ORDER BY q.id DESC LIMIT 500`;
+  const stmt = env.DB.prepare(sql);
+  const { results } = await (uid ? stmt.bind(uid) : stmt).all();
+  return corsJson(results || []);
+}
+
 async function upsertReview(env, request, authenticatedUid) {
   try {
     const data = await readRequestJson(request);
+    const title = String(data.title || "").trim().slice(0, 120);
+    const comment = String(data.comment || "").trim().slice(0, 3000);
+    const rating = Math.round(Number(data.rating));
+    if (!title || !comment || !(rating >= 1 && rating <= 5)) return corsJson({ error: "Titre, note et avis obligatoires" }, 400);
+    const req = await env.DB.prepare("SELECT id, category FROM review_requests WHERE id = ? AND user_uid = ? AND status = 'demandé'")
+      .bind(Number(data.requestId), authenticatedUid).first();
+    if (!req) return corsJson({ error: "Aucune demande d'avis en attente" }, 403);
+    const artist = await env.DB.prepare("SELECT id, name FROM artists WHERE id = ? AND user_uid = ?")
+      .bind(Number(data.artistId), authenticatedUid).first();
+    if (!artist) return corsJson({ error: "Choisissez un de vos artistes" }, 400);
     const now = new Date().toISOString();
-    const rating = Math.min(5, Math.max(1, Number(data.rating || 5)));
-    const comment = String(data.comment || data.message || "").trim();
-    const artistName = String(data.artistName || data.authorName || "Artiste").trim();
-    const userUid = authenticatedUid;
-
-    if (!comment) return corsJson({ error: "Commentaire vide" }, 400);
-
-    if (userUid) {
-      const existing = await env.DB.prepare("SELECT id FROM reviews WHERE user_uid = ?").bind(userUid).first();
-      if (existing) {
-        await env.DB.prepare("UPDATE reviews SET rating = ?, comment = ?, artist_name = ?, updated_at = ? WHERE id = ?")
-          .bind(rating, comment, artistName, now, existing.id).run();
-        return corsJson({ id: existing.id, success: true, updated: true });
-      }
-    }
-
-    const res = await env.DB.prepare(`
-      INSERT INTO reviews (user_uid, artist_name, rating, comment, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(userUid, artistName, rating, comment, now, now).run();
-
-    return corsJson({ id: res.meta.last_row_id, success: true, created: true }, 201);
+    // Le changement de statut réserve la demande : un double envoi est refusé.
+    const lock = await env.DB.prepare("UPDATE review_requests SET status = 'fait', done_at = ? WHERE id = ? AND status = 'demandé'").bind(now, req.id).run();
+    if (!lock.meta.changes) return corsJson({ error: "Avis déjà envoyé" }, 409);
+    await env.DB.prepare("INSERT INTO reviews (user_uid, artist_name, rating, comment, category, title, request_id, artist_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(authenticatedUid, artist.name, rating, comment, req.category, title, req.id, artist.id, now, now).run();
+    return corsJson({ success: true }, 201);
   } catch (err) {
     return corsJson({ error: err.message }, 500);
   }
@@ -6570,7 +6628,10 @@ async function updateReview(env, reviewId, request, userId, isAdminUser) {
 
 async function getAllReviews(env) {
   try {
-    const { results } = await env.DB.prepare("SELECT id, artist_name, rating, comment, created_at FROM reviews ORDER BY created_at DESC").all();
+    const { results } = await env.DB.prepare(`SELECT r.id, r.artist_name, r.rating, r.comment, r.category, r.title, r.created_at,
+      COALESCE((SELECT photo FROM artists a WHERE a.id = r.artist_id),
+        (SELECT photo FROM artists a WHERE a.user_uid = r.user_uid AND lower(a.name) = lower(r.artist_name) LIMIT 1)) AS artist_photo
+      FROM reviews r ORDER BY r.created_at DESC`).all();
     return corsJson(results || []);
   } catch (err) {
     console.error("[getAllReviews] erreur D1 :", err);

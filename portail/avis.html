@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mes avis | Morgann Music CP</title>
+<meta name="theme-color" content="#FFEFF4">
+<link rel="stylesheet" href="js/reponsive.css">
+<link rel="stylesheet" href="css/sorties.css">
+<style>
+#list{display:flex;flex-direction:column;gap:22px}
+#list .release-card{padding:24px}
+#list .release-card:hover{transform:none}
+#list h3,#list p{margin:0;color:var(--text-main)}
+#list form{display:flex;flex-direction:column;gap:12px}
+#list .filter-input{padding-left:16px}
+#list textarea.filter-input{border-radius:20px;resize:vertical}
+.star{border:0;background:none;cursor:pointer;font-size:30px;color:var(--primary);padding:2px}
+#list .btn{align-self:flex-end}
+</style>
+</head>
+<body>
+<div id="navbar-container"></div><script type="module" src="js/navbar.js"></script>
+<div id="sidebar-container"></div><script src="js/sidebar.js"></script>
+<div class="main-content"><div class="container">
+<div class="header-actions"><h2>Mes Avis</h2></div>
+<p style="color:var(--text-muted)"><strong>Ces avis ne sont pas faits pour faire plaisir à Morgann Music CP.</strong> Écrivez vraiment ce que vous pensez, le négatif compris. Votre nom d’artiste, votre note et votre avis sont publiés sur la page Avis du site.</p>
+<div id="list">Chargement…</div>
+</div></div>
+<script type="module">
+import { auth } from "/assets/js/firebase.js";
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+import { api } from "/assets/js/api.js";
+
+const AIDE = {
+  "Support": "délai de réponse, qualité et clarté des réponses, attitude des admins, problème réglé ou non",
+  "Distribution": "délai de mise en ligne, plateformes, erreurs ou refus, simplicité de l’envoi d’une sortie",
+  "Paiements & royalties": "clarté des revenus, délais, retraits, frais",
+  "Portail artiste": "facilité d’utilisation, bugs, vitesse, mobile, ce qui manque",
+  "Smartlinks": "rendu, liens corrects, personnalisation, utilité",
+  "Litual AI": "pertinence des réponses, erreurs, utilité réelle",
+  "Accompagnement label": "conseils, suivi, disponibilité, respect de vos choix artistiques",
+  "Communication": "clarté des informations, fréquence des messages, transparence",
+  "Promotion": "actions réalisées, résultats, délais, ce que vous attendiez",
+  "Outils & Drive": "outils utilisés, fiabilité, imports, ce qui manque",
+  "Green & BlackList": "délai de traitement, clarté, résultat obtenu",
+  "Abonnement & tarifs": "rapport qualité/prix, clarté des offres",
+  "Avis général": "points forts, points faibles, recommanderiez-vous le label et pourquoi"
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
+const list = document.getElementById("list");
+
+onAuthStateChanged(auth, async user => {
+  if (!user) return;
+  let rows, artists;
+  try {
+    rows = await api.get("/api/review-requests");
+    const res = await api.get(`/api/users/${user.uid}/artists`).catch(() => []);
+    artists = Array.isArray(res) ? res : res.artists || [];
+  } catch { list.textContent = "Chargement impossible. Rechargez la page."; return; }
+
+  const choix = artists.length
+    ? `<select name="artist" class="filter-select" aria-label="Artiste" required>${artists.length > 1 ? '<option value="">Choisir l’artiste</option>' : ""}${artists.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select>`
+    : `<p><a href="artistes.html">Créez d’abord un profil artiste.</a></p>`;
+
+  list.innerHTML = rows.map(r => `<article class="release-card" id="r${r.id}"><h3>${esc(r.category)}</h3><span class="badge ${r.status === "fait" ? "status-direct" : "status-verification-mmcp"}">${r.status === "fait" ? "Avis publié" : "Avis demandé"}</span>` + (r.status === "fait"
+    ? `<p>${esc(r.artist_name)} ${stars(r.rating || 0)}</p><h3>${esc(r.title)}</h3><p style="white-space:pre-line">${esc(r.comment)}</p>`
+    : `<form data-id="${r.id}"><p>Parlez de : ${esc(AIDE[r.category])}.</p>${choix}
+       <div>${[1,2,3,4,5].map(n => `<button type="button" class="star" data-n="${n}" aria-label="${n} sur 5">☆</button>`).join("")}</div>
+       <input class="filter-input" name="title" placeholder="Titre" maxlength="120" required>
+       <textarea class="filter-input" name="comment" rows="5" placeholder="Votre avis" maxlength="3000" required></textarea>
+       <button class="btn btn-primary send"${artists.length ? "" : " disabled"}>Publier mon avis</button><p role="alert"></p></form>`) + "</article>").join("")
+    || `<article class="release-card"><h3>Aucun avis pour le moment</h3><p>Nous vous demanderons votre avis plus tard. Vous recevrez une notification et un e-mail.</p></article>`;
+
+  list.querySelectorAll("form").forEach(f => {
+    let note = 0;
+    const btns = f.querySelectorAll("[data-n]");
+    btns.forEach(b => b.onclick = () => {
+      note = +b.dataset.n;
+      btns.forEach(x => x.textContent = +x.dataset.n <= note ? "★" : "☆");
+    });
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const msg = f.querySelector("[role=alert]"), send = f.querySelector(".send");
+      if (!note) { msg.textContent = "Choisissez une note."; return; }
+      send.disabled = true;
+      try {
+        await api.post("/api/reviews", { requestId: +f.dataset.id, rating: note, artistId: +f.elements.artist.value,
+          title: f.elements.title.value, comment: f.elements.comment.value });
+        location.reload();
+      } catch (err) { msg.textContent = err.message; send.disabled = false; }
+    };
+  });
+  const id = new URLSearchParams(location.search).get("request");
+  if (id) document.getElementById("r" + id)?.scrollIntoView();
+});
+</script>
+</body>
+</html>

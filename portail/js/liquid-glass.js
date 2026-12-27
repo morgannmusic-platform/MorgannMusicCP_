@@ -71,9 +71,11 @@ html .navbar-inner {
     -webkit-backdrop-filter: blur(9px) saturate(130%);
     backdrop-filter: var(--lg-filtre, blur(9px) saturate(130%)) !important;
 }
+/* Menus animés (morph) : flou simple constant, pendant ET après l'animation.
+   Le filtre SVG (feDisplacementMap) serait recalculé à chaque frame = saccades. */
 html .nav-dropdown.morph, html .morph-libre {
-    -webkit-backdrop-filter: blur(3px) saturate(130%);
-    backdrop-filter: var(--lg-filtre, blur(3px) saturate(130%)) !important;
+    -webkit-backdrop-filter: blur(3px) saturate(130%) !important;
+    backdrop-filter: blur(3px) saturate(130%) !important;
 }
 html .navbar[data-lg]:not(.login-page .navbar) {
     background: linear-gradient(180deg,
@@ -117,7 +119,14 @@ html .dropdown-btn-logout:not(:hover) { color: #c2185b !important; text-shadow: 
 }`;
 
 // ---------- Carte de déplacement (lentille aux coins arrondis) ----------
+// Cache : la carte ne dépend que des dimensions, elle est coûteuse à générer
+// (boucle pixel par pixel + toDataURL) et souvent demandée plusieurs fois
+// pour la même taille (pré-génération puis finalize de l'animation).
+const cacheCartes = new Map();
 function creerCarte(w, h, rayon, biseau, courbe = 2) {
+    const cle = `${w}x${h}x${Math.round(rayon)}x${Math.round(biseau)}x${courbe}`;
+    const enCache = cacheCartes.get(cle);
+    if (enCache) return enCache;
     const canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = h;
@@ -155,7 +164,10 @@ function creerCarte(w, h, rayon, biseau, courbe = 2) {
         }
     }
     ctx.putImageData(img, 0, 0);
-    return canvas.toDataURL();
+    const url = canvas.toDataURL();
+    if (cacheCartes.size >= 24) cacheCartes.delete(cacheCartes.keys().next().value);
+    cacheCartes.set(cle, url);
+    return url;
 }
 
 // ---------- Filtre SVG ----------
@@ -167,6 +179,8 @@ function noeud(nom, attributs, parent) {
 }
 
 async function dessiner(el, forceRedessin = false, tailleCible = null) {
+    // Menus animés : flou simple constant géré en CSS, aucun filtre SVG à générer
+    if (el.matches(".morph-libre, .nav-dropdown.morph")) return;
     // Menu fermé : rien à recalculer
     if (el.matches(".morph:not(.morph-actif), .morph-libre:not(.morph-actif)")) return;
 
@@ -346,7 +360,8 @@ const tailles = refraction && new ResizeObserver(entrees => {
     requestAnimationFrame(() => entrees.forEach(e => {
         if (!e.target.matches(".morph-bouge")) dessiner(e.target);
     }));
-    requestAnimationFrame(placerReflets);
+    // Pendant l'animation d'un menu, les reflets sont masqués (CSS) : n'y passe pas de temps
+    if (!document.querySelector(".morph-bouge")) requestAnimationFrame(placerReflets);
 });
 
 export function initLiquidGlassForChromium() {

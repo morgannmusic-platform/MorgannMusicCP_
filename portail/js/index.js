@@ -164,6 +164,7 @@ function renderNotificationsList(notifs, container) {
                 <div class="notif-content">
                     <span class="notif-title">${title}</span>
                     <span class="notif-date">${date}</span>
+                    ${n.type === "review_request" ? `<a class="btn-notif-reply-mini" href="${String(n.link || "").includes("avis.html?request=") ? String(n.link).replace("/portail/", "").replace(/"/g, "") : "avis.html"}">Donner mon avis</a>` : ""}
                 </div>
             </div>
         `;
@@ -499,6 +500,8 @@ onAuthStateChanged(auth, async (user) => {
             renderNotificationsList(top5Notifs, notificationsListEl);
             updateDashboardCache({
                 notifications: top5Notifs.map(n => ({
+                    type: n.type,
+                    link: n.link,
                     title: n.title || n.message || "Notification",
                     date: n.createdAt ? new Date(n.createdAt).toLocaleDateString("fr-FR") : ""
                 }))

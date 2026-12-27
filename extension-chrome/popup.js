@@ -1,18 +1,269 @@
 const API_BASE = "https://api.worker.mm-cp.uk";
+const AUTH_DOMAIN = "https://auth.mm-cp.uk";
 const FIREBASE_API_KEY = "AIzaSyDSPUArpApBuK0Cn9VbeMtqk4JC-gqruJc";
+const DEFAULT_COVER = "https://mm-cp.uk/assets/img/icons/brouillon.png";
 
-console.log("[popup] Script initialisé. API_BASE =", API_BASE);
+const OAUTH_PROVIDERS = [
+    { id: "google", label: "Google", elementId: "btn-oauth-google" },
+    { id: "microsoft", label: "Microsoft", elementId: "btn-oauth-microsoft" },
+    { id: "github", label: "GitHub", elementId: "btn-oauth-github" },
+    { id: "facebook", label: "Facebook", elementId: "btn-oauth-facebook" }
+];
 
-document.addEventListener("DOMContentLoaded", () => {
-    console.log("[popup] DOM chargé. Lancement de checkSession() et setupEvents().");
-    checkSession();
+let pendingTotpSession = null;
+
+document.addEventListener("DOMContentLoaded", async () => {
+    setTotpVisible(false);
     setupEvents();
+    await loadAuthConfig();
+    await checkSession();
 });
+
+function isTotpRequiredResponse(status, data) {
+    if (
+        data?.code === "totp_required" ||
+        data?.totpRequired === true ||
+        data?.requiresTotp === true ||
+        data?.user?.totpRequired === true
+    ) {
+        return true;
+    }
+
+    if (status === 403) {
+        const msg = String(
+            data?.error || data?.message || ""
+        ).toLowerCase();
+
+        return (
+            msg.includes("totp") ||
+            msg.includes("double authentification") ||
+            msg.includes("2fa")
+        );
+    }
+
+    return false;
+}
+
+function setTotpVisible(visible) {
+    const totpForm = document.getElementById("totp-form");
+    const totpInput = document.getElementById("totp-code");
+    if (!totpForm) return;
+
+    totpForm.hidden = !visible;
+    if (totpInput) {
+        totpInput.required = Boolean(visible);
+        if (!visible) {
+            totpInput.value = "";
+        } else {
+            totpInput.focus();
+        }
+    }
+}
+
+function setAuthError(message = "") {
+    const errorEl = document.getElementById("auth-error");
+    if (!errorEl) return;
+    if (!message) {
+        errorEl.hidden = true;
+        errorEl.textContent = "";
+        return;
+    }
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+}
+
+function showAuthScreen(totpSession = null, errorMessage = "") {
+    pendingTotpSession = totpSession;
+
+    document.getElementById("auth-screen").hidden = false;
+    document.getElementById("app-screen").hidden = true;
+
+    const loginForm = document.getElementById("login-form");
+    const isTotpStep = Boolean(totpSession);
+
+    // Masquer la connexion classique pendant le TOTP
+    loginForm.hidden = isTotpStep;
+
+    loginForm.querySelectorAll("input").forEach((input) => {
+        input.required = !isTotpStep;
+    });
+
+    // Masquer les connexions Google, Microsoft, etc.
+    const oauthSection = document.getElementById("oauth-section");
+
+    if (oauthSection) {
+        if (isTotpStep) {
+            oauthSection.hidden = true;
+        } else {
+            updateOauthVisibility();
+        }
+    }
+
+    // Afficher le champ TOTP
+    setTotpVisible(isTotpStep);
+
+    setAuthError(errorMessage);
+}
+function showAppScreen(session) {
+    pendingTotpSession = null;
+    setTotpVisible(false);
+    setAuthError("");
+    document.getElementById("auth-screen").hidden = true;
+    document.getElementById("app-screen").hidden = false;
+
+    const name = session.displayName || session.email.split("@")[0];
+    document.getElementById("user-display-name").textContent = name;
+    document.getElementById("user-display-email").textContent = session.email;
+    document.getElementById("user-avatar-initial").textContent = name.charAt(0).toUpperCase();
+
+    loadReleases(session);
+    loadNotifications(session);
+}
+
+function updateOauthVisibility() {
+    const section = document.getElementById("oauth-section");
+
+    if (!section) return;
+
+    const anyEnabled = OAUTH_PROVIDERS.some((p) => {
+        const btn = document.getElementById(p.elementId);
+        return btn && !btn.hidden;
+    });
+
+    section.hidden = !anyEnabled;
+}
+
+async function loadAuthConfig() {
+    let allowed = {
+        google: true,
+        microsoft: true,
+        github: true,
+        facebook: true
+    };
+
+    try {
+        const res = await fetch(`${API_BASE}/api/config/auth`);
+        if (res.ok) {
+            const data = await res.json();
+            if (data?.providers && typeof data.providers === "object") {
+                allowed = {
+                    google: Boolean(data.providers.google),
+                    microsoft: Boolean(data.providers.microsoft),
+                    github: Boolean(data.providers.github),
+                    facebook: Boolean(data.providers.facebook)
+                };
+            }
+        }
+    } catch {
+        // Garde les valeurs par défaut si indisponible
+    }
+
+    for (const provider of OAUTH_PROVIDERS) {
+        const btn = document.getElementById(provider.elementId);
+        if (!btn) continue;
+        btn.hidden = !allowed[provider.id];
+    }
+    updateOauthVisibility();
+}
+
+async function finalizeSessionWithTotpCheck(session, { persistOnFailure = false } = {}) {
+    try {
+        const res = await fetch(`${API_BASE}/api/me`, {
+            headers: { Authorization: `Bearer ${session.token}` }
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.status === 401) {
+            chrome.storage.local.remove(["userSession"], () => showAuthScreen(null));
+            return;
+        }
+
+        if (isTotpRequiredResponse(res.status, data)) {
+            const pending = { ...session, totpVerified: false };
+            chrome.storage.local.set({ userSession: pending }, () => {
+                showAuthScreen(pending, "Double authentification : entre ton code TOTP à 6 chiffres.");
+            });
+            return;
+        }
+
+        if (res.ok) {
+            const profile = data?.user || {};
+            const merged = {
+                ...session,
+                uid: profile.uid || session.uid,
+                email: profile.email || session.email,
+                displayName: profile.artistName || profile.fullName || profile.firstName || session.displayName,
+                totpVerified: true
+            };
+            chrome.storage.local.set({ userSession: merged }, () => showAppScreen(merged));
+            return;
+        }
+
+        if (persistOnFailure) {
+            chrome.storage.local.set({ userSession: session }, () => showAppScreen(session));
+        } else {
+            showAuthScreen(null, data?.error || "Session expirée, reconnecte-toi.");
+        }
+    } catch {
+        if (persistOnFailure) {
+            chrome.storage.local.set({ userSession: session }, () => showAppScreen(session));
+        } else {
+            showAuthScreen(null);
+        }
+    }
+}
+
+function launchProviderAuth(providerId) {
+    setAuthError("");
+    const redirectUri = chrome.identity?.getRedirectURL
+        ? chrome.identity.getRedirectURL("firebase")
+        : "https://mm-cp.uk/portail/";
+
+    const authUrl = new URL(`${AUTH_DOMAIN}/__/auth/handler`);
+    authUrl.searchParams.set("provider", providerId);
+    authUrl.searchParams.set("redirectUri", redirectUri);
+
+    if (chrome.identity?.launchWebAuthFlow) {
+        chrome.identity.launchWebAuthFlow(
+            { url: authUrl.toString(), interactive: true },
+            (responseUrl) => {
+                if (chrome.runtime.lastError || !responseUrl) {
+                    chrome.tabs.create({ url: `${AUTH_DOMAIN}/?provider=${encodeURIComponent(providerId)}` });
+                    return;
+                }
+
+                try {
+                    const parsed = new URL(responseUrl);
+                    const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+                    const idToken = hashParams.get("id_token") || parsed.searchParams.get("id_token");
+                    const uid = hashParams.get("uid") || parsed.searchParams.get("uid");
+                    const email = hashParams.get("email") || parsed.searchParams.get("email") || "";
+                    const displayName = hashParams.get("name") || email.split("@")[0] || "Artiste";
+
+                    if (!idToken || !uid) {
+                        setAuthError("Authentification externe incomplète.");
+                        return;
+                    }
+
+                    finalizeSessionWithTotpCheck(
+                        { uid, email, displayName, token: idToken, provider: providerId, totpVerified: false },
+                        { persistOnFailure: false }
+                    );
+                } catch {
+                    setAuthError("Réponse d'authentification invalide.");
+                }
+            }
+        );
+        return;
+    }
+
+    chrome.tabs.create({ url: `${AUTH_DOMAIN}/?provider=${encodeURIComponent(providerId)}` });
+}
 
 function setupEvents() {
     document.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-            console.log(`[popup] Onglet cliqué : ${btn.dataset.tab}`);
             document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
             document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
             btn.classList.add("active");
@@ -22,66 +273,117 @@ function setupEvents() {
 
     document.getElementById("login-form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        console.log("[popup] Formulaire de connexion soumis.");
+        setAuthError("");
+        setTotpVisible(false);
+
         const email = document.getElementById("email").value.trim();
         const password = document.getElementById("password").value;
-        const errorEl = document.getElementById("auth-error");
-        errorEl.style.display = "none";
+        const submitBtn = document.getElementById("btn-login");
+        submitBtn.disabled = true;
 
         try {
-            console.log(`[popup] Envoi de la requête d'auth à Firebase pour ${email}...`);
-            const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password, returnSecureToken: true })
-            });
-
+            const res = await fetch(
+                `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password, returnSecureToken: true })
+                }
+            );
             const data = await res.json();
-            console.log("[popup] Réponse Firebase Auth :", data);
-
-            if (!res.ok) throw new Error(data.error?.message || "Identifiants incorrects");
+            if (!res.ok) {
+                throw new Error(data.error?.message || "Identifiants incorrects");
+            }
 
             const session = {
                 uid: data.localId,
                 email: data.email,
                 displayName: data.displayName || email.split("@")[0],
-                token: data.idToken
+                token: data.idToken,
+                provider: "password",
+                totpVerified: false
             };
 
-            console.log("[popup] Sauvegarde de la session dans chrome.storage :", session);
-            chrome.storage.local.set({ userSession: session }, () => {
-                showAppScreen(session);
-            });
+            await finalizeSessionWithTotpCheck(session, { persistOnFailure: false });
         } catch (err) {
-            console.error("[popup] Erreur de connexion :", err);
-            errorEl.textContent = err.message.includes("INVALID_PASSWORD") || err.message.includes("EMAIL_NOT_FOUND")
-                ? "E-mail ou mdp incorrect."
-                : err.message;
-            errorEl.style.display = "block";
+            const msg = String(err.message || "");
+            setAuthError(
+                msg.includes("INVALID_PASSWORD") || msg.includes("EMAIL_NOT_FOUND") || msg.includes("INVALID_LOGIN_CREDENTIALS")
+                    ? "E-mail ou mot de passe incorrect."
+                    : msg
+            );
+        } finally {
+            submitBtn.disabled = false;
         }
     });
 
-    document.getElementById("btn-google").addEventListener("click", () => {
-        console.log("[popup] Clic sur connexion Google. Ouverture de l'onglet.");
-        chrome.tabs.create({ url: "https://mm-cp.uk/login" });
+    for (const provider of OAUTH_PROVIDERS) {
+        const btn = document.getElementById(provider.elementId);
+        if (btn) {
+            btn.addEventListener("click", () => launchProviderAuth(provider.id));
+        }
+    }
+
+    document.getElementById("totp-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        setAuthError("");
+
+        if (!pendingTotpSession?.token) {
+            showAuthScreen(null);
+            return;
+        }
+
+        const code = document.getElementById("totp-code").value.replace(/\s/g, "");
+        if (!/^\d{6}$/.test(code)) {
+            setAuthError("Entre un code TOTP à 6 chiffres.");
+            return;
+        }
+
+        const verifyBtn = document.getElementById("btn-totp-verify");
+        verifyBtn.disabled = true;
+
+        try {
+            const res = await fetch(`${API_BASE}/api/me/totp/verify`, {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${pendingTotpSession.token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ code })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.valid) {
+                throw new Error(data.error || "Code TOTP invalide");
+            }
+
+            const session = {
+                ...pendingTotpSession,
+                token: data.token || pendingTotpSession.token,
+                totpVerified: true
+            };
+            chrome.storage.local.set({ userSession: session }, () => showAppScreen(session));
+        } catch (err) {
+            setAuthError(err.message || "Code TOTP invalide.");
+        } finally {
+            verifyBtn.disabled = false;
+        }
+    });
+
+    document.getElementById("btn-totp-cancel").addEventListener("click", () => {
+        chrome.storage.local.remove(["userSession"], () => showAuthScreen(null));
     });
 
     document.getElementById("btn-logout").addEventListener("click", () => {
-        console.log("[popup] Clic sur Déconnexion. Suppression de chrome.storage.");
-        chrome.storage.local.remove(["userSession"], () => {
-            showAuthScreen();
-        });
+        chrome.storage.local.remove(["userSession"], () => showAuthScreen(null));
     });
 
     document.getElementById("btn-read-all").addEventListener("click", async () => {
-        console.log("[popup] Clic sur Tout lire (Notifs).");
         chrome.storage.local.get(["userSession"], async (res) => {
             const session = res.userSession;
             if (!session) return;
-            console.log("[popup] Envoi requête read-all à l'API...");
             await fetch(`${API_BASE}/api/users/${session.uid}/notifications/read-all`, {
                 method: "POST",
-                headers: { "Authorization": `Bearer ${session.token}` }
+                headers: { Authorization: `Bearer ${session.token}` }
             });
             loadNotifications(session);
         });
@@ -89,51 +391,30 @@ function setupEvents() {
 }
 
 function checkSession() {
-    console.log("[popup] Vérification de la session en cours...");
-    chrome.storage.local.get(["userSession"], (res) => {
-        console.log("[popup] Résultat chrome.storage :", res);
-        if (res.userSession && res.userSession.uid) {
-            console.log("[popup] Utilisateur connecté détecté :", res.userSession.uid);
-            showAppScreen(res.userSession);
-        } else {
-            console.log("[popup] Aucun utilisateur connecté trouvé.");
-            showAuthScreen();
-        }
+    return new Promise((resolve) => {
+        chrome.storage.local.get(["userSession"], async (res) => {
+            const session = res.userSession;
+            if (session && session.uid && session.token) {
+                if (session.totpVerified !== true) {
+                    await finalizeSessionWithTotpCheck(session, { persistOnFailure: false });
+                } else {
+                    await finalizeSessionWithTotpCheck(session, { persistOnFailure: false });
+                }
+            } else {
+                showAuthScreen(null);
+            }
+            resolve();
+        });
     });
 }
-
-function showAuthScreen() {
-    console.log("[popup] Affichage de l'écran de connexion.");
-    document.getElementById("auth-screen").style.display = "flex";
-    document.getElementById("app-screen").style.display = "none";
-}
-
-function showAppScreen(session) {
-    console.log("[popup] Affichage de l'écran de l'application principale.");
-    document.getElementById("auth-screen").style.display = "none";
-    document.getElementById("app-screen").style.display = "flex";
-
-    const name = session.displayName || session.email.split("@")[0];
-    document.getElementById("user-display-name").textContent = name;
-    document.getElementById("user-display-email").textContent = session.email;
-    document.getElementById("user-avatar-initial").textContent = name.charAt(0).toUpperCase();
-
-    console.log("[popup] Lancement du chargement des données (Releases & Notifs)...");
-    loadReleases(session);
-    loadNotifications(session);
-}
-
-const DEFAULT_COVER = "https://mm-cp.uk/assets/img/icons/brouillon.png";
 
 function getFileUrl(key) {
     if (!key || typeof key !== "string") return DEFAULT_COVER;
     const value = key.trim();
     if (!value) return DEFAULT_COVER;
-
     if (value.startsWith("http://") || value.startsWith("https://") || value.startsWith("data:")) {
         return value;
     }
-
     const normalized = value.replace(/^\/+/, "");
     if (normalized.startsWith("api/files/")) {
         return `${API_BASE}/${normalized}`;
@@ -152,45 +433,40 @@ function escapeHtml(str) {
 
 async function loadReleases(session) {
     const listEl = document.getElementById("releases-list");
-    const url = `${API_BASE}/api/users/${session.uid}/releases`;
-    console.log(`[popup] loadReleases - Fetching URL: ${url}`);
-
     try {
-        const res = await fetch(url, {
-            headers: { "Authorization": `Bearer ${session.token}` }
+        const res = await fetch(`${API_BASE}/api/users/${session.uid}/releases`, {
+            headers: { Authorization: `Bearer ${session.token}` }
         });
-        console.log(`[popup] loadReleases - Statut HTTP: ${res.status}`);
-
         const data = await res.json();
-        console.log("[popup] loadReleases - Données brutes reçues:", data);
-
+        if (isTotpRequiredResponse(res.status, data)) {
+            showAuthScreen({ ...session, totpVerified: false }, "Double authentification : entre ton code TOTP à 6 chiffres.");
+            return;
+        }
         if (!res.ok) throw new Error(data.error || `Erreur HTTP ${res.status}`);
 
-        let releasesArray = Array.isArray(data) ? data : (data.releases || []);
-        console.log(`[popup] loadReleases - Tableau extrait (longueur: ${releasesArray.length}):`, releasesArray);
-
+        const releasesArray = Array.isArray(data) ? data : (data.releases || []);
         const releases = releasesArray.slice(0, 5);
-
         if (!releases.length) {
-            console.log("[popup] loadReleases - Le tableau est vide après slice.");
             listEl.innerHTML = `<p class="empty-text">Aucune sortie dispo.</p>`;
             return;
         }
 
-        console.log("[popup] loadReleases - Génération du HTML...");
         listEl.innerHTML = releases.map((r) => {
-            const cover = getFileUrl(r.coverUrl);
+            const cover = getFileUrl(r.coverUrl || r.cover_url);
             return `
-<a class="release-card-item" href="https://mm-cp.uk/portail/sortie.html?id=${r.id}" target="_blank">
-  <img class="release-cover-img" src="${cover}" alt="Cover" onerror="this.onerror=null; this.src='${DEFAULT_COVER}';">
-  <p class="release-card-title">${escapeHtml(r.title || 'Sans titre')}</p>
-  <p class="release-card-artist">${escapeHtml(r.artistName || 'Artiste')}</p>
-</a>
-`;
+<a class="release-card-item" href="https://mm-cp.uk/portail/sortie.html?id=${encodeURIComponent(r.id)}" target="_blank" rel="noopener noreferrer">
+  <img class="release-cover-img" src="${escapeHtml(cover)}" alt="Cover">
+  <p class="release-card-title">${escapeHtml(r.title || "Sans titre")}</p>
+  <p class="release-card-artist">${escapeHtml(r.artistName || r.artist_name || "Artiste")}</p>
+</a>`;
         }).join("");
-        console.log("[popup] loadReleases - Terminé avec succès.");
+
+        listEl.querySelectorAll(".release-cover-img").forEach((img) => {
+            img.addEventListener("error", () => {
+                if (img.src !== DEFAULT_COVER) img.src = DEFAULT_COVER;
+            }, { once: true });
+        });
     } catch (err) {
-        console.error("[popup] Erreur critique dans loadReleases :", err);
         listEl.innerHTML = `<p class="empty-text">Erreur : ${escapeHtml(err.message)}</p>`;
     }
 }
@@ -201,90 +477,75 @@ async function uploadReplyAttachment(session, file) {
 
     const res = await fetch(`${API_BASE}/api/upload/document`, {
         method: "POST",
-        headers: { "Authorization": `Bearer ${session.token}` },
+        headers: { Authorization: `Bearer ${session.token}` },
         body: formData
     });
-
     const data = await res.json();
     if (!res.ok || !data.url) {
         throw new Error(data.error || "Échec de l'envoi de la pièce jointe");
     }
-
-    return {
-        url: data.url,
-        name: file.name
-    };
+    return { url: data.url, name: file.name };
 }
 
 function renderNotificationItem(n) {
     const senderHtml = n.senderName
         ? `<div class="notif-sender">De : ${escapeHtml(n.senderName)}</div>`
         : "";
-
     const attachmentHtml = n.attachmentUrl
-        ? `<a class="notif-attachment-link" href="${escapeHtml(getFileUrl(n.attachmentUrl))}" target="_blank">📎 ${escapeHtml(n.attachmentName || "Pièce jointe")}</a>`
+        ? `<a class="notif-attachment-link" href="${escapeHtml(getFileUrl(n.attachmentUrl))}" target="_blank" rel="noopener noreferrer">📎 ${escapeHtml(n.attachmentName || "Pièce jointe")}</a>`
         : "";
 
     const alreadyReplied = Boolean(n.replyMessage || n.replyAttachmentUrl);
-
     let replySectionHtml = "";
+
     if (alreadyReplied) {
         const replyAttHtml = n.replyAttachmentUrl
-            ? `<div style="margin-top:4px;"><a class="notif-attachment-link" href="${escapeHtml(getFileUrl(n.replyAttachmentUrl))}" target="_blank">📎 ${escapeHtml(n.replyAttachmentName || "Pièce jointe")}</a></div>`
+            ? `<div><a class="notif-attachment-link" href="${escapeHtml(getFileUrl(n.replyAttachmentUrl))}" target="_blank" rel="noopener noreferrer">📎 ${escapeHtml(n.replyAttachmentName || "Pièce jointe")}</a></div>`
             : "";
-
         replySectionHtml = `
             <div class="notif-reply-sent">
                 <strong>Votre réponse :</strong><br>
                 <span>${escapeHtml(n.replyMessage || "")}</span>
                 ${replyAttHtml}
-            </div>
-        `;
+            </div>`;
     } else if (n.canReply) {
         const attachInputHtml = n.canAttach
             ? `
                 <div class="notif-file-row">
                     <label class="notif-file-label">
                         📎 ${n.requireAttach ? "Pièce jointe (obligatoire)" : "Joindre un fichier"}
-                        <input type="file" class="notif-reply-file" data-notif-id="${n.id}" style="display:none;">
+                        <input type="file" class="notif-reply-file" data-notif-id="${escapeHtml(n.id)}" hidden>
                     </label>
-                    <span class="notif-file-name" id="reply-file-name-${n.id}">Aucun fichier</span>
-                </div>
-            `
+                    <span class="notif-file-name" id="reply-file-name-${escapeHtml(n.id)}">Aucun fichier</span>
+                </div>`
             : "";
-
         replySectionHtml = `
-            <div class="notif-reply-box" data-notif-id="${n.id}" data-can-attach="${n.canAttach ? "1" : "0"}" data-require-attach="${n.requireAttach ? "1" : "0"}">
-                <textarea class="notif-reply-textarea" id="reply-text-${n.id}" placeholder="Écrire une réponse..."></textarea>
+            <div class="notif-reply-box" data-notif-id="${escapeHtml(n.id)}" data-can-attach="${n.canAttach ? "1" : "0"}" data-require-attach="${n.requireAttach ? "1" : "0"}">
+                <textarea class="notif-reply-textarea" id="reply-text-${escapeHtml(n.id)}" placeholder="Écrire une réponse..."></textarea>
                 ${attachInputHtml}
-                <div class="notif-reply-error" id="reply-error-${n.id}" style="display:none;"></div>
+                <div class="notif-reply-error" id="reply-error-${escapeHtml(n.id)}" hidden></div>
                 <div class="notif-reply-actions">
-                    <button type="button" class="btn-reply-send" data-notif-id="${n.id}">Répondre</button>
+                    <button type="button" class="btn-reply-send" data-notif-id="${escapeHtml(n.id)}">Répondre</button>
                 </div>
-            </div>
-        `;
+            </div>`;
     }
 
     return `
-      <div class="notif-item" data-id="${n.id}">
-        <div>
-          ${senderHtml}
-          <p class="notif-title">${escapeHtml(n.title || 'Notification')}</p>
-          <p class="notif-sub">${escapeHtml(n.message || '')}</p>
-          ${attachmentHtml}
-          ${replySectionHtml}
-        </div>
-      </div>
-    `;
+      <div class="notif-item" data-id="${escapeHtml(n.id)}">
+        ${senderHtml}
+        <p class="notif-title">${escapeHtml(n.title || "Notification")}</p>
+        <p class="notif-sub">${escapeHtml(n.message || "")}</p>
+        ${attachmentHtml}
+        ${replySectionHtml}
+      </div>`;
 }
 
 function attachReplyListeners(session, listEl) {
     listEl.querySelectorAll(".notif-reply-file").forEach((input) => {
         input.addEventListener("change", () => {
-            const notifId = input.dataset.notifId;
-            const nameEl = document.getElementById(`reply-file-name-${notifId}`);
+            const nameEl = document.getElementById(`reply-file-name-${input.dataset.notifId}`);
             if (nameEl) {
-                nameEl.textContent = input.files && input.files[0] ? input.files[0].name : "Aucun fichier";
+                nameEl.textContent = input.files?.[0]?.name || "Aucun fichier";
             }
         });
     });
@@ -295,32 +556,29 @@ function attachReplyListeners(session, listEl) {
             const box = listEl.querySelector(`.notif-reply-box[data-notif-id="${notifId}"]`);
             const textarea = document.getElementById(`reply-text-${notifId}`);
             const errorEl = document.getElementById(`reply-error-${notifId}`);
-            const fileInput = box ? box.querySelector(".notif-reply-file") : null;
-            const canAttach = box ? box.dataset.canAttach === "1" : false;
-            const requireAttach = box ? box.dataset.requireAttach === "1" : false;
+            const fileInput = box?.querySelector(".notif-reply-file");
+            const canAttach = box?.dataset.canAttach === "1";
+            const requireAttach = box?.dataset.requireAttach === "1";
 
-            const replyMessage = textarea ? textarea.value.trim() : "";
-            const selectedFile = canAttach && fileInput && fileInput.files && fileInput.files[0]
-                ? fileInput.files[0]
-                : null;
+            const replyMessage = textarea?.value.trim() || "";
+            const selectedFile = canAttach ? fileInput?.files?.[0] || null : null;
 
             if (errorEl) {
-                errorEl.style.display = "none";
+                errorEl.hidden = true;
                 errorEl.textContent = "";
             }
 
             if (!replyMessage) {
                 if (errorEl) {
                     errorEl.textContent = "Veuillez écrire un message avant d'envoyer.";
-                    errorEl.style.display = "block";
+                    errorEl.hidden = false;
                 }
                 return;
             }
-
             if (requireAttach && !selectedFile) {
                 if (errorEl) {
                     errorEl.textContent = "Une pièce jointe est requise pour répondre.";
-                    errorEl.style.display = "block";
+                    errorEl.hidden = false;
                 }
                 return;
             }
@@ -341,26 +599,19 @@ function attachReplyListeners(session, listEl) {
                 const res = await fetch(`${API_BASE}/api/users/${session.uid}/notifications/${notifId}/reply`, {
                     method: "POST",
                     headers: {
-                        "Authorization": `Bearer ${session.token}`,
+                        Authorization: `Bearer ${session.token}`,
                         "Content-Type": "application/json"
                     },
-                    body: JSON.stringify({
-                        replyMessage,
-                        ...attachmentPayload
-                    })
+                    body: JSON.stringify({ replyMessage, ...attachmentPayload })
                 });
-
                 const data = await res.json();
-                if (!res.ok) {
-                    throw new Error(data.error || "Erreur lors de l'envoi de la réponse");
-                }
+                if (!res.ok) throw new Error(data.error || "Erreur lors de l'envoi");
 
                 await loadNotifications(session);
             } catch (err) {
-                console.error("[popup] Erreur envoi réponse :", err);
                 if (errorEl) {
                     errorEl.textContent = err.message;
-                    errorEl.style.display = "block";
+                    errorEl.hidden = false;
                 }
                 btn.disabled = false;
                 btn.textContent = "Répondre";
@@ -371,46 +622,31 @@ function attachReplyListeners(session, listEl) {
 
 async function loadNotifications(session) {
     const listEl = document.getElementById("notifs-list");
-    const url = `${API_BASE}/api/users/${session.uid}/notifications`;
-    console.log(`[popup] loadNotifications - Fetching URL: ${url}`);
-
     try {
-        const res = await fetch(url, {
-            headers: { "Authorization": `Bearer ${session.token}` }
+        const res = await fetch(`${API_BASE}/api/users/${session.uid}/notifications`, {
+            headers: { Authorization: `Bearer ${session.token}` }
         });
-        console.log(`[popup] loadNotifications - Statut HTTP: ${res.status}`);
-
         const data = await res.json();
-        console.log("[popup] loadNotifications - Données brutes reçues:", data);
-
+        if (isTotpRequiredResponse(res.status, data)) {
+            showAuthScreen({ ...session, totpVerified: false }, "Double authentification : entre ton code TOTP à 6 chiffres.");
+            return;
+        }
         if (!res.ok) throw new Error(data.error || `Erreur HTTP ${res.status}`);
 
-        let notifsArray = Array.isArray(data) ? data : (data.notifications || []);
-        console.log(`[popup] loadNotifications - Tableau extrait (longueur: ${notifsArray.length}):`, notifsArray);
+        const notifsArray = Array.isArray(data) ? data : (data.notifications || []);
+        const unread = notifsArray.filter((n) => !n.isRead && !n.read).length;
+        const badge = document.getElementById("notif-badge");
+        badge.textContent = String(unread);
+        badge.hidden = unread <= 0;
 
         if (!notifsArray.length) {
-            console.log("[popup] loadNotifications - Le tableau est vide.");
             listEl.innerHTML = `<p class="empty-text">Aucune notif.</p>`;
             return;
         }
 
-        const unread = notifsArray.filter((n) => !n.isRead && !n.read).length;
-        console.log(`[popup] loadNotifications - Nombre de notifs non lues: ${unread}`);
-
-        const badge = document.getElementById("notif-badge");
-        if (unread > 0) {
-            badge.textContent = unread;
-            badge.style.display = "inline";
-        } else {
-            badge.style.display = "none";
-        }
-
-        console.log("[popup] loadNotifications - Génération du HTML...");
         listEl.innerHTML = notifsArray.slice(0, 6).map(renderNotificationItem).join("");
         attachReplyListeners(session, listEl);
-        console.log("[popup] loadNotifications - Terminé avec succès.");
     } catch (err) {
-        console.error("[popup] Erreur critique dans loadNotifications :", err);
         listEl.innerHTML = `<p class="empty-text">Erreur : ${escapeHtml(err.message)}</p>`;
     }
 }

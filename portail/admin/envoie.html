@@ -413,6 +413,9 @@
                 <button id="tab-builder-btn" class="tab-btn" onclick="changerModeEnvoi('builder')">
                     🧩 NewsBuilder
                 </button>
+                <button id="tab-avis-btn" class="tab-btn" onclick="changerModeEnvoi('avis')">
+                    ⭐ Demandes d'avis
+                </button>
             </div>
 
             <!-- FORMULAIRE TRANSACTIONNEL -->
@@ -631,6 +634,15 @@
                 </div>
             </div>
 
+            <div id="section-avis" class="form-card" style="display:none">
+                <label class="form-label" for="avis-user">Destinataire</label>
+                <select id="avis-user" class="form-control"></select>
+                <label class="form-label" for="avis-cat" style="margin-top:16px">Catégorie de l'avis</label>
+                <select id="avis-cat" class="form-control"><option>Support</option><option>Distribution</option><option>Paiements &amp; royalties</option><option>Portail artiste</option><option>Smartlinks</option><option>Litual AI</option><option>Accompagnement label</option><option>Communication</option><option>Promotion</option><option>Outils &amp; Drive</option><option>Green &amp; BlackList</option><option>Abonnement &amp; tarifs</option><option>Avis général</option></select>
+                <button id="avis-send" type="button" class="btn-submit" style="margin-top:20px">Envoyer la demande</button>
+                <div id="avis-list" style="margin-top:24px"></div>
+            </div>
+
             <!-- ONGLET NEWSBUILDER -->
             <div id="section-builder" class="form-card" style="display: none;">
                 <div class="form-group">
@@ -791,6 +803,34 @@
                 }).join("");
         }
 
+        async function chargerAvis() {
+            const select = document.getElementById("avis-user");
+            if (select.options.length === 0) {
+                const users = await api.get("/api/admin/users").catch(() => []);
+                const list = Array.isArray(users) ? users : (users.users || []);
+                select.innerHTML = '<option value="all">Tous les artistes</option>' +
+                    list.map(u => `<option value="${escapeHtml(u.uid)}">${escapeHtml(u.email || u.uid)}</option>`).join("");
+            }
+            const rows = await api.get("/api/admin/review-requests").catch(() => []);
+            document.getElementById("avis-list").innerHTML = rows.map(r =>
+                `<div class="recipient-item"><span>${escapeHtml(r.email || "")} · ${escapeHtml(r.category)} · ${new Date(r.created_at).toLocaleDateString("fr-FR")}</span><span class="badge-pill">${r.status === "fait" ? "Fait" : "Demandé"}</span></div>`
+            ).join("") || "Aucune demande pour le moment.";
+        }
+
+        document.getElementById("avis-send").onclick = async (e) => {
+            const userUid = document.getElementById("avis-user").value;
+            if (userUid === "all" && !confirm("Envoyer la demande à tous les artistes ?")) return;
+            e.target.disabled = true;
+            try {
+                const res = await api.post("/api/admin/review-requests", { userUid, category: document.getElementById("avis-cat").value });
+                afficherToast(`${res.sent} demande(s), ${res.mails} mail(s) accepté(s) par Brevo`);
+                await chargerAvis();
+            } catch (err) {
+                afficherToast("Erreur : " + err.message);
+            }
+            e.target.disabled = false;
+        };
+
         window.changerModeEnvoi = function (mode) {
             const btnTrans = document.getElementById("tab-trans-btn");
             const btnNews = document.getElementById("tab-news-btn");
@@ -808,6 +848,12 @@
             const secBuilder = document.getElementById("section-builder");
             btnBuilder.className = "tab-btn";
             secBuilder.style.display = "none";
+
+            const btnAvis = document.getElementById("tab-avis-btn");
+            const secAvis = document.getElementById("section-avis");
+            btnAvis.className = mode === 'avis' ? "tab-btn active" : "tab-btn";
+            secAvis.style.display = mode === 'avis' ? "block" : "none";
+            if (mode === 'avis') chargerAvis();
 
             formTrans.style.display = "none";
             formNews.style.display = "none";

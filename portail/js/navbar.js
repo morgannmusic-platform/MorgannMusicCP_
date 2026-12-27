@@ -156,8 +156,8 @@ function transformer(selecteur, idMenu, { largeur, ancre, rose: estRose = false 
         label.style.opacity = borne(1 - p * 2.5);
         label.style.filter = `blur(${p * 8}px)`;
         const texte = borne((p - 0.3) / 0.7);
+        // Pas de blur animé sur le contenu (coûteux à chaque frame) : fondu + échelle suffisent
         contenu.style.opacity = texte;
-        contenu.style.filter = texte < 1 ? `blur(${(1 - texte) * 8}px)` : "none";
         contenu.style.transform = `scale(${0.8 + 0.2 * texte})`;
     }
 
