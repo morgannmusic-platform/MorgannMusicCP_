@@ -1093,3 +1093,38 @@ img {
     width: 100%;
     max-width: 180px;
 }
+
+/* Évite les débordements sur les petits écrans */
+@media (max-width: 600px) {
+    .why-us-grid,
+    .feature-cards-grid,
+    .managed-media-grid,
+    .behind-scenes-grid,
+    .ecosystem-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .why-us-card,
+    .feature-card,
+    .managed-media-card,
+    .behind-scenes-card,
+    .ecosystem-card {
+        padding: 1.25rem;
+    }
+
+    .timeline-item {
+        gap: 0.8rem;
+        padding: 1.25rem;
+    }
+
+    .future-legende-container,
+    .litual-container,
+    .chrome-extension-container {
+        padding: 2rem 1.25rem;
+    }
+
+    .litual-container,
+    .chrome-extension-container {
+        flex-direction: column;
+    }
+}

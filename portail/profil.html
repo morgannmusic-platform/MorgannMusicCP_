@@ -849,7 +849,7 @@ html body .profile-header-card, html body .info-section, html body .artist-selec
             const formData = new FormData();
             formData.append("file", file);
 
-            const workerUrl = "https://api.worker.mm-cp.uk";
+            const workerUrl = (api.BASE_URL || "https://api.worker.mm-cp.uk").replace(/\/$/, '');
 
             let token = "";
             if (auth.currentUser) {
@@ -876,7 +876,7 @@ html body .profile-header-card, html body .info-section, html body .artist-selec
                 throw new Error(res.error || "Échec du téléversement du fichier.");
             }
 
-            if (res && res.url) return res.url;
+            if (res && res.url) return res.url.startsWith("http") ? res.url : `${workerUrl}${res.url}`;
             if (res && res.key) return api.fileUrl(res.key);
             throw new Error("Réponse de téléversement invalide.");
         }
@@ -1002,7 +1002,7 @@ html body .profile-header-card, html body .info-section, html body .artist-selec
                 if (selectedDriveMedia.avatar) {
                     photo = selectedDriveMedia.avatar;
                 } else if (avatarFileInput.files && avatarFileInput.files[0]) {
-                    photo = await uploadFileToCloudflare(avatarFileInput.files[0], "cover");
+                    photo = await uploadFileToCloudflare(avatarFileInput.files[0], "photo");
                 }
 
                 if (selectedDriveMedia.logo) {
@@ -1014,7 +1014,7 @@ html body .profile-header-card, html body .info-section, html body .artist-selec
                 if (selectedDriveMedia.banner) {
                     bannerUrl = selectedDriveMedia.banner;
                 } else if (bannerFileInput.files && bannerFileInput.files[0]) {
-                    bannerUrl = await uploadFileToCloudflare(bannerFileInput.files[0], "cover");
+                    bannerUrl = await uploadFileToCloudflare(bannerFileInput.files[0], "banner");
                 }
 
                 const updatedData = {

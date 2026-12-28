@@ -505,6 +505,23 @@ const selectTab = (tabId) => {
 
 tabButtons.forEach((button) => button.addEventListener("click", () => selectTab(button.dataset.tab)));
 
+// Envoi direct de la photo (sans découpage en chunks : 4 Mo maximum)
+const uploadAvatar = async (user, file) => {
+    if (file.size > 4 * 1024 * 1024) throw new Error("Photo trop lourde (4 Mo maximum)");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch("https://api.worker.mm-cp.uk/api/upload/avatar", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+        body: formData
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `Erreur d'envoi (${response.status})`);
+    return data;
+};
+
 profileForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const currentUser = auth.currentUser;
@@ -519,7 +536,7 @@ profileForm?.addEventListener("submit", async (event) => {
         let photoURL = null;
 
         if (avatarInput && avatarInput.files[0]) {
-            const uploadResult = await api.uploadFile("avatar", avatarInput.files[0]);
+            const uploadResult = await uploadAvatar(currentUser, avatarInput.files[0]);
             photoURL = uploadResult.key;
         }
 
@@ -538,7 +555,7 @@ profileForm?.addEventListener("submit", async (event) => {
         setTimeout(() => setFeedback("", ""), 4000);
     } catch (error) {
         console.error("Erreur sauvegarde profil :", error);
-        setFeedback("Erreur lors de l'enregistrement du profil.", "error");
+        setFeedback(error.message || "Erreur lors de l'enregistrement du profil.", "error");
     }
 });
 

@@ -1566,131 +1566,143 @@ async function handleYoutubeOAuthCallback(request, env, url) {
 }
 
 // ============================================================================
-// PAGE AVIS : RENDU CÔTÉ SERVEUR POUR LES CRAWLERS
+// PAGES AVIS ET VERSION : RENDU SERVEUR POUR LES IA ET LES ROBOTS
+// Les navigateurs reçoivent la page d'origine, sans aucune modification.
+// Les robots reçoivent une page HTML complète construite depuis D1.
 // ============================================================================
 
-function avisStarsSvg(rating) {
-  const filled = Math.round(Number(rating) || 0);
-  let html = "";
-  for (let i = 1; i <= 5; i++) {
-    const on = i <= filled;
-    html += `<svg class="star-svg ${on ? "filled" : ""}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.5" stroke="#FC8FB0" fill="${on ? "#FC8FB0" : "none"}"/></svg>`;
-  }
-  return html;
+const AI_AGENTS_RE = /ChatGPT-User|OAI-SearchBot|GPTBot|ClaudeBot|Claude-User|Claude-SearchBot|anthropic|Perplexity|Gemini|Google-Extended|MistralAI|DuckAssist|cohere|meta-external|Bytespider/i;
+
+function wantsSsr(request, url) {
+  if (url.searchParams.has("ssr")) return true; // pour tester : ?ssr=1
+  const ua = request.headers.get("User-Agent") || "";
+  // Tous les navigateurs s'annoncent "Mozilla/..." : le reste est un outil ou un script
+  return !ua.startsWith("Mozilla/") || AI_AGENTS_RE.test(ua) || !!classifyBot(request);
 }
 
-async function renderAvisPage(request, env) {
-  const originResponse = await fetch(request);
-  const contentType = originResponse.headers.get("Content-Type") || "";
-  if (!originResponse.ok || !contentType.includes("text/html") || !env.DB) {
-    return originResponse;
-  }
+function ssrDate(value) {
+  if (!value) return { iso: "", text: "" };
+  const d = new Date(value);
+  if (isNaN(d)) return { iso: "", text: String(value) };
+  return {
+    iso: d.toISOString().slice(0, 10),
+    text: d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" })
+  };
+}
 
-  let reviews = [];
-  try {
-    const { results } = await env.DB.prepare(
-      "SELECT id, artist_name, rating, comment, created_at FROM reviews ORDER BY created_at DESC LIMIT 2000"
-    ).all();
-    reviews = (results || []).filter(r => String(r.artist_name || "").trim());
-  } catch (e) {
-    console.error("Erreur lecture avis (SSR):", e);
-    return originResponse;
-  }
-
-  const count = reviews.length;
-  const average = count
-    ? reviews.reduce((sum, r) => sum + Math.min(5, Math.max(0, Number(r.rating) || 0)), 0) / count
-    : 0;
-
-  const siteName = "Morgann Music CP";
-  const pageUrl = `${new URL(request.url).origin}${new URL(request.url).pathname}`;
-
-  const cardsHtml = reviews.map(r => {
-    const name = String(r.artist_name).trim();
-    const rating = Math.min(5, Math.max(0, Number(r.rating) || 0));
-    let dateText = "";
-    if (r.created_at) {
-      const d = new Date(r.created_at);
-      if (!isNaN(d)) dateText = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+function ssrResponse({ title, description, canonical, body, jsonLd }) {
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${escapeHtml(title)}</title>
+<meta name="description" content="${escapeHtml(description)}">
+<link rel="canonical" href="${escapeHtml(canonical)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}">
+<meta property="og:url" content="${escapeHtml(canonical)}">
+<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>
+</head>
+<body>
+<main>
+${body}
+</main>
+</body>
+</html>`;
+  return new Response(html, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Vary": "User-Agent"
     }
-    return `
-      <div class="review-card" data-artist-key="${escapeHtml(name.toLowerCase())}">
-        <div class="review-header">
-          <div class="review-author-info">
-            <img src="/assets/img/icons/pdp.png" alt="${escapeHtml(name)}" class="review-avatar">
-            <div class="author-details">
-              <a href="/catalogue/artiste.html?name=${encodeURIComponent(name)}" class="review-author-link">${escapeHtml(name)}</a>
-              ${dateText ? `<span class="review-date">${escapeHtml(dateText)}</span>` : ""}
-            </div>
-          </div>
-          <div class="stars-container">${avisStarsSvg(rating)}</div>
-        </div>
-        <p class="review-message">${escapeHtml(r.comment || "")}</p>
-      </div>`;
-  }).join("");
+  });
+}
+
+async function renderAvisSsr(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT artist_name, rating, comment, category, title, created_at FROM reviews ORDER BY created_at DESC LIMIT 2000"
+  ).all();
+  const reviews = (results || []).filter(r => String(r.artist_name || "").trim());
+  const clamp = v => Math.min(5, Math.max(0, Number(v) || 0));
+  const count = reviews.length;
+  const average = count ? reviews.reduce((sum, r) => sum + clamp(r.rating), 0) / count : 0;
 
   const description = count
-    ? `${count} avis d'artistes sur ${siteName}, note moyenne de ${average.toFixed(1)}/5. Découvrez ce que les artistes pensent de notre distribution musicale et de notre label.`
-    : `Avis des artistes sur ${siteName}.`;
+    ? `${count} avis d'artistes sur Morgann Music CP, note moyenne de ${average.toFixed(1)}/5.`
+    : "Avis des artistes sur Morgann Music CP.";
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": siteName,
-    "url": "https://mm-cp.uk",
-    ...(count ? {
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": Number(average.toFixed(1)),
-        "reviewCount": count,
-        "bestRating": 5,
-        "worstRating": 1
-      },
-      "review": reviews.map(r => ({
-        "@type": "Review",
-        "author": { "@type": "Person", "name": String(r.artist_name).trim() },
-        "reviewRating": {
-          "@type": "Rating",
-          "ratingValue": Math.min(5, Math.max(1, Number(r.rating) || 1)),
-          "bestRating": 5,
-          "worstRating": 1
-        },
-        "reviewBody": String(r.comment || ""),
-        ...(r.created_at && !isNaN(new Date(r.created_at)) ? { "datePublished": new Date(r.created_at).toISOString().slice(0, 10) } : {})
-      }))
-    } : {})
-  };
-  const jsonLdSafe = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+  const cards = reviews.map(r => {
+    const date = ssrDate(r.created_at);
+    return `<article>
+<h2>${escapeHtml(r.title || `Avis de ${r.artist_name}`)}</h2>
+<p>Par ${escapeHtml(r.artist_name)} — note : ${clamp(r.rating)}/5${r.category ? ` — ${escapeHtml(r.category)}` : ""}${date.text ? ` — <time datetime="${date.iso}">${escapeHtml(date.text)}</time>` : ""}</p>
+<p>${escapeHtml(r.comment || "")}</p>
+</article>`;
+  }).join("\n");
 
-  const headExtra =
-    `<meta name="description" content="${escapeHtml(description)}">` +
-    `<link rel="canonical" href="${escapeHtml(pageUrl)}">` +
-    `<meta property="og:type" content="website">` +
-    `<meta property="og:title" content="Avis des artistes - ${escapeHtml(siteName)}">` +
-    `<meta property="og:description" content="${escapeHtml(description)}">` +
-    `<meta property="og:url" content="${escapeHtml(pageUrl)}">` +
-    `<script type="application/ld+json">${jsonLdSafe}</script>`;
+  return ssrResponse({
+    title: "Avis des artistes | Morgann Music CP",
+    description,
+    canonical: "https://mm-cp.uk/avis",
+    body: `<h1>Avis des artistes</h1>
+<p>${escapeHtml(description)}</p>
+${cards || "<p>Aucun avis publié pour le moment.</p>"}
+<p><a href="https://fr.trustpilot.com/review/mm-cp.uk">Voir aussi nos avis sur Trustpilot</a></p>`,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Morgann Music CP",
+      url: "https://mm-cp.uk",
+      ...(count ? {
+        aggregateRating: { "@type": "AggregateRating", ratingValue: Number(average.toFixed(1)), reviewCount: count, bestRating: 5, worstRating: 1 },
+        review: reviews.map(r => ({
+          "@type": "Review",
+          author: { "@type": "Person", name: String(r.artist_name).trim() },
+          reviewRating: { "@type": "Rating", ratingValue: Math.max(1, clamp(r.rating)), bestRating: 5, worstRating: 1 },
+          reviewBody: String(r.comment || ""),
+          ...(r.title ? { name: r.title } : {}),
+          ...(ssrDate(r.created_at).iso ? { datePublished: ssrDate(r.created_at).iso } : {})
+        }))
+      } : {})
+    }
+  });
+}
 
-  const rewriter = new HTMLRewriter()
-    .on("head", { element(el) { el.append(headExtra, { html: true }); } });
+async function renderVersionSsr(env) {
+  const { results } = await env.DB.prepare("SELECT * FROM app_versions ORDER BY id DESC").all();
+  const versions = results || [];
+  const latest = versions[0];
+  const description = latest
+    ? `Historique des versions de Morgann Music CP. Version actuelle : ${latest.version || "v1.0.0"}.`
+    : "Historique des versions et mises à jour - Morgann Music CP";
 
-  if (count > 0) {
-    rewriter
-      .on("#avg-score", { element(el) { el.setInnerContent(average.toFixed(1)); } })
-      .on("#avg-stars", { element(el) { el.setInnerContent(avisStarsSvg(Math.round(average)), { html: true }); } })
-      .on("#total-reviews-text", { element(el) { el.setInnerContent(`${count} avis publié(s)`); } })
-      .on("#reviews-list", { element(el) { el.setInnerContent(cardsHtml, { html: true }); } });
-  }
+  const items = versions.map(v => {
+    const date = ssrDate(v.created_at || v.date);
+    return `<article>
+<h3>${escapeHtml(v.version || "v1.0.0")}${v.title ? ` — ${escapeHtml(v.title)}` : ""}</h3>
+${date.text ? `<p><time datetime="${date.iso}">${escapeHtml(date.text)}</time>${v.type ? ` — ${escapeHtml(v.type)}` : ""}</p>` : ""}
+<p style="white-space:pre-line">${escapeHtml(v.description || "")}</p>
+</article>`;
+  }).join("\n");
 
-  const headers = new Headers(originResponse.headers);
-  headers.delete("Content-Length");
-  headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-
-  return rewriter.transform(new Response(originResponse.body, {
-    status: originResponse.status,
-    statusText: originResponse.statusText,
-    headers
-  }));
+  return ssrResponse({
+    title: "Versions et mises à jour du site | Morgann Music CP",
+    description,
+    canonical: "https://mm-cp.uk/version.html",
+    body: `<h1>Versions &amp; Mises à jour</h1>
+<p>${escapeHtml(description)}</p>
+<h2>Historique des versions</h2>
+${items || "<p>Aucune version enregistrée pour le moment.</p>"}`,
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      name: "Versions et mises à jour",
+      url: "https://mm-cp.uk/version.html",
+      ...(latest && ssrDate(latest.created_at).iso ? { dateModified: ssrDate(latest.created_at).iso } : {})
+    }
+  });
 }
 
 // ============================================================================
@@ -1992,10 +2004,17 @@ const worker = {
       (isPlayDomain && path === "/artiste") ||
       (isMmCpDomain && path === "/catalogue/artiste");
 
-    const isAvisPage =
-      isMmCpDomain && (path === "/avis" || path === "/catalogue/avis");
-    if (method === "GET" && isAvisPage) {
-      return await renderAvisPage(request, env);
+    // SSR réservé aux IA / robots ; sinon la requête continue normalement (page d'origine)
+    const ssrRender =
+      !isMmCpDomain ? null :
+      (path === "/avis" || path === "/catalogue/avis") ? renderAvisSsr :
+      path === "/version" ? renderVersionSsr : null;
+    if (method === "GET" && ssrRender && env.DB && wantsSsr(request, url)) {
+      try {
+        return await ssrRender(env);
+      } catch (e) {
+        console.error("Erreur SSR:", e);
+      }
     }
 
     // Invalidation du cache sur les pages publiques & assets statiques
