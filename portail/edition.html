@@ -1798,6 +1798,7 @@
                 <button type="button" class="modal-tab" onclick="switchTabTrack('t-parts', this)">Crédits</button>
                 <button type="button" class="modal-tab" onclick="switchTabTrack('t-audio', this)">Pistes Audio</button>
                 <button type="button" class="modal-tab" onclick="switchTabTrack('t-lyrics', this)">Paroles</button>
+                <button type="button" class="modal-tab" onclick="switchTabTrack('t-canvas', this)">Canvas</button>
             </div>
 
             <div id="t-info" class="modal-pane active">
@@ -1972,6 +1973,49 @@
                             placeholder="Collez ou écrivez les paroles ici..."></textarea>
                     </div>
                 </div>
+            </div>
+
+            <div id="t-canvas" class="modal-pane">
+                <h4>Spotify Canvas</h4>
+                <div style="display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start;">
+                    <div id="t-canvas-preview"
+                        style="width:135px; aspect-ratio:9/16; border-radius:16px; overflow:hidden; background:rgba(127,127,127,0.12); display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; color:#888;">
+                    </div>
+                    <div style="flex:1; min-width:220px; font-size:13px;">
+                        <strong>Conditions Spotify vérifiées à l'import</strong>
+                        <ul style="margin:8px 0 12px; padding-left:18px; line-height:1.6;">
+                            <li>Fichier MP4 (vidéo) ou JPG (image fixe)</li>
+                            <li>Format vertical 9:16</li>
+                            <li>Hauteur entre 720 et 1080 px (ex : 608 × 1080)</li>
+                            <li>Vidéo de 3 à 8 secondes</li>
+                        </ul>
+                        <div style="color:#888; font-size:12px;">
+                            Conseils Spotify : évite le chant ou la parole à l'image, les coupes rapides et les flashs
+                            intenses, ainsi que le titre et le nom d'artiste. Garde l'essentiel loin des bords.
+                        </div>
+                    </div>
+                </div>
+                <div class="toggle-row" style="margin-top:15px;">
+                    <label class="toggle-label-text" for="t-canvas-ok">J'ai les droits sur ce visuel et il ne contient
+                        ni flashs intenses ni coupes rapides</label>
+                    <label class="switch">
+                        <input type="checkbox" id="t-canvas-ok"
+                            onchange="document.getElementById('btn-canvas-import').disabled = !this.checked">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="btn-side btn-save" style="width:auto;" id="btn-canvas-import" disabled
+                        onclick="document.getElementById('file-canvas').click()">Importer un Canvas</button>
+                    <button type="button" class="btn-side btn-save" style="width:auto; color:red; display:none;"
+                        id="btn-canvas-suppr" onclick="supprimerCanvas()">Retirer le Canvas</button>
+                </div>
+                <input type="file" id="file-canvas" accept="video/mp4,image/jpeg,.mp4,.jpg,.jpeg" style="display:none;"
+                    onchange="traiterUploadCanvas()">
+                <div class="progress-bar" id="progress-canvas-container">
+                    <div class="progress-fill" id="progress-canvas-fill"></div>
+                </div>
+                <div id="status-canvas" role="status" style="font-size:12px; margin-top:6px; white-space:pre-line;"></div>
             </div>
 
             <div style="margin-top:25px; display:flex; justify-content:flex-end; gap:10px;">
@@ -4251,6 +4295,7 @@
             document.getElementById("status-atmos").innerText = track.atmosUrl ? "Dolby Atmos disponible ✓" : "";
             document.getElementById("status-inst").innerText = track.instUrl ? "Instrumental disponible ✓" : "";
             document.getElementById("status-acap").innerText = track.acapUrl ? "A cappella disponible ✓" : "";
+            initialiserCanvasPiste(track);
             document.getElementById("modal-track-editor").style.display = "flex";
         };
 
@@ -4345,6 +4390,127 @@
             inputId: "file-audio-acap", containerId: "progress-acap-container", fillId: "progress-acap-fill",
             statusId: "status-acap", type: "acap", champ: "acapUrl", libelle: "A cappella"
         });
+
+        /* ===== SPOTIFY CANVAS ===== */
+        const CANVAS_REGLES = { dureeMin: 3, dureeMax: 8, hauteurMin: 720, hauteurMax: 1080, tolerancePx: 2 };
+
+        // Vérifie le contenu réel du fichier, pas seulement son extension
+        async function detecterTypeCanvas(file) {
+            const o = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+            if (o[0] === 0xFF && o[1] === 0xD8 && o[2] === 0xFF) return "jpg";
+            const texte = String.fromCharCode(...o);
+            if (texte.slice(4, 8) === "ftyp" && texte.slice(8, 12) !== "qt  ") return "mp4";
+            return null;
+        }
+
+        function lireDimensionsCanvas(file, type) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const el = type === "mp4" ? document.createElement("video") : new Image();
+                const finir = (infos) => {
+                    clearTimeout(delai);
+                    el.onerror = el.onload = el.onloadedmetadata = null;
+                    URL.revokeObjectURL(url);
+                    infos ? resolve(infos) : reject(new Error("Fichier illisible par le navigateur (pour un MP4, exporte en H.264)."));
+                };
+                const delai = setTimeout(() => finir(null), 15000);
+                el.onerror = () => finir(null);
+                if (type === "mp4") {
+                    el.preload = "metadata";
+                    el.onloadedmetadata = () => finir({ largeur: el.videoWidth, hauteur: el.videoHeight, duree: el.duration });
+                } else {
+                    el.onload = () => finir({ largeur: el.naturalWidth, hauteur: el.naturalHeight });
+                }
+                el.src = url;
+            });
+        }
+
+        function erreursCanvas(type, { largeur, hauteur, duree }) {
+            const r = CANVAS_REGLES;
+            const erreurs = [];
+            if (!largeur || !hauteur) return ["Aucune image détectée dans le fichier."];
+            if (Math.abs(largeur - hauteur * 9 / 16) > r.tolerancePx) erreurs.push(`Format 9:16 requis (fichier : ${largeur} × ${hauteur} px).`);
+            if (hauteur < r.hauteurMin || hauteur > r.hauteurMax) erreurs.push(`Hauteur de ${r.hauteurMin} à ${r.hauteurMax} px requise (fichier : ${hauteur} px).`);
+            if (type === "mp4" && !(duree >= r.dureeMin - 0.05 && duree <= r.dureeMax + 0.05)) {
+                erreurs.push(`Durée de ${r.dureeMin} à ${r.dureeMax} s requise (fichier : ${Number.isFinite(duree) ? duree.toFixed(2) + " s" : "inconnue"}).`);
+            }
+            return erreurs;
+        }
+
+        function afficherApercuCanvas(track) {
+            const zone = document.getElementById("t-canvas-preview");
+            zone.textContent = "";
+            document.getElementById("btn-canvas-suppr").style.display = track.canvasUrl ? "" : "none";
+            document.getElementById("btn-canvas-import").textContent = track.canvasUrl ? "Remplacer le Canvas" : "Importer un Canvas";
+            if (!track.canvasUrl) { zone.textContent = "Aucun Canvas"; return; }
+            const media = document.createElement(track.canvasType === "jpg" ? "img" : "video");
+            if (media.tagName === "VIDEO") {
+                media.muted = true; media.loop = true; media.autoplay = true; media.playsInline = true;
+            } else {
+                media.alt = "Aperçu du Canvas";
+            }
+            media.style.cssText = "width:100%; height:100%; object-fit:cover;";
+            media.src = api.fileUrl(track.canvasUrl);
+            zone.appendChild(media);
+        }
+
+        function initialiserCanvasPiste(track) {
+            const accord = document.getElementById("t-canvas-ok");
+            accord.checked = !!track.canvasUrl;
+            document.getElementById("btn-canvas-import").disabled = !accord.checked;
+            document.getElementById("progress-canvas-container").style.display = "none";
+            document.getElementById("status-canvas").textContent = "";
+            afficherApercuCanvas(track);
+        }
+
+        window.traiterUploadCanvas = async function () {
+            const input = document.getElementById("file-canvas");
+            const file = input.files[0];
+            const piste = objetSortie.tracks[indexPisteEnCoursEdition];
+            input.value = "";
+            if (!file || !piste) return;
+
+            const actif = () => objetSortie.tracks[indexPisteEnCoursEdition] === piste;
+            const conteneur = document.getElementById("progress-canvas-container");
+            const barre = document.getElementById("progress-canvas-fill");
+            const bouton = document.getElementById("btn-canvas-import");
+            const dire = (t) => { if (actif()) document.getElementById("status-canvas").textContent = t; };
+            bouton.disabled = true;
+
+            try {
+                dire("Vérification des conditions Spotify...");
+                const type = await detecterTypeCanvas(file);
+                if (!type) { dire("Canvas refusé : seuls les vrais fichiers MP4 ou JPG sont acceptés."); return; }
+                const erreurs = erreursCanvas(type, await lireDimensionsCanvas(file, type));
+                if (erreurs.length) { dire("Canvas refusé :\n• " + erreurs.join("\n• ")); return; }
+
+                conteneur.style.display = "block";
+                barre.style.width = "0%";
+                dire("Téléversement...");
+                const res = await api.uploadFile("canvas", file, (p) => { if (actif()) barre.style.width = `${p}%`; });
+                if (!res || !(res.key || res.url)) throw new Error("réponse du serveur invalide");
+                piste.canvasUrl = res.key || res.url;
+                piste.canvasType = type;
+                if (actif()) afficherApercuCanvas(piste);
+                dire("Canvas importé ✓");
+            } catch (err) {
+                dire("Import impossible : " + err.message);
+            } finally {
+                if (actif()) {
+                    conteneur.style.display = "none";
+                    bouton.disabled = !document.getElementById("t-canvas-ok").checked;
+                }
+            }
+        };
+
+        window.supprimerCanvas = function () {
+            const piste = objetSortie.tracks[indexPisteEnCoursEdition];
+            if (!piste) return;
+            piste.canvasUrl = "";
+            piste.canvasType = "";
+            afficherApercuCanvas(piste);
+            document.getElementById("status-canvas").textContent = "Canvas retiré.";
+        };
 
         function afficherProgressUpload(show, text = "", percent = 0) {
             const modal = document.getElementById("modal-upload-progress");

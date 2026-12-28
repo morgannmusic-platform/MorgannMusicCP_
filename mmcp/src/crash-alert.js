@@ -12,6 +12,7 @@ const pending = new Map();   // signature -> { level, message, stack, context, c
 const lastSent = new Map();  // signature -> date du dernier envoi
 let nextTry = 0;
 let deploymentChecked = false;
+let flushInFlight = null;
 
 function escapeHtml(value) {
     return String(value ?? "")
@@ -42,6 +43,15 @@ function describe(value) {
     }
 }
 
+function isAbortOrDisconnect(err) {
+    const msg = String(err?.message || err || "").toLowerCase();
+    return err?.name === "AbortError" ||
+        err?.name === "TimeoutError" ||
+        msg.includes("abort") ||
+        msg.includes("client disconnected") ||
+        msg.includes("request has since ended");
+}
+
 function record(level, message, { stack = "", context = "", signature } = {}) {
     const safeMessage = redact(message).slice(0, 2000);
     const key = signature || `${level}:${safeMessage.replace(/\d+/g, "#").slice(0, 200)}`;
@@ -59,9 +69,22 @@ function capture(level, args) {
     record(level, parts.map(p => p.text).join(" "), { stack: parts.find(p => p.stack)?.stack || "" });
 }
 
-// Tout console.error et console.warn du Worker devient une alerte.
-console.error = (...args) => { rawError(...args); capture("ERREUR", args); };
-console.warn = (...args) => { rawWarn(...args); capture("AVERTISSEMENT", args); };
+// Tout console.error et console.warn du Worker devient une alerte (sans boucle sur l'alerte elle-même).
+let inAlertCapture = false;
+console.error = (...args) => {
+    rawError(...args);
+    if (!inAlertCapture) {
+        inAlertCapture = true;
+        try { capture("ERREUR", args); } finally { inAlertCapture = false; }
+    }
+};
+console.warn = (...args) => {
+    rawWarn(...args);
+    if (!inAlertCapture) {
+        inAlertCapture = true;
+        try { capture("AVERTISSEMENT", args); } finally { inAlertCapture = false; }
+    }
+};
 
 async function sendMail(env, subject, bodyHtml) {
     if (!env?.BREVO_API_KEY) {
@@ -71,6 +94,7 @@ async function sendMail(env, subject, bodyHtml) {
     try {
         const res = await fetch(BREVO_ENDPOINT, {
             method: "POST",
+            signal: AbortSignal.timeout(10_000),
             headers: { "accept": "application/json", "api-key": env.BREVO_API_KEY, "content-type": "application/json" },
             body: JSON.stringify({
                 sender: { name: env.SENDER_NAME || "Morgann Music CP", email: env.SENDER_EMAIL || "notifications@mm-cp.uk" },
@@ -80,7 +104,7 @@ async function sendMail(env, subject, bodyHtml) {
             })
         });
         if (!res.ok) {
-            rawError(`Erreur HTTP Brevo alerte (${res.status}):`, await res.text());
+            rawError(`Erreur HTTP Brevo alerte (${res.status}):`, await res.text().catch(() => ""));
             return false;
         }
         return true;
@@ -96,52 +120,61 @@ async function reserveMailSlot(env, now) {
     try {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS worker_alert_log (sent_at INTEGER NOT NULL)").run();
         await env.DB.prepare("DELETE FROM worker_alert_log WHERE sent_at <= ?").bind(now - 86400_000).run();
-        // Vérification et réservation en une seule requête : deux instances ne peuvent pas passer ensemble.
         const result = await env.DB.prepare(
             "INSERT INTO worker_alert_log (sent_at) SELECT ?1 WHERE NOT EXISTS (SELECT 1 FROM worker_alert_log WHERE sent_at > ?2) AND (SELECT COUNT(*) FROM worker_alert_log) < ?3"
         ).bind(now, now - MIN_GAP_MS, MAX_MAILS_PER_DAY).run();
         return Boolean(result.meta?.changes);
     } catch (err) {
         rawError("Limite d'alertes D1 indisponible :", err);
-        nextTry = now + 3600_000; // D1 en panne : au plus un e-mail par heure et par instance
+        nextTry = now + 3600_000;
         return true;
     }
 }
 
 async function flush(env) {
-    const now = Date.now();
-    if (now < nextTry) return; // gardé en attente
+    if (flushInFlight) return flushInFlight;
+    flushInFlight = (async () => {
+        try {
+            const now = Date.now();
+            if (now < nextTry) return;
 
-    const ready = [...pending].filter(([key]) => now - (lastSent.get(key) || 0) >= COOLDOWN_MS);
-    if (!ready.length) return;
+            const ready = [...pending].filter(([key]) => now - (lastSent.get(key) || 0) >= COOLDOWN_MS);
+            if (!ready.length) return;
 
-    nextTry = now + 60_000;
-    if (!(await reserveMailSlot(env, now))) return; // gardé en attente
+            nextTry = now + 60_000;
+            if (!(await reserveMailSlot(env, now))) return;
 
-    for (const [key] of ready) {
-        pending.delete(key);
-        lastSent.set(key, now);
-    }
-    if (lastSent.size > 500) lastSent.clear();
+            for (const [key] of ready) {
+                pending.delete(key);
+                lastSent.set(key, now);
+            }
+            if (lastSent.size > 500) lastSent.clear();
 
-    const blocks = ready.map(([, item]) => `
-        <div style="background:#1e1e26;border:1px solid #383846;border-radius:10px;padding:14px;margin-bottom:12px;">
-          <p style="margin:0 0 6px;color:#ff6b8b;"><strong>${escapeHtml(item.level)}</strong> × ${item.count}</p>
-          <p style="margin:0 0 6px;">${escapeHtml(item.context)}</p>
-          <pre style="white-space:pre-wrap;color:#ffd1dc;">${escapeHtml(item.message)}</pre>
-          ${item.stack ? `<pre style="white-space:pre-wrap;font-size:12px;">${escapeHtml(item.stack)}</pre>` : ""}
-        </div>`).join("");
+            const blocks = ready.map(([, item]) => `
+                <div style="background:#1e1e26;border:1px solid #383846;border-radius:10px;padding:14px;margin-bottom:12px;">
+                  <p style="margin:0 0 6px;color:#ff6b8b;"><strong>${escapeHtml(item.level)}</strong> × ${item.count}</p>
+                  <p style="margin:0 0 6px;">${escapeHtml(item.context)}</p>
+                  <pre style="white-space:pre-wrap;color:#ffd1dc;">${escapeHtml(item.message)}</pre>
+                  ${item.stack ? `<pre style="white-space:pre-wrap;font-size:12px;">${escapeHtml(item.stack)}</pre>` : ""}
+                </div>`).join("");
 
-    const first = ready[0][1];
-    await sendMail(env, `[WORKER] ${first.level} : ${first.message.slice(0, 90)}${ready.length > 1 ? ` (+${ready.length - 1})` : ""}`,
-        `<p>${new Date(now).toISOString()}</p>${blocks}`);
+            const first = ready[0][1];
+            await sendMail(
+                env,
+                `[WORKER] ${first.level} : ${first.message.slice(0, 90)}${ready.length > 1 ? ` (+${ready.length - 1})` : ""}`,
+                `<p>${new Date(now).toISOString()}</p>${blocks}`
+            );
+        } finally {
+            flushInFlight = null;
+        }
+    })();
+    return flushInFlight;
 }
 
 // Un e-mail à la première requête qui suit chaque nouveau déploiement.
 async function checkDeployment(env) {
     const version = env.CF_VERSION_METADATA;
     if (!version?.id || !env.DB) {
-        // Journal seulement : un e-mail à chaque démarrage d'instance serait inutile.
         rawWarn("Alerte de déploiement inactive : binding CF_VERSION_METADATA ou DB manquant.");
         return;
     }
@@ -152,10 +185,13 @@ async function checkDeployment(env) {
         ).bind(version.id).run();
         if (!result.meta?.changes) return;
 
-        await sendMail(env, "[WORKER] Nouveau déploiement",
-            `<h2>Worker déployé</h2><p>Version : ${escapeHtml(version.id)}</p><p>Étiquette : ${escapeHtml(version.tag || "aucune")}</p><p>Créée le : ${escapeHtml(version.timestamp || "inconnu")}</p>`);
+        await sendMail(
+            env,
+            "[WORKER] Nouveau déploiement",
+            `<h2>Worker déployé</h2><p>Version : ${escapeHtml(version.id)}</p><p>Étiquette : ${escapeHtml(version.tag || "aucune")}</p><p>Créée le : ${escapeHtml(version.timestamp || "inconnu")}</p>`
+        );
     } catch (err) {
-        console.error("Vérification du déploiement impossible :", err);
+        rawError("Vérification du déploiement impossible :", err);
     }
 }
 
@@ -165,7 +201,6 @@ async function recordResponse(request, response, env) {
     if (status < 400) return;
     if (status < 500 && String(env.ALERT_4XX || "0") !== "1") return;
 
-    const url = new URL(request.url);
     let detail = "";
     try {
         if ((response.headers.get("Content-Type") || "").includes("json")) {
@@ -173,9 +208,7 @@ async function recordResponse(request, response, env) {
         }
     } catch { }
 
-    // L'adresse ne compte pas dans la signature : 200 URL différentes avec la même erreur = une seule alerte.
     const signature = `HTTP:${status}:${detail}`;
-
     record(`HTTP ${status}`, detail || response.statusText || "Réponse en erreur", {
         context: `${request.method} ${request.url} (CF-Ray : ${request.headers.get("cf-ray") || "N/A"})`,
         signature
@@ -188,11 +221,16 @@ export function withAlerts(worker) {
         const tasks = [];
         const trackedCtx = {
             waitUntil(promise) {
-                const task = Promise.resolve(promise).catch(err => console.error(`Tâche de fond en échec (${label}) :`, err));
+                const task = Promise.resolve(promise)
+                    .catch(err => {
+                        if (!isAbortOrDisconnect(err)) {
+                            rawError(`Tâche de fond en échec (${label}) :`, err);
+                        }
+                    });
                 tasks.push(task);
-                ctx.waitUntil(task);
+                try { ctx?.waitUntil?.(task); } catch { }
             },
-            passThroughOnException: () => ctx.passThroughOnException?.()
+            passThroughOnException: () => ctx?.passThroughOnException?.()
         };
 
         if (!deploymentChecked) {
@@ -203,11 +241,11 @@ export function withAlerts(worker) {
         try {
             return await handler(trackedCtx);
         } finally {
-            const flushLater = async () => {
+            const flushLater = (async () => {
                 await Promise.allSettled(tasks);
-                await flush(env);
-            };
-            ctx.waitUntil(flushLater());
+                await flush(env).catch(err => rawError("Flush alertes échoué :", err));
+            })();
+            try { ctx?.waitUntil?.(flushLater); } catch { }
         }
     };
 
@@ -218,7 +256,14 @@ export function withAlerts(worker) {
                 try {
                     response = await worker.fetch(request, env, trackedCtx);
                 } catch (err) {
-                    console.error(`Plantage non intercepté sur ${request.method} ${request.url} :`, err);
+                    if (isAbortOrDisconnect(err)) {
+                        return new Response(null, { status: 499 });
+                    }
+                    rawError(`Plantage non intercepté sur ${request.method} ${request.url} :`, err);
+                    record("ERREUR", `Plantage non intercepté sur ${request.url} : ${describe(err).text}`, {
+                        stack: describe(err).stack,
+                        context: `${request.method} ${request.url}`
+                    });
                     response = new Response(JSON.stringify({ error: "Erreur interne" }), {
                         status: 500,
                         headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" }
@@ -236,7 +281,7 @@ export function withAlerts(worker) {
             try {
                 return await worker[name](event, env, trackedCtx);
             } catch (err) {
-                console.error(`Plantage dans ${name} :`, err);
+                rawError(`Plantage dans ${name} :`, err);
                 throw err;
             }
         });
