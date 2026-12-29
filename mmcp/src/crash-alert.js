@@ -14,6 +14,20 @@ let nextTry = 0;
 let deploymentChecked = false;
 let flushInFlight = null;
 
+// Quotas, limites de débit et saturations : conservés dans les logs, exclus des e-mails.
+const NON_URGENT_QUOTA_PATTERNS = [
+    /too many requests/i,
+    /rate[\s_-]?limit/i,
+    /quota[\s_-]?(exceeded|reached|limit)/i,
+    /(?:request|read|write|row|operation|invocation|cpu|duration|storage)s?\s+(?:limit|quota)/i,
+    /exceeded\s+(?:the\s+)?(?:daily|free|account|database|worker)?\s*(?:request|read|write|query|storage)?\s*(?:limit|quota)/i,
+    /d1_error.*(?:too many|quota|limit|busy)/i,
+    /sqlite_busy/i,
+    /nombre de (?:requ[eê]tes?|[eé]critures?|lectures?|op[eé]rations?)\s+(?:atteint|d[eé]pass[eé])/i,
+    /limite\s+(?:de\s+)?(?:requ[eê]tes?|[eé]critures?|d1|r2|workers?)\s+(?:atteinte|d[eé]pass[eé]e)/i,
+    /\b(?:429|1015|1027|1042)\b/
+];
+
 function escapeHtml(value) {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
@@ -52,8 +66,17 @@ function isAbortOrDisconnect(err) {
         msg.includes("request has since ended");
 }
 
-function record(level, message, { stack = "", context = "", signature } = {}) {
+function isNonUrgentQuotaError(text, status = 0) {
+    if (status === 429) return true;
+    const hay = String(text ?? "");
+    return NON_URGENT_QUOTA_PATTERNS.some((re) => re.test(hay));
+}
+
+function record(level, message, { stack = "", context = "", signature, status = 0 } = {}) {
     const safeMessage = redact(message).slice(0, 2000);
+    const safeContext = redact(context);
+    if (isNonUrgentQuotaError(`${safeMessage} ${safeContext}`, status)) return;
+
     const key = signature || `${level}:${safeMessage.replace(/\d+/g, "#").slice(0, 200)}`;
     const existing = pending.get(key);
     if (existing) {
@@ -61,7 +84,7 @@ function record(level, message, { stack = "", context = "", signature } = {}) {
         return;
     }
     if (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value);
-    pending.set(key, { level, message: safeMessage, stack: redact(stack).slice(0, 3000), context: redact(context), count: 1 });
+    pending.set(key, { level, message: safeMessage, stack: redact(stack).slice(0, 3000), context: safeContext, count: 1 });
 }
 
 function capture(level, args) {
@@ -69,7 +92,7 @@ function capture(level, args) {
     record(level, parts.map(p => p.text).join(" "), { stack: parts.find(p => p.stack)?.stack || "" });
 }
 
-// Tout console.error et console.warn du Worker devient une alerte (sans boucle sur l'alerte elle-même).
+// Seuls les console.error urgents deviennent des alertes e-mail (sans boucle sur l'alerte elle-même).
 let inAlertCapture = false;
 console.error = (...args) => {
     rawError(...args);
@@ -80,10 +103,6 @@ console.error = (...args) => {
 };
 console.warn = (...args) => {
     rawWarn(...args);
-    if (!inAlertCapture) {
-        inAlertCapture = true;
-        try { capture("AVERTISSEMENT", args); } finally { inAlertCapture = false; }
-    }
 };
 
 async function sendMail(env, subject, bodyHtml) {
@@ -138,7 +157,13 @@ async function flush(env) {
             const now = Date.now();
             if (now < nextTry) return;
 
-            const ready = [...pending].filter(([key]) => now - (lastSent.get(key) || 0) >= COOLDOWN_MS);
+            const ready = [...pending].filter(([key, item]) => {
+                if (isNonUrgentQuotaError(`${item.message} ${item.context}`)) {
+                    pending.delete(key);
+                    return false;
+                }
+                return now - (lastSent.get(key) || 0) >= COOLDOWN_MS;
+            });
             if (!ready.length) return;
 
             nextTry = now + 60_000;
@@ -195,10 +220,10 @@ async function checkDeployment(env) {
     }
 }
 
-// Signale les réponses 5xx, même sans console.error. Les 4xx seulement si ALERT_4XX = "1".
+// Signale les réponses 5xx (hors 429), même sans console.error. Les 4xx seulement si ALERT_4XX = "1".
 async function recordResponse(request, response, env) {
     const status = response.status;
-    if (status < 400) return;
+    if (status < 400 || status === 429) return;
     if (status < 500 && String(env.ALERT_4XX || "0") !== "1") return;
 
     let detail = "";
@@ -211,7 +236,8 @@ async function recordResponse(request, response, env) {
     const signature = `HTTP:${status}:${detail}`;
     record(`HTTP ${status}`, detail || response.statusText || "Réponse en erreur", {
         context: `${request.method} ${request.url} (CF-Ray : ${request.headers.get("cf-ray") || "N/A"})`,
-        signature
+        signature,
+        status
     });
 }
 
