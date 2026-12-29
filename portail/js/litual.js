@@ -9,21 +9,22 @@ import { api } from "/assets/js/api.js";
 const LITUAL_ENDPOINT = "https://mm-cp-ai-worker.morgann-rachedi.workers.dev";
 const LITUAL_PREFS_STORAGE_KEY = "litual_ai_preferences_v1";
 
-const MAX_TOOL_ROUNDS = 3;          // nombre max d'allers-retours "lecture de données"
+const MAX_TOOL_ROUNDS = 1;          // un seul aller-retour de lecture pour garder les réponses rapides
 const MAX_TOOLS_PER_ROUND = 3;      // ressources lues en même temps
 const MAX_REPLY_CHARS = 500;        // limite d'une réponse de Litual, en CARACTÈRES (pas en tokens)
 const TARGET_REPLY_CHARS = 450;     // cible donnée à l'IA pour garder de la marge
-const MAX_HISTORY_MESSAGES = 12;    // messages envoyés à l'IA (économie de tokens)
-const MAX_HISTORY_CHARS = 1800;     // taille max par message d'historique
-const MAX_RESOURCE_ROWS = 40;
-const MAX_RESOURCE_CHARS = 7000;
-const CONTEXT_TTL_MS = 60 * 1000;
-const REQUEST_TIMEOUT_MS = 60 * 1000;
+const MAX_HISTORY_MESSAGES = 8;     // messages envoyés à l'IA (économie de tokens)
+const MAX_HISTORY_CHARS = 1200;     // taille max par message d'historique
+const MAX_RESOURCE_ROWS = 20;
+const MAX_RESOURCE_CHARS = 3500;
+const CONTEXT_TTL_MS = 30 * 1000;
+const REQUEST_TIMEOUT_MS = 30 * 1000;
 
 const DEFAULT_PREFERENCES = {
     addressMode: "vous",   // "vous" | "tu"
     useEmojis: true,
-    stripMarkdown: false
+    stripMarkdown: false,
+    privateMode: false     // ne créer, lire ou modifier aucune conversation D1
 };
 
 /**
@@ -88,6 +89,7 @@ const sendButton = document.getElementById("send-button");
 const conversationList = document.getElementById("conversation-list");
 const newConversationBtn = document.getElementById("new-conversation");
 const renameConversationBtn = document.getElementById("rename-conversation");
+const deleteConversationBtn = document.getElementById("delete-conversation");
 const currentConversationTitle = document.getElementById("current-conversation-title");
 const conversationNameBadge = document.getElementById("conversation-name-badge");
 const historyToggle = document.getElementById("history-toggle");
@@ -100,6 +102,7 @@ const saveSettingsBtn = document.getElementById("save-settings");
 const addressModeGroup = document.getElementById("address-mode-group");
 const settingUseEmojis = document.getElementById("setting-use-emojis");
 const settingStripMarkdown = document.getElementById("setting-strip-markdown");
+const settingPrivateMode = document.getElementById("setting-private-mode");
 
 const state = {
     user: null,
@@ -113,6 +116,33 @@ const state = {
     endpointCache: new Map()
 };
 
+function isPrivateMode() {
+    return Boolean(state.preferences.privateMode);
+}
+
+function isLocalConversation(conversation) {
+    return conversation?.storage === "local";
+}
+
+function makeLocalConversation(title = isPrivateMode() ? "Conversation privée" : "Conversation locale") {
+    const now = new Date().toISOString();
+    return {
+        id: `local-${Date.now()}`,
+        title,
+        messages: [],
+        created_at: now,
+        updated_at: now,
+        storage: "local"
+    };
+}
+
+function syncConversationUrl(conversation) {
+    const url = new URL(window.location.href);
+    if (!conversation || isPrivateMode() || isLocalConversation(conversation)) url.searchParams.delete("conv");
+    else url.searchParams.set("conv", String(conversation.id));
+    window.history.replaceState({}, "", url.toString());
+}
+
 // ============================================================================
 // PRÉFÉRENCES (modale Paramètres)
 // ============================================================================
@@ -125,7 +155,8 @@ function loadPreferences() {
         return {
             addressMode: parsed.addressMode === "tu" ? "tu" : "vous",
             useEmojis: parsed.useEmojis !== undefined ? Boolean(parsed.useEmojis) : true,
-            stripMarkdown: parsed.stripMarkdown !== undefined ? Boolean(parsed.stripMarkdown) : false
+            stripMarkdown: parsed.stripMarkdown !== undefined ? Boolean(parsed.stripMarkdown) : false,
+            privateMode: parsed.privateMode === true || parsed.privateMode === 1
         };
     } catch {
         return { ...DEFAULT_PREFERENCES };
@@ -149,6 +180,7 @@ function syncSettingsModalUI() {
     }
     if (settingUseEmojis) settingUseEmojis.checked = Boolean(draft.useEmojis);
     if (settingStripMarkdown) settingStripMarkdown.checked = Boolean(draft.stripMarkdown);
+    if (settingPrivateMode) settingPrivateMode.checked = Boolean(draft.privateMode);
 }
 
 function openSettingsModal() {
@@ -268,7 +300,12 @@ function getConversationById(id) {
 
 function maybeShowConversationBadge(conversation) {
     if (!conversationNameBadge) return;
-    if (conversation && !isGenericTitle(conversation.title)) {
+    if (isLocalConversation(conversation)) {
+        conversationNameBadge.textContent = isPrivateMode()
+            ? "Mode privé : cette conversation n'est pas enregistrée dans D1."
+            : "Conversation locale : l'historique D1 est indisponible.";
+        conversationNameBadge.classList.remove("hidden");
+    } else if (conversation && !isGenericTitle(conversation.title)) {
         conversationNameBadge.textContent = `Titre : ${conversation.title}`;
         conversationNameBadge.classList.remove("hidden");
     } else {
@@ -279,7 +316,7 @@ function maybeShowConversationBadge(conversation) {
 
 function syncCurrentTitle() {
     const conversation = getConversationById(state.activeConversationId);
-    currentConversationTitle.textContent = conversation?.title || "Nouvelle conversation";
+    currentConversationTitle.textContent = conversation?.title || (isPrivateMode() ? "Conversation privée" : "Nouvelle conversation");
     maybeShowConversationBadge(conversation);
 }
 
@@ -288,7 +325,9 @@ function renderConversationList() {
     if (!state.conversations.length) {
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.textContent = "Aucune conversation enregistrée pour le moment.";
+        empty.textContent = isPrivateMode()
+            ? "Mode privé actif : votre prochaine conversation ne sera pas enregistrée."
+            : "Aucune conversation enregistrée pour le moment.";
         conversationList.appendChild(empty);
         return;
     }
@@ -310,7 +349,9 @@ function renderConversationList() {
         const metaSpan = document.createElement("span");
         metaSpan.className = "conversation-meta";
         const count = Array.isArray(conv.messages) ? conv.messages.length : 0;
-        metaSpan.textContent = `${count} message${count > 1 ? "s" : ""} · ${formatConversationDate(conv.updated_at)}`;
+        metaSpan.textContent = isLocalConversation(conv)
+            ? `${count} message${count > 1 ? "s" : ""} · Non enregistrée`
+            : `${count} message${count > 1 ? "s" : ""} · ${formatConversationDate(conv.updated_at)}`;
 
         mainBtn.appendChild(nameSpan);
         mainBtn.appendChild(metaSpan);
@@ -473,7 +514,11 @@ function renderConversationMessages() {
         chatMessages.appendChild(empty);
     };
 
-    if (!conversation) return showEmpty("Sélectionnez une conversation existante ou démarrez-en une nouvelle.");
+    if (!conversation) {
+        return showEmpty(isPrivateMode()
+            ? "Mode privé actif. Posez votre question : rien ne sera enregistré dans D1."
+            : "Sélectionnez une conversation existante ou démarrez-en une nouvelle.");
+    }
 
     const messages = Array.isArray(conversation.messages) ? conversation.messages : [];
     if (!messages.length) return showEmpty("Cette conversation est prête. Posez votre première question.");
@@ -585,8 +630,9 @@ function unwrapPayload(key, data) {
 }
 
 function conversationsAsData() {
+    if (isPrivateMode()) return [];
     return state.conversations
-        .filter((c) => String(c.id) !== String(state.activeConversationId))
+        .filter((c) => !isLocalConversation(c) && String(c.id) !== String(state.activeConversationId))
         .slice(0, 15)
         .map((c) => ({
             titre: c.title,
@@ -759,7 +805,9 @@ async function readEventStream(response, onToken) {
             const json = JSON.parse(payload);
             const token = typeof json.response === "string"
                 ? json.response
-                : (json.choices?.[0]?.delta?.content ?? json.choices?.[0]?.text ?? "");
+                : (typeof json.result?.response === "string"
+                    ? json.result.response
+                    : (json.choices?.[0]?.delta?.content ?? json.choices?.[0]?.text ?? ""));
             if (token) {
                 full += token;
                 if (onToken) onToken(full);
@@ -775,6 +823,7 @@ async function readEventStream(response, onToken) {
         buffer = lines.pop();
         lines.forEach(handleLine);
     }
+    buffer += decoder.decode();
     if (buffer) handleLine(buffer);
     return full;
 }
@@ -868,25 +917,6 @@ function trimToLimit(text = "", max = MAX_REPLY_CHARS) {
     if (sentenceEnd >= max * 0.5) return cut.slice(0, sentenceEnd + 1).trim();
     const lastSpace = cut.lastIndexOf(" ");
     return `${cut.slice(0, lastSpace > 0 ? lastSpace : max - 1).trim()}…`;
-}
-
-/** Si la réponse dépasse la limite : demande une version raccourcie, sinon coupe proprement. */
-async function enforceReplyLimit(answer, indicator) {
-    if (answer.length <= MAX_REPLY_CHARS) return answer;
-    indicator.setLabel("Litual ajuste sa réponse…");
-    try {
-        const form = state.preferences.addressMode === "tu" ? "au tutoiement" : "au vouvoiement";
-        const instruction =
-            `Tu raccourcis des textes. Réécris le texte de l'utilisateur en ${TARGET_REPLY_CHARS} caractères MAXIMUM ` +
-            `(espaces et ponctuation compris), en gardant le sens, la langue, le ton, le formatage et en restant fidèle ${form}. ` +
-            "Ne coupe aucune phrase. Réponds uniquement par le texte raccourci, sans introduction ni commentaire.";
-        const shortened = formatForDisplay(await callWorker([{ role: "user", content: answer }], instruction));
-        if (shortened && shortened.length <= MAX_REPLY_CHARS) return shortened;
-        return trimToLimit(shortened || answer);
-    } catch (err) {
-        console.warn("[Litual] Raccourcissement impossible, coupe propre :", err);
-        return trimToLimit(answer);
-    }
 }
 
 /** Texte à afficher pendant le streaming (null = on attend : balise [Titre]/[LIRE] en cours). */
@@ -1012,6 +1042,8 @@ async function runLitualTurn(history, flags, indicator, live) {
 // ============================================================================
 
 async function saveMessage(conversationId, role, content) {
+    const conversation = getConversationById(conversationId);
+    if (isPrivateMode() || isLocalConversation(conversation) || !state.user?.uid) return null;
     return await api.post(`/api/users/${state.user.uid}/litual-conversations/${conversationId}/messages`, { role, content });
 }
 
@@ -1029,21 +1061,45 @@ function buildHistory(conversation) {
 }
 
 async function ensureActiveConversation() {
-    if (state.activeConversationId && getConversationById(state.activeConversationId)) {
-        return getConversationById(state.activeConversationId);
+    const existing = state.activeConversationId ? getConversationById(state.activeConversationId) : null;
+    if (existing && (!isPrivateMode() || isLocalConversation(existing))) return existing;
+
+    if (isPrivateMode()) {
+        const conv = makeLocalConversation();
+        state.conversations = [conv];
+        state.activeConversationId = String(conv.id);
+        syncConversationUrl(conv);
+        syncCurrentTitle();
+        renderConversationList();
+        return conv;
     }
-    const created = await api.post(`/api/users/${state.user.uid}/litual-conversations`, { title: "Nouvelle conversation" });
-    const conv = { ...created, title: created.title || "Nouvelle conversation", messages: [] };
-    state.conversations = [conv, ...state.conversations.filter((c) => String(c.id) !== String(conv.id))];
-    state.activeConversationId = String(conv.id);
 
-    const url = new URL(window.location.href);
-    url.searchParams.set("conv", state.activeConversationId);
-    window.history.replaceState({}, "", url.toString());
-
-    syncCurrentTitle();
-    renderConversationList();
-    return conv;
+    try {
+        const created = await api.post(`/api/users/${state.user.uid}/litual-conversations`, { title: "Nouvelle conversation" });
+        const conv = {
+            ...created,
+            title: created.title || "Nouvelle conversation",
+            messages: Array.isArray(created.messages) ? created.messages : []
+        };
+        state.conversations = [conv, ...state.conversations.filter((c) => String(c.id) !== String(conv.id))];
+        state.activeConversationId = String(conv.id);
+        syncConversationUrl(conv);
+        syncCurrentTitle();
+        renderConversationList();
+        return conv;
+    } catch (err) {
+        // Une erreur d'autorisation ne doit jamais devenir un contournement du blocage Litual.
+        if (err?.status && err.status < 500) throw err;
+        console.warn("[Litual] Conversation D1 indisponible, utilisation d'un mode local :", err);
+        const conv = makeLocalConversation();
+        state.conversations = [conv, ...state.conversations.filter((c) => !isLocalConversation(c))];
+        state.activeConversationId = String(conv.id);
+        syncConversationUrl(conv);
+        syncCurrentTitle();
+        renderConversationList();
+        showToastNotice("L'historique D1 est indisponible. Cette conversation reste locale.", true);
+        return conv;
+    }
 }
 
 async function sendUserMessage(messageText) {
@@ -1100,21 +1156,28 @@ async function sendUserMessage(messageText) {
 
         if (answer.length > MAX_REPLY_CHARS) {
             live.discard();
-            answer = await enforceReplyLimit(answer, indicator);
+            answer = trimToLimit(answer);
         }
-
-        await savePromise;
 
         const assistantEntry = { id: `tmp-${Date.now()}-ai`, role: "assistant", content: answer, created_at: new Date().toISOString() };
         conversation.messages.push(assistantEntry);
         conversation.updated_at = assistantEntry.created_at;
 
-        saveMessage(conversation.id, "assistant", answer)
-            .then((saved) => { if (saved?.id) assistantEntry.id = saved.id; })
-            .catch((err) => console.warn("[Litual] Réponse non sauvegardée :", err));
+        // L'affichage n'attend pas D1. La chaîne conserve l'ordre user puis assistant.
+        const persistAssistant = async () => {
+            await savePromise;
+            const saved = await saveMessage(conversation.id, "assistant", answer);
+            if (saved?.id) assistantEntry.id = saved.id;
+        };
+        persistAssistant().catch((err) => {
+            console.warn("[Litual] Réponse non sauvegardée :", err);
+            if (!isPrivateMode() && !isLocalConversation(conversation)) {
+                showToastNotice("La réponse n'a pas pu être enregistrée dans l'historique.", true);
+            }
+        });
 
         // 4. Titre généré par Litual au premier message (repli : premiers mots du message)
-        if (isFirstMessage && isGenericTitle(conversation.title)) {
+        if (isFirstMessage && isGenericTitle(conversation.title) && !isPrivateMode() && !isLocalConversation(conversation)) {
             const newTitle = sanitizeShortTitle(title || "", messageText);
             if (newTitle && !isGenericTitle(newTitle)) {
                 conversation.title = newTitle;
@@ -1159,14 +1222,24 @@ async function handleSubmit(event) {
 
 async function loadConversations() {
     if (!state.user?.uid) return;
+    if (isPrivateMode()) {
+        state.conversations = [];
+        state.activeConversationId = null;
+        syncConversationUrl(null);
+        syncCurrentTitle();
+        renderConversationList();
+        renderConversationMessages();
+        return;
+    }
+
     const data = await api.get(`/api/users/${state.user.uid}/litual-conversations`);
     state.conversations = Array.isArray(data) ? data : [];
 
     const requestedId = new URLSearchParams(window.location.search).get("conv");
     if (requestedId && getConversationById(requestedId)) {
         state.activeConversationId = String(requestedId);
-    } else if (!state.activeConversationId && state.conversations.length) {
-        state.activeConversationId = String(state.conversations[0].id);
+    } else if (!state.activeConversationId || !getConversationById(state.activeConversationId)) {
+        state.activeConversationId = state.conversations.length ? String(state.conversations[0].id) : null;
     }
 
     syncCurrentTitle();
@@ -1177,9 +1250,7 @@ async function loadConversations() {
 async function selectConversation(conversationId) {
     state.activeConversationId = String(conversationId);
 
-    const url = new URL(window.location.href);
-    url.searchParams.set("conv", state.activeConversationId);
-    window.history.replaceState({}, "", url.toString());
+    syncConversationUrl(getConversationById(state.activeConversationId));
 
     syncCurrentTitle();
     renderConversationList();
@@ -1189,10 +1260,9 @@ async function selectConversation(conversationId) {
 
 async function createNewConversation() {
     if (!state.user?.uid) return;
+    state.activeConversationId = null;
     try {
-        const created = await api.post(`/api/users/${state.user.uid}/litual-conversations`, { title: "Nouvelle conversation" });
-        const conv = { ...created, title: created.title || "Nouvelle conversation", messages: [] };
-        state.conversations = [conv, ...state.conversations];
+        const conv = await ensureActiveConversation();
         await selectConversation(conv.id);
         userInput.focus();
     } catch (err) {
@@ -1210,14 +1280,46 @@ async function renameConversation(conversationId) {
     const cleanTitle = sanitizeShortTitle(next, conv.title);
     if (!cleanTitle) return;
 
-    try {
-        await api.patch(`/api/users/${state.user.uid}/litual-conversations/${conv.id}`, { title: cleanTitle });
-        conv.title = cleanTitle;
-        conv.updated_at = new Date().toISOString();
+    if (!isLocalConversation(conv) && !isPrivateMode()) {
+        try {
+            await api.patch(`/api/users/${state.user.uid}/litual-conversations/${conv.id}`, { title: cleanTitle });
+        } catch (err) {
+            showToastNotice(err?.message || "Impossible de renommer la conversation.", true);
+            return;
+        }
+    }
+
+    conv.title = cleanTitle;
+    conv.updated_at = new Date().toISOString();
+    syncCurrentTitle();
+    renderConversationList();
+}
+
+async function deleteConversation(conversationId) {
+    const conv = getConversationById(conversationId);
+    if (!conv || !state.user?.uid) return;
+    if (!window.confirm(`Supprimer la conversation « ${conv.title || "Nouvelle conversation"} » ?`)) return;
+
+    if (isLocalConversation(conv) || isPrivateMode()) {
+        state.conversations = state.conversations.filter((c) => String(c.id) !== String(conv.id));
+        state.activeConversationId = null;
+        syncConversationUrl(null);
         syncCurrentTitle();
         renderConversationList();
+        renderConversationMessages();
+        return;
+    }
+
+    try {
+        await api.delete(`/api/users/${state.user.uid}/litual-conversations/${conv.id}`);
+        state.conversations = state.conversations.filter((c) => String(c.id) !== String(conv.id));
+        state.activeConversationId = state.conversations.length ? String(state.conversations[0].id) : null;
+        syncConversationUrl(getConversationById(state.activeConversationId));
+        syncCurrentTitle();
+        renderConversationList();
+        renderConversationMessages();
     } catch (err) {
-        showToastNotice(err?.message || "Impossible de renommer la conversation.", true);
+        showToastNotice(err?.message || "Impossible de supprimer la conversation.", true);
     }
 }
 
@@ -1255,13 +1357,39 @@ if (settingStripMarkdown) {
     });
 }
 
+if (settingPrivateMode) {
+    settingPrivateMode.addEventListener("change", () => {
+        state.draftPreferences.privateMode = Boolean(settingPrivateMode.checked);
+    });
+}
+
 if (saveSettingsBtn) {
-    saveSettingsBtn.addEventListener("click", () => {
+    saveSettingsBtn.addEventListener("click", async () => {
+        const privateModeChanged = state.preferences.privateMode !== state.draftPreferences.privateMode;
         state.preferences = { ...state.draftPreferences };
         savePreferencesToStorage(state.preferences);
         closeSettingsModal();
+
+        if (privateModeChanged) {
+            state.conversations = [];
+            state.activeConversationId = null;
+            syncConversationUrl(null);
+            if (!isPrivateMode()) {
+                try {
+                    await loadConversations();
+                } catch (err) {
+                    console.warn("[Litual] Impossible de recharger l'historique D1 :", err);
+                    showToastNotice("Le mode normal est actif, mais l'historique D1 est indisponible.", true);
+                }
+            }
+        }
+
+        syncCurrentTitle();
+        renderConversationList();
         renderConversationMessages();
-        showToastNotice("Paramètres de Litual enregistrés.");
+        showToastNotice(isPrivateMode()
+            ? "Mode privé activé : les conversations ne seront pas enregistrées dans D1."
+            : "Paramètres de Litual enregistrés.");
     });
 }
 
@@ -1286,15 +1414,15 @@ newConversationBtn.addEventListener("click", createNewConversation);
 renameConversationBtn.addEventListener("click", () => {
     if (state.activeConversationId) renameConversation(state.activeConversationId);
 });
+if (deleteConversationBtn) {
+    deleteConversationBtn.addEventListener("click", () => {
+        if (state.activeConversationId) deleteConversation(state.activeConversationId);
+    });
+}
 
 chatForm.addEventListener("submit", handleSubmit);
 
-let contextPrefetched = false;
 userInput.addEventListener("input", () => {
-    if (!contextPrefetched && state.user?.uid) {
-        contextPrefetched = true;
-        getAccountContext(); // préchauffe la lecture du compte pendant que l'utilisateur tape
-    }
     userInput.style.height = "auto";
     userInput.style.height = `${Math.min(userInput.scrollHeight, 140)}px`;
 });
@@ -1317,7 +1445,14 @@ onAuthStateChanged(auth, async (user) => {
     state.draftPreferences = { ...state.preferences };
 
     try {
-        await loadConversations();
+        try {
+            await loadConversations();
+        } catch (err) {
+            console.warn("[Litual] Historique D1 indisponible au démarrage :", err);
+            state.conversations = [];
+            state.activeConversationId = null;
+            showToastNotice("L'historique est indisponible. Vous pouvez continuer en local.", true);
+        }
 
         const pendingPrompt = sessionStorage.getItem("litual_pending_prompt");
         if (pendingPrompt && pendingPrompt.trim()) {
@@ -1327,6 +1462,6 @@ onAuthStateChanged(auth, async (user) => {
         }
     } catch (err) {
         console.error("[Litual] Erreur initialisation :", err);
-        showToastNotice("Impossible de charger vos conversations.", true);
+        showToastNotice("Une erreur est survenue lors de l'initialisation de Litual.", true);
     }
 });

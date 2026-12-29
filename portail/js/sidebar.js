@@ -33,6 +33,28 @@ async function applySidebarLiquidGlass() {
     }
 }
 
+let moreMenuMorph = null;
+let moreMenuOpen = false;
+
+function syncMoreMenuState(open) {
+    moreMenuOpen = open;
+    const menu = document.getElementById("more-links-menu");
+    const wrapper = document.querySelector(".more-dropdown-wrapper");
+    menu?.classList.toggle("open", open);
+    menu?.classList.toggle("is-open", open);
+    wrapper?.classList.toggle("open", open);
+}
+
+window.MMCPMoreMenu = {
+    setOpen(open) {
+        const next = Boolean(open);
+        if (moreMenuMorph) moreMenuMorph.basculer(next);
+        else syncMoreMenuState(next);
+    },
+};
+
+initPexalRuntime();
+
 async function initSubscriptionPopup() {
     try {
         await import("/portail/js/subscription-popup.js");
@@ -190,7 +212,7 @@ async function initNavbarMoreMenu() {
     const { transformer } = await import("/portail/js/morph.js");
     const mobile = () => window.innerWidth < 768;
 
-    transformer(btnMore, menu, {
+    moreMenuMorph = transformer(btnMore, menu, {
         largeur: () => (mobile() ? Math.min(220, window.innerWidth - 16) : 200),
         hauteurMax: 230,
         // Le menu naît du bouton et grandit vers le haut (son bas reste sur celui du bouton)
@@ -199,7 +221,9 @@ async function initNavbarMoreMenu() {
             top: bouton.bottom - h,
         }),
         style: { gap: "2px", padding: "6px" },
+        surChange: syncMoreMenuState,
     });
+    if (moreMenuOpen) moreMenuMorph.basculer(true);
 }
 
 function initCopyrightYear() {
@@ -225,5 +249,23 @@ async function initSiteVersion() {
         }
     } catch (error) {
         versionElem.textContent = "";
+    }
+}
+
+async function initPexalRuntime() {
+    const loadScript = (src) => new Promise((resolve) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve(true);
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = () => resolve(true);
+        s.onerror = () => resolve(false);
+        document.body.appendChild(s);
+    });
+
+    const okCore = await loadScript("/assets/js/pexal/pexal.js");
+    const okUi = await loadScript("/assets/js/pexal/pexal-ui.js");
+
+    if (okCore && okUi && typeof window.initPexalProd === "function") {
+        window.initPexalProd();
     }
 }

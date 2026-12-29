@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
     auth_method TEXT DEFAULT 'password',
     plan_name TEXT,
     subscription_status TEXT,
+    block_litual_ai INTEGER DEFAULT 0,
     theme TEXT DEFAULT 'normal-auto',
     totp_enabled INTEGER DEFAULT 0,
     totp_secret TEXT,
@@ -188,3 +189,27 @@ CREATE TABLE IF NOT EXISTS feedbacks (
   status TEXT DEFAULT 'new',
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Conversations Litual AI
+CREATE TABLE IF NOT EXISTS litual_conversations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_uid TEXT NOT NULL,
+    title TEXT,
+    created_at TEXT,
+    updated_at TEXT,
+    FOREIGN KEY (user_uid) REFERENCES users(uid)
+);
+
+CREATE TABLE IF NOT EXISTS litual_conversation_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT,
+    FOREIGN KEY (conversation_id) REFERENCES litual_conversations(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_litual_conversations_user_updated
+    ON litual_conversations(user_uid, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_litual_messages_conversation
+    ON litual_conversation_messages(conversation_id, id);

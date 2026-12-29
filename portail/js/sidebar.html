@@ -74,10 +74,15 @@
         <img src="/assets/img/litual/litual-logo.png" alt="Litual AI" class="icon" style="width: 18px; height: 18px;">
         <span class="text-dropdown">Litual AI</span>
     </a>
+    <button type="button" class="more-menu-action" id="btn-pexal-ai" data-pexal-open>
+        <img src="/assets/img/pexal/svg-b.svg" alt="Pexal AI" class="icon" style="width: 18px; height: 18px;">
+        <span class="text-dropdown">Pexal AI</span>
+    </button>
     <a href="/portail/support/index.html">
         <img src="/assets/img/icon/Information-Circle--Streamline-Flex.svg" alt="" class="icon">
         <span class="text-dropdown">Support</span>
     </a>
+
 </div>
 
 <style>
@@ -458,6 +463,44 @@
             .sidebar-footer a {
                 color: #ffffff;
             }
+        }
+    }
+
+    .more-menu button.more-menu-action {
+        appearance: none;
+        background: transparent;
+        border: none;
+        font-family: inherit;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 10px;
+        box-sizing: border-box;
+        color: #333333;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 50px !important;
+        transition: background 0.2s, color 0.2s;
+    }
+
+    .more-menu button.more-menu-action:hover,
+    .more-menu button.more-menu-action.active {
+        background-color: #FC8FB0;
+        color: #ffffff;
+    }
+
+    .more-menu button.more-menu-action:hover .icon,
+    .more-menu button.more-menu-action.active .icon {
+        filter: brightness(100) invert(1);
+    }
+
+    @media (min-width: 768px) {
+        .more-menu button.more-menu-action {
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 10px 14px;
         }
     }
 </style>

@@ -1473,3 +1473,293 @@ img {
         width: 100%;
     }
 }
+
+/* ==========================================
+   PEXAL SHOWCASE & MASCOTTE ANIMÉE
+   ========================================== */
+.pexal-section {
+    padding: 2.5rem 1rem;
+    display: flex;
+    justify-content: center;
+}
+
+.pexal-container {
+    width: 100%;
+    max-width: 1150px;
+    margin: 0 auto;
+    padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 4vw, 2.5rem);
+    border-radius: 36px;
+    corner-shape: superellipse(1.5);
+    background: linear-gradient(140deg, var(--container1), var(--container3));
+    border: 1px solid var(--border-subtle);
+    display: grid;
+    grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.pexal-showcase-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.pexal-mascot.pexal-showcase-mascot {
+    width: 200px;
+    height: 170px;
+    overflow: visible;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.2s ease;
+}
+
+.pexal-mascot.pexal-showcase-mascot:hover {
+    transform: scale(1.04);
+}
+
+.pexal-mascot .fx {
+    display: none;
+}
+
+.pexal-mascot .fx * {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.pexal-mascot[data-emo="triste"] .fx-larme,
+.pexal-mascot[data-emo="amour"] .fx-coeur,
+.pexal-mascot[data-emo="amour"] .fx-joue,
+.pexal-mascot[data-emo="content"] .fx-joue,
+.pexal-mascot[data-emo="rire"] .fx-joue,
+.pexal-mascot[data-emo="rire"] .fx-eclat,
+.pexal-mascot[data-emo="surpris"] .fx-eclat,
+.pexal-mascot[data-emo="inquiet"] .fx-sueur,
+.pexal-mascot[data-emo="confus"] .fx-question,
+.pexal-mascot[data-emo="colere"] .fx-rage,
+.pexal-mascot[data-emo="reflechit"] .fx-points,
+.pexal-mascot[data-emo="dodo"] .fx-zzz {
+    display: inline;
+}
+
+.pexal-mascot .fx-larme path {
+    animation: pxTombe 1.3s ease-in infinite;
+}
+
+.pexal-mascot .fx-sueur path {
+    animation: pxTombe 1.8s ease-in infinite;
+}
+
+.pexal-mascot .fx-coeur path,
+.pexal-mascot .fx-zzz text {
+    animation: pxMonte 2s ease-out infinite both;
+}
+
+.pexal-mascot .fx-eclat path,
+.pexal-mascot .fx-rage path,
+.pexal-mascot .fx-question text,
+.pexal-mascot .fx-points circle {
+    animation: pxPouls 0.9s ease-in-out infinite;
+}
+
+.pexal-mascot .fx :nth-child(2) {
+    animation-delay: 0.35s;
+}
+
+.pexal-mascot .fx :nth-child(3) {
+    animation-delay: 0.7s;
+}
+
+@keyframes pxTombe {
+    0% {
+        transform: translateY(-4px) scale(0.4);
+        opacity: 0;
+    }
+
+    30% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(46px);
+        opacity: 0;
+    }
+}
+
+@keyframes pxMonte {
+    0% {
+        transform: translateY(18px) scale(0.4);
+        opacity: 0;
+    }
+
+    35% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-30px) scale(1.1);
+        opacity: 0;
+    }
+}
+
+@keyframes pxPouls {
+
+    0%,
+    100% {
+        transform: scale(0.8);
+        opacity: 0.6;
+    }
+
+    50% {
+        transform: scale(1.15);
+        opacity: 1;
+    }
+}
+
+.pexal-mood-hint {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    text-align: center;
+    font-weight: 500;
+}
+
+.pexal-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.pexal-content h2 {
+    font-size: clamp(1.8rem, 3vw, 2.5rem);
+    color: var(--rose);
+    line-height: 1.2;
+}
+
+.pexal-content p {
+    color: var(--text-secondary);
+    line-height: 1.7;
+    font-size: 1.02rem;
+}
+
+.pexal-mood-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.pexal-emo-btn {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.pexal-actions-row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.25rem;
+}
+
+.pexal-actions-row .cta-button {
+    width: auto;
+    padding: 0.85rem 1.8rem;
+}
+
+@media (max-width: 768px) {
+    .pexal-container {
+        grid-template-columns: 1fr;
+        text-align: center;
+    }
+
+    .pexal-content {
+        align-items: center;
+    }
+
+    .pexal-mood-buttons,
+    .pexal-actions-row {
+        justify-content: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pexal-mascot .fx * {
+        animation: none !important;
+    }
+}
+
+/* ==========================================
+   ASSISTANT HEADERS TYPOGRAPHY
+   ========================================== */
+.pexal-hero .hero-content,
+.litual-hero .hero-content {
+    gap: 1.35rem;
+}
+
+.pexal-hero .banner-title,
+.litual-hero .banner-title {
+    line-height: 1.1;
+    padding: 0.12em 0;
+}
+
+.pexal-hero .banner-title .word,
+.litual-hero .banner-title .word {
+    display: inline-block;
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    line-height: 1.1;
+}
+
+.pexal-hero .banner-subtitle,
+.litual-hero .banner-subtitle {
+    max-width: 720px;
+    font-size: clamp(1.25rem, 2.4vw, 1.75rem);
+    line-height: 1.4;
+}
+
+.pexal-hero .hero-description,
+.litual-hero .hero-description {
+    font-size: 1.08rem;
+    line-height: 1.75;
+}
+
+.pexal-hero .hero-pill,
+.litual-hero .hero-pill {
+    font-size: 0.9rem;
+}
+
+.pexal-hero .hero-stat-card h3,
+.litual-hero .hero-stat-card h3 {
+    font-size: 1.25rem;
+}
+
+.pexal-hero .hero-stat-card p,
+.litual-hero .hero-stat-card p {
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .pexal-hero .hero-content,
+    .litual-hero .hero-content {
+        gap: 1.1rem;
+    }
+
+    .pexal-hero .banner-title,
+    .litual-hero .banner-title {
+        line-height: 1.15;
+    }
+
+    .pexal-hero .banner-title .word,
+    .litual-hero .banner-title .word {
+        font-size: clamp(2.75rem, 12vw, 4rem);
+    }
+
+    .pexal-hero .banner-subtitle,
+    .litual-hero .banner-subtitle {
+        font-size: 1.2rem;
+    }
+
+    .pexal-hero .hero-description,
+    .litual-hero .hero-description {
+        font-size: 1rem;
+    }
+}

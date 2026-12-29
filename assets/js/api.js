@@ -101,7 +101,10 @@ async function apiFetch(path, options = {}) {
         const back = window.location.pathname + window.location.search;
         window.location.replace(`/login.html?redirect=${encodeURIComponent(back)}`);
       }
-      throw new Error(errorData.error || `Erreur ${response.status}`);
+      const error = new Error(errorData?.error || `Erreur ${response.status}`);
+      error.status = response.status;
+      error.code = errorData?.code;
+      throw error;
     }
 
     const contentType = response.headers.get("Content-Type") || "";

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description"
+        content="Découvrez Pexal, l'assistant de navigation local de Morgann Music CP. Ouvrez vos sorties, consultez vos revenus, vos notifications et accédez au portail MMCP avec des commandes simples.">
+    <meta name="keywords"
+        content="Pexal, assistant navigation musique, portail Morgann Music CP, assistant local artiste, navigation musique, MMCP">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <meta name="theme-color" content="#FC8FB0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#52303c" media="(prefers-color-scheme: dark)">
+    <meta name="apple-mobile-web-app-capable" content="no">
+    <meta name="apple-mobile-web-app-status-bar-style" content="#FC8FB0">
+    <meta name="apple-mobile-web-app-title" content="Pexal - Morgann Music CP">
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://mm-cp.uk/pexal.html">
+    <meta property="og:title" content="Pexal | Votre copilote de navigation MMCP">
+    <meta property="og:description"
+        content="Pexal vous aide à naviguer dans votre portail Morgann Music CP avec des commandes simples, sans génération de contenu.">
+    <meta property="og:image" content="https://mm-cp.uk/assets/img/pexal/pexal.png">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="Morgann Music CP">
+
+    <link rel="icon" type="image/png" href="/assets/img/icons/sombre.png">
+    <link rel="icon" type="image/png" href="/assets/img/icons/clair.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="/assets/img/icons/sombre.png" media="(prefers-color-scheme: dark)">
+    <link rel="apple-touch-icon" href="/assets/img/icons/icon.png">
+
+    <link rel="canonical" href="https://mm-cp.uk/pexal.html">
+
+    <title>Pexal, assistant de navigation | Morgann Music CP</title>
+    <link rel="stylesheet" href="/assets/css/styles-accueil.css">
+    <link rel="stylesheet" href="/assets/footers/accueil/footer.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="/assets/js/background.js"></script>
+    <script type="module" src="/assets/js/navbar.js" defer></script>
+    <script src="/assets/footers/accueil/footer.js" defer></script>
+    <script src="/assets/js/analytics.js" defer></script>
+
+    <!-- Schema.org -->
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Pexal AI",
+  "operatingSystem": "Web",
+  "applicationCategory": "UtilitiesApplication",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Morgann Music CP",
+    "url": "https://mm-cp.uk/"
+  },
+  "description": "Assistant local de navigation intégré au portail Morgann Music CP pour ouvrir les sections, consulter les informations du compte et accéder aux outils de l'écosystème MMCP."
+}
+</script>
+
+    <style>
+        /* Styles spécifiques pour la page Pexal */
+        .no-sound-alert {
+            background: linear-gradient(135deg, rgba(252, 143, 176, 0.15), var(--container1));
+            border: 2px dashed var(--rose);
+            border-radius: 36px;
+            padding: 2.2rem;
+            margin: 3rem auto;
+            max-width: 1100px;
+            display: flex;
+            align-items: center;
+            gap: 1.8rem;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.05);
+        }
+
+        .no-sound-badge-icon {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--rose);
+            flex-shrink: 0;
+            background: var(--container3);
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .no-sound-text h3 {
+            font-size: 1.35rem;
+            color: var(--rose);
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .no-sound-text p {
+            color: var(--text-secondary);
+            font-size: 0.98rem;
+            line-height: 1.65;
+            margin: 0;
+        }
+
+        .pexal-hero-logo-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .pexal-hero-logo-box img {
+            max-width: 220px;
+            height: auto;
+            filter: drop-shadow(0 15px 30px rgba(252, 143, 176, 0.3));
+        }
+
+        @media (max-width: 768px) {
+            .no-sound-alert {
+                flex-direction: column;
+                text-align: center;
+                padding: 1.6rem 1.2rem;
+            }
+
+            .pexal-hero-logo-box img {
+                max-width: 140px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="navbar"></div>
+    <div class="content-wrapper">
+
+        <!-- HERO SECTION PEXAL -->
+        <header class="hero-section pexal-hero">
+            <div class="hero-content">
+                <span class="hero-pill">Assistant de navigation local</span>
+                <h1 class="banner-title">
+                    <span class="word">Pexal</span>
+                </h1>
+                <p class="banner-subtitle">Votre copilote pour naviguer dans Morgann Music CP.</p>
+                <p class="hero-description">
+                    Pexal est intégré à votre espace artiste <strong>Morgann Music CP</strong>. Décrivez simplement
+                    ce que vous recherchez et laissez-le vous guider vers vos sorties, vos revenus, vos notifications
+                    ou les outils de votre portail.
+                </p>
+                <div class="hero-actions">
+                    <a href="/account.html" class="cta-button">Ouvrir le portail MMCP</a>
+                    <a href="/index.html#pexal" class="hero-cta-secondary">Découvrir Pexal sur l'accueil</a>
+                </div>
+                <div class="hero-stats">
+                    <div class="hero-stat-card">
+                        <h3>Local</h3>
+                        <p>Moteur de navigation</p>
+                    </div>
+                    <div class="hero-stat-card">
+                        <h3>24/7</h3>
+                        <p>Dans votre portail</p>
+                    </div>
+                    <div class="hero-stat-card">
+                        <h3>0</h3>
+                        <p>Génération de contenu</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pexal-hero-logo-box">
+                <img src="/assets/img/pexal/pexal-neutre.svg" alt="Mascotte Pexal, assistante de navigation MMCP"
+                    width="220" height="207" draggable="false">
+            </div>
+        </header>
+
+        <!-- CLARIFICATION : UN ASSISTANT DE NAVIGATION LOCAL -->
+        <section class="no-sound-alert">
+            <div class="no-sound-badge-icon" aria-hidden="true">P</div>
+            <div class="no-sound-text">
+                <h3>Pexal navigue, il ne génère pas de contenu</h3>
+                <p>
+                    <strong>Pexal n'est pas une IA générative.</strong><br>
+                    C'est un moteur local qui comprend vos commandes pour vous faire gagner du temps dans le portail.
+                    Il ne produit ni musique, ni texte, ni image : il vous aide à trouver et à ouvrir les informations
+                    dont vous avez besoin.
+                </p>
+            </div>
+        </section>
+
+        <!-- FONCTIONNALITÉS DU PORTAIL -->
+        <section class="managed-media-section">
+            <div class="managed-media-header">
+                <span class="managed-media-pill">À quoi sert Pexal ?</span>
+                <h2>Votre portail MMCP à portée de commande</h2>
+                <p>Découvrez concrètement comment Pexal vous simplifie la navigation au quotidien.</p>
+            </div>
+
+            <div class="managed-media-grid">
+                <article class="managed-media-card">
+                    <div class="managed-media-icon" aria-hidden="true">01</div>
+                    <h3>Navigation par commandes</h3>
+                    <p>Ouvrez vos sorties, vos artistes, vos revenus, votre Drive, votre profil ou le support avec une
+                        phrase simple.</p>
+                </article>
+
+                <article class="managed-media-card">
+                    <div class="managed-media-icon" aria-hidden="true">02</div>
+                    <h3>Sorties et artistes</h3>
+                    <p>Retrouvez rapidement un projet musical ou un profil artiste et consultez les informations
+                        disponibles dans votre portail.</p>
+                </article>
+
+                <article class="managed-media-card">
+                    <div class="managed-media-icon" aria-hidden="true">03</div>
+                    <h3>Revenus et retraits</h3>
+                    <p>Demandez où consulter votre solde, vos gains ou vos demandes de retrait sans chercher dans les
+                        menus.</p>
+                </article>
+
+                <article class="managed-media-card">
+                    <div class="managed-media-icon" aria-hidden="true">04</div>
+                    <h3>Notifications et tickets</h3>
+                    <p>Consultez vos notifications et vos demandes d'aide directement depuis votre espace artiste.</p>
+                </article>
+
+                <article class="managed-media-card">
+                    <div class="managed-media-icon" aria-hidden="true">05</div>
+                    <h3>Commandes de navigation</h3>
+                    <p>Revenez en arrière, rechargez la page, faites défiler le contenu ou repérez la page actuelle.</p>
+                </article>
+
+                <article class="managed-media-card">
+                    <div class="managed-media-icon" aria-hidden="true">06</div>
+                    <h3>Écosystème MMCP</h3>
+                    <p>Accédez en un clic à Morgann Music Link, Play et Lyrics depuis votre portail.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- PHILOSOPHIE DU MOTEUR LOCAL -->
+        <section class="behind-scenes-section">
+            <div class="behind-scenes-header">
+                <span class="behind-scenes-pill">Notre approche</span>
+                <h2>Un assistant simple et direct</h2>
+                <p>Pexal se concentre sur un objectif : vous faire gagner du temps dans Morgann Music CP.</p>
+            </div>
+
+            <div class="behind-scenes-grid">
+                <article class="behind-scenes-card">
+                    <div class="behind-scenes-icon" aria-hidden="true">01</div>
+                    <h3>Des commandes naturelles</h3>
+                    <p>Dites par exemple « ouvre mes sorties » ou « comment consulter mes revenus » : Pexal comprend
+                        la demande et vous indique le bon chemin.</p>
+                </article>
+                <article class="behind-scenes-card">
+                    <div class="behind-scenes-icon" aria-hidden="true">02</div>
+                    <h3>Aucune génération</h3>
+                    <p>Pexal ne fabrique pas de musique ni de contenu artistique. Il se consacre à la navigation et aux
+                        informations de votre compte.</p>
+                </article>
+                <article class="behind-scenes-card">
+                    <div class="behind-scenes-icon" aria-hidden="true">03</div>
+                    <h3>Dans votre portail</h3>
+                    <p>Pexal est accessible depuis votre espace MMCP, pour vous aider à circuler entre les différentes
+                        sections sans perdre de temps.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- ACCÈS AU PORTAIL -->
+        <section class="future-legende-section">
+            <div class="future-legende-container">
+                <div class="future-legende-content">
+                    <span class="hero-panel-badge">Accès à Pexal</span>
+                    <h2>Pexal vous attend dans votre portail MMCP</h2>
+                    <p>Connectez-vous à votre espace artiste pour ouvrir Pexal et commencer à naviguer avec vos
+                        commandes.</p>
+                    <a href="/account.html" class="cta-button">Accéder à mon espace artiste</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEO PILLS -->
+        <section class="seo-funny-section">
+            <div class="seo-funny-container">
+                <p class="seo-tagline">À propos de Pexal sur Morgann Music CP</p>
+                <div class="seo-pills-wrapper">
+                    <a href="/account.html" class="seo-pill">Ouvrir le portail MMCP</a>
+                    <a href="/index.html#pexal" class="seo-pill">Présentation de Pexal</a>
+                    <a href="/tarifs.html" class="seo-pill">Tarifs Morgann Music CP</a>
+                    <a href="/litual.html" class="seo-pill">Découvrir Litual AI</a>
+                    <a href="/sitemap.html" class="seo-pill">Plan du site</a>
+                </div>
+            </div>
+        </section>
+
+    </div>
+    <div id="footer"></div>
+
+    <script src="/assets/js/pltfrm-def.js"></script>
+    <script src="/assets/js/accueil-gsap.js"></script>
+</body>
+
+</html>

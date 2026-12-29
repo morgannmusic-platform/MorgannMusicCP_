@@ -673,13 +673,50 @@ function makeConversationTitle(input) {
   return title.length > 42 ? `${title.slice(0, 39).trim()}…` : title;
 }
 
+let litualStoragePromise = null;
+
+async function ensureLitualStorage(db) {
+  if (!db) throw new Error("Base D1 indisponible");
+  if (!litualStoragePromise) {
+    litualStoragePromise = db.batch([
+      db.prepare(`
+        CREATE TABLE IF NOT EXISTS litual_conversations (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_uid TEXT NOT NULL,
+          title TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      `),
+      db.prepare(`
+        CREATE TABLE IF NOT EXISTS litual_conversation_messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          conversation_id INTEGER NOT NULL,
+          role TEXT NOT NULL,
+          content TEXT NOT NULL,
+          created_at TEXT,
+          FOREIGN KEY (conversation_id) REFERENCES litual_conversations(id)
+        )
+      `),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_litual_conversations_user_updated ON litual_conversations(user_uid, updated_at DESC)"),
+      db.prepare("CREATE INDEX IF NOT EXISTS idx_litual_messages_conversation ON litual_conversation_messages(conversation_id, id)")
+    ]).catch((err) => {
+      litualStoragePromise = null;
+      throw err;
+    });
+  }
+  return litualStoragePromise;
+}
+
 async function isLitualBlockedForUser(env, uid) {
   if (!uid) return false;
+  await ensureLitualStorage(env.DB);
   const row = await env.DB.prepare("SELECT block_litual_ai FROM users WHERE uid = ?").bind(uid).first();
   return Boolean(row && row.block_litual_ai === 1);
 }
 
 async function listUserLitualConversations(env, uid) {
+  await ensureLitualStorage(env.DB);
   const { results: convRows = [] } = await env.DB.prepare(`
     SELECT * FROM litual_conversations
     WHERE user_uid = ?
@@ -719,6 +756,7 @@ async function listUserLitualConversations(env, uid) {
 }
 
 async function createUserLitualConversation(env, uid, payload = {}) {
+  await ensureLitualStorage(env.DB);
   const now = new Date().toISOString();
   const title = String(payload.title || makeConversationTitle(payload.first_message || payload.initial_message || "Nouvelle conversation")).trim();
   const firstMessage = String(payload.first_message || payload.initial_message || "").trim();
@@ -748,6 +786,7 @@ async function createUserLitualConversation(env, uid, payload = {}) {
 }
 
 async function getUserLitualConversation(env, uid, conversationId) {
+  await ensureLitualStorage(env.DB);
   const conversation = await env.DB.prepare(`
     SELECT * FROM litual_conversations
     WHERE id = ? AND user_uid = ?
@@ -771,6 +810,7 @@ async function getUserLitualConversation(env, uid, conversationId) {
 }
 
 async function renameUserLitualConversation(env, uid, conversationId, payload = {}) {
+  await ensureLitualStorage(env.DB);
   const title = String(payload.title || "").trim();
   if (!title) return corsJson({ error: "Titre invalide" }, 400);
 
@@ -793,6 +833,7 @@ async function renameUserLitualConversation(env, uid, conversationId, payload = 
 }
 
 async function deleteUserLitualConversation(env, uid, conversationId) {
+  await ensureLitualStorage(env.DB);
   const conversation = await env.DB.prepare(`
     SELECT id FROM litual_conversations WHERE id = ? AND user_uid = ?
   `).bind(conversationId, uid).first();
@@ -810,6 +851,7 @@ async function deleteUserLitualConversation(env, uid, conversationId) {
 }
 
 async function addUserLitualMessage(env, uid, conversationId, payload = {}) {
+  await ensureLitualStorage(env.DB);
   const conversation = await env.DB.prepare(`
     SELECT id FROM litual_conversations WHERE id = ? AND user_uid = ?
   `).bind(conversationId, uid).first();
@@ -827,19 +869,20 @@ async function addUserLitualMessage(env, uid, conversationId, payload = {}) {
   }
 
   const now = new Date().toISOString();
-  const result = await env.DB.prepare(`
-    INSERT INTO litual_conversation_messages (conversation_id, role, content, created_at)
-    VALUES (?, ?, ?, ?)
-  `).bind(conversationId, role, content, now).run();
-
-  await env.DB.prepare(`
-    UPDATE litual_conversations
-    SET updated_at = ?
-    WHERE id = ?
-  `).bind(now, conversationId).run();
+  const [insertResult] = await env.DB.batch([
+    env.DB.prepare(`
+      INSERT INTO litual_conversation_messages (conversation_id, role, content, created_at)
+      VALUES (?, ?, ?, ?)
+    `).bind(conversationId, role, content, now),
+    env.DB.prepare(`
+      UPDATE litual_conversations
+      SET updated_at = ?
+      WHERE id = ? AND user_uid = ?
+    `).bind(now, conversationId, uid)
+  ]);
 
   return corsJson({
-    id: result.meta.last_row_id,
+    id: insertResult.meta.last_row_id,
     conversation_id: conversationId,
     role,
     content,

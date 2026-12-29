@@ -17,18 +17,16 @@ const CORS_HEADERS = {
     "Access-Control-Expose-Headers": "X-Litual-Model",
 };
 
-// Modèles essayés dans l'ordre. Si le premier est indisponible, on passe au suivant.
-// 1. Gemma 4 26B (MoE, ~4B actifs) : très bon en français, le moins cher de la liste
-// 2. Mistral Small 3.1 24B : excellent en français, un peu plus cher
-// 3. Llama 3.1 8B fp8 : filet de sécurité très économique
+// Modèles essayés dans l'ordre. Le modèle 8B est privilégié pour réduire la latence.
+// Les modèles plus grands restent des solutions de secours si le premier est indisponible.
 const MODEL_CANDIDATES = [
+    "@cf/meta/llama-3.1-8b-instruct-fp8",
     "@cf/google/gemma-4-26b-a4b-it",
     "@cf/mistralai/mistral-small-3.1-24b-instruct",
-    "@cf/meta/llama-3.1-8b-instruct-fp8",
 ];
 
-const MAX_OUTPUT_TOKENS = 700;
-const STREAM_START_TIMEOUT_MS = 15000; // un modèle qui ne démarre pas en 15 s est abandonné
+const MAX_OUTPUT_TOKENS = 360;
+const STREAM_START_TIMEOUT_MS = 8000; // un modèle qui ne démarre pas en 8 s est abandonné
 const MAX_HISTORY_MESSAGES = 14;
 const MAX_MESSAGE_CHARS = 9000;
 const MAX_SYSTEM_CHARS = 7000;
