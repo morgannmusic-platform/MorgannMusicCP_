@@ -107,6 +107,35 @@
             color: #b91c1c;
             border: 1px solid rgba(239, 68, 68, 0.3);
         }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        .fee-input {
+            width: 90px;
+            padding: 6px 12px;
+            border: 1px solid #FC8FB0;
+            border-radius: 50px;
+            background: #ffffff;
+            color: #000000;
+            font: inherit;
+            outline: none;
+        }
+
+        .fee-input:focus {
+            box-shadow: 0 0 0 3px #fc8fb070;
+        }
+
+        .fee-input.saved {
+            border-color: #22c55e;
+        }
+
+        .fee-summary {
+            margin: 16px 0 0;
+            color: #000000;
+            font-size: 14px;
+        }
     </style>
 </head>
 
@@ -123,22 +152,27 @@
 
             <div class="admin-card">
                 <div class="card-title">Gestion des demandes de retrait</div>
+                <div class="table-scroll">
                 <table>
                     <thead>
                         <tr>
                             <th>Utilisateur</th>
                             <th>Montant</th>
                             <th>IBAN</th>
+                            <th>Frais d'envoi (€)</th>
+                            <th>Frais remboursés (€)</th>
                             <th>Statut actuel</th>
                             <th>Changer le statut</th>
                         </tr>
                     </thead>
                     <tbody id="withdrawals-body">
                         <tr>
-                            <td colspan="5" style="text-align:center; color:#94a3b8;">Chargement des demandes...</td>
+                            <td colspan="7" style="text-align:center; color:#94a3b8;">Chargement des demandes...</td>
                         </tr>
                     </tbody>
                 </table>
+                </div>
+                <p class="fee-summary" id="fee-summary"></p>
             </div>
 
         </main>
@@ -187,6 +221,52 @@
             }
         });
 
+        // Empêche un IBAN ou un e-mail piégé d'exécuter du code dans la page admin
+        const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+        const euros = (v) => v.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+
+        function majTotaux() {
+            // Calcul en centimes pour éviter les erreurs d'arrondi
+            const total = (field) => [...document.querySelectorAll(`[data-field="${field}"]`)]
+                .reduce((sum, input) => sum + Math.round(Number(input.dataset.saved) * 100), 0);
+            const fees = total("fee_amount");
+            const refunded = total("fee_refunded");
+            document.getElementById("fee-summary").innerHTML =
+                `Total des frais : <strong>${euros(fees / 100)}</strong>. ` +
+                `Total remboursé : <strong>${euros(refunded / 100)}</strong>. ` +
+                `Reste à votre charge : <strong>${euros((fees - refunded) / 100)}</strong>.`;
+        }
+
+        function champFrais(id, field, value, label) {
+            const v = Number(value || 0).toFixed(2);
+            return `<input type="number" class="fee-input" min="0" step="0.01" inputmode="decimal"
+                aria-label="${label}" data-field="${field}" data-saved="${v}" value="${v}"
+                onchange="modifierFrais('${id}', this)">`;
+        }
+
+        window.modifierFrais = async function (withdrawId, input) {
+            const value = input.value === "" ? 0 : Number(input.value);
+            if (input.validity.badInput || !Number.isFinite(value) || value < 0) {
+                alert("Entrez un montant positif.");
+                input.value = input.dataset.saved;
+                return;
+            }
+            try {
+                await api.patch(`/api/admin/withdrawals/${withdrawId}`, {
+                    [input.dataset.field]: value
+                });
+                input.value = input.dataset.saved = value.toFixed(2);
+                input.classList.add("saved");
+                setTimeout(() => input.classList.remove("saved"), 1500);
+                majTotaux();
+            } catch (err) {
+                input.value = input.dataset.saved;
+                alert("Erreur lors de l'enregistrement des frais : " + err.message);
+            }
+        };
+
         async function chargerDemandes() {
             const tbody = document.getElementById("withdrawals-body");
             tbody.innerHTML = "";
@@ -195,7 +275,8 @@
                 const withdrawals = await api.get(`/api/admin/withdrawals`);
 
                 if (!Array.isArray(withdrawals) || withdrawals.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8;">Aucune demande de retrait enregistrée.</td></tr>`;
+                    document.getElementById("fee-summary").textContent = "";
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#94a3b8;">Aucune demande de retrait enregistrée.</td></tr>`;
                     return;
                 }
 
@@ -213,10 +294,12 @@
                     const currentStatus = w.status || "demandé";
 
                     tr.innerHTML = `
-                        <td>${userIdentifier}</td>
+                        <td>${escapeHtml(userIdentifier)}</td>
                         <td><strong>${amountVal} €</strong></td>
-                        <td style="font-family: monospace;">${ibanVal}</td>
-                        <td><span class="badge ${badgeClass}">${currentStatus}</span></td>
+                        <td style="font-family: monospace;">${escapeHtml(ibanVal)}</td>
+                        <td>${champFrais(id, "fee_amount", w.fee_amount, "Frais d'envoi")}</td>
+                        <td>${champFrais(id, "fee_refunded", w.fee_refunded, "Frais remboursés")}</td>
+                        <td><span class="badge ${badgeClass}">${escapeHtml(currentStatus)}</span></td>
                         <td>
                             <select onchange="modifierStatut('${id}', this.value)">
                                 <option value="demandé" ${currentStatus === "demandé" ? "selected" : ""}>demandé</option>
@@ -227,8 +310,9 @@
                     `;
                     tbody.appendChild(tr);
                 });
+                majTotaux();
             } catch (err) {
-                tbody.innerHTML = `<tr><td colspan="5" style="color:#ef4444; text-align:center;">Erreur : ${err.message}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" style="color:#ef4444; text-align:center;">Erreur : ${err.message}</td></tr>`;
             }
         }
 

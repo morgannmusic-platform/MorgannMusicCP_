@@ -1773,7 +1773,7 @@ const DB_SCHEMA = {
     cols: { user_uid: T, release_id: I, release_title: T, artist_name: T, amount: R0, period: T, created_at: T }
   },
   withdrawals: {
-    cols: { user_uid: T, user_email: T, amount: R0, iban: T, status: "TEXT DEFAULT 'en attente'", created_at: T }
+    cols: { user_uid: T, user_email: T, amount: R0, iban: T, status: "TEXT DEFAULT 'en attente'", created_at: T, fee_amount: R0, fee_refunded: R0 }
   },
   argent: {
     cols: { user_uid: T, titre: T, description: T, montant: R0, type: T, date: T, created_at: T }
@@ -5876,20 +5876,33 @@ async function getUserPayoutsSafe(env, uid) {
   }
 }
 
+// Insère le retrait seulement si le solde le permet : gains - retraits non refusés (demandés + envoyés).
+// Tout tient dans une requête, deux demandes simultanées ne peuvent donc pas dépasser le solde.
+// Les frais (fee_amount, fee_refunded) n'entrent pas dans le calcul.
+async function insertWithdrawalIfFunded(env, uid, userEmail, amount, iban) {
+  if (!Number.isFinite(amount) || amount < 3) {
+    return corsJson({ error: "Le montant minimum pour un retrait est de 3 €." }, 400);
+  }
+  const rounded = Math.round(amount * 100) / 100;
+  const res = await env.DB.prepare(`
+    INSERT INTO withdrawals (user_uid, user_email, amount, iban, status, created_at)
+    SELECT ?1, ?2, ?3, ?4, 'demandé', ?5
+    WHERE ROUND(
+      COALESCE((SELECT SUM(amount) FROM finances WHERE user_uid = ?1), 0)
+      - COALESCE((SELECT SUM(amount) FROM withdrawals WHERE user_uid = ?1 AND COALESCE(status, '') <> 'refusé'), 0)
+    , 2) >= ?3
+  `).bind(uid, userEmail, rounded, iban, new Date().toISOString()).run();
+
+  if (!res.meta.changes) {
+    return corsJson({ error: "Montant supérieur à votre solde disponible (demandes en cours comprises)." }, 400);
+  }
+  return corsJson({ id: res.meta.last_row_id, success: true }, 201);
+}
+
 async function createUserPayoutSafe(env, uid, request) {
   try {
     const data = await readRequestJson(request);
-    const now = new Date().toISOString();
-    const amount = Number(data.amount || 0);
-    const iban = String(data.iban || "").trim();
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return corsJson({ error: "Montant invalide" }, 400);
-    }
-    const res = await env.DB.prepare(`
-      INSERT INTO withdrawals (user_uid, amount, iban, status, created_at)
-      VALUES (?, ?, ?, 'demandé', ?)
-    `).bind(uid, amount, iban, now).run();
-    return corsJson({ id: res.meta.last_row_id, success: true }, 201);
+    return await insertWithdrawalIfFunded(env, uid, "", Number(data.amount || 0), String(data.iban || "").trim());
   } catch (err) {
     return corsJson({ error: err.message }, 500);
   }
@@ -6329,28 +6342,8 @@ async function createUserFinance(env, uid, request, isAdminUser, ctx) {
 async function createWithdrawalSafe(env, request, authenticatedUid) {
   try {
     const data = await readRequestJson(request);
-    const now = new Date().toISOString();
-    const userId = authenticatedUid;
     const userEmail = String(data.userEmail || data.user_email || "").trim();
-    const amount = Number(data.amount || 0);
-    const iban = String(data.iban || "").trim();
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return corsJson({ error: "Montant invalide" }, 400);
-    }
-
-    const res = await env.DB.prepare(`
-      INSERT INTO withdrawals (user_uid, user_email, amount, iban, status, created_at)
-      VALUES (?, ?, ?, ?, 'demandé', ?)
-    `).bind(
-      userId,
-      userEmail,
-      amount,
-      iban,
-      now
-    ).run();
-
-    return corsJson({ id: res.meta.last_row_id, success: true }, 201);
+    return await insertWithdrawalIfFunded(env, authenticatedUid, userEmail, Number(data.amount || 0), String(data.iban || "").trim());
   } catch (err) {
     return corsJson({ error: err.message }, 500);
   }
@@ -7265,7 +7258,20 @@ async function patchWithdrawal(env, userId, path, request, isAdminUser, ctx) {
   if (!existing) return corsJson({ error: "Retrait non trouvé" }, 404);
 
   const newStatus = data.status !== undefined ? String(data.status).trim() : existing.status;
-  await env.DB.prepare("UPDATE withdrawals SET status = ? WHERE id = ?").bind(newStatus, withdrawalId).run();
+
+  // Frais d'envoi et frais remboursés : suivi admin uniquement, "amount" n'est jamais modifié.
+  const fees = {};
+  for (const field of ["fee_amount", "fee_refunded"]) {
+    if (data[field] === undefined) continue;
+    const value = Number(data[field]);
+    if (!Number.isFinite(value) || value < 0) {
+      return corsJson({ error: "Montant de frais invalide" }, 400);
+    }
+    fees[field] = Math.round(value * 100) / 100;
+  }
+
+  await env.DB.prepare("UPDATE withdrawals SET status = ?, fee_amount = COALESCE(?, fee_amount), fee_refunded = COALESCE(?, fee_refunded) WHERE id = ?")
+    .bind(newStatus, fees.fee_amount ?? null, fees.fee_refunded ?? null, withdrawalId).run();
 
   if (existing.user_uid && newStatus !== existing.status) {
     await sendNotification(

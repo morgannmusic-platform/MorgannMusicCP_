@@ -6,6 +6,11 @@ let currentUser = null;
 let soldeDisponible = 0;
 const alertBox = document.getElementById('alert-box');
 
+const escapeHtml = v => String(v).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const frais = v => Number(v) > 0 ? `${Number(v).toFixed(2)} €` : "-";
+
 function showAlert(msg, isError = false) {
     alertBox.textContent = msg;
     alertBox.className = `alert ${isError ? 'alert-error' : 'alert-success'}`;
@@ -42,21 +47,31 @@ async function calculerSoldeEtHistorique(userId) {
             });
         }
 
-        soldeDisponible = soldeTotal;
-        if (soldeDisponible < 0) soldeDisponible = 0;
-
-        document.getElementById("wallet-balance-display").textContent = `${soldeDisponible.toFixed(2)} €`;
-
         const withdrawals = await api.get(`/api/withdrawals`);
         let userWithdrawals = [];
 
         if (Array.isArray(withdrawals)) {
-            userWithdrawals = withdrawals.filter(w => w.userId === userId || w.user_uid === userId || w.userEmail === currentUser.email);
+            userWithdrawals = withdrawals.filter(w => w.user_uid
+                ? w.user_uid === userId
+                : (w.userId === userId || w.userEmail === currentUser.email));
         }
+
+        // Calcul en centimes. Les frais n'entrent jamais dans le solde.
+        const cents = v => Math.round(Number(v || 0) * 100);
+        const somme = list => list.reduce((total, w) => total + cents(w.amount), 0);
+        const envoyes = somme(userWithdrawals.filter(w => w.status === "envoyé"));
+        const enCours = somme(userWithdrawals.filter(w => w.status !== "envoyé" && w.status !== "refusé"));
+        const gains = cents(soldeTotal);
+
+        // Affiché : gains - retraits envoyés. Demandable : on réserve aussi les demandes en cours.
+        const solde = Math.max(0, gains - envoyes) / 100;
+        soldeDisponible = Math.max(0, gains - envoyes - enCours) / 100;
+
+        document.getElementById("wallet-balance-display").textContent = `${solde.toFixed(2)} €`;
 
         tbody.innerHTML = "";
         if (userWithdrawals.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="4" class="table-message">Aucune demande effectuée pour le moment.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" class="table-message">Aucune demande effectuée pour le moment.</td></tr>`;
             return;
         }
 
@@ -73,15 +88,17 @@ async function calculerSoldeEtHistorique(userId) {
             tr.innerHTML = `
                         <td>${dateStr}</td>
                         <td><strong>${Number(r.amount || 0).toFixed(2)} €</strong></td>
-                        <td class="iban-cell">${r.iban || "-"}</td>
-                        <td><span class="badge ${badgeClass}">${r.status || "demandé"}</span></td>
+                        <td class="iban-cell">${escapeHtml(r.iban || "-")}</td>
+                        <td>${frais(r.fee_amount)}</td>
+                        <td>${frais(r.fee_refunded)}</td>
+                        <td><span class="badge ${badgeClass}">${escapeHtml(r.status || "demandé")}</span></td>
                     `;
             tbody.appendChild(tr);
         });
 
     } catch (err) {
         console.error("Erreur chargement solde/historique :", err);
-        tbody.innerHTML = `<tr><td colspan="4" style="color:red; text-align:center;">Erreur de chargement</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="color:red; text-align:center;">Erreur de chargement</td></tr>`;
     }
 }
 
@@ -98,7 +115,7 @@ document.getElementById('withdraw-form').addEventListener('submit', async (e) =>
     }
 
     if (amount > soldeDisponible) {
-        showAlert(`Vous ne pouvez pas demander un montant supérieur à votre solde disponible (${soldeDisponible.toFixed(2)} €).`, true);
+        showAlert(`Vous ne pouvez pas demander un montant supérieur à votre solde disponible, demandes en cours déduites (${soldeDisponible.toFixed(2)} €).`, true);
         return;
     }
 
