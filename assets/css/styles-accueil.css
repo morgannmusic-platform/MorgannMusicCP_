@@ -1540,9 +1540,6 @@ img {
 
 .pexal-mascot[data-emo="triste"] .fx-larme,
 .pexal-mascot[data-emo="amour"] .fx-coeur,
-.pexal-mascot[data-emo="amour"] .fx-joue,
-.pexal-mascot[data-emo="content"] .fx-joue,
-.pexal-mascot[data-emo="rire"] .fx-joue,
 .pexal-mascot[data-emo="rire"] .fx-eclat,
 .pexal-mascot[data-emo="surpris"] .fx-eclat,
 .pexal-mascot[data-emo="inquiet"] .fx-sueur,
@@ -1551,6 +1548,18 @@ img {
 .pexal-mascot[data-emo="reflechit"] .fx-points,
 .pexal-mascot[data-emo="dodo"] .fx-zzz {
     display: inline;
+}
+
+.pexal-mascot .fx-joue {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.pexal-mascot[data-emo="amour"] .fx-joue,
+.pexal-mascot[data-emo="content"] .fx-joue,
+.pexal-mascot[data-emo="rire"] .fx-joue {
+    display: inline;
+    animation: pxBlush 0.45s ease-out both;
 }
 
 .pexal-mascot .fx-larme path {
@@ -1579,6 +1588,18 @@ img {
 
 .pexal-mascot .fx :nth-child(3) {
     animation-delay: 0.7s;
+}
+
+@keyframes pxBlush {
+    0% {
+        opacity: 0;
+        transform: scale(0.72);
+    }
+
+    100% {
+        opacity: 0.75;
+        transform: scale(1);
+    }
 }
 
 @keyframes pxTombe {
@@ -1694,6 +1715,7 @@ img {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .pexal-mascot .fx,
     .pexal-mascot .fx * {
         animation: none !important;
     }

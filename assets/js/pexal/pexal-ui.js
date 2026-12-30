@@ -189,11 +189,13 @@
   .pexal-mascot .fx { display: none; }
   .pexal-mascot .fx * { transform-box: fill-box; transform-origin: center; }
   .pexal-mascot[data-emo="triste"] .fx-larme, .pexal-mascot[data-emo="amour"] .fx-coeur,
+  .pexal-mascot[data-emo="rire"] .fx-eclat, .pexal-mascot[data-emo="surpris"] .fx-eclat,
+  .pexal-mascot[data-emo="inquiet"] .fx-sueur, .pexal-mascot[data-emo="confus"] .fx-question,
+  .pexal-mascot[data-emo="colere"] .fx-rage, .pexal-mascot[data-emo="reflechit"] .fx-points,
+  .pexal-mascot[data-emo="dodo"] .fx-zzz { display: inline; }
+  .pexal-mascot .fx-joue { transform-box: fill-box; transform-origin: center; }
   .pexal-mascot[data-emo="amour"] .fx-joue, .pexal-mascot[data-emo="content"] .fx-joue,
-  .pexal-mascot[data-emo="rire"] .fx-joue, .pexal-mascot[data-emo="rire"] .fx-eclat,
-  .pexal-mascot[data-emo="surpris"] .fx-eclat, .pexal-mascot[data-emo="inquiet"] .fx-sueur,
-  .pexal-mascot[data-emo="confus"] .fx-question, .pexal-mascot[data-emo="colere"] .fx-rage,
-  .pexal-mascot[data-emo="reflechit"] .fx-points, .pexal-mascot[data-emo="dodo"] .fx-zzz { display: inline; }
+  .pexal-mascot[data-emo="rire"] .fx-joue { display: inline; animation: pxBlush .45s ease-out both; }
   .fx-larme path { animation: pxTombe 1.3s ease-in infinite; }
   .fx-sueur path { animation: pxTombe 1.8s ease-in infinite; }
   .fx-coeur path, .fx-zzz text { animation: pxMonte 2s ease-out infinite both; }
@@ -201,46 +203,38 @@
   .fx-points circle { animation: pxPouls .9s ease-in-out infinite; }
   .pexal-mascot .fx :nth-child(2) { animation-delay: .35s; }
   .pexal-mascot .fx :nth-child(3) { animation-delay: .7s; }
+  @keyframes pxBlush { 0% { opacity: 0; transform: scale(.72); } 100% { opacity: .75; transform: scale(1); } }
   @keyframes pxTombe { 0% { transform: translateY(-4px) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(46px); opacity: 0; } }
   @keyframes pxMonte { 0% { transform: translateY(18px) scale(.4); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-30px) scale(1.1); opacity: 0; } }
   @keyframes pxPouls { 0%, 100% { transform: scale(.8); opacity: .6; } 50% { transform: scale(1.15); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .pexal-mascot .fx * { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .pexal-mascot .fx, .pexal-mascot .fx * { animation: none !important; } }
   `;
 
     const HEART = "M0 20C-34 -2 -26 -32 -10 -30C-4 -29 0 -24 0 -19C0 -24 4 -29 10 -30C26 -32 34 -2 0 20Z";
-    const HAIR = `<path d="M98 4C87 -34 126 -46 131 -20C134 -5 117 3 111 7Z" fill="#FC8FB0" stroke="#F2618F" stroke-width="3" stroke-linejoin="round"/>`;
-
     const MASCOT_SVG = `
-  <svg class="pexal-mascot" viewBox="-42 -48 290 304" role="img" aria-label="Mascotte Pexal" data-emo="neutre">
+  <svg class="pexal-mascot" viewBox="-30 -30 266 250" role="img" aria-label="Mascotte Pexal" data-emo="neutre">
+    <defs>
+      <radialGradient id="pexal-portal-blush-gradient">
+        <stop offset="0%" stop-color="#F2618F" stop-opacity=".5"/>
+        <stop offset="55%" stop-color="#F2618F" stop-opacity=".22"/>
+        <stop offset="100%" stop-color="#F2618F" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
     <g data-body>
-      <!-- Couches arrière (passent vraiment derrière le cercle rose) -->
-      <g data-back-layer>
-        <g data-hair-back>${HAIR}</g>
-      </g>
-
       <!-- Tête ronde -->
       <circle data-head cx="103" cy="103" r="103" fill="#FC8FB0"/>
-      <g class="fx fx-joue" fill="#F2618F" opacity=".55"><ellipse cx="34" cy="140" rx="17" ry="10"/><ellipse cx="172" cy="140" rx="17" ry="10"/></g>
-
-      <!-- Couches avant (devant le cercle rose) -->
-      <g data-front-layer>
-        <g data-hair-front>${HAIR}</g>
+      <g class="fx fx-joue">
+        <ellipse cx="34" cy="140" rx="25" ry="15" fill="url(#pexal-portal-blush-gradient)"/>
+        <ellipse cx="172" cy="140" rx="25" ry="15" fill="url(#pexal-portal-blush-gradient)"/>
       </g>
 
       <!-- Visage d'origine -->
       <g data-face>
         ${[0, 1].map(i => `<g data-eye="${i}" fill="#fff">
-          <rect/>
-          <path data-arc fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" d="M-25 12Q0 -28 25 12"/>
-          <path data-heart d="${HEART}" transform="scale(1.15)"/>
-        </g><path data-brow="${i}" d="M-22 0Q0 -7 22 0" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>`).join("")}
-        <path data-mouth fill="#fff" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-      </g>
-
-      <!-- Petits pieds -->
-      <g data-feet fill="#F479A1" stroke="#E05C88" stroke-width="2.5">
-        <ellipse cx="68" cy="214" rx="22" ry="12"/>
-        <ellipse cx="138" cy="214" rx="22" ry="12"/>
+          <rect x="-26.5" y="-41.5" width="53" height="83" rx="26.5"/>
+          <path data-arc style="display:none" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round" d="M-25 12Q0 -28 25 12"/>
+          <path data-heart style="display:none" d="${HEART}" transform="scale(1.15)"/>
+        </g><path data-brow="${i}" style="opacity:0" d="M-22 0Q0 -7 22 0" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>`).join("")}
       </g>
 
       <g class="fx fx-larme" fill="#7CC8FF"><path d="M50 122q-13 18 0 24q13-6 0-24"/><path d="M156 122q-13 18 0 24q13-6 0-24"/></g>
@@ -254,20 +248,20 @@
     <g class="fx fx-zzz" fill="#E95F8C" font-weight="800"><text x="174" y="40" font-size="30">z</text><text x="194" y="18" font-size="40">z</text><text x="212" y="0" font-size="48">Z</text></g>
   </svg>`;
 
-    // w/h : yeux, y : hauteur du regard, by/ba/bo : sourcils, mw/mc/mo/mm : bouche
-    const BASE = { w: 53, h: 83, y: 100, by: 36, ba: 0, bo: 0, mw: 30, mc: 8, mo: 0, mm: 0, tilt: 0 };
+    // w/h : yeux, y : hauteur du regard, by/ba/bo : sourcils
+    const BASE = { w: 53, h: 83, y: 100, by: 36, ba: 0, bo: 0, tilt: 0 };
     const EMOTIONS = {
         neutre: {},
-        content: { y: 85, mw: 40, mc: 14, mm: 1 },
-        rire: { eye: "arc", y: 88, mw: 62, mc: 6, mo: 24, mm: 1 },
-        amour: { eye: "heart", y: 88, mw: 42, mc: 10, mo: 10, mm: 1 },
-        triste: { h: 62, w: 48, y: 100, by: 50, ba: -20, bo: 1, mw: 34, mc: -14, mm: 1, tilt: -6 },
-        colere: { h: 46, y: 100, by: 62, ba: 24, bo: 1, mw: 36, mc: -10, mm: 1 },
-        surpris: { w: 58, h: 94, y: 88, by: 24, bo: 1, mw: 22, mc: -12, mo: 24, mm: 1 },
-        inquiet: { w: 44, h: 64, y: 96, by: 45, ba: -15, bo: 1, mw: 30, mc: -5, mo: 5, mm: 1 },
-        confus: { y: 92, by: 36, bo: 1, mw: 30, mc: -2, mm: 1, tilt: 9 },
-        reflechit: { h: 66, y: 82, bo: 1, by: 34, mw: 18, mc: 0, mm: 1, tilt: -5 },
-        dodo: { h: 9, y: 105, mw: 14, mc: 0, mo: 12, mm: 1, tilt: 8 }
+        content: { y: 85 },
+        rire: { eye: "arc", y: 88 },
+        amour: { eye: "heart", y: 88 },
+        triste: { h: 62, w: 48, y: 100, by: 50, ba: -20, bo: 1, tilt: -6 },
+        colere: { h: 46, y: 100, by: 62, ba: 24, bo: 1 },
+        surpris: { w: 58, h: 94, y: 88, by: 24, bo: 1 },
+        inquiet: { w: 44, h: 64, y: 96, by: 45, ba: -15, bo: 1 },
+        confus: { y: 92, by: 36, bo: 1, tilt: 9 },
+        reflechit: { h: 66, y: 82, bo: 1, by: 34, tilt: -5 },
+        dodo: { h: 9, y: 105, tilt: 8 }
     };
 
     function createMascot(chat) {
@@ -275,17 +269,13 @@
         const q = (s) => svg.querySelector(s);
         const body = q("[data-body]");
         const face = q("[data-face]");
-        const hairBack = q("[data-hair-back]");
-        const hairFront = q("[data-hair-front]");
-        const feet = q("[data-feet]");
-        const mouth = q("[data-mouth]");
         const eyes = [0, 1].map(i => q(`[data-eye="${i}"]`));
         const brows = [0, 1].map(i => q(`[data-brow="${i}"]`));
         const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
         const cur = { ...BASE };
         let emo = "neutre", raf = null, revertAt = 0, lastActive = performance.now();
-        let blinkAt = lastActive + 1500, blinkStart = -1e4, winkUntil = 0, talkUntil = 0, hopStart = -1e4;
+        let blinkAt = lastActive + 1500, blinkStart = -1e4, winkUntil = 0, hopStart = -1e4;
         let spinStart = -1e4, spinTurns = 1, spinDir = 1;
         let pokeStart = -1e4, pokeDir = 1;
         let gx = 0, gy = 0, tx = 0, ty = 0, wanderAt = 0, lockGazeUntil = 0;
@@ -314,20 +304,14 @@
             revertAt = emo === "neutre" || emo === "dodo" ? 0 : now + ms;
             if (emo !== "dodo") lastActive = now;
             if (["rire", "surpris", "amour", "content"].includes(emo)) hopStart = now;
-            if (["rire", "surpris", "amour"].includes(emo) && Math.random() < 0.4) triggerSpin(now, 1);
+            if (["rire", "surpris", "amour"].includes(emo) && Math.random() < 0.2) triggerSpin(now, 1);
             else if (emo === "colere" && Math.random() < 0.2) triggerSpin(now, 1);
             start();
         };
 
-        const setLayer = (frontEl, backEl, isFront, transform) => {
-            frontEl.style.display = isFront ? "" : "none";
-            backEl.style.display = isFront ? "none" : "";
-            (isFront ? frontEl : backEl).setAttribute("transform", transform);
-        };
-
         function schedule() {
             if (raf) return;
-            const delay = calm.matches ? 250 : emo === "dodo" ? 150 : 100;
+            const delay = calm.matches ? 250 : emo === "dodo" ? 150 : 33;
             raf = setTimeout(() => {
                 raf = null;
                 frame(performance.now());
@@ -350,9 +334,9 @@
 
             if (now > blinkAt) {
                 blinkStart = now;
-                blinkAt = now + (Math.random() < 0.2 ? 280 : 1800 + Math.random() * 3200);
+                blinkAt = now + (Math.random() < 0.2 ? 280 : 2200 + Math.random() * 3600);
             }
-            const b = (now - blinkStart) / 170;
+            const b = (now - blinkStart) / 140;
             const lid = b < 1 ? Math.abs(1 - 2 * b) : 1;
 
             if (now > wanderAt && now > lockGazeUntil) {
@@ -361,17 +345,17 @@
                 ty = still ? 0 : (Math.random() - 0.5) * 12;
                 wanderAt = now + 900 + Math.random() * 2200;
             }
-            const gaze = 1 - Math.pow(1 - 0.1, k60);
+            const gaze = 1 - Math.pow(1 - 0.08, k60);
             gx += (tx - gx) * gaze;
             gy += (ty - gy) * gaze;
 
             const move = calm.matches ? 0 : 1;
             const t = now / 1000;
             const hop = (now - hopStart) / 600;
-            const jump = hop < 1 ? -Math.abs(Math.sin(hop * Math.PI * 2)) * 16 * (1 - hop) : 0;
-            const shake = emo === "colere" ? Math.sin(t * 45) * 3 : emo === "rire" ? Math.sin(t * 22) * 2 : 0;
-            const bob = Math.sin(t * (emo === "dodo" ? 1.2 : 2.2)) * 4;
-            const breathe = Math.sin(t * 2.2) * 0.014 * move;
+            const jump = hop < 1 ? -Math.abs(Math.sin(hop * Math.PI * 2)) * 10 * (1 - hop) : 0;
+            const shake = emo === "colere" ? Math.sin(t * 32) * 1.5 : emo === "rire" ? Math.sin(t * 18) * 1 : 0;
+            const bob = Math.sin(t * (emo === "dodo" ? 1.1 : 1.8)) * 2.5;
+            const breathe = Math.sin(t * 1.8) * 0.008 * move;
 
             const pokeDur = 620;
             const pk = (now - pokeStart) / pokeDur;
@@ -379,14 +363,14 @@
             if (move && pk < 1) {
                 const env = Math.exp(-pk * 4.5);
                 const wave = Math.sin(pk * Math.PI * 3.5);
-                pokeX = wave * 18 * pokeDir * env;
-                pokeTilt = wave * 11 * pokeDir * env;
+                pokeX = wave * 12 * pokeDir * env;
+                pokeTilt = wave * 7 * pokeDir * env;
                 const impact = Math.sin(Math.min(1, pk * 3) * Math.PI);
                 squashX = 1 + impact * 0.08 * (1 - pk);
                 squashY = 1 - impact * 0.06 * (1 - pk);
             }
 
-            const spinDur = 1550 * spinTurns;
+            const spinDur = 1800 * spinTurns;
             const sp = (now - spinStart) / spinDur;
             let cosT = 1, sinT = 0;
             if (move && sp < 1) {
@@ -396,17 +380,19 @@
                 sinT = Math.sin(theta);
             }
 
+            const faceTilt = Math.max(-12, Math.min(12,
+                Math.sin(t * 0.8) * 3 + gx * 0.35 + pokeTilt * 0.25 + cur.tilt * 0.35
+            )) * move;
+
             body.setAttribute("transform",
-                `translate(${shake * move + pokeX} ${(bob + jump) * move}) rotate(${cur.tilt + Math.sin(t * 0.9) * 2.5 * move + pokeTilt} 103 103) ` +
+                `translate(${shake * move + pokeX} ${(bob + jump) * move}) rotate(${cur.tilt + Math.sin(t * 0.8) * 1.2 * move + pokeTilt} 103 103) ` +
                 `translate(103 206) scale(${(1 - breathe) * squashX} ${(1 + breathe) * squashY}) translate(-103 -206)`);
 
-            setLayer(hairFront, hairBack, cosT >= -0.1, `translate(${sinT * 26} 0)`);
-            feet.setAttribute("transform", `translate(${sinT * 22} 0)`);
 
             if (cosT >= 0) {
                 face.style.display = "";
                 const faceScaleX = Math.max(0.16, cosT);
-                face.setAttribute("transform", `translate(${103 + gx + sinT * 24} ${gy}) scale(${faceScaleX} 1) translate(-103 0)`);
+                face.setAttribute("transform", `translate(${103 + gx + sinT * 24} ${gy}) scale(${faceScaleX} 1) translate(-103 0) rotate(${faceTilt} 103 103)`);
             } else {
                 face.style.display = "none";
             }
@@ -436,12 +422,6 @@
                 brows[i].setAttribute("transform", `translate(${x} ${cur.by + raised}) rotate(${cur.ba * side})`);
                 brows[i].style.opacity = cur.bo;
             });
-
-            const talk = now < talkUntil ? Math.abs(Math.sin(now / 85)) * 14 : 0;
-            const half = cur.mw / 2, my = 168, open = cur.mo + talk;
-            mouth.setAttribute("d", `M${103 - half} ${my}Q103 ${my + cur.mc} ${103 + half} ${my}` +
-                (open > 0.5 ? `Q103 ${my + cur.mc + open * 2} ${103 - half} ${my}Z` : ""));
-            mouth.style.opacity = Math.max(cur.mm, talk ? 1 : 0);
 
             schedule();
         };
@@ -505,10 +485,6 @@
                     winkUntil = performance.now() + 650;
                     start();
                 }, delay);
-            },
-            talk(text) {
-                talkUntil = performance.now() + Math.min(2200, 300 + String(text).length * 25);
-                start();
             }
         };
     }
@@ -965,7 +941,6 @@
             else if (res.status === "ERROR") mascot.set("inquiet");
             else if (res.intent === "NAVIGUER") mascot.wink(100);
             else mascot.set(felt || INTENT_FEELINGS[res.intent] || (res.status === "UNKNOWN" ? "confus" : "content"));
-            mascot.talk(reply);
             traceEl.textContent = JSON.stringify({ sessionId: session.sessionId, ...res }, null, 2);
         };
 
