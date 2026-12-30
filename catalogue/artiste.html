@@ -477,13 +477,14 @@
         </div>
 
         <div class="artist-header-card">
-            <img id="artist-banner" class="artist-banner" src="/assets/img/icons/ban.png" alt="Bannière Artiste"
+            <img id="artist-banner" class="artist-banner" src="/assets/img/icons/ban.png" alt="Bannière de l'artiste"
                 onerror="this.onerror=null; this.src='/assets/img/icons/ban.png';">
             <div class="artist-info-bar">
-                <img id="artist-photo" class="artist-photo" src="/assets/img/icons/pdp.png" alt="Photo de profil"
+                <img id="artist-photo" class="artist-photo" src="/assets/img/icons/pdp.png" alt="Photo de profil de l'artiste"
                     onerror="this.onerror=null; this.src='/assets/img/icons/pdp.png';">
                 <div class="artist-name-container">
                     <h1 id="artist-name" class="artist-name">Chargement...</h1>
+                    <img id="artist-logo" src="" alt="Logo de l'artiste" hidden style="max-width:96px; max-height:96px; object-fit:contain; margin-top:8px;">
                     <div id="artist-subtitle" class="artist-subtitle">Artiste Catalogue Morgann Music CP</div>
                 </div>
             </div>
@@ -534,13 +535,33 @@
         let allArtistReleases = [];
         let filteredArtistReleases = [];
 
-        function injecterSchemaJsonLd(schemaData) {
-            if (!schemaData) return;
+        function injecterSchemaJsonLd(schemaData, artistInfo) {
+            if (!schemaData && !(artistInfo && artistInfo.images && artistInfo.images.length > 0)) return;
 
             try {
                 let schemaObj = schemaData;
                 if (typeof schemaData === 'string') {
                     schemaObj = JSON.parse(schemaData);
+                }
+                if (!schemaObj || typeof schemaObj !== 'object' || Array.isArray(schemaObj)) {
+                    schemaObj = {};
+                }
+
+                if (artistInfo) {
+                    if (!schemaObj["@context"]) schemaObj["@context"] = "https://schema.org";
+                    if (!schemaObj["@type"]) schemaObj["@type"] = "Person";
+                    if (!schemaObj.name && artistInfo.name) schemaObj.name = artistInfo.name;
+                    if (artistInfo.logo) schemaObj.logo = artistInfo.logo;
+
+                    if (artistInfo.images && artistInfo.images.length > 0) {
+                        const existingImages = Array.isArray(schemaObj.image)
+                            ? schemaObj.image.slice()
+                            : (schemaObj.image ? [schemaObj.image] : []);
+                        artistInfo.images.forEach(url => {
+                            if (url && !existingImages.includes(url)) existingImages.push(url);
+                        });
+                        schemaObj.image = existingImages;
+                    }
                 }
 
                 const script = document.createElement('script');
@@ -550,6 +571,16 @@
             } catch (e) {
                 console.warn("Impossible d'injecter le schéma JSON-LD :", e);
             }
+        }
+
+        function setMetaTag(attr, key, content) {
+            let el = document.head.querySelector(`meta[${attr}="${key}"]`);
+            if (!el) {
+                el = document.createElement("meta");
+                el.setAttribute(attr, key);
+                document.head.appendChild(el);
+            }
+            el.setAttribute("content", content);
         }
 
         function getFullMediaUrl(url) {
@@ -672,24 +703,48 @@
                 }
 
                 if (artistData) {
-                    const schema = artistData.schemaJson || artistData.schema_json;
-                    if (schema) {
-                        injecterSchemaJsonLd(schema);
-                    }
-
                     const nameToDisplay = artistData.name || currentArtistName;
                     document.getElementById("artist-name").innerText = nameToDisplay;
                     document.title = `${nameToDisplay} | Catalogue Morgann Music CP`;
 
                     const bannerUrl = artistData.banUrl || artistData.bannerUrl || artistData.banner;
-                    if (bannerUrl) {
-                        document.getElementById("artist-banner").src = getFullMediaUrl(bannerUrl);
+                    const bannerFull = bannerUrl ? getFullMediaUrl(bannerUrl) : null;
+                    if (bannerFull) {
+                        const bannerImg = document.getElementById("artist-banner");
+                        bannerImg.src = bannerFull;
+                        bannerImg.alt = `Bannière de ${nameToDisplay}`;
                     }
 
                     const photoUrl = artistData.photoUrl || artistData.photo || artistData.avatarUrl;
-                    if (photoUrl) {
-                        document.getElementById("artist-photo").src = getFullMediaUrl(photoUrl);
+                    const photoFull = photoUrl ? getFullMediaUrl(photoUrl) : null;
+                    if (photoFull) {
+                        const photoImg = document.getElementById("artist-photo");
+                        photoImg.src = photoFull;
+                        photoImg.alt = `Photo de profil de ${nameToDisplay}`;
                     }
+
+                    const logoUrl = artistData.logoUrl || artistData.logo;
+                    const logoFull = logoUrl ? getFullMediaUrl(logoUrl) : null;
+                    const logoImg = document.getElementById("artist-logo");
+                    if (logoFull && logoImg) {
+                        logoImg.src = logoFull;
+                        logoImg.alt = `Logo de ${nameToDisplay}`;
+                        logoImg.hidden = false;
+                    }
+
+                    const ogImage = photoFull || bannerFull;
+                    if (ogImage) {
+                        setMetaTag("property", "og:image", ogImage);
+                        setMetaTag("name", "twitter:image", ogImage);
+                        setMetaTag("name", "twitter:card", "summary_large_image");
+                        const primaryImageAlt = photoFull ? `Photo de profil de ${nameToDisplay}` : bannerFull ? `Bannière de ${nameToDisplay}` : `Logo de ${nameToDisplay}`;
+                        setMetaTag("property", "og:image:alt", primaryImageAlt);
+                        setMetaTag("name", "twitter:image:alt", primaryImageAlt);
+                    }
+
+                    const schema = artistData.schemaJson || artistData.schema_json;
+                    const artistImages = [photoFull, bannerFull, logoFull].filter(Boolean);
+                    injecterSchemaJsonLd(schema, { name: nameToDisplay, images: artistImages, logo: logoFull });
 
                     document.getElementById("meta-genre").innerText = artistData.genre || "-";
                     document.getElementById("meta-birthdate").innerText = formatFrenchDate(artistData.birthdate);
@@ -727,6 +782,7 @@
                             releasesList.push({
                                 id: data.id || data._id,
                                 title: data.title || "Sans titre",
+                                artistName: data.artistName || currentArtistName,
                                 cover: getFullMediaUrl(data.coverUrl || data.cover) || "/assets/img/icons/android-chrome-512x512.png",
                                 animatedCover: getFullMediaUrl(data.animatedCoverUrl || data.animatedCover || data.appleMotion11),
                                 type: data.type || "Single",
@@ -770,9 +826,10 @@
                 card.className = "card";
                 card.onclick = () => window.location.href = `sortie.html?id=${release.id}`;
 
+                const coverAlt = `Pochette de ${release.title || 'sans titre'} de ${release.artistName || 'artiste inconnu'}`;
                 const mediaHtml = `
                     <div class="media-shell" data-media-shell>
-                        <img src="${release.cover}" class="card-img-release" alt="${release.title || 'Couverture'}" onerror="this.onerror=null; this.src='/assets/img/icons/android-chrome-512x512.png';">
+                        <img src="${release.cover}" class="card-img-release" alt="${coverAlt}" onerror="this.onerror=null; this.src='/assets/img/icons/android-chrome-512x512.png';">
                         ${release.animatedCover ? `<video src="${release.animatedCover}" class="card-video-release" autoplay loop muted playsinline preload="metadata"></video>` : ''}
                     </div>
                 `;

@@ -477,9 +477,10 @@
                 const cover = getFullMediaUrl(coverRaw) || "/assets/img/icons/android-chrome-512x512.png";
                 const animatedCover = getFullMediaUrl(animatedCoverRaw);
 
+                const coverAlt = `Pochette de ${rel.title || 'sans titre'} de ${rel.artistName || 'artiste inconnu'}`;
                 const mediaHtml = `
                     <div class="media-shell" data-media-shell>
-                        <img src="${cover}" class="release-cover" alt="${rel.title || 'Couverture'}" onerror="this.onerror=null; this.src='/assets/img/icons/android-chrome-512x512.png';">
+                        <img src="${cover}" class="release-cover" alt="${coverAlt}" onerror="this.onerror=null; this.src='/assets/img/icons/android-chrome-512x512.png';">
                         ${animatedCover ? `<video src="${animatedCover}" class="release-video-cover" autoplay loop muted playsinline preload="metadata"></video>` : ''}
                     </div>
                 `;

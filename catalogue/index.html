@@ -433,9 +433,10 @@
 
                         const cover = getFullMediaUrl(rel.coverUrl) || "/assets/img/icons/android-chrome-512x512.png";
                         const animatedCoverUrl = getFullMediaUrl(rel.animatedCoverUrl || rel.animatedCover || rel.appleMotion11);
+                        const coverAlt = `Pochette de ${rel.title || 'sans titre'} de ${rel.artistName || 'artiste inconnu'}`;
                         const mediaHTML = `
                             <div class="media-shell" data-media-shell>
-                                <img src="${cover}" class="card-img" alt="${rel.title || 'Couverture'}" onerror="this.onerror=null; this.src='/assets/img/icons/android-chrome-512x512.png';">
+                                <img src="${cover}" class="card-img" alt="${coverAlt}" onerror="this.onerror=null; this.src='/assets/img/icons/android-chrome-512x512.png';">
                                 ${animatedCoverUrl ? `<video src="${animatedCoverUrl}" class="card-video" autoplay loop muted playsinline preload="metadata"></video>` : ''}
                             </div>
                         `;
@@ -478,7 +479,7 @@
                         card.onclick = () => window.location.href = `artiste.html?name=${encodeURIComponent(artist.name)}`;
 
                         card.innerHTML = `
-                            <img src="${finalPhoto}" class="card-img" style="border-radius: 50%;" alt="${artist.name}" onerror="this.onerror=null; this.src='/assets/img/icons/android-chrome-512x512.png';">
+                            <img src="${finalPhoto}" class="card-img" style="border-radius: 50%;" alt="Photo de profil de ${artist.name}" onerror="this.onerror=null; this.src='/assets/img/icons/android-chrome-512x512.png';">
                             <p class="card-title" style="text-align: center;">${artist.name}</p>
                             <p class="card-subtitle" style="text-align: center;">Artiste</p>
                         `;

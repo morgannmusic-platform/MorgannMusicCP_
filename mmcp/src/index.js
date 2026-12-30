@@ -105,13 +105,54 @@ function sanitizeSchemaJson(rawSchema) {
   }
 }
 
+function schemaWithStaticImages(rawSchema, images, fallbackSchema) {
+  let schema = fallbackSchema;
+  const cleanSchema = sanitizeSchemaJson(rawSchema);
+  if (cleanSchema) {
+    try {
+      const parsed = JSON.parse(cleanSchema);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        schema = { ...fallbackSchema, ...parsed };
+      } else if (parsed && typeof parsed === "object") {
+        schema = parsed;
+      }
+    } catch { }
+  }
+
+  const imageObjects = images
+    .filter(image => image?.url)
+    .map(image => ({
+      "@type": "ImageObject",
+      "url": image.url,
+      "caption": image.caption
+    }));
+
+  const applyImages = node => {
+    if (Array.isArray(node)) {
+      node.forEach(applyImages);
+      return;
+    }
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node["@graph"])) {
+      node["@graph"].forEach(applyImages);
+      return;
+    }
+    if (imageObjects.length > 0) {
+      node.image = imageObjects.length === 1 ? imageObjects[0] : imageObjects;
+    }
+  };
+  applyImages(schema);
+
+  return JSON.stringify(schema).replace(/<\/script/gi, "<\\\\/script");
+}
+
 /**
  * Génère la page HTML OpenGraph pour les bots sur une sortie musicale.
  */
 function generateReleaseOgHtml(release, currentUrl, domain, artistUser = null) {
   const siteName = getSiteName(domain);
   const releaseTitle = release?.title || "Sortie musicale";
-  const artistName = release?.artist_name || "Artiste";
+  const artistName = release?.artist_name || release?.artistName || "Artiste";
 
   const firstName = artistUser?.first_name || "";
   const lastName = artistUser?.last_name || "";
@@ -120,31 +161,31 @@ function generateReleaseOgHtml(release, currentUrl, domain, artistUser = null) {
   const title = `${releaseTitle} de ${artistName} sur ${siteName}`;
   const description = `Ecoutez ${releaseTitle}, la sortie de ${artistName} sur ${siteName}`;
 
-  let coverUrl = absoluteMediaUrl(release?.cover_url || release?.animated_cover_url, domain);
+  const coverCaption = `Pochette de ${releaseTitle} de ${artistName}`;
+  let coverUrl = absoluteMediaUrl(release?.cover_url || release?.coverUrl || release?.cover, domain);
   if (!coverUrl) {
     coverUrl = "https://mm-cp.uk/assets/img/icons/sombre.png";
   }
 
-  let schemaContent = sanitizeSchemaJson(release?.schema_json);
-  if (!schemaContent) {
-    const defaultSchema = {
-      "@context": "https://schema.org",
-      "@type": "MusicAlbum",
-      "name": releaseTitle,
-      "byArtist": {
-        "@type": "MusicGroup",
-        "name": artistName
-      },
-      "image": coverUrl,
-      "url": currentUrl,
-      "description": description
-    };
-    schemaContent = JSON.stringify(defaultSchema).replace(/<\/script/gi, "<\\/script");
-  }
+  const schemaContent = schemaWithStaticImages(release?.schema_json, [
+    { url: coverUrl, caption: coverCaption }
+  ], {
+    "@context": "https://schema.org",
+    "@type": "MusicAlbum",
+    "name": releaseTitle,
+    "byArtist": {
+      "@type": "MusicGroup",
+      "name": artistName
+    },
+    "image": coverUrl,
+    "url": currentUrl,
+    "description": description
+  });
 
   const safeTitle = escapeHtml(title);
   const safeDescription = escapeHtml(description);
   const safeCoverUrl = escapeHtml(coverUrl);
+  const safeCoverCaption = escapeHtml(coverCaption);
   const safeCurrentUrl = escapeHtml(currentUrl);
   const safeSiteName = escapeHtml(siteName);
   const safeArtistName = escapeHtml(artistName);
@@ -156,12 +197,14 @@ function generateReleaseOgHtml(release, currentUrl, domain, artistUser = null) {
     <meta charset="UTF-8">
     <title>${safeTitle}</title>
     <meta name="description" content="${safeDescription}">
+    <meta name="robots" content="index, follow, max-image-preview:large">
 
     <meta property="og:type" content="music.album">
     <meta property="og:title" content="${safeTitle}">
     <meta property="og:description" content="${safeDescription}">
     <meta property="og:image" content="${safeCoverUrl}">
     <meta property="og:image:secure_url" content="${safeCoverUrl}">
+    <meta property="og:image:alt" content="${safeCoverCaption}">
     <meta property="og:url" content="${safeCurrentUrl}">
     <meta property="og:site_name" content="${safeSiteName}">
     <meta property="og:locale" content="fr_FR">
@@ -170,6 +213,7 @@ function generateReleaseOgHtml(release, currentUrl, domain, artistUser = null) {
     <meta name="twitter:title" content="${safeTitle}">
     <meta name="twitter:description" content="${safeDescription}">
     <meta name="twitter:image" content="${safeCoverUrl}">
+    <meta name="twitter:image:alt" content="${safeCoverCaption}">
 
     <script type="application/ld+json">
 ${schemaContent}
@@ -179,7 +223,7 @@ ${schemaContent}
     <h1>${safeTitle}</h1>
     <p>${safeDescription}</p>
     <div>
-      <img src="${safeCoverUrl}" alt="${safeTitle}" style="max-width:300px; display:block; margin-bottom:15px;">
+      <img src="${safeCoverUrl}" alt="${safeCoverCaption}" style="max-width:300px; display:block; margin-bottom:15px;">
       <h2>Nom d'artiste : ${safeArtistName}</h2>
     </div>
 </body>
@@ -192,46 +236,55 @@ ${schemaContent}
 function generateArtistOgHtml(artist, currentUrl, domain, latestRelease = null, artistUser = null) {
   const siteName = getSiteName(domain);
   const name = artist?.name || "Artiste";
-
   const firstName = artistUser?.first_name || "";
   const lastName = artistUser?.last_name || "";
   const fullName = (firstName || lastName) ? `${firstName} ${lastName}`.trim() : name;
-
   const title = `${name} sur ${siteName}`;
-  const description = `Découvrez ${name}, artiste du label Morgann Music CP, regardez ca de plus près sur ${siteName}`;
+  const description = `Découvrez ${name}, artiste du label Morgann Music CP, regardez ça de plus près sur ${siteName}`;
 
-  let photoUrl = absoluteMediaUrl(artist?.photo || artist?.logo_url || artist?.banner_url, domain);
-  if (!photoUrl) {
-    photoUrl = "https://mm-cp.uk/assets/img/icons/sombre.png";
-  }
-
-  const bannerUrl = absoluteMediaUrl(artist?.banner_url, domain);
+  const photoRaw = artist?.photo || artist?.photo_url || artist?.photoUrl || artist?.avatarUrl || artist?.avatar_url || "";
+  const logoRaw = artist?.logo_url || artist?.logoUrl || artist?.logo || "";
+  const bannerRaw = artist?.banner_url || artist?.bannerUrl || artist?.banUrl || artist?.banner || "";
+  const photoUrl = absoluteMediaUrl(photoRaw, domain);
+  const logoUrl = absoluteMediaUrl(logoRaw, domain);
+  const bannerUrl = absoluteMediaUrl(bannerRaw, domain);
+  const primaryImageUrl = photoUrl || logoUrl || bannerUrl || "https://mm-cp.uk/assets/img/icons/sombre.png";
+  const primaryImageCaption = photoUrl ? `Photo de profil de ${name}` : logoUrl ? `Logo de ${name}` : bannerUrl ? `Bannière de ${name}` : `Image de ${name}`;
   const latestReleaseTitle = latestRelease?.title || "Aucune sortie récente";
-  const latestReleaseCover = absoluteMediaUrl(latestRelease?.cover_url || latestRelease?.animated_cover_url, domain);
-
-  let schemaContent = sanitizeSchemaJson(artist?.schema_json);
-  if (!schemaContent) {
-    const defaultSchema = {
-      "@context": "https://schema.org",
-      "@type": "MusicGroup",
-      "name": name,
-      "image": photoUrl,
-      "url": currentUrl,
-      "description": description
-    };
-    schemaContent = JSON.stringify(defaultSchema).replace(/<\/script/gi, "<\\/script");
-  }
+  const latestReleaseCover = absoluteMediaUrl(latestRelease?.cover_url || latestRelease?.coverUrl || latestRelease?.cover, domain);
+  const latestCoverCaption = `Pochette de ${latestReleaseTitle} de ${name}`;
+  const artistImages = [
+    { url: photoUrl, caption: `Photo de profil de ${name}` },
+    { url: logoUrl, caption: `Logo de ${name}` },
+    { url: bannerUrl, caption: `Bannière de ${name}` }
+  ];
+  const defaultSchema = {
+    "@context": "https://schema.org",
+    "@type": "MusicGroup",
+    "name": name,
+    "image": primaryImageUrl,
+    "url": currentUrl,
+    "description": description
+  };
+  if (logoUrl) defaultSchema.logo = logoUrl;
+  const schemaContent = schemaWithStaticImages(artist?.schema_json, artistImages, defaultSchema);
 
   const safeTitle = escapeHtml(title);
   const safeDescription = escapeHtml(description);
-  const safePhotoUrl = escapeHtml(photoUrl);
+  const safePhotoUrl = escapeHtml(photoUrl || primaryImageUrl);
+  const safePrimaryImageCaption = escapeHtml(primaryImageCaption);
   const safeCurrentUrl = escapeHtml(currentUrl);
   const safeSiteName = escapeHtml(siteName);
   const safeName = escapeHtml(name);
   const safeFullName = escapeHtml(fullName);
+  const safePhotoCaption = escapeHtml(`Photo de profil de ${name}`);
+  const safeLogoUrl = escapeHtml(logoUrl);
+  const safeLogoCaption = escapeHtml(`Logo de ${name}`);
   const safeBannerUrl = escapeHtml(bannerUrl);
+  const safeBannerCaption = escapeHtml(`Bannière de ${name}`);
   const safeLatestReleaseTitle = escapeHtml(latestReleaseTitle);
   const safeLatestReleaseCover = escapeHtml(latestReleaseCover);
+  const safeLatestCoverCaption = escapeHtml(latestCoverCaption);
 
   return `<!DOCTYPE html>
 <html lang="fr">
@@ -239,21 +292,23 @@ function generateArtistOgHtml(artist, currentUrl, domain, latestRelease = null, 
     <meta charset="UTF-8">
     <title>${safeTitle}</title>
     <meta name="description" content="${safeDescription}">
-
+    <meta name="robots" content="index, follow, max-image-preview:large">
     <meta property="og:type" content="profile">
     <meta property="og:title" content="${safeTitle}">
     <meta property="og:description" content="${safeDescription}">
     <meta property="og:image" content="${safePhotoUrl}">
     <meta property="og:image:secure_url" content="${safePhotoUrl}">
+    <meta property="og:image:alt" content="${safePrimaryImageCaption}">
+    ${safeLogoUrl ? `<meta property="og:image" content="${safeLogoUrl}"><meta property="og:image:alt" content="${safeLogoCaption}">` : ""}
+    ${safeBannerUrl ? `<meta property="og:image" content="${safeBannerUrl}"><meta property="og:image:alt" content="${safeBannerCaption}">` : ""}
     <meta property="og:url" content="${safeCurrentUrl}">
     <meta property="og:site_name" content="${safeSiteName}">
     <meta property="og:locale" content="fr_FR">
-
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${safeTitle}">
     <meta name="twitter:description" content="${safeDescription}">
     <meta name="twitter:image" content="${safePhotoUrl}">
-
+    <meta name="twitter:image:alt" content="${safePrimaryImageCaption}">
     <script type="application/ld+json">
 ${schemaContent}
     </script>
@@ -262,12 +317,13 @@ ${schemaContent}
     <h1>${safeTitle}</h1>
     <p>${safeDescription}</p>
     <div>
-      ${safeBannerUrl ? `<img src="${safeBannerUrl}" alt="Bannière ${safeName}" style="max-width:100%; display:block; margin-bottom:15px;">` : ""}
-      <img src="${safePhotoUrl}" alt="${safeName}" style="max-width:200px; display:block; margin-bottom:15px;">
+      ${safeBannerUrl ? `<img src="${safeBannerUrl}" alt="${safeBannerCaption}" style="max-width:100%; display:block; margin-bottom:15px;">` : ""}
+      ${safeLogoUrl ? `<img src="${safeLogoUrl}" alt="${safeLogoCaption}" style="max-width:200px; display:block; margin-bottom:15px;">` : ""}
+      ${safePhotoUrl && (photoUrl || (!logoUrl && !bannerUrl)) ? `<img src="${safePhotoUrl}" alt="${photoUrl ? safePhotoCaption : safePrimaryImageCaption}" style="max-width:200px; display:block; margin-bottom:15px;">` : ""}
       <h2>Nom d'artiste : ${safeName}</h2>
       <div style="margin-top:20px; border-top:1px solid #ccc; padding-top:10px;">
         <h4>Dernière sortie : ${safeLatestReleaseTitle}</h4>
-        ${safeLatestReleaseCover ? `<img src="${safeLatestReleaseCover}" alt="${safeLatestReleaseTitle}" style="max-width:150px; display:block; margin-top:5px;">` : ""}
+        ${safeLatestReleaseCover ? `<img src="${safeLatestReleaseCover}" alt="${safeLatestCoverCaption}" style="max-width:150px; display:block; margin-top:5px;">` : ""}
       </div>
     </div>
 </body>
@@ -7712,6 +7768,9 @@ async function serveFile(env, rawKey, request) {
   if (isPrivate) headers.set("Referrer-Policy", "no-referrer");
   const ext = sanitizeFilenameExt(matchedKey, "bin");
   headers.set("Content-Type", object.httpMetadata?.contentType || getContentType(ext));
+  if (matchedKey.startsWith("motion/")) {
+    headers.set("X-Robots-Tag", "noindex");
+  }
   headers.set("Cache-Control", isPrivate ? "private, max-age=3600" : "public, max-age=31536000");
   headers.set("Accept-Ranges", "bytes");
   headers.set("Cross-Origin-Resource-Policy", "cross-origin");
