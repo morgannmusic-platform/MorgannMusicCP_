@@ -1955,6 +1955,9 @@ const DB_SCHEMA = {
   feats: {
     cols: { user_uid: T, name: T, spotify_url: T, apple_music_url: T, created_at: T }
   },
+  clips: {
+    cols: { release_id: I, track_number: I, credits: T, category: T, url_video: T, statut: T }
+  },
   messages: {
     cols: { name: T, email: T, subject: T, message: T, created_at: T }
   }
@@ -2254,6 +2257,13 @@ const worker = {
         if (path === "/api/releases") {
           return await getAllReleases(env, url, false);
         }
+        if (path === "/api/clips") {
+          return await listClips(env, { releaseId: url.searchParams.get("release_id") });
+        }
+        const publicClipMatch = path.match(/^\/api\/clips\/(\d+)$/);
+        if (publicClipMatch) {
+          return await getClip(env, publicClipMatch[1]);
+        }
         if (path === "/api/reviews") {
           return await getAllReviews(env);
         }
@@ -2438,6 +2448,19 @@ const worker = {
         }
         if ((method === "PATCH" || method === "PUT") && path.match(/^\/api\/admin\/releases\/\d+$/)) {
           return await adminPatchRelease(env, userId, request, path, ctx);
+        }
+
+        // ROUTES ADMIN CLIPS
+        if (path === "/api/admin/clips") {
+          if (method === "GET") return await listClips(env, { releaseId: url.searchParams.get("release_id"), includeOrphans: true });
+          if (method === "POST") return await createClip(env, userId, null, request, true);
+        }
+        const adminClipMatch = path.match(/^\/api\/admin\/clips\/(\d+)$/);
+        if (adminClipMatch) {
+          const clipId = adminClipMatch[1];
+          if (method === "GET") return await getClip(env, clipId, { includeOrphans: true });
+          if (method === "PATCH" || method === "PUT") return await patchClip(env, userId, null, clipId, request, true);
+          if (method === "DELETE") return await deleteClip(env, clipId);
         }
 
         // ROUTES ADMIN ARTICLES DE SUPPORT
@@ -3012,6 +3035,20 @@ const worker = {
         if (method === "DELETE") return await deleteArtist(env, uid, artistId, isAdminUser);
       }
 
+      const userClipsMatch = path.match(/^\/api\/users\/([^/]+)\/clips(?:\/(\d+))?$/);
+      if (userClipsMatch) {
+        const uid = decodeURIComponent(userClipsMatch[1]);
+        const clipId = userClipsMatch[2];
+        if (uid !== userId && !isAdminUser) return corsJson({ error: "Accès non autorisé" }, 403);
+        if (!clipId) {
+          if (method === "GET") return await listClips(env, { ownerUid: uid, releaseId: url.searchParams.get("release_id") });
+          if (method === "POST") return await createClip(env, userId, uid, request, isAdminUser);
+        } else {
+          if (method === "GET") return await getClip(env, clipId, { ownerUid: uid });
+          if (method === "PATCH" || method === "PUT") return await patchClip(env, userId, uid, clipId, request, isAdminUser);
+        }
+      }
+
       const userReleasesMatch = path.match(/^\/api\/users\/([^/]+)\/releases$/);
       if (userReleasesMatch) {
         const uid = decodeURIComponent(userReleasesMatch[1]);
@@ -3137,7 +3174,7 @@ function corsJson(data, status = 200) {
 }
 
 function getBucket(env, type = "file") {
-  const isMediaUpload = ["track", "atmos", "inst", "acap", "motion", "cover", "pochette", "lrics", "lyrics", "document", "logo", "storage"].includes(type);
+  const isMediaUpload = ["track", "atmos", "inst", "acap", "motion", "cover", "pochette", "lrics", "lyrics", "document", "logo", "storage", "clips"].includes(type);
   if (isMediaUpload) {
     return env.STORAGE || env.BUCKET || env.MEDIA_BUCKET || env.R2 || null;
   }
@@ -7521,6 +7558,193 @@ async function handleResetPassword(env, request) {
 }
 
 // ============================================================================
+// CLIPS
+// ============================================================================
+
+const CLIP_STATUTS = ["en attente", "en ligne", "refusé"];
+const CLIP_VIDEO_EXTS = ["mp4", "mov", "webm"];
+
+function formatClipRow(row) {
+  return {
+    id: row.id,
+    release_id: row.release_id,
+    track_number: row.track_number,
+    credits: row.credits || "",
+    category: row.category || "",
+    url_video: row.url_video ? absoluteMediaUrl(row.url_video) : "",
+    statut: row.statut || "en attente"
+  };
+}
+
+// Les clips d'une sortie supprimée ne sont visibles que par l'admin (includeOrphans).
+async function listClips(env, { ownerUid = null, releaseId = null, includeOrphans = false } = {}) {
+  const join = includeOrphans ? "LEFT JOIN" : "JOIN";
+  const conditions = [];
+  const binds = [];
+  if (ownerUid) { conditions.push("r.user_uid = ?"); binds.push(ownerUid); }
+  if (releaseId) { conditions.push("c.release_id = ?"); binds.push(Number(releaseId)); }
+  const where = conditions.length ? ` WHERE ${conditions.join(" AND ")}` : "";
+  const stmt = env.DB.prepare(`SELECT c.* FROM clips c ${join} releases r ON r.id = c.release_id${where} ORDER BY c.id DESC`);
+  const { results } = binds.length ? await stmt.bind(...binds).all() : await stmt.all();
+  return corsJson({ clips: (results || []).map(formatClipRow) });
+}
+
+async function findClip(env, clipId, { ownerUid = null, includeOrphans = false } = {}) {
+  const join = includeOrphans ? "LEFT JOIN" : "JOIN";
+  const owner = ownerUid ? " AND r.user_uid = ?" : "";
+  const binds = ownerUid ? [clipId, ownerUid] : [clipId];
+  return await env.DB.prepare(`SELECT c.* FROM clips c ${join} releases r ON r.id = c.release_id WHERE c.id = ?${owner}`)
+    .bind(...binds).first();
+}
+
+async function getClip(env, clipId, options = {}) {
+  const row = await findClip(env, clipId, options);
+  if (!row) return corsJson({ error: "Clip non trouvé" }, 404);
+  return corsJson(formatClipRow(row));
+}
+
+// Accepte du JSON ou du multipart/form-data (champ "file" pour la vidéo).
+async function readClipPayload(request) {
+  if (!(request.headers.get("Content-Type") || "").includes("multipart/form-data")) {
+    return { data: await readRequestJson(request), file: null };
+  }
+  const form = await request.formData();
+  const data = {};
+  for (const [key, value] of form.entries()) {
+    if (typeof value === "string") data[key] = value;
+  }
+  const file = form.get("file");
+  return { data, file: file && typeof file !== "string" ? file : null };
+}
+
+// Clé R2 d'une vidéo de clip à partir de son URL, ou "" si l'URL n'en est pas une.
+function clipKeyFromUrl(value) {
+  const match = String(value || "").match(/^(?:https:\/\/api\.worker\.mm-cp\.uk)?\/api\/files\/([^?#]+)$/);
+  if (!match) return "";
+  let key = match[1];
+  try { key = decodeURIComponent(key); } catch { return ""; }
+  const ext = sanitizeFilenameExt(key, "");
+  return key.startsWith("clips/") && !key.includes("..") && CLIP_VIDEO_EXTS.includes(ext) ? key : "";
+}
+
+// Valide les métadonnées fournies, sans rien écrire.
+async function checkClipFields(env, data, { current = null, ownerUid = null, actorUid, isAdminUser }) {
+  const fields = {};
+  const releaseId = Number(data.release_id ?? current?.release_id);
+  const trackNumber = Number(data.track_number ?? current?.track_number);
+
+  if (data.release_id !== undefined || data.track_number !== undefined || !current) {
+    if (!Number.isInteger(releaseId) || releaseId < 1) return { error: "release_id invalide" };
+    if (!Number.isInteger(trackNumber) || trackNumber < 1) return { error: "track_number invalide" };
+    const release = await env.DB.prepare("SELECT user_uid, tracks FROM releases WHERE id = ?").bind(releaseId).first();
+    if (!release || (ownerUid && release.user_uid !== ownerUid)) return { error: "Sortie non trouvée", status: 404 };
+    const tracks = safeJsonParse(release.tracks, []);
+    if (Array.isArray(tracks) && tracks.length && trackNumber > tracks.length) {
+      return { error: `Cette sortie n'a que ${tracks.length} piste(s)` };
+    }
+    fields.release_id = releaseId;
+    fields.track_number = trackNumber;
+  }
+
+  if (data.credits !== undefined) fields.credits = String(data.credits).trim().slice(0, 5000);
+  if (data.category !== undefined) fields.category = String(data.category).trim().slice(0, 100);
+
+  if (data.statut !== undefined) {
+    const statut = String(data.statut).trim().toLowerCase();
+    if (!CLIP_STATUTS.includes(statut)) return { error: `statut invalide (${CLIP_STATUTS.join(", ")})` };
+    if (!isAdminUser && statut !== (current?.statut || "en attente")) {
+      return { error: "Seul MMCP peut changer le statut.", status: 403 };
+    }
+    fields.statut = statut;
+  }
+
+  // Vidéo déjà envoyée via /api/upload/chunk (type=clips)
+  if (data.url_video !== undefined) {
+    const key = clipKeyFromUrl(data.url_video);
+    const unchanged = current && key && key === clipKeyFromUrl(current.url_video);
+    if (!key || (!isAdminUser && !unchanged && !key.startsWith(`clips/${actorUid}_`))) {
+      return { error: "url_video invalide" };
+    }
+    fields.url_video = `/api/files/${encodeURIComponent(key)}`;
+  }
+  return { fields };
+}
+
+// Envoi direct : limité par la taille maximale d'une requête Cloudflare (100 Mo en offre Free/Pro).
+async function storeClipVideo(env, actorUid, file) {
+  const ext = sanitizeFilenameExt(file.name, "");
+  if (!CLIP_VIDEO_EXTS.includes(ext)) return { error: "Format vidéo accepté : mp4, mov ou webm" };
+  const bucket = getBucket(env, "clips");
+  if (!bucket) return { error: "Stockage R2 non configuré", status: 500 };
+  const key = `clips/${actorUid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+  await bucket.put(key, file.stream(), { httpMetadata: { contentType: getContentType(ext) } });
+  return { url: `/api/files/${encodeURIComponent(key)}` };
+}
+
+// Supprime la vidéo de R2 seulement si plus aucun clip ne l'utilise.
+async function deleteClipVideoIfUnused(env, urlVideo) {
+  const key = clipKeyFromUrl(urlVideo);
+  if (!key) return;
+  const used = await env.DB.prepare("SELECT 1 AS ok FROM clips WHERE url_video = ?").bind(urlVideo).first();
+  const bucket = getBucket(env, "clips");
+  if (!used && bucket) await bucket.delete(key).catch(err => console.error("Clip R2 delete:", key, err));
+}
+
+async function createClip(env, actorUid, ownerUid, request, isAdminUser = false) {
+  const { data, file } = await readClipPayload(request);
+  if (!file && !data.url_video) return corsJson({ error: "Vidéo manquante (file ou url_video)" }, 400);
+
+  const { fields, error, status } = await checkClipFields(env, data, { ownerUid, actorUid, isAdminUser });
+  if (error) return corsJson({ error }, status || 400);
+
+  if (file) {
+    const stored = await storeClipVideo(env, actorUid, file);
+    if (stored.error) return corsJson({ error: stored.error }, stored.status || 400);
+    fields.url_video = stored.url;
+  }
+  fields.statut = fields.statut || "en attente";
+
+  const cols = Object.keys(fields);
+  const result = await env.DB.prepare(`INSERT INTO clips (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`)
+    .bind(...cols.map(c => fields[c])).run();
+  return corsJson({ success: true, id: result.meta.last_row_id }, 201);
+}
+
+async function patchClip(env, actorUid, ownerUid, clipId, request, isAdminUser = false) {
+  const current = await findClip(env, clipId, { ownerUid, includeOrphans: !ownerUid });
+  if (!current) return corsJson({ error: "Clip non trouvé" }, 404);
+
+  const { data, file } = await readClipPayload(request);
+  const { fields, error, status } = await checkClipFields(env, data, { current, ownerUid, actorUid, isAdminUser });
+  if (error) return corsJson({ error }, status || 400);
+
+  if (file) {
+    const stored = await storeClipVideo(env, actorUid, file);
+    if (stored.error) return corsJson({ error: stored.error }, stored.status || 400);
+    fields.url_video = stored.url;
+  }
+
+  // Une nouvelle vidéo envoyée par l'artiste repasse en vérification
+  const newVideo = fields.url_video && fields.url_video !== current.url_video;
+  if (!isAdminUser && newVideo) fields.statut = "en attente";
+
+  const cols = Object.keys(fields);
+  if (!cols.length) return corsJson({ error: "Rien à modifier" }, 400);
+  await env.DB.prepare(`UPDATE clips SET ${cols.map(c => `${c} = ?`).join(", ")} WHERE id = ?`)
+    .bind(...cols.map(c => fields[c]), clipId).run();
+  if (newVideo) await deleteClipVideoIfUnused(env, current.url_video);
+  return corsJson({ success: true });
+}
+
+async function deleteClip(env, clipId) {
+  const row = await env.DB.prepare("SELECT url_video FROM clips WHERE id = ?").bind(clipId).first();
+  if (!row) return corsJson({ error: "Clip non trouvé" }, 404);
+  await env.DB.prepare("DELETE FROM clips WHERE id = ?").bind(clipId).run();
+  await deleteClipVideoIfUnused(env, row.url_video);
+  return corsJson({ success: true });
+}
+
+// ============================================================================
 // UPLOAD & SERVEUR DE FICHIERS R2
 // ============================================================================
 
@@ -7743,12 +7967,14 @@ async function serveFile(env, rawKey, request) {
   const buckets = [env.STORAGE, env.BUCKET, env.MEDIA_BUCKET, env.R2].filter(Boolean);
   let object = null;
   let matchedKey = raw;
+  let matchedBucket = null;
 
   for (const candidate of candidates) {
     for (const bucket of buckets) {
       object = await bucket.get(candidate);
       if (object) {
         matchedKey = candidate;
+        matchedBucket = bucket;
         break;
       }
     }
@@ -7778,6 +8004,22 @@ async function serveFile(env, rawKey, request) {
   if (request.method === "HEAD") {
     headers.set("Content-Length", String(object.size || 0));
     return new Response(null, { status: 200, headers });
+  }
+
+  // Safari/iOS ne lit une vidéo que si le serveur répond aux requêtes partielles
+  const range = matchedKey.startsWith("clips/") && /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") || "");
+  if (range && (range[1] || range[2])) {
+    const size = object.size;
+    const start = range[1] ? Number(range[1]) : Math.max(size - Number(range[2]), 0);
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start > end) {
+      headers.set("Content-Range", `bytes */${size}`);
+      return new Response(null, { status: 416, headers });
+    }
+    const part = await matchedBucket.get(matchedKey, { range: { offset: start, length: end - start + 1 } });
+    headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+    headers.set("Content-Length", String(end - start + 1));
+    return new Response(part.body, { status: 206, headers });
   }
 
   return new Response(object.body, { status: 200, headers });

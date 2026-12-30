@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiche Clip | MMCP Admin</title>
+    <link rel="stylesheet" href="admin.css">
+    <style>
+        :root {
+            --card: rgba(0, 0, 0, 0.281);
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                --card: rgba(255, 255, 255, 0.281);
+                --border: white;
+            }
+        }
+
+        .page-title {
+            margin-top: 40px;
+            margin-bottom: 6px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #000000;
+        }
+
+        .page-subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .glass,
+        .table-card,
+        .admin-card,
+        .track-lyrics-card,
+        .lyrics-header {
+            background-color: var(--card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgb(255, 255, 255);
+            border-radius: 34px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .top-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            border-radius: 999px;
+            padding: 11px 20px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: #FC8FB0;
+            color: #ffffff;
+        }
+
+        .search-bar-container {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 11px 20px;
+            border-radius: 999px;
+            background-color: var(--card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgb(255, 255, 255);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            font-size: 14px;
+            color: #000000;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .search-input::placeholder {
+            color: #64748b;
+        }
+
+        .search-input:focus {
+            border-color: #FC8FB0;
+            box-shadow: 0 0 0 4px rgba(252, 143, 176, 0.18);
+        }
+
+        .table-card {
+            padding: 14px 22px;
+            overflow-x: auto;
+        }
+
+        .artists-table,
+        .users-table,
+        .releases-table,
+        .withdrawals-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            color: #000000;
+            font-size: 14px;
+        }
+
+        .artists-table th,
+        .users-table th,
+        .releases-table th,
+        .withdrawals-table th {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(189, 189, 189, 0.6);
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            background: transparent;
+        }
+
+        .artists-table td,
+        .users-table td,
+        .releases-table td,
+        .withdrawals-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(189, 189, 189, 0.4);
+            vertical-align: middle;
+            color: #000000;
+        }
+
+        .artists-table tbody tr:last-child td,
+        .users-table tbody tr:last-child td,
+        .releases-table tbody tr:last-child td,
+        .withdrawals-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+
+        .artists-table tbody tr,
+        .users-table tbody tr,
+        .releases-table tbody tr,
+        .withdrawals-table tbody tr {
+            transition: background-color .15s ease;
+        }
+
+        .artists-table tbody tr:hover,
+        .users-table tbody tr:hover,
+        .releases-table tbody tr:hover,
+        .withdrawals-table tbody tr:hover {
+            background: rgba(252, 143, 176, 0.22);
+        }
+
+        .artist-row,
+        .user-row,
+        .release-row {
+            cursor: pointer;
+        }
+
+        .table-loading {
+            text-align: center;
+            padding: 40px !important;
+            color: #64748b;
+            font-style: italic;
+            font-size: 13px;
+        }
+
+        .mono-pill,
+        .upc-code {
+            background: rgba(255, 255, 255, 0.55);
+            border: 1px solid rgba(189, 189, 189, 0.4);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #1e293b;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .release-cell-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .release-cover-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            object-fit: cover;
+            background-color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            flex-shrink: 0;
+        }
+
+        .badge-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-block;
+            text-transform: uppercase;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .status-direct {
+            background: #22c55e;
+        }
+
+        .status-verification {
+            background: #f59e0b;
+        }
+
+        .status-livree {
+            background: #6366f1;
+        }
+
+        .status-retrait {
+            background: #ef4444;
+        }
+
+        .status-brouillon {
+            background: #94a3b8;
+        }
+
+        @media (max-width: 760px) {
+            .releases-table {
+                min-width: 760px;
+            }
+
+            .search-bar-container {
+                max-width: none;
+            }
+        }
+
+        .clip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start; }
+        .admin-card { padding: 24px; display: grid; gap: 16px; }
+        .admin-card label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: #000; }
+        .admin-card .search-input { border-radius: 18px; max-width: none; font-family: inherit; }
+        video { width: 100%; aspect-ratio: 16 / 9; border-radius: 22px; background: #000; }
+        progress { width: 100%; accent-color: #FC8FB0; }
+        .btn-danger { background: #ef4444; color: #fff; }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside id="sidebar-injector" class="sidebar-container"></aside>
+        <main class="main-container">
+            <header id="navbar-injector" class="navbar-container"></header>
+            <h2 class="page-title" id="titre">Importer un clip</h2>
+            <p class="page-subtitle"><a href="clips.html">Retour aux clips</a></p>
+            <div class="clip-grid">
+                <div class="admin-card">
+                    <video id="apercu" controls playsinline preload="metadata"></video>
+                    <label>Fichier vidéo (mp4, mov ou webm)
+                        <input type="file" id="fichier" class="search-input" accept=".mp4,.mov,.webm">
+                    </label>
+                    <progress id="progression" max="100" value="0" hidden></progress>
+                </div>
+                <div class="admin-card">
+                    <label>Sortie <select id="sortie" class="search-input"></select></label>
+                    <label>Piste <select id="piste" class="search-input"></select></label>
+                    <label>Catégorie
+                        <input id="categorie" class="search-input" list="categories" maxlength="100">
+                        <datalist id="categories"><option>Clip officiel</option><option>Lyrics vidéo</option><option>Visualizer</option><option>Live</option><option>Making-of</option></datalist>
+                    </label>
+                    <label>Crédits <textarea id="credits" class="search-input" rows="5" maxlength="5000" placeholder="Réalisation, montage, image..."></textarea></label>
+                    <label>Statut
+                        <select id="statut" class="search-input"><option>en attente</option><option>en ligne</option><option>refusé</option></select>
+                    </label>
+                    <div class="top-actions">
+                        <button type="button" id="enregistrer" class="btn btn-primary" disabled>Enregistrer</button>
+                        <button type="button" id="supprimer" class="btn btn-danger" hidden>Supprimer le clip</button>
+                    </div>
+                    <p id="retour" role="status"></p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { auth } from "/assets/js/firebase.js";
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+        import { initSidebar } from "./sidebar.js";
+        import { chargerProfilNavbar } from "./navbar.js";
+
+        const WORKER_URL = "https://api.worker.mm-cp.uk";
+        const $ = id => document.getElementById(id);
+        const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+        const STATUTS = { "en attente": "status-verification", "en ligne": "status-direct", "refusé": "status-retrait" };
+
+        async function appel(path, options = {}) {
+            const headers = { Authorization: `Bearer ${await auth.currentUser.getIdToken()}` };
+            if (options.json) { headers["Content-Type"] = "application/json"; options.body = JSON.stringify(options.json); }
+            const resp = await fetch(WORKER_URL + path, { method: options.method || "GET", headers, body: options.body });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok) throw new Error(data.error || `Erreur HTTP ${resp.status}`);
+            return data;
+        }
+
+        async function chargerSorties() {
+            const data = await appel("/api/admin/releases");
+            return data.releases || [];
+        }
+
+        const titrePiste = (rel, n) => rel?.tracks?.[n - 1]?.title || rel?.tracks?.[n - 1]?.name || `Piste ${n}`;
+
+        async function injecterComposants() {
+            try {
+                for (const [fichier, cible] of [["sidebar.html", "sidebar-injector"], ["navbar.html", "navbar-injector"]]) {
+                    const res = await fetch(fichier);
+                    if (!res.ok) continue;
+                    $(cible).innerHTML = await res.text();
+                    if (fichier === "sidebar.html") {
+                        initSidebar(auth);
+                        document.querySelectorAll(".sidebar-link").forEach(l =>
+                            l.classList.toggle("active", l.getAttribute("href") === "clips.html"));
+                    } else if (auth.currentUser) chargerProfilNavbar(null, auth.currentUser);
+                }
+            } catch (e) {
+                console.error("Erreur injection composants :", e);
+            }
+        }
+
+        const clipId = new URLSearchParams(location.search).get("id");
+        const TAILLE_MORCEAU = 8 * 1024 * 1024;
+        const TYPES = { mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
+        let sorties = [];
+        let apercuLocal = "";
+        const dire = texte => $("retour").textContent = texte;
+
+        function remplirPistes(choisie) {
+            const rel = sorties.find(r => String(r.id) === $("sortie").value);
+            const total = rel?.tracks?.length || (rel ? Math.max(choisie || 1, 1) : 0);
+            $("piste").innerHTML = Array.from({ length: total }, (_, i) =>
+                `<option value="${i + 1}">${i + 1}. ${esc(titrePiste(rel, i + 1))}</option>`).join("");
+            if (choisie) $("piste").value = choisie;
+        }
+
+        async function envoyerVideo(file) {
+            const uploadId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            const totalChunks = Math.ceil(file.size / TAILLE_MORCEAU);
+            $("progression").hidden = false;
+            for (let i = 0; i < totalChunks; i++) {
+                const form = new FormData();
+                form.append("chunk", file.slice(i * TAILLE_MORCEAU, (i + 1) * TAILLE_MORCEAU));
+                form.append("uploadId", uploadId);
+                form.append("chunkIndex", i);
+                form.append("type", "clips");
+                await appel("/api/upload/chunk", { method: "POST", body: form });
+                $("progression").value = (i + 1) / totalChunks * 100;
+            }
+            const ext = file.name.split(".").pop().toLowerCase();
+            const fin = await appel("/api/upload/chunk/complete", {
+                method: "POST",
+                json: { uploadId, totalChunks, filename: file.name, type: "clips", contentType: TYPES[ext] }
+            });
+            return fin.url;
+        }
+
+        async function demarrer() {
+            try {
+                const [liste, clip] = await Promise.all([chargerSorties(), clipId ? appel(`/api/admin/clips/${clipId}`) : null]);
+                sorties = liste;
+                $("sortie").innerHTML = `<option value="">Choisir une sortie</option>` + sorties.map(r =>
+                    `<option value="${r.id}">${esc(r.title || "Sans titre")} (${esc(r.artistName || "Artiste inconnu")})</option>`).join("");
+                if (clip) {
+                    $("titre").textContent = "Modifier le clip";
+                    $("sortie").value = clip.release_id;
+                    remplirPistes(clip.track_number);
+                    $("categorie").value = clip.category;
+                    $("credits").value = clip.credits;
+                    $("statut").value = clip.statut;
+                    $("apercu").src = clip.url_video;
+                    $("supprimer").hidden = false;
+                }
+                $("enregistrer").disabled = false;
+            } catch (err) {
+                dire("Chargement impossible : " + err.message);
+            }
+        }
+
+        $("sortie").addEventListener("change", () => remplirPistes());
+
+        $("fichier").addEventListener("change", e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            URL.revokeObjectURL(apercuLocal);
+            apercuLocal = URL.createObjectURL(file);
+            $("apercu").src = apercuLocal;
+        });
+
+        $("enregistrer").addEventListener("click", async () => {
+            const file = $("fichier").files[0];
+            if (!$("sortie").value) return dire("Choisissez une sortie.");
+            if (!clipId && !file) return dire("Choisissez un fichier vidéo.");
+            if (file && !TYPES[file.name.split(".").pop().toLowerCase()]) return dire("Format accepté : mp4, mov ou webm.");
+            $("enregistrer").disabled = true;
+            dire(file ? "Envoi de la vidéo..." : "Enregistrement...");
+            try {
+                const json = {
+                    release_id: Number($("sortie").value), track_number: Number($("piste").value),
+                    category: $("categorie").value, credits: $("credits").value, statut: $("statut").value
+                };
+                if (file) json.url_video = await envoyerVideo(file);
+                const res = await appel(clipId ? `/api/admin/clips/${clipId}` : "/api/admin/clips",
+                    { method: clipId ? "PATCH" : "POST", json });
+                if (!clipId) return window.location.replace(`clip.html?id=${res.id}`);
+                $("fichier").value = "";
+                dire("Clip enregistré.");
+            } catch (err) {
+                dire("Enregistrement impossible : " + err.message);
+            } finally {
+                $("enregistrer").disabled = false;
+                $("progression").hidden = true;
+            }
+        });
+
+        $("supprimer").addEventListener("click", async () => {
+            if (!confirm("Supprimer définitivement ce clip et sa vidéo ?")) return;
+            try {
+                await appel(`/api/admin/clips/${clipId}`, { method: "DELETE" });
+                window.location.href = "clips.html";
+            } catch (err) {
+                dire("Suppression impossible : " + err.message);
+            }
+        });
+
+        injecterComposants();
+
+        onAuthStateChanged(auth, user => {
+            if (!user) { window.location.href = "/login.html"; return; }
+            chargerProfilNavbar(null, user);
+            demarrer();
+        });
+    </script>
+</body>
+
+</html>

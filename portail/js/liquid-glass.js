@@ -5,7 +5,7 @@
    ===================================================================== */
 
 // ---------- Réglages ----------
-const SELECTEUR = ".navbar-inner, .responsive-nav, .nav-dropdown, .more-menu, .navbar, .popup-content";
+const SELECTEUR = ".navbar-inner, .responsive-nav, .nav-dropdown, .more-menu, .navbar, .popup-content, .mm-player-controls, .mm-play-fab";
 const REGLAGES = {
     // force = déformation, biseau = largeur de la lentille, flou = lisibilité
     // intensite ≤ courbe : l'image ne se replie jamais (pas de rayures)
