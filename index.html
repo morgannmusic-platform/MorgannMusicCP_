@@ -216,6 +216,25 @@
   ]
 }
     </script>
+    <style>
+        /* Écosystème : 4 cartes (4, puis 2, puis 1 par ligne) */
+        .ecosystem-section .ecosystem-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        @media (max-width: 1000px) {
+            .ecosystem-section .ecosystem-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .ecosystem-section .ecosystem-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 
 <body>
@@ -597,7 +616,8 @@
                             <img src="https://api.worker.mm-cp.uk/api/files/cover%2F61lkc5WdWnbwPcfLL6UOLAlzzZr1_6_light_1793286005529.webp"
                                 alt="Pochette de Pas Simple de Brooklyn" loading="lazy" decoding="async">
                             <video src="/assets/vdo/accueil/animated-artwork.webm" autoplay loop muted playsinline
-                                preload="metadata" poster="https://api.worker.mm-cp.uk/api/files/cover%2F61lkc5WdWnbwPcfLL6UOLAlzzZr1_6_light_1793286005529.webp"
+                                preload="metadata"
+                                poster="https://api.worker.mm-cp.uk/api/files/cover%2F61lkc5WdWnbwPcfLL6UOLAlzzZr1_6_light_1793286005529.webp"
                                 aria-label="Pochette animée du single Pas Simple de Brooklyn"></video>
                             <span class="motion-compact-tooltip" id="motion-artwork-tooltip" role="tooltip">
                                 Voici la pochette du single Pas Simple de Brooklyn, distribué par Morgann Music CP.
@@ -881,9 +901,9 @@
         <section class="ecosystem-section">
             <div class="ecosystem-header">
                 <span class="managed-media-pill">Écosystème Morgann Music CP</span>
-                <h2>Vos outils pour partager, écouter et chanter votre musique</h2>
+                <h2>Vos outils pour partager, écouter, chanter et regarder votre musique</h2>
                 <p class="section-intro">
-                    Tous vos titres distribués profitent automatiquement de nos trois services web gratuits, reliés
+                    Vos titres distribués profitent de nos quatre services web gratuits, reliés
                     entre
                     eux.
                 </p>
@@ -931,6 +951,20 @@
                     <a href="https://lyrics.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
                         class="hero-cta-secondary">Ouvrir Lyrics</a>
                 </article>
+
+                <article class="ecosystem-card">
+                    <a href="https://clips.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
+                        class="ios-icon-link" title="Ouvrir Morgann Music Clips">
+                        <img loading="lazy" decoding="async"
+                            src="https://clips.morgannmusic.uk/assets/img/apple-touch-icon.png"
+                            alt="Icône Morgann Music Clips" class="ios-app-icon" width="96" height="96"
+                            draggable="false" onerror="this.onerror=null;this.src='/assets/img/icons/sombre.png'">
+                    </a>
+                    <h3>Morgann Music Clips</h3>
+                    <p>Les clips vidéo des artistes du catalogue, réunis par artiste et par sortie.</p>
+                    <a href="https://clips.morgannmusic.uk" target="_blank" rel="noopener noreferrer"
+                        class="hero-cta-secondary">Ouvrir Clips</a>
+                </article>
             </div>
         </section>
 
@@ -961,24 +995,24 @@
                             <g data-face>
                                 <g data-eye="0" fill="#fff">
                                     <rect x="-26.5" y="-41.5" width="53" height="83" rx="26.5" />
-                                    <path data-arc style="display:none" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"
-                                        d="M-25 12Q0 -28 25 12" />
+                                    <path data-arc style="display:none" fill="none" stroke="#fff" stroke-width="15"
+                                        stroke-linecap="round" d="M-25 12Q0 -28 25 12" />
                                     <path data-heart style="display:none"
                                         d="M0 20C-34 -2 -26 -32 -10 -30C-4 -29 0 -24 0 -19C0 -24 4 -29 10 -30C26 -32 34 -2 0 20Z"
                                         transform="scale(1.15)" />
                                 </g>
-                                <path data-brow="0" style="opacity:0" d="M-22 0Q0 -7 22 0" fill="none" stroke="#fff" stroke-width="12"
-                                    stroke-linecap="round" />
+                                <path data-brow="0" style="opacity:0" d="M-22 0Q0 -7 22 0" fill="none" stroke="#fff"
+                                    stroke-width="12" stroke-linecap="round" />
                                 <g data-eye="1" fill="#fff">
                                     <rect x="-26.5" y="-41.5" width="53" height="83" rx="26.5" />
-                                    <path data-arc style="display:none" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"
-                                        d="M-25 12Q0 -28 25 12" />
+                                    <path data-arc style="display:none" fill="none" stroke="#fff" stroke-width="15"
+                                        stroke-linecap="round" d="M-25 12Q0 -28 25 12" />
                                     <path data-heart style="display:none"
                                         d="M0 20C-34 -2 -26 -32 -10 -30C-4 -29 0 -24 0 -19C0 -24 4 -29 10 -30C26 -32 34 -2 0 20Z"
                                         transform="scale(1.15)" />
                                 </g>
-                                <path data-brow="1" style="opacity:0" d="M-22 0Q0 -7 22 0" fill="none" stroke="#fff" stroke-width="12"
-                                    stroke-linecap="round" />
+                                <path data-brow="1" style="opacity:0" d="M-22 0Q0 -7 22 0" fill="none" stroke="#fff"
+                                    stroke-width="12" stroke-linecap="round" />
                             </g>
 
                             <g class="fx fx-larme" fill="#7CC8FF">

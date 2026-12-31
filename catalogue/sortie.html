@@ -1091,9 +1091,48 @@
                 injecterSchemaJson(schemaRaw || fallbackSchema, staticCover, animatedUrls);
 
                 renderRelease(data);
+                ajouterBadgeClips(data);
             } catch (error) {
                 console.error("Erreur lors de la récupération de la sortie :", error);
                 contentArea.innerHTML = `<div class="error-state">Erreur de chargement des données.</div>`;
+            }
+        }
+
+        // Badge Clips : seulement si la sortie a au moins un clip en ligne
+        async function ajouterBadgeClips(data) {
+            try {
+                const res = await api.get(`/api/clips?release_id=${encodeURIComponent(releaseId)}`);
+                const clips = (res?.clips || []).filter(clip => clip.statut === "en ligne");
+                const liens = document.querySelector(".mm-service-links");
+                if (!clips.length || !liens) return;
+
+                // Même format d'URL que le site Clips
+                const slugify = value => String(value || "")
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-+|-+$/g, "") || "inconnu";
+
+                const lien = document.createElement("a");
+                lien.className = "mm-service-btn";
+                lien.href = `https://clips.morgannmusic.uk/${slugify(data.artistName || "Morgann Music CP")}/${slugify(data.title)}/`;
+                lien.target = "_blank";
+                lien.rel = "noopener noreferrer";
+                lien.title = "Morgann Music Clips";
+
+                const logo = document.createElement("img");
+                logo.alt = "Morgann Music Clips";
+                logo.onerror = () => {
+                    lien.textContent = "Clips";
+                    lien.style.cssText = "font-size:12px;font-weight:800;color:#FC8FB0;text-decoration:none";
+                };
+                logo.src = "https://clips.morgannmusic.uk/assets/img/logo.svg";
+
+                lien.appendChild(logo);
+                liens.appendChild(lien);
+            } catch (e) {
+                console.warn("Impossible de charger les clips :", e);
             }
         }
 
