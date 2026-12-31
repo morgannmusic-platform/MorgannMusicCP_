@@ -489,7 +489,7 @@
         });
 
         $("supprimer").addEventListener("click", async () => {
-            if (!confirm("Supprimer définitivement ce clip et sa vidéo ?")) return;
+            if (!confirm("Supprimer définitivement ce clip, sa vidéo et sa miniature ?")) return;
             try {
                 await appel(`/api/admin/clips/${clipId}`, { method: "DELETE" });
                 window.location.href = "clips.html";
