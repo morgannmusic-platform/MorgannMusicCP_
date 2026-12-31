@@ -1956,7 +1956,10 @@ const DB_SCHEMA = {
     cols: { user_uid: T, name: T, spotify_url: T, apple_music_url: T, created_at: T }
   },
   clips: {
-    cols: { release_id: I, track_number: I, credits: T, category: T, url_video: T, statut: T }
+    cols: {
+      release_id: I, track_number: I, credits: T, category: T,
+      url_video: T, thumbnail: T, statut: T, created_at: T, updated_at: T
+    }
   },
   messages: {
     cols: { name: T, email: T, subject: T, message: T, created_at: T }
@@ -7563,6 +7566,8 @@ async function handleResetPassword(env, request) {
 
 const CLIP_STATUTS = ["en attente", "en ligne", "refusé"];
 const CLIP_VIDEO_EXTS = ["mp4", "mov", "webm"];
+const CLIP_THUMBNAIL_EXTS = ["jpg", "jpeg", "png", "webp"];
+const CLIP_THUMBNAIL_MAX_SIZE = 10 * 1024 * 1024;
 
 function formatClipRow(row) {
   return {
@@ -7572,7 +7577,10 @@ function formatClipRow(row) {
     credits: row.credits || "",
     category: row.category || "",
     url_video: row.url_video ? absoluteMediaUrl(row.url_video) : "",
-    statut: row.statut || "en attente"
+    thumbnail: row.thumbnail ? absoluteMediaUrl(row.thumbnail) : "",
+    statut: row.statut || "en attente",
+    created_at: row.created_at || null,
+    updated_at: row.updated_at || null
   };
 }
 
@@ -7603,10 +7611,10 @@ async function getClip(env, clipId, options = {}) {
   return corsJson(formatClipRow(row));
 }
 
-// Accepte du JSON ou du multipart/form-data (champ "file" pour la vidéo).
+// Accepte du JSON ou du multipart/form-data (fichier vidéo "file" et miniature "thumbnailFile").
 async function readClipPayload(request) {
   if (!(request.headers.get("Content-Type") || "").includes("multipart/form-data")) {
-    return { data: await readRequestJson(request), file: null };
+    return { data: await readRequestJson(request), file: null, thumbnailFile: null };
   }
   const form = await request.formData();
   const data = {};
@@ -7614,17 +7622,30 @@ async function readClipPayload(request) {
     if (typeof value === "string") data[key] = value;
   }
   const file = form.get("file");
-  return { data, file: file && typeof file !== "string" ? file : null };
+  const thumbnailFile = form.get("thumbnailFile") || form.get("thumbnail");
+  return {
+    data,
+    file: file && typeof file !== "string" ? file : null,
+    thumbnailFile: thumbnailFile && typeof thumbnailFile !== "string" ? thumbnailFile : null
+  };
 }
 
-// Clé R2 d'une vidéo de clip à partir de son URL, ou "" si l'URL n'en est pas une.
-function clipKeyFromUrl(value) {
+// Clé R2 d'un média de clip à partir de son URL, ou "" si l'URL n'en est pas une.
+function clipMediaKeyFromUrl(value, prefix, extensions) {
   const match = String(value || "").match(/^(?:https:\/\/api\.worker\.mm-cp\.uk)?\/api\/files\/([^?#]+)$/);
   if (!match) return "";
   let key = match[1];
   try { key = decodeURIComponent(key); } catch { return ""; }
   const ext = sanitizeFilenameExt(key, "");
-  return key.startsWith("clips/") && !key.includes("..") && CLIP_VIDEO_EXTS.includes(ext) ? key : "";
+  return key.startsWith(prefix) && !key.includes("..") && extensions.includes(ext) ? key : "";
+}
+
+function clipKeyFromUrl(value) {
+  return clipMediaKeyFromUrl(value, "clips/", CLIP_VIDEO_EXTS);
+}
+
+function clipThumbnailKeyFromUrl(value) {
+  return clipMediaKeyFromUrl(value, "clips/", CLIP_THUMBNAIL_EXTS);
 }
 
 // Valide les métadonnées fournies, sans rien écrire.
@@ -7667,6 +7688,21 @@ async function checkClipFields(env, data, { current = null, ownerUid = null, act
     }
     fields.url_video = `/api/files/${encodeURIComponent(key)}`;
   }
+
+  const thumbnailValue = data.thumbnail !== undefined ? data.thumbnail
+    : data.thumbnail_url !== undefined ? data.thumbnail_url : data.thumbnailUrl;
+  if (thumbnailValue !== undefined) {
+    if (thumbnailValue === null || String(thumbnailValue).trim() === "") {
+      fields.thumbnail = "";
+    } else {
+      const key = clipThumbnailKeyFromUrl(thumbnailValue);
+      const unchanged = current && key && key === clipThumbnailKeyFromUrl(current.thumbnail);
+      if (!key || (!isAdminUser && !unchanged && !key.startsWith(`clips/${actorUid}_`))) {
+        return { error: "thumbnail invalide (jpg, jpeg, png ou webp)" };
+      }
+      fields.thumbnail = `/api/files/${encodeURIComponent(key)}`;
+    }
+  }
   return { fields };
 }
 
@@ -7674,6 +7710,18 @@ async function checkClipFields(env, data, { current = null, ownerUid = null, act
 async function storeClipVideo(env, actorUid, file) {
   const ext = sanitizeFilenameExt(file.name, "");
   if (!CLIP_VIDEO_EXTS.includes(ext)) return { error: "Format vidéo accepté : mp4, mov ou webm" };
+  const bucket = getBucket(env, "clips");
+  if (!bucket) return { error: "Stockage R2 non configuré", status: 500 };
+  const key = `clips/${actorUid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
+  await bucket.put(key, file.stream(), { httpMetadata: { contentType: getContentType(ext) } });
+  return { url: `/api/files/${encodeURIComponent(key)}` };
+}
+
+async function storeClipThumbnail(env, actorUid, file) {
+  const ext = sanitizeFilenameExt(file.name, "");
+  if (!CLIP_THUMBNAIL_EXTS.includes(ext)) return { error: "Format miniature accepté : jpg, jpeg, png ou webp" };
+  if (file.type && !String(file.type).startsWith("image/")) return { error: "La miniature doit être une image" };
+  if (file.size > CLIP_THUMBNAIL_MAX_SIZE) return { error: "Miniature trop volumineuse (10 Mo maximum)", status: 413 };
   const bucket = getBucket(env, "clips");
   if (!bucket) return { error: "Stockage R2 non configuré", status: 500 };
   const key = `clips/${actorUid}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${ext}`;
@@ -7690,8 +7738,16 @@ async function deleteClipVideoIfUnused(env, urlVideo) {
   if (!used && bucket) await bucket.delete(key).catch(err => console.error("Clip R2 delete:", key, err));
 }
 
+async function deleteClipThumbnailIfUnused(env, urlThumbnail) {
+  const key = clipThumbnailKeyFromUrl(urlThumbnail);
+  if (!key) return;
+  const used = await env.DB.prepare("SELECT 1 AS ok FROM clips WHERE thumbnail = ?").bind(urlThumbnail).first();
+  const bucket = getBucket(env, "clips");
+  if (!used && bucket) await bucket.delete(key).catch(err => console.error("Miniature R2 delete:", key, err));
+}
+
 async function createClip(env, actorUid, ownerUid, request, isAdminUser = false) {
-  const { data, file } = await readClipPayload(request);
+  const { data, file, thumbnailFile } = await readClipPayload(request);
   if (!file && !data.url_video) return corsJson({ error: "Vidéo manquante (file ou url_video)" }, 400);
 
   const { fields, error, status } = await checkClipFields(env, data, { ownerUid, actorUid, isAdminUser });
@@ -7702,7 +7758,15 @@ async function createClip(env, actorUid, ownerUid, request, isAdminUser = false)
     if (stored.error) return corsJson({ error: stored.error }, stored.status || 400);
     fields.url_video = stored.url;
   }
+  if (thumbnailFile) {
+    const stored = await storeClipThumbnail(env, actorUid, thumbnailFile);
+    if (stored.error) return corsJson({ error: stored.error }, stored.status || 400);
+    fields.thumbnail = stored.url;
+  }
+  const now = new Date().toISOString();
   fields.statut = fields.statut || "en attente";
+  fields.created_at = now;
+  fields.updated_at = now;
 
   const cols = Object.keys(fields);
   const result = await env.DB.prepare(`INSERT INTO clips (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`)
@@ -7714,7 +7778,7 @@ async function patchClip(env, actorUid, ownerUid, clipId, request, isAdminUser =
   const current = await findClip(env, clipId, { ownerUid, includeOrphans: !ownerUid });
   if (!current) return corsJson({ error: "Clip non trouvé" }, 404);
 
-  const { data, file } = await readClipPayload(request);
+  const { data, file, thumbnailFile } = await readClipPayload(request);
   const { fields, error, status } = await checkClipFields(env, data, { current, ownerUid, actorUid, isAdminUser });
   if (error) return corsJson({ error }, status || 400);
 
@@ -7723,24 +7787,34 @@ async function patchClip(env, actorUid, ownerUid, clipId, request, isAdminUser =
     if (stored.error) return corsJson({ error: stored.error }, stored.status || 400);
     fields.url_video = stored.url;
   }
+  if (thumbnailFile) {
+    const stored = await storeClipThumbnail(env, actorUid, thumbnailFile);
+    if (stored.error) return corsJson({ error: stored.error }, stored.status || 400);
+    fields.thumbnail = stored.url;
+  }
 
   // Une nouvelle vidéo envoyée par l'artiste repasse en vérification
   const newVideo = fields.url_video && fields.url_video !== current.url_video;
+  const newThumbnail = fields.thumbnail !== undefined &&
+    clipThumbnailKeyFromUrl(fields.thumbnail) !== clipThumbnailKeyFromUrl(current.thumbnail);
   if (!isAdminUser && newVideo) fields.statut = "en attente";
 
+  if (!Object.keys(fields).length) return corsJson({ error: "Rien à modifier" }, 400);
+  fields.updated_at = new Date().toISOString();
   const cols = Object.keys(fields);
-  if (!cols.length) return corsJson({ error: "Rien à modifier" }, 400);
   await env.DB.prepare(`UPDATE clips SET ${cols.map(c => `${c} = ?`).join(", ")} WHERE id = ?`)
     .bind(...cols.map(c => fields[c]), clipId).run();
   if (newVideo) await deleteClipVideoIfUnused(env, current.url_video);
+  if (newThumbnail) await deleteClipThumbnailIfUnused(env, current.thumbnail);
   return corsJson({ success: true });
 }
 
 async function deleteClip(env, clipId) {
-  const row = await env.DB.prepare("SELECT url_video FROM clips WHERE id = ?").bind(clipId).first();
+  const row = await env.DB.prepare("SELECT url_video, thumbnail FROM clips WHERE id = ?").bind(clipId).first();
   if (!row) return corsJson({ error: "Clip non trouvé" }, 404);
   await env.DB.prepare("DELETE FROM clips WHERE id = ?").bind(clipId).run();
   await deleteClipVideoIfUnused(env, row.url_video);
+  await deleteClipThumbnailIfUnused(env, row.thumbnail);
   return corsJson({ success: true });
 }
 

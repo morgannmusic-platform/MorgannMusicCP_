@@ -270,7 +270,9 @@
         .admin-card { padding: 24px; display: grid; gap: 16px; }
         .admin-card label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; color: #000; }
         .admin-card .search-input { border-radius: 18px; max-width: none; font-family: inherit; }
-        video { width: 100%; aspect-ratio: 16 / 9; border-radius: 22px; background: #000; }
+        video, .miniature-preview { width: 100%; aspect-ratio: 16 / 9; border-radius: 22px; background: #000; }
+        .miniature-preview { display: block; object-fit: cover; }
+        .miniature-preview[hidden] { display: none; }
         progress { width: 100%; accent-color: #FC8FB0; }
         .btn-danger { background: #ef4444; color: #fff; }
     </style>
@@ -290,6 +292,10 @@
                         <input type="file" id="fichier" class="search-input" accept=".mp4,.mov,.webm">
                     </label>
                     <progress id="progression" max="100" value="0" hidden></progress>
+                    <img id="apercu-miniature" class="miniature-preview" alt="Aperçu de la miniature" hidden>
+                    <label>Miniature (jpg, jpeg, png ou webp, 10 Mo maximum)
+                        <input type="file" id="miniature" class="search-input" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                    </label>
                 </div>
                 <div class="admin-card">
                     <label>Sortie <select id="sortie" class="search-input"></select></label>
@@ -358,9 +364,12 @@
 
         const clipId = new URLSearchParams(location.search).get("id");
         const TAILLE_MORCEAU = 8 * 1024 * 1024;
+        const TAILLE_MINIATURE = 10 * 1024 * 1024;
         const TYPES = { mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
+        const TYPES_MINIATURE = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
         let sorties = [];
         let apercuLocal = "";
+        let miniatureLocal = "";
         const dire = texte => $("retour").textContent = texte;
 
         function remplirPistes(choisie) {
@@ -406,6 +415,10 @@
                     $("credits").value = clip.credits;
                     $("statut").value = clip.statut;
                     $("apercu").src = clip.url_video;
+                    if (clip.thumbnail) {
+                        $("apercu-miniature").src = clip.thumbnail;
+                        $("apercu-miniature").hidden = false;
+                    }
                     $("supprimer").hidden = false;
                 }
                 $("enregistrer").disabled = false;
@@ -424,23 +437,48 @@
             $("apercu").src = apercuLocal;
         });
 
+        $("miniature").addEventListener("change", e => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const ext = file.name.split(".").pop().toLowerCase();
+            if (!TYPES_MINIATURE[ext]) {
+                e.target.value = "";
+                return dire("Format accepté : jpg, jpeg, png ou webp.");
+            }
+            if (file.size > TAILLE_MINIATURE) {
+                e.target.value = "";
+                return dire("Miniature trop volumineuse (10 Mo maximum).");
+            }
+            URL.revokeObjectURL(miniatureLocal);
+            miniatureLocal = URL.createObjectURL(file);
+            $("apercu-miniature").src = miniatureLocal;
+            $("apercu-miniature").hidden = false;
+        });
+
         $("enregistrer").addEventListener("click", async () => {
             const file = $("fichier").files[0];
+            const miniature = $("miniature").files[0];
             if (!$("sortie").value) return dire("Choisissez une sortie.");
             if (!clipId && !file) return dire("Choisissez un fichier vidéo.");
             if (file && !TYPES[file.name.split(".").pop().toLowerCase()]) return dire("Format accepté : mp4, mov ou webm.");
+            if (miniature && !TYPES_MINIATURE[miniature.name.split(".").pop().toLowerCase()]) return dire("Format accepté : jpg, jpeg, png ou webp.");
+            if (miniature && miniature.size > TAILLE_MINIATURE) return dire("Miniature trop volumineuse (10 Mo maximum).");
             $("enregistrer").disabled = true;
-            dire(file ? "Envoi de la vidéo..." : "Enregistrement...");
+            dire(file ? "Envoi de la vidéo..." : miniature ? "Envoi de la miniature..." : "Enregistrement...");
             try {
                 const json = {
                     release_id: Number($("sortie").value), track_number: Number($("piste").value),
                     category: $("categorie").value, credits: $("credits").value, statut: $("statut").value
                 };
                 if (file) json.url_video = await envoyerVideo(file);
+                const form = new FormData();
+                for (const [key, value] of Object.entries(json)) form.append(key, String(value));
+                if (miniature) form.append("thumbnailFile", miniature, miniature.name);
                 const res = await appel(clipId ? `/api/admin/clips/${clipId}` : "/api/admin/clips",
-                    { method: clipId ? "PATCH" : "POST", json });
+                    { method: clipId ? "PATCH" : "POST", body: form });
                 if (!clipId) return window.location.replace(`clip.html?id=${res.id}`);
                 $("fichier").value = "";
+                $("miniature").value = "";
                 dire("Clip enregistré.");
             } catch (err) {
                 dire("Enregistrement impossible : " + err.message);
