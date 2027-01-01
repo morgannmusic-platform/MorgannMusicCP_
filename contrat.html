@@ -167,10 +167,10 @@
     }
 
     function setSignature(dataUrl) {
-        if (dataUrl) state.pdfReader?.showFirst();
         state.signatureData = dataUrl;
         updatePreview();
         rebuildSignature();
+        if (dataUrl) state.pdfReader?.showFirst();
     }
 
     function publicTextNotice(message, type = "info") {
@@ -203,7 +203,6 @@
 
     function addPublicText() {
         if (!state.textManager || state.submitted) return;
-        state.pdfReader?.showFirst();
         const annotation = state.textManager.add({
             owner: "user",
             text: "Nouveau texte",
@@ -219,7 +218,8 @@
         if (annotation) {
             updatePublicTextEditor(annotation);
             publicTextNotice("Texte ajouté. Modifiez-le puis envoyez votre signature.", "success");
-            document.getElementById("public-text-input").focus();
+            document.getElementById("public-text-input").focus({ preventScroll: true });
+            state.pdfReader?.showFirst();
         }
     }
 

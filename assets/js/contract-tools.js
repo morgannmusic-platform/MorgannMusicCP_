@@ -156,7 +156,7 @@ export function setupPdfReader(container, button) {
 
   const getPages = () => Array.from(container.querySelectorAll(".contract-pdf-page"));
   const scrollToPage = index => {
-    getPages().at(index)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    getPages().at(index)?.scrollIntoView?.({ behavior: "auto", block: "start" });
   };
   const update = () => {
     const pages = getPages();

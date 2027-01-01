@@ -330,7 +330,6 @@
 
     function addAdminText() {
         if (!state.textManager || state.contract?.status === "completed") return;
-        state.pdfReader?.showFirst();
         const annotation = state.textManager.add({
             owner: "admin",
             text: "Nouveau texte",
@@ -346,7 +345,8 @@
         if (annotation) {
             textChanged();
             updateTextEditor(annotation);
-            document.getElementById("admin-text-input").focus();
+            document.getElementById("admin-text-input").focus({ preventScroll: true });
+            state.pdfReader?.showFirst();
         }
     }
 
