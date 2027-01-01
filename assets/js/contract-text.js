@@ -192,19 +192,29 @@ export function createTextAnnotationElement(container, value, {
 }
 
 export class TextAnnotationManager {
-  constructor(container, { onChange = () => {}, onSelect = () => {}, canEdit = () => true } = {}) {
+  constructor(container, { onChange = () => {}, onSelect = () => {}, canEdit = () => true, lastPageOnly = false } = {}) {
     this.container = container;
     this.onChange = onChange;
     this.onSelect = onSelect;
     this.canEdit = canEdit;
+    this.lastPageOnly = lastPageOnly;
     this.annotations = [];
     this.elements = new Map();
     this.selectedId = null;
     this.enabled = true;
   }
 
+  normalizeAnnotation(value, index = 0) {
+    const annotation = normalizeTextAnnotation(value, index);
+    if (this.lastPageOnly) {
+      const pageCount = this.container.querySelectorAll(".contract-pdf-page").length;
+      if (pageCount) annotation.page = pageCount;
+    }
+    return annotation;
+  }
+
   setAnnotations(values) {
-    this.annotations = (Array.isArray(values) ? values : []).map((value, index) => normalizeTextAnnotation(value, index));
+    this.annotations = (Array.isArray(values) ? values : []).map((value, index) => this.normalizeAnnotation(value, index));
     this.selectedId = null;
     this.render();
   }
@@ -249,7 +259,7 @@ export class TextAnnotationManager {
     const index = this.annotations.findIndex(annotation => annotation.id === updated.id);
     if (index < 0) return;
     const previous = this.annotations[index];
-    const annotation = normalizeTextAnnotation({ ...updated, id: previous.id, owner: previous.owner });
+    const annotation = this.normalizeAnnotation({ ...updated, id: previous.id, owner: previous.owner });
     this.annotations[index] = annotation;
     if (annotation.page !== previous.page) {
       this.render();
@@ -263,14 +273,14 @@ export class TextAnnotationManager {
   update(id, patch) {
     const current = this.annotations.find(annotation => annotation.id === id);
     if (!current || !this.enabled || !this.canEdit(current)) return null;
-    const updated = normalizeTextAnnotation({ ...current, ...patch, id: current.id, owner: current.owner });
+    const updated = this.normalizeAnnotation({ ...current, ...patch, id: current.id, owner: current.owner });
     this.change(updated);
     return { ...updated };
   }
 
   add(value) {
     if (!this.enabled) return null;
-    const annotation = normalizeTextAnnotation({ ...value, id: value.id || makeId() });
+    const annotation = this.normalizeAnnotation({ ...value, id: value.id || makeId() });
     if (!this.canEdit(annotation)) return null;
     this.annotations.push(annotation);
     this.render();

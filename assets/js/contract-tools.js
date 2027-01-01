@@ -152,46 +152,42 @@ export async function renderPdfPages(pdfBytes, container, { onPage = null, scale
 }
 
 export function setupPdfReader(container, button) {
-  let mode = "last";
+  let showingAll = false;
 
   const getPages = () => Array.from(container.querySelectorAll(".contract-pdf-page"));
   const scrollToPage = index => {
-    getPages().at(index)?.scrollIntoView?.({ behavior: "auto", block: "start" });
+    const pages = getPages();
+    const page = pages[index < 0 ? pages.length + index : index];
+    page?.scrollIntoView?.({ behavior: "auto", block: "start" });
   };
   const update = () => {
     const pages = getPages();
-    const visiblePage = mode === "all" ? null : mode === "first" ? 0 : pages.length - 1;
     pages.forEach((page, index) => {
-      page.classList.toggle("contract-hidden", visiblePage !== null && index !== visiblePage);
+      page.classList.toggle("contract-hidden", !showingAll && index !== pages.length - 1);
     });
     button.disabled = pages.length < 2;
     button.classList.toggle("contract-hidden", pages.length < 2);
-    button.textContent = mode === "all" ? "Afficher la dernière page" : "Lire le contrat en entier";
-    button.setAttribute("aria-pressed", String(mode === "all"));
-  };
-  const showFirst = ({ scroll = true } = {}) => {
-    mode = "first";
-    update();
-    if (scroll) scrollToPage(0);
+    button.textContent = showingAll ? "Afficher la dernière page" : "Lire le contrat en entier";
+    button.setAttribute("aria-pressed", String(showingAll));
   };
   const showAll = ({ scroll = true } = {}) => {
-    mode = "all";
+    showingAll = true;
     update();
     if (scroll) scrollToPage(0);
   };
   const showLast = ({ scroll = true } = {}) => {
-    mode = "last";
+    showingAll = false;
     update();
     if (scroll) scrollToPage(-1);
   };
 
   button.onclick = () => {
-    if (mode === "all") showLast();
+    if (showingAll) showLast();
     else showAll();
   };
   update();
 
-  return { showFirst, showAll, showLast };
+  return { showAll, showLast };
 }
 
 function setElementPlacement(element, placement) {
@@ -210,8 +206,13 @@ export function createSignatureElement(container, {
   type = "user",
   interactive = true,
   onChange = null,
+  lastPageOnly = false,
 }) {
   const initial = clampPlacement(placement || { page: 1, x: 0.62, y: 0.78, width: 0.28, height: 0.12 });
+  if (lastPageOnly) {
+    const pageCount = container.querySelectorAll(".contract-pdf-page").length;
+    if (pageCount) initial.page = pageCount;
+  }
   let pageElement = container.querySelector(`.contract-pdf-page[data-page-number="${initial.page}"]`);
   if (!pageElement) pageElement = container.querySelector(".contract-pdf-page");
   if (!pageElement) throw new Error("Le PDF n'a pas de page à afficher");
@@ -268,12 +269,33 @@ export function createSignatureElement(container, {
 
 export function setupSignaturePad(canvas) {
   const context = canvas.getContext("2d");
-  context.lineCap = "round";
-  context.lineJoin = "round";
-  context.strokeStyle = "#111827";
-  context.lineWidth = 3;
   let drawing = false;
   let hasDrawn = false;
+
+  const configureContext = () => {
+    const rect = canvas.getBoundingClientRect();
+    const displayWidth = rect.width || canvas.width;
+    const displayHeight = rect.height || canvas.height;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.strokeStyle = "#111827";
+    context.lineWidth = 3 * Math.max(canvas.width / displayWidth, canvas.height / displayHeight);
+  };
+  const resize = () => {
+    if (hasDrawn) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      const ratio = Math.min(globalThis.devicePixelRatio || 1, 3);
+      const width = Math.max(640, Math.round(rect.width * ratio));
+      const height = Math.max(220, Math.round(rect.height * ratio));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+    }
+    configureContext();
+  };
+  resize();
 
   const point = event => {
     const rect = canvas.getBoundingClientRect();
@@ -317,6 +339,7 @@ export function setupSignaturePad(canvas) {
       hasDrawn = false;
     },
     isEmpty() { return !hasDrawn; },
+    resize,
     toPngDataUrl() { return canvas.toDataURL("image/png"); },
     async toPngBlob() {
       return new Promise(resolve => canvas.toBlob(resolve, "image/png"));
@@ -371,23 +394,29 @@ export async function generateSignedPdf(pdfBytes, signatures, textAnnotations = 
   if (!signatures.length) throw new Error("Ajoutez au moins une signature");
   const { PDFDocument, StandardFonts, rgb } = await loadPdfLib();
   const document = await PDFDocument.load(pdfBytes.slice(0));
+  const lastPageNumber = document.getPageCount();
   const font = await document.embedFont(StandardFonts.Helvetica);
   const boldFont = await document.embedFont(StandardFonts.HelveticaBold);
   for (const signature of signatures) {
-    const placement = clampPlacement(signature.placement);
+    const placement = { ...clampPlacement(signature.placement), page: lastPageNumber };
     const page = document.getPage(placement.page - 1);
     if (!page) throw new Error(`La page ${placement.page} est introuvable dans le PDF`);
     const image = await document.embedPng(dataUrlBytes(signature.dataUrl));
     const { width, height } = page.getSize();
+    const boxWidth = placement.width * width;
+    const boxHeight = placement.height * height;
+    const scale = Math.min(boxWidth / image.width, boxHeight / image.height);
+    const drawWidth = image.width * scale;
+    const drawHeight = image.height * scale;
     page.drawImage(image, {
-      x: placement.x * width,
-      y: height - (placement.y + placement.height) * height,
-      width: placement.width * width,
-      height: placement.height * height,
+      x: placement.x * width + (boxWidth - drawWidth) / 2,
+      y: height - (placement.y + placement.height) * height + (boxHeight - drawHeight) / 2,
+      width: drawWidth,
+      height: drawHeight,
     });
   }
   for (const annotation of textAnnotations) {
-    const normalized = normalizeTextAnnotation(annotation);
+    const normalized = { ...normalizeTextAnnotation(annotation), page: lastPageNumber };
     const page = document.getPage(normalized.page - 1);
     if (!page) throw new Error(`La page ${normalized.page} est introuvable dans le PDF`);
     drawTextAnnotation(page, normalized, { font, boldFont, rgb });

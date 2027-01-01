@@ -47,8 +47,8 @@
                         <label for="admin-text-input">Texte</label>
                         <textarea id="admin-text-input" maxlength="500" placeholder="Texte à ajouter au contrat"></textarea>
                         <div class="contract-text-style-grid">
-                            <label for="admin-text-page">Page
-                                <input class="contract-input contract-text-page-input" id="admin-text-page" type="number" min="1" step="1">
+                            <label for="admin-text-page">Page (dernière page)
+                                <input class="contract-input contract-text-page-input" id="admin-text-page" type="number" min="1" step="1" readonly>
                             </label>
                             <label for="admin-text-size">Taille du texte
                                 <input id="admin-text-size" type="range" min="0.012" max="0.06" step="0.001">
@@ -246,6 +246,7 @@
             placement: signature.placement,
             type,
             interactive: true,
+            lastPageOnly: true,
             onChange: placement => { signature.placement = placement; },
         });
         signature.element = created.element;
@@ -270,6 +271,7 @@
         };
         rebuildSignature(type);
         updatePreview();
+        state.pdfReader?.showLast();
     });
 
     function updatePreview() {
@@ -333,7 +335,7 @@
         const annotation = state.textManager.add({
             owner: "admin",
             text: "Nouveau texte",
-            page: 1,
+            page: viewer.querySelectorAll(".contract-pdf-page").length || 1,
             x: 0.08,
             y: 0.08,
             width: 0.42,
@@ -346,7 +348,7 @@
             textChanged();
             updateTextEditor(annotation);
             document.getElementById("admin-text-input").focus({ preventScroll: true });
-            state.pdfReader?.showFirst();
+            state.pdfReader?.showLast();
         }
     }
 
@@ -388,10 +390,12 @@
         state.signatures.user.pendingDataUrl = null;
         state.signatures.admin.pendingDataUrl = null;
         updateMeta();
+        pad.resize();
         await renderPdfPages(state.pdfBytes, viewer, { lastPageOnly: true });
         state.pdfReader = setupPdfReader(viewer, document.getElementById("admin-read-full"));
         if (!state.textManager) {
             state.textManager = new TextAnnotationManager(viewer, {
+                lastPageOnly: true,
                 onChange: textChanged,
                 onSelect: updateTextEditor,
             });
@@ -428,17 +432,17 @@
         updatePreview();
     });
     padCanvas.addEventListener("pointerdown", () => {
-        state.pdfReader?.showFirst({ scroll: false });
+        state.pdfReader?.showLast({ scroll: false });
         state.signatures[state.activeType].pendingDataUrl = null;
         updatePreview();
     });
     padCanvas.addEventListener("pointerup", () => {
-        if (!pad.isEmpty()) state.pdfReader?.showFirst();
+        if (!pad.isEmpty()) state.pdfReader?.showLast();
     });
     importInput.addEventListener("change", async () => {
         const file = importInput.files[0];
         if (!file) return;
-        state.pdfReader?.showFirst();
+        state.pdfReader?.showLast();
         try {
             const dataUrl = await pngFileToDataUrl(file);
             pad.clear();

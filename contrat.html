@@ -40,8 +40,8 @@
                         <label for="public-text-input">Texte</label>
                         <textarea id="public-text-input" maxlength="500" placeholder="Votre texte"></textarea>
                         <div class="contract-text-style-grid">
-                            <label for="public-text-page">Page
-                                <input class="contract-input contract-text-page-input" id="public-text-page" type="number" min="1" step="1">
+                            <label for="public-text-page">Page (dernière page)
+                                <input class="contract-input contract-text-page-input" id="public-text-page" type="number" min="1" step="1" readonly>
                             </label>
                             <label for="public-text-size">Taille du texte
                                 <input id="public-text-size" type="range" min="0.012" max="0.06" step="0.001">
@@ -160,6 +160,7 @@
             placement: state.placement,
             type: "user",
             interactive: true,
+            lastPageOnly: true,
             onChange: placement => { state.placement = placement; },
         });
         state.signatureElement = created.element;
@@ -170,7 +171,7 @@
         state.signatureData = dataUrl;
         updatePreview();
         rebuildSignature();
-        if (dataUrl) state.pdfReader?.showFirst();
+        if (dataUrl) state.pdfReader?.showLast();
     }
 
     function publicTextNotice(message, type = "info") {
@@ -206,7 +207,7 @@
         const annotation = state.textManager.add({
             owner: "user",
             text: "Nouveau texte",
-            page: 1,
+            page: viewer.querySelectorAll(".contract-pdf-page").length || 1,
             x: 0.08,
             y: 0.08,
             width: 0.42,
@@ -219,7 +220,7 @@
             updatePublicTextEditor(annotation);
             publicTextNotice("Texte ajouté. Modifiez-le puis envoyez votre signature.", "success");
             document.getElementById("public-text-input").focus({ preventScroll: true });
-            state.pdfReader?.showFirst();
+            state.pdfReader?.showLast();
         }
     }
 
@@ -268,6 +269,7 @@
             return;
         }
         content.classList.remove("contract-hidden");
+        pad.resize();
         try {
             const pdfBlob = await contractBlob(data.originalPdfUrl, { auth });
             state.pdfBytes = await pdfBlob.arrayBuffer();
@@ -275,6 +277,7 @@
             state.pdfReader = setupPdfReader(viewer, document.getElementById("public-read-full"));
             if (!state.textManager) {
                 state.textManager = new TextAnnotationManager(viewer, {
+                    lastPageOnly: true,
                     canEdit: annotation => annotation.owner === "user",
                     onSelect: updatePublicTextEditor,
                 });
@@ -303,7 +306,7 @@
     });
 
     padCanvas.addEventListener("pointerdown", () => {
-        state.pdfReader?.showFirst({ scroll: false });
+        state.pdfReader?.showLast({ scroll: false });
     });
     padCanvas.addEventListener("pointerup", () => {
         if (!pad.isEmpty()) setSignature(pad.toPngDataUrl());
@@ -342,6 +345,7 @@
             y: Math.max(0, Math.min(1 - placement.height, placement.y)),
         };
         rebuildSignature();
+        state.pdfReader?.showLast();
     });
 
     document.getElementById("public-sign-submit").addEventListener("click", async () => {
