@@ -152,7 +152,7 @@ export async function renderPdfPages(pdfBytes, container, { onPage = null, scale
 }
 
 export function setupPdfReader(container, button) {
-  let showingAll = false;
+  let mode = "last";
 
   const getPages = () => Array.from(container.querySelectorAll(".contract-pdf-page"));
   const scrollToPage = index => {
@@ -160,32 +160,38 @@ export function setupPdfReader(container, button) {
   };
   const update = () => {
     const pages = getPages();
+    const visiblePage = mode === "all" ? null : mode === "first" ? 0 : pages.length - 1;
     pages.forEach((page, index) => {
-      page.classList.toggle("contract-hidden", !showingAll && index !== pages.length - 1);
+      page.classList.toggle("contract-hidden", visiblePage !== null && index !== visiblePage);
     });
     button.disabled = pages.length < 2;
     button.classList.toggle("contract-hidden", pages.length < 2);
-    button.textContent = showingAll ? "Afficher la dernière page" : "Lire le contrat en entier";
-    button.setAttribute("aria-pressed", String(showingAll));
+    button.textContent = mode === "all" ? "Afficher la dernière page" : "Lire le contrat en entier";
+    button.setAttribute("aria-pressed", String(mode === "all"));
+  };
+  const showFirst = ({ scroll = true } = {}) => {
+    mode = "first";
+    update();
+    if (scroll) scrollToPage(0);
   };
   const showAll = ({ scroll = true } = {}) => {
-    showingAll = true;
+    mode = "all";
     update();
     if (scroll) scrollToPage(0);
   };
   const showLast = ({ scroll = true } = {}) => {
-    showingAll = false;
+    mode = "last";
     update();
     if (scroll) scrollToPage(-1);
   };
 
   button.onclick = () => {
-    if (showingAll) showLast();
+    if (mode === "all") showLast();
     else showAll();
   };
   update();
 
-  return { showAll, showLast };
+  return { showFirst, showAll, showLast };
 }
 
 function setElementPlacement(element, placement) {

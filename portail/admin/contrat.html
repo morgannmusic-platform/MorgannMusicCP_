@@ -330,7 +330,7 @@
 
     function addAdminText() {
         if (!state.textManager || state.contract?.status === "completed") return;
-        state.pdfReader?.showAll();
+        state.pdfReader?.showFirst();
         const annotation = state.textManager.add({
             owner: "admin",
             text: "Nouveau texte",
@@ -428,17 +428,17 @@
         updatePreview();
     });
     padCanvas.addEventListener("pointerdown", () => {
-        state.pdfReader?.showAll({ scroll: false });
+        state.pdfReader?.showFirst({ scroll: false });
         state.signatures[state.activeType].pendingDataUrl = null;
         updatePreview();
     });
     padCanvas.addEventListener("pointerup", () => {
-        if (!pad.isEmpty()) state.pdfReader?.showAll();
+        if (!pad.isEmpty()) state.pdfReader?.showFirst();
     });
     importInput.addEventListener("change", async () => {
         const file = importInput.files[0];
         if (!file) return;
-        state.pdfReader?.showAll();
+        state.pdfReader?.showFirst();
         try {
             const dataUrl = await pngFileToDataUrl(file);
             pad.clear();

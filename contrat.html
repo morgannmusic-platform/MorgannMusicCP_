@@ -167,7 +167,7 @@
     }
 
     function setSignature(dataUrl) {
-        if (dataUrl) state.pdfReader?.showAll();
+        if (dataUrl) state.pdfReader?.showFirst();
         state.signatureData = dataUrl;
         updatePreview();
         rebuildSignature();
@@ -203,7 +203,7 @@
 
     function addPublicText() {
         if (!state.textManager || state.submitted) return;
-        state.pdfReader?.showAll();
+        state.pdfReader?.showFirst();
         const annotation = state.textManager.add({
             owner: "user",
             text: "Nouveau texte",
@@ -303,7 +303,7 @@
     });
 
     padCanvas.addEventListener("pointerdown", () => {
-        state.pdfReader?.showAll({ scroll: false });
+        state.pdfReader?.showFirst({ scroll: false });
     });
     padCanvas.addEventListener("pointerup", () => {
         if (!pad.isEmpty()) setSignature(pad.toPngDataUrl());
