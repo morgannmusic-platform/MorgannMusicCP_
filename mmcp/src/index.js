@@ -2050,6 +2050,40 @@ function ensureDatabaseSchema(env) {
   return schemaEnsurePromise;
 }
 
+// Passe en « direct » les sorties « livrée » dont la date de sortie est arrivée (heure de Paris).
+// Vérifié au plus une fois par minute et par isolate, au fil des requêtes.
+let lastDeliveredCheck = 0;
+async function publishDeliveredReleases(env, ctx) {
+  if (!env?.DB || Date.now() - lastDeliveredCheck < 60000) return;
+  lastDeliveredCheck = Date.now();
+  try {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    const { results } = await env.DB.prepare(
+      "SELECT id, user_uid, title, status, release_date FROM releases WHERE LOWER(TRIM(status)) LIKE 'livr%'"
+    ).all();
+
+    // Filtre en JS : LOWER() de SQLite ne gère pas les majuscules accentuées (« LIVRÉE »)
+    const due = (results || []).filter(r => {
+      const date = String(r.release_date || "").trim().slice(0, 10);
+      return normalizeStatus(r.status) === "livree" && /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today;
+    }).slice(0, 20); // lots de 20 pour ne pas envoyer toutes les notifications d'un coup
+
+    for (const r of due) {
+      // La condition sur l'ancien statut évite les doubles notifications entre isolates
+      const res = await env.DB.prepare("UPDATE releases SET status = 'direct', updated_at = ? WHERE id = ? AND status = ?")
+        .bind(new Date().toISOString(), r.id, r.status).run();
+      if (res.meta?.changes) {
+        ctx.waitUntil(
+          triggerReleaseStatusNotification(env, ctx, r.user_uid, r.title, r.id, r.status, "direct")
+            .catch(err => console.error("Notification mise en direct :", err))
+        );
+      }
+    }
+  } catch (err) {
+    console.error("publishDeliveredReleases a échoué :", err);
+  }
+}
+
 const worker = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -2060,7 +2094,10 @@ const worker = {
     // Garantit que le schéma D1 est complet avant toute route (publique, auth, admin)
     const isStaticAsset = !url.pathname.startsWith("/api/") &&
       /\.(css|js|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm)$/i.test(url.pathname);
-    if (request.method !== "OPTIONS" && !isStaticAsset) await ensureDatabaseSchema(env);
+    if (request.method !== "OPTIONS" && !isStaticAsset) {
+      await ensureDatabaseSchema(env);
+      await publishDeliveredReleases(env, ctx);
+    }
     // La lecture des feedbacks (noms et e-mails) est réservée aux administrateurs
     if (url.pathname.startsWith("/api/feedback") && !["OPTIONS", "POST"].includes(request.method)) {
       const viewer = await extractUserId(request, env);
