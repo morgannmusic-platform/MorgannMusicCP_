@@ -428,9 +428,12 @@
         updatePreview();
     });
     padCanvas.addEventListener("pointerdown", () => {
-        state.pdfReader?.showAll();
+        state.pdfReader?.showAll({ scroll: false });
         state.signatures[state.activeType].pendingDataUrl = null;
         updatePreview();
+    });
+    padCanvas.addEventListener("pointerup", () => {
+        if (!pad.isEmpty()) state.pdfReader?.showAll();
     });
     importInput.addEventListener("change", async () => {
         const file = importInput.files[0];

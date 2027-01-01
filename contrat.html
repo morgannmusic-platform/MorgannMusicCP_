@@ -302,6 +302,9 @@
         if (selected?.owner === "user") state.textManager.remove(selected.id);
     });
 
+    padCanvas.addEventListener("pointerdown", () => {
+        state.pdfReader?.showAll({ scroll: false });
+    });
     padCanvas.addEventListener("pointerup", () => {
         if (!pad.isEmpty()) setSignature(pad.toPngDataUrl());
     });

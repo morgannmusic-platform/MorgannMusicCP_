@@ -154,8 +154,12 @@ export async function renderPdfPages(pdfBytes, container, { onPage = null, scale
 export function setupPdfReader(container, button) {
   let showingAll = false;
 
+  const getPages = () => Array.from(container.querySelectorAll(".contract-pdf-page"));
+  const scrollToPage = index => {
+    getPages().at(index)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
   const update = () => {
-    const pages = Array.from(container.querySelectorAll(".contract-pdf-page"));
+    const pages = getPages();
     pages.forEach((page, index) => {
       page.classList.toggle("contract-hidden", !showingAll && index !== pages.length - 1);
     });
@@ -164,17 +168,24 @@ export function setupPdfReader(container, button) {
     button.textContent = showingAll ? "Afficher la dernière page" : "Lire le contrat en entier";
     button.setAttribute("aria-pressed", String(showingAll));
   };
+  const showAll = ({ scroll = true } = {}) => {
+    showingAll = true;
+    update();
+    if (scroll) scrollToPage(0);
+  };
+  const showLast = ({ scroll = true } = {}) => {
+    showingAll = false;
+    update();
+    if (scroll) scrollToPage(-1);
+  };
 
   button.onclick = () => {
-    showingAll = !showingAll;
-    update();
+    if (showingAll) showLast();
+    else showAll();
   };
   update();
 
-  return {
-    showAll() { showingAll = true; update(); },
-    showLast() { showingAll = false; update(); },
-  };
+  return { showAll, showLast };
 }
 
 function setElementPlacement(element, placement) {
