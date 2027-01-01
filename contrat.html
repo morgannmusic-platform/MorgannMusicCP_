@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Signer le contrat | Morgann Music CP</title>
+    <link rel="stylesheet" href="/assets/css/contracts.css">
+</head>
+<body class="contract-public-body">
+<main class="contract-public-shell">
+    <header class="contract-public-header">
+        <h1>Signature du contrat</h1>
+        <p id="public-contract-subtitle">Vérification du lien de signature…</p>
+    </header>
+    <div class="contract-notice" id="public-notice" role="status"></div>
+
+    <div id="public-contract-content" class="contract-hidden">
+        <div class="contract-meta" id="public-contract-meta"></div>
+        <div class="contract-public-grid">
+            <section class="contract-card">
+                <h2>Contrat à signer</h2>
+                <p class="contract-subtitle">Dessinez votre signature ou ajoutez du texte, puis touchez le PDF pour placer l’élément ou faites-le glisser.</p>
+                <div class="contract-actions contract-quick-actions">
+                    <button class="contract-button contract-button-ghost" type="button" data-text-add="public">+ Ajouter du texte</button>
+                </div>
+                <div class="contract-pdf-viewer" id="public-pdf-viewer">
+                    <p class="contract-empty">Chargement du PDF…</p>
+                </div>
+            </section>
+            <aside class="contract-public-side">
+                <section class="contract-card contract-text-card">
+                    <h2>Textes sur le PDF</h2>
+                    <p class="contract-subtitle">Ajoutez vos propres textes. Les textes de l’administration sont en lecture seule. Ils seront envoyés avec votre signature.</p>
+                    <div class="contract-actions">
+                        <button class="contract-button contract-button-ghost" id="public-add-text" type="button" data-text-add="public">+ Ajouter du texte</button>
+                    </div>
+                    <div class="contract-text-editor contract-hidden" id="public-text-editor">
+                        <label for="public-text-input">Texte</label>
+                        <textarea id="public-text-input" maxlength="500" placeholder="Votre texte"></textarea>
+                        <div class="contract-text-style-grid">
+                            <label for="public-text-page">Page
+                                <input class="contract-input contract-text-page-input" id="public-text-page" type="number" min="1" step="1">
+                            </label>
+                            <label for="public-text-size">Taille du texte
+                                <input id="public-text-size" type="range" min="0.012" max="0.06" step="0.001">
+                            </label>
+                            <label for="public-text-color">Couleur
+                                <input id="public-text-color" type="color" value="#111827">
+                            </label>
+                            <label class="contract-check" for="public-text-bold">
+                                <input id="public-text-bold" type="checkbox"> Gras
+                            </label>
+                        </div>
+                        <div class="contract-actions">
+                            <button class="contract-button contract-button-secondary" id="public-apply-text" type="button">Appliquer</button>
+                            <button class="contract-button contract-button-danger" id="public-delete-text" type="button">Supprimer le texte</button>
+                        </div>
+                    </div>
+                    <p class="contract-subtitle" id="public-text-empty">Aucun texte sélectionné. Ajoutez-en un ou touchez un texte sur le PDF.</p>
+                    <div class="contract-notice" id="public-text-notice" role="status"></div>
+                </section>
+
+                <section class="contract-card">
+                    <h2>Votre signature</h2>
+                    <canvas class="contract-signature-pad" id="public-signature-pad" width="640" height="220" aria-label="Pavé de signature"></canvas>
+                    <div class="contract-actions">
+                        <button class="contract-button contract-button-ghost" id="public-signature-clear" type="button">Effacer</button>
+                        <label class="contract-button contract-button-ghost" for="public-signature-import">Importer un PNG</label>
+                        <input class="contract-hidden" id="public-signature-import" type="file" accept="image/png,.png">
+                    </div>
+                    <div class="contract-signature-preview">
+                        <img id="public-signature-preview" class="contract-hidden" alt="Aperçu de votre signature">
+                        <span id="public-signature-preview-empty">Aucune signature dessinée pour le moment.</span>
+                    </div>
+                    <div class="contract-actions">
+                        <button class="contract-button" id="public-sign-submit" type="button">Envoyer la signature à l’administration</button>
+                    </div>
+                    <p class="contract-subtitle" style="margin-top: 14px; margin-bottom: 0;">Après l’envoi, ce lien à usage unique sera invalidé. L’administration pourra ajuster la signature et générer le PDF final.</p>
+                </section>
+            </aside>
+        </div>
+    </div>
+    <footer class="contract-public-footer">Morgann Music CP · Signature visuelle du contrat</footer>
+</main>
+
+<script type="module">
+    import { auth, waitForAuthUser } from "/assets/js/firebase.js";
+    import {
+        blobToDataUrl,
+        contractBlob,
+        contractJson,
+        createSignatureElement,
+        pngFileToDataUrl,
+        renderPdfPages,
+        setupSignaturePad,
+        TextAnnotationManager,
+    } from "/assets/js/contract-tools.js";
+
+    const token = new URLSearchParams(window.location.search).get("token") || (() => {
+        const match = window.location.pathname.match(/\/signature\/([A-Za-z0-9_-]+)\/?$/);
+        if (match) return match[1];
+        const shortMatch = window.location.pathname.match(/^\/contrat\/([A-Za-z0-9_-]+)\/?$/);
+        return shortMatch ? shortMatch[1] : "";
+    })();
+    const noticeElement = document.getElementById("public-notice");
+    const content = document.getElementById("public-contract-content");
+    const viewer = document.getElementById("public-pdf-viewer");
+    const pad = setupSignaturePad(document.getElementById("public-signature-pad"));
+    const padCanvas = document.getElementById("public-signature-pad");
+    const importInput = document.getElementById("public-signature-import");
+    const previewImage = document.getElementById("public-signature-preview");
+    const previewEmpty = document.getElementById("public-signature-preview-empty");
+    const state = {
+        contract: null,
+        pdfBytes: null,
+        signatureData: null,
+        placement: { page: 1, x: 0.62, y: 0.78, width: 0.28, height: 0.12 },
+        signatureElement: null,
+        textManager: null,
+        submitted: false,
+    };
+
+    function notice(message, type = "info") {
+        noticeElement.textContent = message;
+        noticeElement.className = `contract-notice visible contract-notice-${type}`;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+        })[character]);
+    }
+
+    function showLogin() {
+        const login = document.createElement("a");
+        login.className = "contract-button";
+        login.href = `/login.html?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+        login.textContent = "Se connecter pour ouvrir ce contrat";
+        noticeElement.appendChild(document.createElement("br"));
+        noticeElement.appendChild(login);
+    }
+
+    function updatePreview() {
+        previewImage.classList.toggle("contract-hidden", !state.signatureData);
+        previewEmpty.classList.toggle("contract-hidden", Boolean(state.signatureData));
+        if (state.signatureData) previewImage.src = state.signatureData;
+        else previewImage.removeAttribute("src");
+    }
+
+    function rebuildSignature() {
+        viewer.querySelectorAll(".contract-signature-user").forEach(element => element.remove());
+        state.signatureElement = null;
+        if (!state.signatureData || !viewer.querySelector(".contract-pdf-page")) return;
+        const created = createSignatureElement(viewer, {
+            src: state.signatureData,
+            placement: state.placement,
+            type: "user",
+            interactive: true,
+            onChange: placement => { state.placement = placement; },
+        });
+        state.signatureElement = created.element;
+        state.placement = created.getPlacement();
+    }
+
+    function setSignature(dataUrl) {
+        state.signatureData = dataUrl;
+        updatePreview();
+        rebuildSignature();
+    }
+
+    function publicTextNotice(message, type = "info") {
+        const element = document.getElementById("public-text-notice");
+        element.textContent = message;
+        element.className = `contract-notice visible contract-notice-${type}`;
+    }
+
+    function updatePublicTextEditor(annotation) {
+        const editor = document.getElementById("public-text-editor");
+        const empty = document.getElementById("public-text-empty");
+        const readOnly = Boolean(annotation && annotation.owner !== "user");
+        editor.classList.toggle("contract-hidden", !annotation);
+        empty.classList.toggle("contract-hidden", Boolean(annotation));
+        editor.classList.toggle("contract-text-editor-readonly", readOnly);
+        if (!annotation) {
+            empty.textContent = "Aucun texte sélectionné. Ajoutez-en un ou touchez un texte sur le PDF.";
+            return;
+        }
+        empty.textContent = readOnly ? "Texte de l’administration en lecture seule." : "";
+        document.getElementById("public-text-input").value = annotation.text;
+        document.getElementById("public-text-page").value = annotation.page;
+        document.getElementById("public-text-size").value = annotation.fontSize;
+        document.getElementById("public-text-color").value = annotation.color;
+        document.getElementById("public-text-bold").checked = annotation.bold;
+        for (const id of ["public-text-input", "public-text-page", "public-text-size", "public-text-color", "public-text-bold", "public-apply-text", "public-delete-text"]) {
+            document.getElementById(id).disabled = readOnly;
+        }
+    }
+
+    function addPublicText() {
+        if (!state.textManager || state.submitted) return;
+        const annotation = state.textManager.add({
+            owner: "user",
+            text: "Nouveau texte",
+            page: 1,
+            x: 0.08,
+            y: 0.08,
+            width: 0.42,
+            height: 0.08,
+            fontSize: 0.025,
+            color: "#111827",
+            bold: false,
+        });
+        if (annotation) {
+            updatePublicTextEditor(annotation);
+            publicTextNotice("Texte ajouté. Modifiez-le puis envoyez votre signature.", "success");
+            document.getElementById("public-text-input").focus();
+        }
+    }
+
+    function applyPublicText() {
+        const selected = state.textManager?.getSelected();
+        if (!selected || selected.owner !== "user") return;
+        state.textManager.update(selected.id, {
+            text: document.getElementById("public-text-input").value,
+            page: Number(document.getElementById("public-text-page").value),
+            fontSize: Number(document.getElementById("public-text-size").value),
+            color: document.getElementById("public-text-color").value,
+            bold: document.getElementById("public-text-bold").checked,
+        });
+        updatePublicTextEditor(state.textManager.getSelected());
+    }
+
+    async function loadContract() {
+        if (!token) {
+            notice("Lien de signature incomplet. Demandez un nouveau lien à l’administration.", "error");
+            return;
+        }
+        await waitForAuthUser();
+        let data;
+        try {
+            data = await contractJson(`/api/contracts/public/${encodeURIComponent(token)}`, { auth });
+        } catch (error) {
+            if (error.status === 401) {
+                notice("Ce contrat privé nécessite une connexion.", "error");
+                showLogin();
+            } else if (error.status === 410) {
+                notice("Ce lien de signature a déjà été utilisé ou a expiré. Contactez l’administration pour obtenir un nouveau lien.", "error");
+            } else {
+                notice(error.message, "error");
+            }
+            return;
+        }
+        state.contract = data.contract;
+        document.getElementById("public-contract-subtitle").textContent = `${data.contract.recipient} · ${data.contract.title}`;
+        document.getElementById("public-contract-meta").innerHTML = `
+            <div><span>Destinataire</span><strong>${escapeHtml(data.contract.recipient)}</strong></div>
+            <div><span>Contrat</span><strong>${escapeHtml(data.contract.title)}</strong></div>
+            <div><span>Accès</span><strong>${data.contract.isPublic ? "Lien public" : "Compte connecté"}</strong></div>
+        `;
+        if (!data.contract.canSign) {
+            notice("Ce contrat est déjà finalisé. Contactez l’administration si vous avez besoin d’un nouveau lien.", "info");
+            return;
+        }
+        content.classList.remove("contract-hidden");
+        try {
+            const pdfBlob = await contractBlob(data.originalPdfUrl, { auth });
+            state.pdfBytes = await pdfBlob.arrayBuffer();
+            await renderPdfPages(state.pdfBytes, viewer);
+            if (!state.textManager) {
+                state.textManager = new TextAnnotationManager(viewer, {
+                    canEdit: annotation => annotation.owner === "user",
+                    onSelect: updatePublicTextEditor,
+                });
+            }
+            state.textManager.setAnnotations(data.contract.textAnnotations || []);
+            updatePublicTextEditor(null);
+            rebuildSignature();
+            notice("Dessinez votre signature, ajoutez du texte puis placez les éléments sur le PDF avant l’envoi.", "info");
+        } catch (error) {
+            notice(`Impossible de charger le PDF : ${error.message}`, "error");
+        }
+    }
+
+    document.querySelectorAll('[data-text-add="public"]').forEach(button => button.addEventListener("click", addPublicText));
+    document.getElementById("public-apply-text").addEventListener("click", applyPublicText);
+    document.getElementById("public-text-input").addEventListener("input", event => {
+        const selected = state.textManager?.getSelected();
+        if (selected?.owner === "user") state.textManager.update(selected.id, { text: event.target.value });
+    });
+    for (const id of ["public-text-page", "public-text-size", "public-text-color", "public-text-bold"]) {
+        document.getElementById(id).addEventListener("change", applyPublicText);
+    }
+    document.getElementById("public-delete-text").addEventListener("click", () => {
+        const selected = state.textManager?.getSelected();
+        if (selected?.owner === "user") state.textManager.remove(selected.id);
+    });
+
+    padCanvas.addEventListener("pointerup", () => {
+        if (!pad.isEmpty()) setSignature(pad.toPngDataUrl());
+    });
+    document.getElementById("public-signature-clear").addEventListener("click", () => {
+        pad.clear();
+        setSignature(null);
+    });
+    importInput.addEventListener("change", async () => {
+        const file = importInput.files[0];
+        if (!file) return;
+        try {
+            pad.clear();
+            setSignature(await pngFileToDataUrl(file));
+        } catch (error) {
+            notice(error.message, "error");
+        } finally {
+            importInput.value = "";
+        }
+    });
+    viewer.addEventListener("click", event => {
+        if (!state.signatureData || event.target.closest(".contract-signature") || event.target.closest(".contract-text-annotation")) return;
+        const pageElement = event.target.closest(".contract-pdf-page");
+        if (!pageElement) return;
+        const rect = pageElement.getBoundingClientRect();
+        const placement = {
+            page: Number(pageElement.dataset.pageNumber),
+            x: (event.clientX - rect.left) / rect.width - state.placement.width / 2,
+            y: (event.clientY - rect.top) / rect.height - state.placement.height / 2,
+            width: state.placement.width,
+            height: state.placement.height,
+        };
+        state.placement = {
+            ...placement,
+            x: Math.max(0, Math.min(1 - placement.width, placement.x)),
+            y: Math.max(0, Math.min(1 - placement.height, placement.y)),
+        };
+        rebuildSignature();
+    });
+
+    document.getElementById("public-sign-submit").addEventListener("click", async () => {
+        if (state.submitted) return;
+        const button = document.getElementById("public-sign-submit");
+        button.disabled = true;
+        try {
+            if (pad && !pad.isEmpty()) setSignature(pad.toPngDataUrl());
+            if (!state.signatureData) throw new Error("Dessinez ou importez votre signature avant l’envoi.");
+            if (!state.signatureElement) throw new Error("Le PDF doit être chargé pour placer la signature.");
+            notice("Envoi de votre signature à l’administration…", "info");
+            await contractJson(`/api/contracts/public/${encodeURIComponent(token)}/submit`, {
+                auth,
+                method: "POST",
+                body: {
+                    signatureData: state.signatureData,
+                    placement: state.placement,
+                    textAnnotations: (state.textManager?.getAnnotations() || []).filter(annotation => annotation.owner === "user" && annotation.text.trim()),
+                },
+            });
+            state.submitted = true;
+            content.classList.add("contract-hidden");
+            notice("Signature envoyée à l’administration. Ce lien à usage unique est maintenant invalidé.", "success");
+        } catch (error) {
+            button.disabled = false;
+            if (error.status === 410) notice("Ce lien a déjà été utilisé. Contactez l’administration pour obtenir un nouveau lien.", "error");
+            else notice(error.message, "error");
+        }
+    });
+
+    loadContract();
+</script>
+</body>
+</html>

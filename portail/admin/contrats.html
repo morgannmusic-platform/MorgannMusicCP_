@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contrats | MMCP Admin</title>
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="/assets/css/contracts.css">
+</head>
+<body>
+<div class="admin-wrapper">
+    <aside id="sidebar-injector" class="sidebar-container"></aside>
+    <main class="main-container">
+        <header id="navbar-injector" class="navbar-container"></header>
+        <h2 class="page-title">Contrats</h2>
+        <p class="page-subtitle">Importez un PDF, choisissez le compte concerné et envoyez un lien de signature à usage unique.</p>
+
+        <section class="contract-card">
+            <h2>Créer un contrat</h2>
+            <p class="contract-subtitle">Le PDF et les signatures sont stockés privées. Le lien public ne fonctionne que s’il est activé ci-dessous.</p>
+            <form id="contract-create-form">
+                <div class="contract-form-grid">
+                    <div class="contract-field contract-field-full">
+                        <label for="contract-title">Titre du contrat</label>
+                        <input class="contract-input" id="contract-title" name="title" type="text" maxlength="180" required placeholder="Contrat de distribution 2026">
+                    </div>
+                    <div class="contract-field">
+                        <label for="contract-user">Utilisateur</label>
+                        <select class="contract-select" id="contract-user" name="userUid" required>
+                            <option value="">Chargement des comptes…</option>
+                        </select>
+                    </div>
+                    <div class="contract-field">
+                        <label for="contract-pdf">PDF du contrat</label>
+                        <input class="contract-input" id="contract-pdf" name="pdf" type="file" accept="application/pdf,.pdf" required>
+                    </div>
+                    <div class="contract-field contract-field-full">
+                        <label class="contract-check" for="contract-public">
+                            <input id="contract-public" name="isPublic" type="checkbox">
+                            <span>Lien public : le destinataire n’a pas besoin de se connecter</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="contract-progress contract-hidden" id="contract-upload-progress"><span></span></div>
+                <div class="contract-actions">
+                    <button class="contract-button" id="contract-create-button" type="submit">Importer et créer le contrat</button>
+                </div>
+                <div class="contract-notice" id="contract-create-notice" role="status"></div>
+            </form>
+            <div class="contract-link-box contract-hidden" id="contract-created-link">
+                <input class="contract-input" id="contract-signing-url" type="text" readonly aria-label="Lien de signature">
+                <button class="contract-button contract-button-secondary" id="contract-copy-link" type="button">Copier</button>
+                <a class="contract-button contract-button-ghost" id="contract-open-link" href="#" target="_blank" rel="noopener">Ouvrir</a>
+            </div>
+        </section>
+
+        <section class="contract-card" style="margin-top: 20px;">
+            <h2>Contrats créés</h2>
+            <p class="contract-subtitle">Ouvrez un contrat pour déplacer les signatures, en ajouter une ou télécharger le PDF final.</p>
+            <div class="contract-table-wrap">
+                <table class="contract-table">
+                    <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Destinataire</th>
+                        <th>Statut</th>
+                        <th>Lien public</th>
+                        <th>Action</th>
+                    </tr>
+                    </thead>
+                    <tbody id="contract-list-body">
+                    <tr><td colspan="5" class="contract-empty">Chargement…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script type="module">
+    import { auth } from "/assets/js/firebase.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import { api } from "/assets/js/api.js";
+    import { initSidebar } from "./sidebar.js";
+    import { chargerProfilNavbar } from "./navbar.js";
+    import { contractFetch, contractStatusLabel } from "/assets/js/contract-tools.js";
+
+    const form = document.getElementById("contract-create-form");
+    const userSelect = document.getElementById("contract-user");
+    const fileInput = document.getElementById("contract-pdf");
+    const createButton = document.getElementById("contract-create-button");
+    const createNotice = document.getElementById("contract-create-notice");
+    const progress = document.getElementById("contract-upload-progress");
+    const createdLink = document.getElementById("contract-created-link");
+    const signingUrlInput = document.getElementById("contract-signing-url");
+    const openLink = document.getElementById("contract-open-link");
+    const listBody = document.getElementById("contract-list-body");
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+        })[character]);
+    }
+
+    function notice(element, message, type = "info") {
+        element.textContent = message;
+        element.className = `contract-notice visible contract-notice-${type}`;
+    }
+
+    async function injectComponents() {
+        try {
+            const sidebarResponse = await fetch("sidebar.html");
+            if (sidebarResponse.ok) {
+                document.getElementById("sidebar-injector").innerHTML = await sidebarResponse.text();
+                initSidebar(auth);
+                document.querySelectorAll(".sidebar-link").forEach(link => {
+                    link.classList.toggle("active", link.getAttribute("href") === "contrats.html");
+                });
+            }
+            const navbarResponse = await fetch("navbar.html");
+            if (navbarResponse.ok) {
+                document.getElementById("navbar-injector").innerHTML = await navbarResponse.text();
+                if (auth.currentUser) await chargerProfilNavbar(null, auth.currentUser);
+            }
+        } catch (error) {
+            console.error("Composants admin:", error);
+        }
+    }
+
+    async function loadUsers() {
+        try {
+            const users = await api.get("/api/admin/users");
+            userSelect.innerHTML = '<option value="">Sélectionner un utilisateur</option>';
+            for (const user of Array.isArray(users) ? users : (users.users || [])) {
+                const option = document.createElement("option");
+                option.value = user.uid;
+                option.textContent = `${user.fullName || `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email || user.uid} (${user.email || user.uid})`;
+                userSelect.appendChild(option);
+            }
+        } catch (error) {
+            userSelect.innerHTML = '<option value="">Impossible de charger les comptes</option>';
+            notice(createNotice, error.message, "error");
+        }
+    }
+
+    async function loadContracts() {
+        try {
+            const data = await api.get("/api/admin/contracts");
+            const contracts = data.contracts || [];
+            if (!contracts.length) {
+                listBody.innerHTML = '<tr><td colspan="5" class="contract-empty">Aucun contrat pour le moment.</td></tr>';
+                return;
+            }
+            listBody.innerHTML = contracts.map(contract => `
+                <tr>
+                    <td><strong>${escapeHtml(contract.title)}</strong><br><small>${escapeHtml(contract.originalPdfName)}</small></td>
+                    <td>${escapeHtml(contract.recipient)}<br><small>${escapeHtml(contract.email)}</small></td>
+                    <td><span class="contract-status contract-status-${escapeHtml(contract.status)}">${escapeHtml(contractStatusLabel(contract.status))}</span></td>
+                    <td>${contract.isPublic ? "Public" : "Connexion requise"}<br><small>${contract.hasActiveToken ? "Lien actif" : "Aucun lien actif"}</small></td>
+                    <td><a href="contrat.html?id=${encodeURIComponent(contract.id)}">Gérer</a></td>
+                </tr>
+            `).join("");
+        } catch (error) {
+            listBody.innerHTML = `<tr><td colspan="5" class="contract-empty">${escapeHtml(error.message)}</td></tr>`;
+        }
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const file = fileInput.files[0];
+        if (!file) return notice(createNotice, "Sélectionnez un PDF.", "error");
+        if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) {
+            return notice(createNotice, "Le fichier doit être un PDF.", "error");
+        }
+        if (file.size > 30 * 1024 * 1024) return notice(createNotice, "PDF trop volumineux (30 Mo maximum).", "error");
+
+        createButton.disabled = true;
+        progress.classList.remove("contract-hidden");
+        progress.firstElementChild.style.width = "0%";
+        createdLink.classList.add("contract-hidden");
+        notice(createNotice, "Import du PDF en cours…", "info");
+        try {
+            progress.firstElementChild.style.width = "35%";
+            const uploadData = new FormData();
+            uploadData.append("file", file);
+            const uploadResponse = await contractFetch("/api/admin/contracts/upload", {
+                auth,
+                method: "POST",
+                body: uploadData,
+            });
+            const uploaded = await uploadResponse.json();
+            progress.firstElementChild.style.width = "100%";
+            notice(createNotice, "Création du contrat et du lien…", "info");
+            const result = await api.post("/api/admin/contracts", {
+                title: document.getElementById("contract-title").value,
+                userUid: userSelect.value,
+                isPublic: document.getElementById("contract-public").checked,
+                pdfKey: uploaded.key,
+                pdfName: file.name,
+            });
+            signingUrlInput.value = result.signingUrl;
+            openLink.href = result.signingUrl;
+            createdLink.classList.remove("contract-hidden");
+            notice(createNotice, "Contrat créé. Copiez le lien avant de quitter cette page : le jeton n’est pas stocké en clair.", "success");
+            form.reset();
+            await loadContracts();
+        } catch (error) {
+            notice(createNotice, error.message, "error");
+        } finally {
+            createButton.disabled = false;
+            progress.classList.add("contract-hidden");
+        }
+    });
+
+    document.getElementById("contract-copy-link").addEventListener("click", async () => {
+        if (!signingUrlInput.value) return;
+        try {
+            await navigator.clipboard.writeText(signingUrlInput.value);
+        } catch {
+            signingUrlInput.select();
+            document.execCommand("copy");
+        }
+    });
+
+    injectComponents();
+    onAuthStateChanged(auth, async user => {
+        if (!user) {
+            window.location.href = `/login.html?redirect=${encodeURIComponent(window.location.pathname)}`;
+            return;
+        }
+        try {
+            const me = await api.get("/api/me");
+            if (me.user?.role !== "admin") {
+                notice(createNotice, "Accès administrateur requis.", "error");
+                return;
+            }
+            await Promise.all([loadUsers(), loadContracts()]);
+        } catch (error) {
+            notice(createNotice, error.message, "error");
+        }
+    });
+</script>
+</body>
+</html>

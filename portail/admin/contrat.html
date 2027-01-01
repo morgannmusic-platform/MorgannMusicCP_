@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Éditer le contrat | MMCP Admin</title>
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="/assets/css/contracts.css">
+</head>
+<body>
+<div class="admin-wrapper">
+    <aside id="sidebar-injector" class="sidebar-container"></aside>
+    <main class="main-container">
+        <header id="navbar-injector" class="navbar-container"></header>
+        <div class="contract-actions" style="margin-top: 35px;">
+            <a class="contract-button contract-button-ghost" href="contrats.html">← Retour aux contrats</a>
+        </div>
+        <h2 class="page-title" id="contract-detail-title">Contrat</h2>
+        <p class="page-subtitle" id="contract-detail-subtitle">Chargement du contrat…</p>
+        <div class="contract-notice" id="contract-detail-notice" role="status"></div>
+
+        <div class="contract-meta" id="contract-meta"></div>
+
+        <div class="contract-editor-grid">
+            <section class="contract-card">
+                <h3>PDF et signatures</h3>
+                <p class="contract-subtitle">Faites glisser une signature ou un texte sur la page souhaitée. Les positions sont enregistrées relativement à la page.</p>
+                <div class="contract-actions contract-quick-actions">
+                    <button class="contract-button contract-button-ghost" type="button" data-text-add="admin">+ Ajouter du texte</button>
+                    <button class="contract-button contract-button-secondary" type="button" data-text-save="admin">Enregistrer les textes</button>
+                </div>
+                <div class="contract-pdf-viewer" id="contract-pdf-viewer">
+                    <p class="contract-empty">Chargement du PDF…</p>
+                </div>
+            </section>
+
+            <aside class="contract-editor-side">
+                <section class="contract-card contract-text-card">
+                    <h3>Textes sur le PDF</h3>
+                    <p class="contract-subtitle">Sélectionnez un texte sur le PDF pour le modifier. Vous pouvez aussi changer sa page.</p>
+                    <div class="contract-actions">
+                        <button class="contract-button contract-button-ghost" id="admin-add-text" type="button" data-text-add="admin">+ Ajouter du texte</button>
+                        <button class="contract-button" id="admin-save-text" type="button" data-text-save="admin">Enregistrer les textes</button>
+                    </div>
+                    <div class="contract-text-editor contract-hidden" id="admin-text-editor">
+                        <label for="admin-text-input">Texte</label>
+                        <textarea id="admin-text-input" maxlength="500" placeholder="Texte à ajouter au contrat"></textarea>
+                        <div class="contract-text-style-grid">
+                            <label for="admin-text-page">Page
+                                <input class="contract-input contract-text-page-input" id="admin-text-page" type="number" min="1" step="1">
+                            </label>
+                            <label for="admin-text-size">Taille du texte
+                                <input id="admin-text-size" type="range" min="0.012" max="0.06" step="0.001">
+                            </label>
+                            <label for="admin-text-color">Couleur
+                                <input id="admin-text-color" type="color" value="#111827">
+                            </label>
+                            <label class="contract-check" for="admin-text-bold">
+                                <input id="admin-text-bold" type="checkbox"> Gras
+                            </label>
+                        </div>
+                        <div class="contract-actions">
+                            <button class="contract-button contract-button-secondary" id="admin-apply-text" type="button">Appliquer</button>
+                            <button class="contract-button contract-button-danger" id="admin-delete-text" type="button">Supprimer le texte</button>
+                        </div>
+                    </div>
+                    <p class="contract-subtitle" id="admin-text-empty">Aucun texte sélectionné. Ajoutez-en un ou touchez un texte sur le PDF.</p>
+                    <div class="contract-notice" id="admin-text-notice" role="status"></div>
+                </section>
+
+                <section class="contract-card">
+                    <h3>Signature à éditer</h3>
+                    <div class="contract-signature-tabs">
+                        <button class="contract-signature-tab" id="signature-tab-user" type="button">Client</button>
+                        <button class="contract-signature-tab active" id="signature-tab-admin" type="button">Administrateur</button>
+                    </div>
+                    <canvas class="contract-signature-pad" id="signature-pad" width="640" height="220" aria-label="Pavé de signature"></canvas>
+                    <div class="contract-actions">
+                        <button class="contract-button contract-button-ghost" id="signature-clear" type="button">Effacer le pavé</button>
+                        <label class="contract-button contract-button-ghost" for="signature-import">Importer un PNG</label>
+                        <input class="contract-hidden" id="signature-import" type="file" accept="image/png,.png">
+                    </div>
+                    <div class="contract-signature-preview">
+                        <img id="signature-preview-image" class="contract-hidden" alt="Aperçu de la signature">
+                        <span id="signature-preview-empty">Dessinez ou importez une signature PNG.</span>
+                    </div>
+                    <div class="contract-actions">
+                        <button class="contract-button" id="signature-save" type="button">Enregistrer la signature et sa position</button>
+                        <button class="contract-button contract-button-danger contract-hidden" id="signature-remove" type="button">Supprimer</button>
+                    </div>
+                    <div class="contract-notice" id="signature-notice" role="status"></div>
+                </section>
+
+                <section class="contract-card">
+                    <h3>Lien de signature</h3>
+                    <p class="contract-subtitle">Un nouveau lien invalide immédiatement les liens précédents. Il reste à usage unique.</p>
+                    <div class="contract-actions">
+                        <button class="contract-button contract-button-secondary" id="contract-new-link" type="button">Générer un nouveau lien</button>
+                    </div>
+                    <div class="contract-link-box contract-hidden" id="contract-detail-link-box">
+                        <input class="contract-input" id="contract-detail-link" type="text" readonly aria-label="Nouveau lien de signature">
+                        <button class="contract-button contract-button-ghost" id="contract-detail-copy" type="button">Copier</button>
+                        <a class="contract-button contract-button-ghost" id="contract-detail-open" href="#" target="_blank" rel="noopener">Ouvrir</a>
+                    </div>
+                </section>
+
+                <section class="contract-card">
+                    <h3>PDF final</h3>
+                    <p class="contract-subtitle">Générez le PDF avec les signatures enregistrées, puis téléchargez-le depuis cette page.</p>
+                    <div class="contract-actions">
+                        <button class="contract-button" id="contract-finalize" type="button">Générer et enregistrer le PDF signé</button>
+                        <button class="contract-button contract-button-secondary contract-hidden" id="contract-download-signed" type="button">Télécharger le PDF signé</button>
+                        <button class="contract-button contract-button-ghost" id="contract-download-original" type="button">PDF original</button>
+                    </div>
+                    <div class="contract-notice" id="contract-final-notice" role="status"></div>
+                </section>
+            </aside>
+        </div>
+    </main>
+</div>
+
+<script type="module">
+    import { auth } from "/assets/js/firebase.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import { api } from "/assets/js/api.js";
+    import { initSidebar } from "./sidebar.js";
+    import { chargerProfilNavbar } from "./navbar.js";
+    import {
+        contractBlob,
+        contractFetch,
+        contractStatusLabel,
+        createSignatureElement,
+        downloadBlob,
+        generateSignedPdf,
+        pngFileToDataUrl,
+        renderPdfPages,
+        setupSignaturePad,
+        blobToDataUrl,
+        TextAnnotationManager,
+    } from "/assets/js/contract-tools.js";
+
+    const contractId = new URLSearchParams(window.location.search).get("id");
+    const viewer = document.getElementById("contract-pdf-viewer");
+    const detailNotice = document.getElementById("contract-detail-notice");
+    const signatureNotice = document.getElementById("signature-notice");
+    const finalNotice = document.getElementById("contract-final-notice");
+    const padCanvas = document.getElementById("signature-pad");
+    const pad = setupSignaturePad(padCanvas);
+    const importInput = document.getElementById("signature-import");
+    const previewImage = document.getElementById("signature-preview-image");
+    const previewEmpty = document.getElementById("signature-preview-empty");
+    const state = {
+        contract: null,
+        pdfBytes: null,
+        activeType: "admin",
+        textManager: null,
+        textDirty: false,
+        signatures: {
+            user: { dataUrl: null, placement: null, pendingDataUrl: null, element: null },
+            admin: { dataUrl: null, placement: null, pendingDataUrl: null, element: null },
+        },
+    };
+
+    function notice(element, message, type = "info") {
+        element.textContent = message;
+        element.className = `contract-notice visible contract-notice-${type}`;
+    }
+
+    function clearNotice(element) {
+        element.className = "contract-notice";
+        element.textContent = "";
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+        })[character]);
+    }
+
+    async function injectComponents() {
+        try {
+            const sidebarResponse = await fetch("sidebar.html");
+            if (sidebarResponse.ok) {
+                document.getElementById("sidebar-injector").innerHTML = await sidebarResponse.text();
+                initSidebar(auth);
+                document.querySelectorAll(".sidebar-link").forEach(link => {
+                    link.classList.toggle("active", link.getAttribute("href") === "contrats.html");
+                });
+            }
+            const navbarResponse = await fetch("navbar.html");
+            if (navbarResponse.ok) {
+                document.getElementById("navbar-injector").innerHTML = await navbarResponse.text();
+                if (auth.currentUser) await chargerProfilNavbar(null, auth.currentUser);
+            }
+        } catch (error) {
+            console.error("Composants admin:", error);
+        }
+    }
+
+    function updateMeta() {
+        const contract = state.contract;
+        if (!contract) return;
+        document.getElementById("contract-detail-title").textContent = contract.title;
+        document.getElementById("contract-detail-subtitle").textContent = `${contract.recipient} · ${contract.email || contract.userUid}`;
+        document.getElementById("contract-meta").innerHTML = `
+            <div><span>Statut</span><strong><span class="contract-status contract-status-${escapeHtml(contract.status)}">${escapeHtml(contractStatusLabel(contract.status))}</span></strong></div>
+            <div><span>Accès au lien</span><strong>${contract.isPublic ? "Public" : "Connexion requise"}</strong></div>
+            <div><span>Signature client</span><strong>${contract.hasUserSignature ? "présente" : "absente"}</strong></div>
+            <div><span>Signature admin</span><strong>${contract.hasAdminSignature ? "présente" : "absente"}</strong></div>
+        `;
+        const completed = contract.status === "completed";
+        document.getElementById("contract-download-signed").classList.toggle("contract-hidden", !contract.signedPdfUrl);
+        document.getElementById("contract-new-link").disabled = completed;
+        document.getElementById("contract-finalize").disabled = completed;
+        document.getElementById("signature-save").disabled = completed;
+        document.getElementById("signature-remove").disabled = completed;
+        document.getElementById("signature-import").disabled = completed;
+        document.getElementById("signature-clear").disabled = completed;
+        document.querySelectorAll('[data-text-add="admin"], [data-text-save="admin"]').forEach(button => { button.disabled = completed; });
+        padCanvas.style.pointerEvents = completed ? "none" : "";
+        document.getElementById("signature-remove").classList.toggle("contract-hidden", !state.signatures[state.activeType].dataUrl);
+    }
+
+    async function loadSignatureData(url) {
+        if (!url) return null;
+        try {
+            return await blobToDataUrl(await contractBlob(url, { auth }));
+        } catch (error) {
+            console.error("Signature du contrat:", error);
+            return null;
+        }
+    }
+
+    function rebuildSignature(type) {
+        viewer.querySelectorAll(`.contract-signature-${type}`).forEach(element => element.remove());
+        const signature = state.signatures[type];
+        if (!signature.dataUrl) {
+            signature.element = null;
+            return;
+        }
+        const created = createSignatureElement(viewer, {
+            src: signature.dataUrl,
+            placement: signature.placement,
+            type,
+            interactive: true,
+            onChange: placement => { signature.placement = placement; },
+        });
+        signature.element = created.element;
+        signature.placement = created.getPlacement();
+    }
+
+    viewer.addEventListener("click", event => {
+        if (state.contract?.status === "completed" || event.target.closest(".contract-signature") || event.target.closest(".contract-text-annotation")) return;
+        const type = state.activeType;
+        const signature = state.signatures[type];
+        if (!signature.dataUrl) return;
+        const pageElement = event.target.closest(".contract-pdf-page");
+        if (!pageElement) return;
+        const rect = pageElement.getBoundingClientRect();
+        const current = signature.placement || { width: 0.28, height: 0.12 };
+        signature.placement = {
+            page: Number(pageElement.dataset.pageNumber),
+            x: Math.max(0, Math.min(1 - current.width, (event.clientX - rect.left) / rect.width - current.width / 2)),
+            y: Math.max(0, Math.min(1 - current.height, (event.clientY - rect.top) / rect.height - current.height / 2)),
+            width: current.width,
+            height: current.height,
+        };
+        rebuildSignature(type);
+        updatePreview();
+    });
+
+    function updatePreview() {
+        const signature = state.signatures[state.activeType];
+        const dataUrl = signature.pendingDataUrl || signature.dataUrl;
+        previewImage.classList.toggle("contract-hidden", !dataUrl);
+        previewEmpty.classList.toggle("contract-hidden", Boolean(dataUrl));
+        if (dataUrl) previewImage.src = dataUrl;
+        else previewImage.removeAttribute("src");
+        document.getElementById("signature-remove").classList.toggle("contract-hidden", !signature.dataUrl);
+        document.getElementById("signature-tab-user").classList.toggle("active", state.activeType === "user");
+        document.getElementById("signature-tab-admin").classList.toggle("active", state.activeType === "admin");
+    }
+
+    function updateTextEditor(annotation) {
+        const editor = document.getElementById("admin-text-editor");
+        const empty = document.getElementById("admin-text-empty");
+        const disabled = state.contract?.status === "completed";
+        editor.classList.toggle("contract-hidden", !annotation);
+        empty.classList.toggle("contract-hidden", Boolean(annotation));
+        editor.classList.toggle("contract-text-editor-readonly", disabled);
+        if (!annotation) return;
+        document.getElementById("admin-text-input").value = annotation.text;
+        document.getElementById("admin-text-page").value = annotation.page;
+        document.getElementById("admin-text-size").value = annotation.fontSize;
+        document.getElementById("admin-text-color").value = annotation.color;
+        document.getElementById("admin-text-bold").checked = annotation.bold;
+        for (const id of ["admin-text-input", "admin-text-page", "admin-text-size", "admin-text-color", "admin-text-bold", "admin-apply-text", "admin-delete-text"]) {
+            document.getElementById(id).disabled = disabled;
+        }
+    }
+
+    function textChanged() {
+        state.textDirty = true;
+        if (state.contract?.status !== "completed") document.getElementById("admin-save-text").disabled = false;
+    }
+
+    async function saveAdminTexts() {
+        if (!state.textManager || state.contract?.status === "completed") return;
+        const button = document.getElementById("admin-save-text");
+        button.disabled = true;
+        try {
+            const result = await api.patch(`/api/admin/contracts/${encodeURIComponent(contractId)}`, {
+                textAnnotations: state.textManager.getAnnotations().filter(annotation => annotation.text.trim()),
+            });
+            state.contract = result.contract;
+            state.textManager.setAnnotations(state.contract.textAnnotations || []);
+            state.textDirty = false;
+            updateTextEditor(null);
+            updateMeta();
+            notice(document.getElementById("admin-text-notice"), "Textes enregistrés.", "success");
+        } catch (error) {
+            notice(document.getElementById("admin-text-notice"), error.message, "error");
+        } finally {
+            button.disabled = state.contract?.status === "completed";
+        }
+    }
+
+    function addAdminText() {
+        if (!state.textManager || state.contract?.status === "completed") return;
+        const annotation = state.textManager.add({
+            owner: "admin",
+            text: "Nouveau texte",
+            page: 1,
+            x: 0.08,
+            y: 0.08,
+            width: 0.42,
+            height: 0.08,
+            fontSize: 0.025,
+            color: "#111827",
+            bold: false,
+        });
+        if (annotation) {
+            textChanged();
+            updateTextEditor(annotation);
+            document.getElementById("admin-text-input").focus();
+        }
+    }
+
+    function applyAdminText() {
+        const selected = state.textManager?.getSelected();
+        if (!selected) return;
+        state.textManager.update(selected.id, {
+            text: document.getElementById("admin-text-input").value,
+            page: Number(document.getElementById("admin-text-page").value),
+            fontSize: Number(document.getElementById("admin-text-size").value),
+            color: document.getElementById("admin-text-color").value,
+            bold: document.getElementById("admin-text-bold").checked,
+        });
+        updateTextEditor(state.textManager.getSelected());
+    }
+
+    function selectSignatureType(type) {
+        state.activeType = type;
+        pad.clear();
+        state.signatures[type].pendingDataUrl = null;
+        clearNotice(signatureNotice);
+        updatePreview();
+    }
+
+    async function loadContract() {
+        if (!contractId) throw new Error("Identifiant du contrat manquant dans l’URL (?id=…).");
+        const data = await api.get(`/api/admin/contracts/${encodeURIComponent(contractId)}`);
+        state.contract = data.contract;
+        const pdfBlob = await contractBlob(state.contract.originalPdfUrl, { auth });
+        state.pdfBytes = await pdfBlob.arrayBuffer();
+        const [userSignature, adminSignature] = await Promise.all([
+            loadSignatureData(state.contract.userSignatureUrl),
+            loadSignatureData(state.contract.adminSignatureUrl),
+        ]);
+        state.signatures.user.dataUrl = userSignature;
+        state.signatures.admin.dataUrl = adminSignature;
+        state.signatures.user.placement = state.contract.userPlacement;
+        state.signatures.admin.placement = state.contract.adminPlacement;
+        state.signatures.user.pendingDataUrl = null;
+        state.signatures.admin.pendingDataUrl = null;
+        updateMeta();
+        await renderPdfPages(state.pdfBytes, viewer);
+        if (!state.textManager) {
+            state.textManager = new TextAnnotationManager(viewer, {
+                onChange: textChanged,
+                onSelect: updateTextEditor,
+            });
+        }
+        state.textManager.setEnabled(state.contract.status !== "completed");
+        state.textManager.setAnnotations(state.contract.textAnnotations || []);
+        state.textDirty = false;
+        updateTextEditor(null);
+        rebuildSignature("user");
+        rebuildSignature("admin");
+        updatePreview();
+    }
+
+    document.querySelectorAll('[data-text-add="admin"]').forEach(button => button.addEventListener("click", addAdminText));
+    document.querySelectorAll('[data-text-save="admin"]').forEach(button => button.addEventListener("click", saveAdminTexts));
+    document.getElementById("admin-apply-text").addEventListener("click", applyAdminText);
+    document.getElementById("admin-text-input").addEventListener("input", event => {
+        const selected = state.textManager?.getSelected();
+        if (selected) state.textManager.update(selected.id, { text: event.target.value });
+    });
+    for (const id of ["admin-text-page", "admin-text-size", "admin-text-color", "admin-text-bold"]) {
+        document.getElementById(id).addEventListener("change", applyAdminText);
+    }
+    document.getElementById("admin-delete-text").addEventListener("click", () => {
+        const selected = state.textManager?.getSelected();
+        if (selected) state.textManager.remove(selected.id);
+    });
+
+    document.getElementById("signature-tab-user").addEventListener("click", () => selectSignatureType("user"));
+    document.getElementById("signature-tab-admin").addEventListener("click", () => selectSignatureType("admin"));
+    document.getElementById("signature-clear").addEventListener("click", () => {
+        pad.clear();
+        state.signatures[state.activeType].pendingDataUrl = null;
+        updatePreview();
+    });
+    padCanvas.addEventListener("pointerdown", () => {
+        state.signatures[state.activeType].pendingDataUrl = null;
+        updatePreview();
+    });
+    importInput.addEventListener("change", async () => {
+        const file = importInput.files[0];
+        if (!file) return;
+        try {
+            const dataUrl = await pngFileToDataUrl(file);
+            pad.clear();
+            state.signatures[state.activeType].pendingDataUrl = dataUrl;
+            notice(signatureNotice, "Image importée. Enregistrez pour l’appliquer au contrat.", "success");
+            updatePreview();
+        } catch (error) {
+            notice(signatureNotice, error.message, "error");
+        } finally {
+            importInput.value = "";
+        }
+    });
+
+    document.getElementById("signature-save").addEventListener("click", async () => {
+        const type = state.activeType;
+        const signature = state.signatures[type];
+        const saveButton = document.getElementById("signature-save");
+        saveButton.disabled = true;
+        clearNotice(signatureNotice);
+        try {
+            let dataUrl = signature.pendingDataUrl;
+            if (!dataUrl && !pad.isEmpty()) dataUrl = pad.toPngDataUrl();
+            if (!dataUrl && !signature.dataUrl) throw new Error("Dessinez ou importez une signature avant d’enregistrer.");
+
+            let payload;
+            if (dataUrl) {
+                const blob = await (await fetch(dataUrl)).blob();
+                const file = new File([blob], `signature-${type}.png`, { type: "image/png" });
+                const uploaded = await api.uploadFile("contract-signature", file);
+                payload = { signatureType: type, signatureKey: uploaded.key, placement: signature.placement };
+            } else {
+                payload = type === "user" ? { userPlacement: signature.placement } : { adminPlacement: signature.placement };
+            }
+            const result = await api.patch(`/api/admin/contracts/${encodeURIComponent(contractId)}`, payload);
+            state.contract = result.contract;
+            if (dataUrl) {
+                signature.dataUrl = dataUrl;
+                signature.pendingDataUrl = null;
+            }
+            pad.clear();
+            rebuildSignature(type);
+            updateMeta();
+            updatePreview();
+            notice(signatureNotice, "Signature et position enregistrées.", "success");
+        } catch (error) {
+            notice(signatureNotice, error.message, "error");
+        } finally {
+            saveButton.disabled = false;
+        }
+    });
+
+    document.getElementById("signature-remove").addEventListener("click", async () => {
+        const type = state.activeType;
+        if (!state.signatures[type].dataUrl) return;
+        try {
+            const result = await api.patch(`/api/admin/contracts/${encodeURIComponent(contractId)}`, { removeSignature: type });
+            state.contract = result.contract;
+            state.signatures[type].dataUrl = null;
+            state.signatures[type].pendingDataUrl = null;
+            pad.clear();
+            rebuildSignature(type);
+            updateMeta();
+            updatePreview();
+            notice(signatureNotice, "Signature supprimée.", "success");
+        } catch (error) {
+            notice(signatureNotice, error.message, "error");
+        }
+    });
+
+    document.getElementById("contract-new-link").addEventListener("click", async () => {
+        try {
+            const result = await api.post(`/api/admin/contracts/${encodeURIComponent(contractId)}/signing-link`, {});
+            const input = document.getElementById("contract-detail-link");
+            input.value = result.signingUrl;
+            document.getElementById("contract-detail-open").href = result.signingUrl;
+            document.getElementById("contract-detail-link-box").classList.remove("contract-hidden");
+            notice(detailNotice, "Nouveau lien créé. Les anciens liens ne sont plus valides.", "success");
+        } catch (error) {
+            notice(detailNotice, error.message, "error");
+        }
+    });
+    document.getElementById("contract-detail-copy").addEventListener("click", async () => {
+        const input = document.getElementById("contract-detail-link");
+        if (!input.value) return;
+        try { await navigator.clipboard.writeText(input.value); }
+        catch { input.select(); document.execCommand("copy"); }
+    });
+
+    document.getElementById("contract-download-original").addEventListener("click", async () => {
+        try {
+            const blob = await contractBlob(state.contract.originalPdfUrl, { auth });
+            downloadBlob(blob, state.contract.originalPdfName || "contrat.pdf");
+        } catch (error) {
+            notice(finalNotice, error.message, "error");
+        }
+    });
+    document.getElementById("contract-download-signed").addEventListener("click", async () => {
+        try {
+            const blob = await contractBlob(state.contract.signedPdfUrl, { auth });
+            downloadBlob(blob, state.contract.signedPdfName || "contrat-signe.pdf");
+        } catch (error) {
+            notice(finalNotice, error.message, "error");
+        }
+    });
+
+    document.getElementById("contract-finalize").addEventListener("click", async () => {
+        const button = document.getElementById("contract-finalize");
+        button.disabled = true;
+        clearNotice(finalNotice);
+        try {
+            if (state.textDirty) throw new Error("Enregistrez d’abord les modifications de texte.");
+            for (const type of ["user", "admin"]) {
+                if (state.signatures[type].pendingDataUrl || !pad.isEmpty() && type === state.activeType) {
+                    throw new Error("Enregistrez d’abord la signature en cours d’édition.");
+                }
+            }
+            const signatures = ["user", "admin"]
+                .filter(type => state.signatures[type].dataUrl)
+                .map(type => ({ dataUrl: state.signatures[type].dataUrl, placement: state.signatures[type].placement }));
+            if (!signatures.length) throw new Error("Ajoutez au moins une signature enregistrée.");
+            notice(finalNotice, "Génération du PDF signé…", "info");
+            const signedBlob = await generateSignedPdf(
+                state.pdfBytes,
+                signatures,
+                state.textManager?.getAnnotations() || state.contract.textAnnotations || [],
+            );
+            const formData = new FormData();
+            const filename = `${(state.contract.title || "contrat").replace(/[\\/:*?"<>|]/g, "_")}-signe.pdf`;
+            formData.append("file", new File([signedBlob], filename, { type: "application/pdf" }));
+            const response = await contractFetch(`/api/admin/contracts/${encodeURIComponent(contractId)}/finalize`, {
+                auth,
+                method: "POST",
+                body: formData,
+            });
+            const result = await response.json();
+            state.contract = result.contract;
+            state.textManager?.setEnabled(false);
+            updateTextEditor(null);
+            updateMeta();
+            notice(finalNotice, "PDF signé enregistré. Vous pouvez maintenant le télécharger.", "success");
+        } catch (error) {
+            notice(finalNotice, error.message, "error");
+        } finally {
+            button.disabled = state.contract?.status === "completed";
+        }
+    });
+
+    injectComponents();
+    onAuthStateChanged(auth, async user => {
+        if (!user) {
+            window.location.href = `/login.html?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+            return;
+        }
+        try {
+            const me = await api.get("/api/me");
+            if (me.user?.role !== "admin") throw new Error("Accès administrateur requis.");
+            await loadContract();
+            notice(detailNotice, "Déplacez les signatures directement sur le PDF, puis enregistrez-les dans le panneau de droite.", "info");
+        } catch (error) {
+            viewer.innerHTML = "";
+            notice(detailNotice, error.message, "error");
+        }
+    });
+</script>
+</body>
+</html>

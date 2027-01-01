@@ -213,3 +213,44 @@ CREATE INDEX IF NOT EXISTS idx_litual_conversations_user_updated
     ON litual_conversations(user_uid, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_litual_messages_conversation
     ON litual_conversation_messages(conversation_id, id);
+
+-- Contrats et signatures
+CREATE TABLE IF NOT EXISTS contracts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_uid TEXT NOT NULL,
+    created_by TEXT,
+    title TEXT NOT NULL,
+    original_pdf_key TEXT NOT NULL,
+    original_pdf_name TEXT,
+    is_public INTEGER DEFAULT 0,
+    status TEXT DEFAULT 'draft',
+    user_signature_key TEXT,
+    user_signature_placement TEXT,
+    user_signed_at TEXT,
+    admin_signature_key TEXT,
+    admin_signature_placement TEXT,
+    admin_signed_at TEXT,
+    text_annotations TEXT,
+    signed_pdf_key TEXT,
+    signed_pdf_name TEXT,
+    completed_at TEXT,
+    created_at TEXT,
+    updated_at TEXT,
+    FOREIGN KEY (user_uid) REFERENCES users(uid),
+    FOREIGN KEY (created_by) REFERENCES users(uid)
+);
+
+CREATE TABLE IF NOT EXISTS contract_signing_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    FOREIGN KEY (contract_id) REFERENCES contracts(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_contracts_user ON contracts(user_uid);
+CREATE INDEX IF NOT EXISTS idx_contracts_status ON contracts(status);
+CREATE INDEX IF NOT EXISTS idx_contract_tokens_contract ON contract_signing_tokens(contract_id);
+CREATE INDEX IF NOT EXISTS idx_contract_tokens_hash ON contract_signing_tokens(token_hash);

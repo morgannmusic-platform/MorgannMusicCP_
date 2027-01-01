@@ -2,6 +2,7 @@
 // UTILITAIRES DE SÉCURITÉ, FORMATAGE & RÉPONSES HTTP
 // ============================================================================
 import { handleFeedbackRoutes } from "./routes/feedback.js";
+import { handleContractRoutes } from "./routes/contracts.js";
 import { withAlerts } from "./crash-alert.js";
 
 /**
@@ -631,7 +632,7 @@ async function getUserLitualFullContext(env, uid) {
     "user_drive_files", "greenlist", "blacklist", "notifications", "user_tools_data",
     "support_tickets", "support_articles", "reviews", "app_versions", "litual_conversations",
     "litual_conversation_messages", "messages", "newsletter", "storage_folders",
-    "storage_files", "analytics_sessions", "analytics_events"
+    "storage_files", "analytics_sessions", "analytics_events", "contracts", "contract_signing_tokens"
   ]);
 
   const extraEntries = await Promise.all(
@@ -1959,6 +1960,20 @@ const DB_SCHEMA = {
   },
   messages: {
     cols: { name: T, email: T, subject: T, message: T, created_at: T }
+  },
+  contracts: {
+    cols: {
+      user_uid: T, created_by: T, title: T, original_pdf_key: T, original_pdf_name: T,
+      is_public: I0, status: "TEXT DEFAULT 'draft'",
+      user_signature_key: T, user_signature_placement: T, user_signed_at: T,
+      admin_signature_key: T, admin_signature_placement: T, admin_signed_at: T,
+      text_annotations: T,
+      signed_pdf_key: T, signed_pdf_name: T, completed_at: T, created_at: T, updated_at: T
+    }
+  },
+  contract_signing_tokens: {
+    cols: { contract_id: I, token_hash: T, created_at: T, expires_at: T, used_at: T },
+    unique: [["token_hash"]]
   }
 };
 
@@ -2101,6 +2116,14 @@ const worker = {
     }
     const feedbackRes = await handleFeedbackRoutes(request, env, ctx, url);
     if (feedbackRes) return feedbackRes;
+    const contractRes = await handleContractRoutes(request, env, ctx, url, {
+      extractUserId,
+      isAdmin,
+      isTotpPending,
+      notifyAdmins,
+      sendNotification,
+    });
+    if (contractRes) return contractRes;
     const path = url.pathname.replace(/\.html$/i, "").replace(/\/$/, "");
     const hostname = url.hostname.toLowerCase();
     const method = request.method;
@@ -8014,7 +8037,7 @@ async function deleteAdminFeedback(env, path, url) {
 
 // drive/, document/ et storage/ ne sont servis qu'avec une URL signée et temporaire.
 function isPrivateFileKey(key) {
-  return /^(drive|document|storage)\//.test(key);
+  return /^(drive|document|storage|contracts?|contract-signature)\//.test(key);
 }
 
 async function hmacHex(secret, message) {
