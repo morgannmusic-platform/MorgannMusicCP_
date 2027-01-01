@@ -12,7 +12,6 @@ const pending = new Map();   // signature -> { level, message, stack, context, c
 const lastSent = new Map();  // signature -> date du dernier envoi
 let nextTry = 0;
 let deploymentChecked = false;
-let flushInFlight = null;
 
 // Quotas, limites de débit et saturations : conservés dans les logs, exclus des e-mails.
 const NON_URGENT_QUOTA_PATTERNS = [
@@ -62,8 +61,7 @@ function isAbortOrDisconnect(err) {
     return err?.name === "AbortError" ||
         err?.name === "TimeoutError" ||
         msg.includes("abort") ||
-        msg.includes("client disconnected") ||
-        msg.includes("request has since ended");
+        msg.includes("client disconnected");
 }
 
 function isNonUrgentQuotaError(text, status = 0) {
@@ -150,50 +148,43 @@ async function reserveMailSlot(env, now) {
     }
 }
 
+// Pas de promesse partagée entre requêtes : nextTry (posé avant tout await) sert de verrou.
 async function flush(env) {
-    if (flushInFlight) return flushInFlight;
-    flushInFlight = (async () => {
-        try {
-            const now = Date.now();
-            if (now < nextTry) return;
+    const now = Date.now();
+    if (now < nextTry) return;
 
-            const ready = [...pending].filter(([key, item]) => {
-                if (isNonUrgentQuotaError(`${item.message} ${item.context}`)) {
-                    pending.delete(key);
-                    return false;
-                }
-                return now - (lastSent.get(key) || 0) >= COOLDOWN_MS;
-            });
-            if (!ready.length) return;
-
-            nextTry = now + 60_000;
-            if (!(await reserveMailSlot(env, now))) return;
-
-            for (const [key] of ready) {
-                pending.delete(key);
-                lastSent.set(key, now);
-            }
-            if (lastSent.size > 500) lastSent.clear();
-
-            const blocks = ready.map(([, item]) => `
-                <div style="background:#1e1e26;border:1px solid #383846;border-radius:10px;padding:14px;margin-bottom:12px;">
-                  <p style="margin:0 0 6px;color:#ff6b8b;"><strong>${escapeHtml(item.level)}</strong> × ${item.count}</p>
-                  <p style="margin:0 0 6px;">${escapeHtml(item.context)}</p>
-                  <pre style="white-space:pre-wrap;color:#ffd1dc;">${escapeHtml(item.message)}</pre>
-                  ${item.stack ? `<pre style="white-space:pre-wrap;font-size:12px;">${escapeHtml(item.stack)}</pre>` : ""}
-                </div>`).join("");
-
-            const first = ready[0][1];
-            await sendMail(
-                env,
-                `[WORKER] ${first.level} : ${first.message.slice(0, 90)}${ready.length > 1 ? ` (+${ready.length - 1})` : ""}`,
-                `<p>${new Date(now).toISOString()}</p>${blocks}`
-            );
-        } finally {
-            flushInFlight = null;
+    const ready = [...pending].filter(([key, item]) => {
+        if (isNonUrgentQuotaError(`${item.message} ${item.context}`)) {
+            pending.delete(key);
+            return false;
         }
-    })();
-    return flushInFlight;
+        return now - (lastSent.get(key) || 0) >= COOLDOWN_MS;
+    });
+    if (!ready.length) return;
+
+    nextTry = now + 60_000;
+    if (!(await reserveMailSlot(env, now))) return;
+
+    for (const [key] of ready) {
+        pending.delete(key);
+        lastSent.set(key, now);
+    }
+    if (lastSent.size > 500) lastSent.clear();
+
+    const blocks = ready.map(([, item]) => `
+        <div style="background:#1e1e26;border:1px solid #383846;border-radius:10px;padding:14px;margin-bottom:12px;">
+          <p style="margin:0 0 6px;color:#ff6b8b;"><strong>${escapeHtml(item.level)}</strong> × ${item.count}</p>
+          <p style="margin:0 0 6px;">${escapeHtml(item.context)}</p>
+          <pre style="white-space:pre-wrap;color:#ffd1dc;">${escapeHtml(item.message)}</pre>
+          ${item.stack ? `<pre style="white-space:pre-wrap;font-size:12px;">${escapeHtml(item.stack)}</pre>` : ""}
+        </div>`).join("");
+
+    const first = ready[0][1];
+    await sendMail(
+        env,
+        `[WORKER] ${first.level} : ${first.message.slice(0, 90)}${ready.length > 1 ? ` (+${ready.length - 1})` : ""}`,
+        `<p>${new Date(now).toISOString()}</p>${blocks}`
+    );
 }
 
 // Un e-mail à la première requête qui suit chaque nouveau déploiement.

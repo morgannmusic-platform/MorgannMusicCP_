@@ -242,71 +242,6 @@
     <main>
         <div class="content-wrapper">
 
-            <!-- MODAL ANNONCE OUVERTURE 1ER JANVIER 2027 -->
-            <div id="closed-notice-overlay" role="dialog" hidden aria-modal="true" aria-labelledby="closed-notice-title"
-                style="position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, 0.6); align-items: center; justify-content: center; padding: 1.5rem;"
-                data-nosnippet>
-                <div
-                    style="background: linear-gradient(140deg, var(--container1), var(--container3)); border: 2px solid var(--rose); border-radius: 36px; padding: 2.5rem 2rem; max-width: 480px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; align-items: center; gap: 1.2rem; animation: popupAnim 0.3s ease-out forwards;">
-                    <span style="font-size: 3rem; line-height: 1;">🚀</span>
-                    <h2 id="closed-notice-title"
-                        style="color: var(--rose); font-size: 1.7rem; font-weight: 800; margin: 0;">Tout est prêt pour
-                        le
-                        lancement !</h2>
-                    <p style="color: var(--text-secondary); font-size: 1rem; line-height: 1.6; margin: 0;">
-                        La nouvelle plateforme <strong>Morgann Music CP</strong> est finalisée et opérationnelle. <br>
-                        L'ouverture officielle des inscriptions et de la distribution aura lieu le <strong>1er janvier
-                            2027 à 10h00</strong> (heure de Paris) !
-                    </p>
-                    <button id="close-notice-btn" class="cta-button"
-                        style="width: 100%; max-width: 220px; margin-top: 0.5rem; cursor: pointer; border: none; font-size: 1rem;">
-                        Explorer le site
-                    </button>
-                </div>
-            </div>
-
-            <script>
-                /* Popup d'annonce : affiché UNE SEULE FOIS par navigateur, et supprimé
-                   définitivement le 1er janvier 2027 à 10h00 (heure de Paris). */
-                (function () {
-                    const OPEN_AT = new Date("2027-01-01T10:00:00+01:00").getTime();
-                    const KEY = "mmcp-notice-accueil-v1";
-                    const overlay = document.getElementById("closed-notice-overlay");
-                    const closeBtn = document.getElementById("close-notice-btn");
-                    if (!overlay) return;
-
-                    function retirer() { overlay.remove(); }
-                    function dejaVu() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
-                    function marquerVu() { try { localStorage.setItem(KEY, "1"); } catch (e) { } }
-
-                    if (Date.now() >= OPEN_AT || dejaVu()) { retirer(); return; }
-
-                    overlay.hidden = false;
-                    overlay.style.display = "flex";
-                    marquerVu(); // vu dès l'affichage : plus de popup à l'actualisation ni au retour sur le site
-
-                    if (closeBtn) closeBtn.addEventListener("click", retirer);
-
-                    // Si la page reste ouverte jusqu'à l'ouverture, on retire le popup à 10h00
-                    const reste = OPEN_AT - Date.now();
-                    if (reste > 0 && reste < 2147483647) setTimeout(retirer, reste);
-                })();
-            </script>
-
-            <style>
-                @keyframes popupAnim {
-                    from {
-                        opacity: 0;
-                        transform: scale(0.85) translateY(20px);
-                    }
-
-                    to {
-                        opacity: 1;
-                        transform: scale(1) translateY(0);
-                    }
-                }
-            </style>
-
             <!-- HERO SECTION -->
             <header class="hero-section">
                 <div class="hero-content">
@@ -335,33 +270,6 @@
                             Atmos</strong>,
                         <strong>Lossless</strong> et <strong>Apple Digital Masters</strong>.
                     </p>
-                    <div class="countdown home-countdown" id="home-countdown">
-                        <p class="countdown-label">
-                            Ouverture de Morgann Music CP le
-                            <time datetime="2027-01-01T10:00:00+01:00">1er janvier 2027 à 10h00</time>
-                            (heure de Paris)
-                        </p>
-                        <div class="countdown-clock" role="timer"
-                            aria-label="Temps restant avant l'ouverture de Morgann Music CP">
-                            <div class="countdown-unit">
-                                <span class="countdown-num" id="home-cd-days">--</span>
-                                <span class="countdown-text">jours</span>
-                            </div>
-                            <div class="countdown-unit">
-                                <span class="countdown-num" id="home-cd-hours">--</span>
-                                <span class="countdown-text">heures</span>
-                            </div>
-                            <div class="countdown-unit">
-                                <span class="countdown-num" id="home-cd-minutes">--</span>
-                                <span class="countdown-text">minutes</span>
-                            </div>
-                            <div class="countdown-unit">
-                                <span class="countdown-num" id="home-cd-seconds">--</span>
-                                <span class="countdown-text">secondes</span>
-                            </div>
-                        </div>
-                        <p class="countdown-done" role="status">C'est ouvert ! Vous pouvez distribuer votre musique.</p>
-                    </div>
                     <div class="hero-actions">
                         <a href="/tarifs.html" class="cta-button"
                             title="Consulter les tarifs de distribution musicale">Voir

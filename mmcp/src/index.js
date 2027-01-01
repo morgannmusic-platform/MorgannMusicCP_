@@ -729,12 +729,12 @@ function makeConversationTitle(input) {
   return title.length > 42 ? `${title.slice(0, 39).trim()}…` : title;
 }
 
-let litualStoragePromise = null;
+let litualStorageReady = false;
 
 async function ensureLitualStorage(db) {
   if (!db) throw new Error("Base D1 indisponible");
-  if (!litualStoragePromise) {
-    litualStoragePromise = db.batch([
+  if (litualStorageReady) return;
+  await db.batch([
       db.prepare(`
         CREATE TABLE IF NOT EXISTS litual_conversations (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -756,12 +756,8 @@ async function ensureLitualStorage(db) {
       `),
       db.prepare("CREATE INDEX IF NOT EXISTS idx_litual_conversations_user_updated ON litual_conversations(user_uid, updated_at DESC)"),
       db.prepare("CREATE INDEX IF NOT EXISTS idx_litual_messages_conversation ON litual_conversation_messages(conversation_id, id)")
-    ]).catch((err) => {
-      litualStoragePromise = null;
-      throw err;
-    });
-  }
-  return litualStoragePromise;
+    ]);
+  litualStorageReady = true;
 }
 
 async function isLitualBlockedForUser(env, uid) {
@@ -1966,7 +1962,7 @@ const DB_SCHEMA = {
   }
 };
 
-let schemaEnsurePromise = null;
+let schemaReady = false;
 
 async function runSchemaEnsure(db) {
   const report = { createdTables: [], addedColumns: [], errors: [], warnings: [] };
@@ -2038,16 +2034,14 @@ async function runSchemaEnsureIfNeeded(db, force = false) {
 }
 
 // Exécuté une seule fois par isolate. En cas d'échec complet, on retentera à la requête suivante.
-function ensureDatabaseSchema(env) {
-  if (!env?.DB) return Promise.resolve(null);
-  if (!schemaEnsurePromise) {
-    schemaEnsurePromise = runSchemaEnsureIfNeeded(env.DB).catch(err => {
-      console.error("ensureDatabaseSchema a échoué :", err);
-      schemaEnsurePromise = null;
-      return null;
-    });
-  }
-  return schemaEnsurePromise;
+async function ensureDatabaseSchema(env, ctx) {
+  if (!env?.DB || schemaReady) return;
+  // Chaque requête attend sa propre promesse : on ne partage entre requêtes qu'un booléen.
+  const task = runSchemaEnsureIfNeeded(env.DB)
+    .then(() => { schemaReady = true; })
+    .catch(err => console.error("ensureDatabaseSchema a échoué :", err));
+  ctx?.waitUntil?.(task);
+  await task;
 }
 
 // Passe en « direct » les sorties « livrée » dont la date de sortie est arrivée (heure de Paris).
@@ -2095,7 +2089,7 @@ const worker = {
     const isStaticAsset = !url.pathname.startsWith("/api/") &&
       /\.(css|js|mjs|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|mp4|webm)$/i.test(url.pathname);
     if (request.method !== "OPTIONS" && !isStaticAsset) {
-      await ensureDatabaseSchema(env);
+      await ensureDatabaseSchema(env, ctx);
       await publishDeliveredReleases(env, ctx);
     }
     // La lecture des feedbacks (noms et e-mails) est réservée aux administrateurs
