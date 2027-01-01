@@ -118,7 +118,7 @@ export function clampPlacement(placement) {
   };
 }
 
-export async function renderPdfPages(pdfBytes, container, { onPage = null, scale = 1.25 } = {}) {
+export async function renderPdfPages(pdfBytes, container, { onPage = null, scale = 1.25, lastPageOnly = false } = {}) {
   const pdfjsLib = await loadPdfJs();
   const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
   container.innerHTML = "";
@@ -129,6 +129,7 @@ export async function renderPdfPages(pdfBytes, container, { onPage = null, scale
     const viewport = page.getViewport({ scale });
     const pageElement = document.createElement("div");
     pageElement.className = "contract-pdf-page";
+    if (lastPageOnly && pageNumber !== pdf.numPages) pageElement.classList.add("contract-hidden");
     pageElement.dataset.pageNumber = String(pageNumber);
     pageElement.style.aspectRatio = `${viewport.width} / ${viewport.height}`;
     pageElement.style.maxWidth = `${Math.round(viewport.width)}px`;
@@ -148,6 +149,32 @@ export async function renderPdfPages(pdfBytes, container, { onPage = null, scale
     if (onPage) await onPage(entry);
   }
   return { pdf, pages };
+}
+
+export function setupPdfReader(container, button) {
+  let showingAll = false;
+
+  const update = () => {
+    const pages = Array.from(container.querySelectorAll(".contract-pdf-page"));
+    pages.forEach((page, index) => {
+      page.classList.toggle("contract-hidden", !showingAll && index !== pages.length - 1);
+    });
+    button.disabled = pages.length < 2;
+    button.classList.toggle("contract-hidden", pages.length < 2);
+    button.textContent = showingAll ? "Afficher la dernière page" : "Lire le contrat en entier";
+    button.setAttribute("aria-pressed", String(showingAll));
+  };
+
+  button.onclick = () => {
+    showingAll = !showingAll;
+    update();
+  };
+  update();
+
+  return {
+    showAll() { showingAll = true; update(); },
+    showLast() { showingAll = false; update(); },
+  };
 }
 
 function setElementPlacement(element, placement) {

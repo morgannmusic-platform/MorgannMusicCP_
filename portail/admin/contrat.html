@@ -26,6 +26,7 @@
                 <h3>PDF et signatures</h3>
                 <p class="contract-subtitle">Faites glisser une signature ou un texte sur la page souhaitée. Les positions sont enregistrées relativement à la page.</p>
                 <div class="contract-actions contract-quick-actions">
+                    <button class="contract-button contract-button-secondary contract-hidden" id="admin-read-full" type="button">Lire le contrat en entier</button>
                     <button class="contract-button contract-button-ghost" type="button" data-text-add="admin">+ Ajouter du texte</button>
                     <button class="contract-button contract-button-secondary" type="button" data-text-save="admin">Enregistrer les textes</button>
                 </div>
@@ -134,6 +135,7 @@
         generateSignedPdf,
         pngFileToDataUrl,
         renderPdfPages,
+        setupPdfReader,
         setupSignaturePad,
         blobToDataUrl,
         TextAnnotationManager,
@@ -154,6 +156,7 @@
         pdfBytes: null,
         activeType: "admin",
         textManager: null,
+        pdfReader: null,
         textDirty: false,
         signatures: {
             user: { dataUrl: null, placement: null, pendingDataUrl: null, element: null },
@@ -327,6 +330,7 @@
 
     function addAdminText() {
         if (!state.textManager || state.contract?.status === "completed") return;
+        state.pdfReader?.showAll();
         const annotation = state.textManager.add({
             owner: "admin",
             text: "Nouveau texte",
@@ -384,7 +388,8 @@
         state.signatures.user.pendingDataUrl = null;
         state.signatures.admin.pendingDataUrl = null;
         updateMeta();
-        await renderPdfPages(state.pdfBytes, viewer);
+        await renderPdfPages(state.pdfBytes, viewer, { lastPageOnly: true });
+        state.pdfReader = setupPdfReader(viewer, document.getElementById("admin-read-full"));
         if (!state.textManager) {
             state.textManager = new TextAnnotationManager(viewer, {
                 onChange: textChanged,
@@ -423,12 +428,14 @@
         updatePreview();
     });
     padCanvas.addEventListener("pointerdown", () => {
+        state.pdfReader?.showAll();
         state.signatures[state.activeType].pendingDataUrl = null;
         updatePreview();
     });
     importInput.addEventListener("change", async () => {
         const file = importInput.files[0];
         if (!file) return;
+        state.pdfReader?.showAll();
         try {
             const dataUrl = await pngFileToDataUrl(file);
             pad.clear();

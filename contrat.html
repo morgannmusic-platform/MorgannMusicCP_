@@ -22,6 +22,7 @@
                 <h2>Contrat à signer</h2>
                 <p class="contract-subtitle">Dessinez votre signature ou ajoutez du texte, puis touchez le PDF pour placer l’élément ou faites-le glisser.</p>
                 <div class="contract-actions contract-quick-actions">
+                    <button class="contract-button contract-button-secondary contract-hidden" id="public-read-full" type="button">Lire le contrat en entier</button>
                     <button class="contract-button contract-button-ghost" type="button" data-text-add="public">+ Ajouter du texte</button>
                 </div>
                 <div class="contract-pdf-viewer" id="public-pdf-viewer">
@@ -93,6 +94,7 @@
         createSignatureElement,
         pngFileToDataUrl,
         renderPdfPages,
+        setupPdfReader,
         setupSignaturePad,
         TextAnnotationManager,
     } from "/assets/js/contract-tools.js";
@@ -118,6 +120,7 @@
         placement: { page: 1, x: 0.62, y: 0.78, width: 0.28, height: 0.12 },
         signatureElement: null,
         textManager: null,
+        pdfReader: null,
         submitted: false,
     };
 
@@ -164,6 +167,7 @@
     }
 
     function setSignature(dataUrl) {
+        if (dataUrl) state.pdfReader?.showAll();
         state.signatureData = dataUrl;
         updatePreview();
         rebuildSignature();
@@ -199,6 +203,7 @@
 
     function addPublicText() {
         if (!state.textManager || state.submitted) return;
+        state.pdfReader?.showAll();
         const annotation = state.textManager.add({
             owner: "user",
             text: "Nouveau texte",
@@ -266,7 +271,8 @@
         try {
             const pdfBlob = await contractBlob(data.originalPdfUrl, { auth });
             state.pdfBytes = await pdfBlob.arrayBuffer();
-            await renderPdfPages(state.pdfBytes, viewer);
+            await renderPdfPages(state.pdfBytes, viewer, { lastPageOnly: true });
+            state.pdfReader = setupPdfReader(viewer, document.getElementById("public-read-full"));
             if (!state.textManager) {
                 state.textManager = new TextAnnotationManager(viewer, {
                     canEdit: annotation => annotation.owner === "user",
